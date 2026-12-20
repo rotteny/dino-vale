@@ -154,6 +154,10 @@ func _create_pickup(data: Dictionary) -> Node:
 func _create_structure(data: Dictionary) -> Node:
 	var structure := (load(data["scene"]) as PackedScene).instantiate() as Node3D
 	structure.position = data["position"]
+	structure.add_to_group(Bush.STRUCTURES_GROUP)
+	# A construção ocupa o lugar: os arbustos ali somem e não renascem.
+	if multiplayer.is_server():
+		Bush.clear_around.call_deferred(get_tree(), structure.position)
 	return structure
 
 
