@@ -47,3 +47,4 @@ NET_CLOSED,A partida foi encerrada por quem hospedava,The host closed the game
 NET_PORT_BUSY,Já existe uma partida hospedada neste computador,This computer is already hosting a game
 ITEM_FIBER,Fibra,Fiber
 PROMPT_PICK_BUSH,"[E] Colher arbusto ({items})","[E] Pick bush ({items})"
+MENU_NEW_WORLD,Começar um mundo novo (o atual vira cópia de segurança),Start a new world (the current one is kept as a backup)

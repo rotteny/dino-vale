@@ -726,3 +726,39 @@ func _fit_shape_to_body() -> void:
 	_shape.shape = box
 	_shape.rotation = Vector3.ZERO
 	_shape.position = Vector3(bounds.get_center().x, box.size.y * 0.5, bounds.get_center().z)
+
+
+## O que o save guarda de um dino vivo.
+func get_save_data() -> Dictionary:
+	return {
+		"species": String(species.id),
+		"name": String(name),
+		"position": SaveGame.from_vector(global_position),
+		"yaw": rotation.y,
+		"home": SaveGame.from_vector(_home),
+		"sex": genes.sex,
+		"points": Array(genes.points),
+		"health": health.get_health(),
+		"order": _order,
+		"taming": taming.get_save_data(),
+	}
+
+
+## Devolve o dino ao estado salvo. Roda só em quem hospeda, logo depois do
+## _ready, que já sorteou genes novos: aqui eles são trocados pelos salvos.
+func load_save_data(data: Dictionary) -> void:
+	genes.sex = int(data["sex"]) as DinoGenes.Sex
+	genes.points = PackedInt32Array(data["points"])
+	rotation.y = data["yaw"]
+	_home = SaveGame.to_vector(data["home"])
+	taming.setup(species, genes)
+	_apply_genes()
+	health.set_health(data["health"])
+	taming.load_save_data(data["taming"])
+	if taming.is_tamed():
+		_order = int(data["order"]) as State
+		_enter(_order)
+	elif taming.is_asleep():
+		_on_knocked_out()
+	_interaction.refresh()
+	_publish_motion()

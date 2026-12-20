@@ -43,6 +43,12 @@ func reset(maximum: float) -> void:
 	changed.emit(_health, max_health)
 
 
+## Põe a vida num valor, sem passar do máximo. Usado ao carregar o mundo.
+func set_health(value: float) -> void:
+	_health = clampf(value, 0.0, max_health)
+	changed.emit(_health, max_health)
+
+
 ## Avisa a interface depois que a vida chega pela rede.
 func notify_changed() -> void:
 	changed.emit(_health, max_health)

@@ -162,3 +162,24 @@ func _finish(player: Player) -> void:
 func _lose_effectiveness(amount: float) -> void:
 	# Arredonda para as subtrações seguidas não acumularem erro de decimais.
 	_effectiveness = snappedf(maxf(_effectiveness - amount, 0.0), 0.001)
+
+
+func get_save_data() -> Dictionary:
+	return {
+		"owner": _owner_name,
+		"torpor": _torpor,
+		"progress": _progress,
+		"effectiveness": _effectiveness,
+		"digestion": _digestion_left,
+		"asleep": _is_asleep,
+	}
+
+
+func load_save_data(data: Dictionary) -> void:
+	_owner_name = data["owner"]
+	_torpor = data["torpor"]
+	_progress = data["progress"]
+	_effectiveness = data["effectiveness"]
+	_digestion_left = data["digestion"]
+	_is_asleep = data["asleep"]
+	changed.emit()

@@ -11,10 +11,15 @@ const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 const DINO_SCENE: PackedScene = preload("res://scenes/dinos/dino.tscn")
 const PICKUP_SCENE: PackedScene = preload("res://scenes/mundo/pickup.tscn")
 const MAX_NAME_LENGTH: int = 20
+## Segundos entre um salvamento automático e outro.
+const AUTOSAVE_SECONDS: float = 300.0
 
 ## Dinos e itens colocados no editor, guardados até o mundo ficar pronto.
 var _initial_dinos: Array[Dictionary] = []
 var _initial_pickups: Array[Dictionary] = []
+## O que o save guarda de cada jogador, pelo nome, inclusive de quem saiu.
+var _player_saves: Dictionary = {}
+var _autosave_left: float = AUTOSAVE_SECONDS
 
 @onready var _player_hud: PlayerHud = $PlayerHud
 @onready var _spawn_point: Marker3D = $SpawnPoint
@@ -27,6 +32,7 @@ var _initial_pickups: Array[Dictionary] = []
 
 
 func _enter_tree() -> void:
+	add_to_group(Network.WORLD_GROUP)
 	$PlayerSpawner.spawn_function = _create_player
 	$DinoSpawner.spawn_function = _create_dino
 	$PickupSpawner.spawn_function = _create_pickup
@@ -40,10 +46,14 @@ func _ready() -> void:
 		_player_hud.show_connecting()
 		multiplayer.connected_to_server.connect(_on_connected_to_server)
 		return
-	for data in _initial_dinos:
-		_dino_spawner.spawn(data)
-	for data in _initial_pickups:
-		_pickup_spawner.spawn(data)
+	var saved := SaveGame.read()
+	if saved.is_empty():
+		for data in _initial_dinos:
+			_dino_spawner.spawn(data)
+		for data in _initial_pickups:
+			_pickup_spawner.spawn(data)
+	else:
+		_load_world(saved)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	if Network.is_dedicated:
 		_player_hud.queue_free()
@@ -51,9 +61,12 @@ func _ready() -> void:
 		_add_player(1, Network.player_name)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server():
 		return
+	_autosave_left -= delta
+	if _autosave_left <= 0.0:
+		save_world()
 	for player: Player in _players.get_children():
 		if player.global_position.y < FALL_LIMIT_Y:
 			_respawn_player(player)
@@ -89,11 +102,17 @@ func _take_initial_nodes() -> void:
 func _add_player(peer_id: int, wanted_name: String) -> void:
 	if _players.has_node(str(peer_id)):
 		return
-	_player_spawner.spawn({
+	var player_name := _make_free_name(wanted_name)
+	var data := {
 		"peer_id": peer_id,
-		"name": _make_free_name(wanted_name),
+		"name": player_name,
 		"position": _get_spawn_position(_players.get_child_count()),
-	})
+	}
+	# Quem já jogou neste mundo volta onde estava, com os mesmos itens.
+	if _player_saves.has(player_name):
+		data["save"] = _player_saves[player_name]
+		data["position"] = SaveGame.to_vector(_player_saves[player_name]["position"])
+	_player_spawner.spawn(data)
 
 
 ## Dois jogadores com o mesmo nome se confundiriam, porque o nome marca o dono
@@ -130,6 +149,8 @@ func _create_player(data: Dictionary) -> Node:
 	player.player_name = data["name"]
 	player.position = data["position"]
 	player.ready.connect(_on_player_ready.bind(player), CONNECT_ONE_SHOT)
+	if data.has("save"):
+		player.ready.connect(_restore_player.bind(player, data["save"]), CONNECT_ONE_SHOT)
 	return player
 
 
@@ -139,6 +160,8 @@ func _create_dino(data: Dictionary) -> Node:
 	dino.species = Catalog.get_species(data["species"])
 	dino.wild_level = data["level"]
 	dino.transform = data["transform"]
+	if data.has("save") and multiplayer.is_server():
+		dino.ready.connect(dino.load_save_data.bind(data["save"]), CONNECT_ONE_SHOT)
 	return dino
 
 
@@ -155,6 +178,8 @@ func _create_structure(data: Dictionary) -> Node:
 	var structure := (load(data["scene"]) as PackedScene).instantiate() as Node3D
 	structure.position = data["position"]
 	structure.add_to_group(Bush.STRUCTURES_GROUP)
+	if data.has("save") and multiplayer.is_server():
+		structure.ready.connect(structure.load_save_data.bind(data["save"]), CONNECT_ONE_SHOT)
 	# A construção ocupa o lugar: os arbustos ali somem e não renascem.
 	if multiplayer.is_server():
 		Bush.clear_around.call_deferred(get_tree(), structure.position)
@@ -213,4 +238,86 @@ func _on_peer_disconnected(peer_id: int) -> void:
 	var player := _players.get_node_or_null(str(peer_id)) as Player
 	if player:
 		player.rider.dismount()
+		_player_saves[player.player_name] = player.get_save_data()
 		player.queue_free()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_world()
+
+
+## Grava o mundo inteiro. Nos outros computadores não faz nada.
+func save_world() -> void:
+	if not multiplayer.is_server():
+		return
+	_autosave_left = AUTOSAVE_SECONDS
+	for player: Player in _players.get_children():
+		_player_saves[player.player_name] = player.get_save_data()
+	var dinos: Array = []
+	for dino: Dino in $Dinos.get_children():
+		# Corpos não são salvos: somem ao recarregar o mundo.
+		if not dino.health.is_dead() and not dino.is_queued_for_deletion():
+			dinos.append(dino.get_save_data())
+	var pickups: Array = []
+	for pickup: Pickup in $Pickups.get_children():
+		if pickup.amount > 0 and not pickup.is_queued_for_deletion():
+			pickups.append({
+				"item": String(pickup.item.id),
+				"amount": pickup.amount,
+				"position": SaveGame.from_vector(pickup.global_position),
+				"yaw": pickup.rotation.y,
+			})
+	var structures: Array = []
+	for structure: Node3D in $Structures.get_children():
+		var entry := {
+			"scene": structure.scene_file_path,
+			"position": SaveGame.from_vector(structure.global_position),
+		}
+		if structure.has_method("get_save_data"):
+			entry["state"] = structure.get_save_data()
+		structures.append(entry)
+	var bushes := {}
+	for bush: Bush in $Bushes.get_children():
+		bushes[String(bush.name)] = bush.get_save_data()
+	SaveGame.write({
+		"saved_at": Time.get_datetime_string_from_system(),
+		"players": _player_saves,
+		"dinos": dinos,
+		"pickups": pickups,
+		"structures": structures,
+		"bushes": bushes,
+	})
+
+
+## Recria o mundo salvo no lugar dos dinos e itens postos no editor.
+func _load_world(saved: Dictionary) -> void:
+	_player_saves = saved["players"]
+	for data: Dictionary in saved["dinos"]:
+		var at := Transform3D(Basis(Vector3.UP, data["yaw"]), SaveGame.to_vector(data["position"]))
+		_dino_spawner.spawn({
+			"name": data["name"],
+			"species": StringName(data["species"]),
+			"level": 1,
+			"transform": at,
+			"save": data,
+		})
+	for data: Dictionary in saved["pickups"]:
+		var at := Transform3D(Basis(Vector3.UP, data["yaw"]), SaveGame.to_vector(data["position"]))
+		spawn_pickup(Catalog.get_item(StringName(data["item"])), int(data["amount"]), at)
+	for data: Dictionary in saved["structures"]:
+		var entry := {"scene": data["scene"], "position": SaveGame.to_vector(data["position"])}
+		if data.has("state"):
+			entry["save"] = data["state"]
+		_structure_spawner.spawn(entry)
+	for bush_name: String in saved["bushes"]:
+		var bush := $Bushes.get_node_or_null(bush_name) as Bush
+		if bush:
+			bush.load_save_data(saved["bushes"][bush_name])
+
+
+## Devolve itens e vida de quem já jogou neste mundo.
+func _restore_player(player: Player, saved: Dictionary) -> void:
+	player.inventory.load_save_data(saved["inventory"])
+	if multiplayer.is_server():
+		player.health.set_health(saved["health"])

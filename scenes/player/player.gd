@@ -211,3 +211,12 @@ func _on_melee_attack_swung() -> void:
 	var tween := create_tween()
 	tween.tween_property(_visual, "position", get_facing() * 0.35, 0.08)
 	tween.tween_property(_visual, "position", Vector3.ZERO, 0.15)
+
+
+## O que o save guarda de um jogador, pelo nome dele.
+func get_save_data() -> Dictionary:
+	return {
+		"position": SaveGame.from_vector(global_position),
+		"health": health.get_health(),
+		"inventory": inventory.get_save_data(),
+	}

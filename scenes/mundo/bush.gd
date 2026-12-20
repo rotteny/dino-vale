@@ -105,3 +105,20 @@ func _refresh() -> void:
 	for i in _fruits.get_child_count():
 		(_fruits.get_child(i) as Node3D).visible = i < fruit_left
 	prompt_changed.emit()
+
+
+func get_save_data() -> Dictionary:
+	return {
+		"fiber": fiber_left,
+		"fruit": fruit_left,
+		"regrowing": is_physics_processing(),
+		"regrow_time": _regrow_time,
+	}
+
+
+func load_save_data(data: Dictionary) -> void:
+	fiber_left = data["fiber"]
+	fruit_left = data["fruit"]
+	_regrow_time = data["regrow_time"]
+	set_physics_process(data["regrowing"])
+	_refresh()

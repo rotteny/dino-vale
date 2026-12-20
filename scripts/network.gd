@@ -10,6 +10,8 @@ extends Node
 ##   --server | --host | --join=ENDEREÇO   --port=N   --name=NOME
 ##   --max-connections=N   --bind=IP
 
+## Grupo do nó do mundo, para salvar antes de sair.
+const WORLD_GROUP: StringName = &"world"
 const DEFAULT_PORT: int = 24545
 ## Teto técnico da ENet. O limite de verdade é o hardware de quem hospeda.
 const MAX_CONNECTIONS: int = 4095
@@ -52,6 +54,8 @@ func run_command_line() -> bool:
 	var port := int(options.get("port", str(DEFAULT_PORT)))
 	var max_connections := int(options.get("max-connections", str(MAX_CONNECTIONS)))
 	player_name = options.get("name", player_name)
+	if options.has("new-world"):
+		SaveGame.start_new()
 	if options.has("join"):
 		return join(options["join"], port) == OK
 	if options.has("host") or options.has("server") or OS.has_feature("dedicated_server"):
@@ -97,6 +101,11 @@ func join(address: String, port: int = DEFAULT_PORT) -> Error:
 ## Fecha a conexão e volta ao menu.
 func leave(reason_key: String = "") -> void:
 	set_process(false)
+	# Quem hospeda salva antes de fechar a partida. Com a conexão já caída,
+	# nem dá para perguntar quem é o servidor: aí é um cliente, que não salva.
+	var peer := multiplayer.multiplayer_peer
+	if peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED and multiplayer.is_server():
+		get_tree().call_group(WORLD_GROUP, "save_world")
 	last_error_key = reason_key
 	multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()

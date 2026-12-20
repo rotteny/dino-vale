@@ -51,3 +51,11 @@ func _set_seconds_left(value: float) -> void:
 
 func _refresh_fire() -> void:
 	_fire.visible = is_lit()
+
+
+func get_save_data() -> Dictionary:
+	return {"seconds_left": _seconds_left}
+
+
+func load_save_data(data: Dictionary) -> void:
+	_set_seconds_left(data["seconds_left"])

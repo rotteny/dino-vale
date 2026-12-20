@@ -100,3 +100,22 @@ func _receive_items(amounts: Dictionary) -> void:
 @rpc("authority", "reliable")
 func _receive_rejection(item_id: StringName) -> void:
 	item_rejected.emit(Catalog.get_item(item_id))
+
+
+## Os itens como {id: quantidade}, para o save.
+func get_save_data() -> Dictionary:
+	var data := {}
+	for item: ItemData in _items:
+		data[String(item.id)] = _items[item]
+	return data
+
+
+## Troca os itens pelos do save. Roda em todos os computadores, com os mesmos
+## dados, então não precisa avisar ninguém pela rede.
+func load_save_data(data: Dictionary) -> void:
+	_items.clear()
+	for id: String in data:
+		var item := Catalog.get_item(StringName(id))
+		if item and int(data[id]) > 0:
+			_items[item] = int(data[id])
+	changed.emit()

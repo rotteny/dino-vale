@@ -24,6 +24,10 @@ CLAUDE.md    contexto do projeto para o Claude
 
 Fase 1 (protótipo cinza) concluída: dá para coletar, domar um dino, sair montado nele e jogar em grupo. A fase 2 (co-op cedo) está em validação, faltando o teste entre computadores diferentes. A próxima é a fase 3, o loop de base: postos de trabalho, ovos, rações e criação.
 
+## Mundo salvo
+
+Quem hospeda salva o mundo a cada 5 minutos, ao sair da partida e ao fechar a janela. O arquivo fica em `%APPDATA%\Godot\app_userdata\Dino Vale\saves\mundo.json` e pode ser aberto num editor de texto. No menu, "Começar um mundo novo" guarda o mundo atual como `mundo.anterior.json`. No servidor dedicado, a opção é `--new-world`.
+
 ## Licença
 
 Software proprietário gratuito, todos os direitos reservados. Veja [LICENSE.md](LICENSE.md). Componentes de terceiros: [CREDITS.md](CREDITS.md).

@@ -46,6 +46,11 @@ layout_mode = 2
 placeholder_text = "DEFAULT_PLAYER_NAME"
 max_length = 20
 
+[node name="NewWorldCheck" type="CheckBox" parent="Center/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "MENU_NEW_WORLD"
+
 [node name="AloneButton" type="Button" parent="Center/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
