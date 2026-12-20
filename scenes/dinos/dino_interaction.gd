@@ -36,11 +36,17 @@ func get_prompt() -> String:
 				_:
 					key = "PROMPT_FOLLOW"
 		var prompt := tr(key).format({"dino": dino_name, "owner": dino.taming.get_owner_name(), "station": station_name})
+		# Filhote e jovem mostram o estágio para todos.
+		var stage_key := dino.get_growth_stage_key()
+		if not stage_key.is_empty():
+			prompt += "\n" + tr(stage_key)
 		# O dono vê quanto o dino ainda tem na barriga.
 		if is_mine:
 			prompt += "\n" + tr("PROMPT_FOOD").format({"percent": roundi(dino.get_food_fraction() * 100.0)})
 			prompt += _get_breeding_line()
-		return prompt + "\n" + tr("PROMPT_MOUNT") if dino.species.is_rideable else prompt
+			if dino.get_growth_stage() == Dino.GrowthStage.BABY:
+				prompt += "\n" + tr("PROMPT_FEED_BABY")
+		return prompt + "\n" + tr("PROMPT_MOUNT") if dino.species.is_rideable and dino.is_adult() else prompt
 	if dino.taming.is_digesting():
 		return tr("PROMPT_DIGESTING").format({"dino": dino_name})
 	# Com a ração certa no inventário, o aviso mostra ela no lugar da comida comum.

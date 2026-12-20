@@ -102,3 +102,11 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 - **Fêmea que bota longe da fogueira:** o ovo cai ao lado dela. Quem cria precisa ter uma fogueira acesa perto de onde ela fica (ou trazê-la para perto da fogueira antes de acasalar).
 - **Acasalar com dono diferente** (emprestado) e botão de controle para a ação de acasalar.
 - **Parte 2:** estágios BABY/JUVENILE/ADULT, escala crescente, restrições por estágio e alimentar o filhote na mão.
+
+## Criação: ideias para depois do filhote
+
+**Sugestões do Claude, ainda não aprovadas**
+
+- Cuidador automático: um Maiasaura domado e em ordem de trabalho alimentaria os filhotes por perto, no lugar do dono (o filhote ainda não come do comedouro).
+- Ração de criação: uma ração especial que acelera o crescimento do filhote (por exemplo, o tempo corre 1,5x enquanto ele está alimentado com ela).
+- Berçário e conforto: um posto ou área de conforto que reduza a fome do filhote ou acelere o crescimento.

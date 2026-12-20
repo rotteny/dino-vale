@@ -15,10 +15,26 @@ extends CharacterBody3D
 ## Novos estados entram no fim: o save guarda a ordem pelo número.
 enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED, WORK, MATE }
 
-## Segundos de vida para virar adulto. Quem nasce tem 0; os outros já são adultos.
+## Estágios de crescimento. Filhote (BABY) só segue e come; jovem (JUVENILE)
+## trabalha e luta com dano reduzido; adulto (ADULT) faz tudo.
+enum GrowthStage { BABY, JUVENILE, ADULT }
+
+## Segundos de vida para virar jovem e adulto. Quem nasce tem 0; os outros já são adultos.
+const JUVENILE_SECONDS: float = 600.0
 const ADULT_SECONDS: float = 1800.0
-## Tamanho do filhote em relação ao adulto (fixo por enquanto).
+## Tamanho ao nascer, em relação ao adulto. Cresce em linha reta até 1,0 aos 1800 s.
 const BABY_SCALE: float = 0.35
+## O corpo só é refeito quando a escala muda pelo menos isto (1%), não todo quadro.
+const SCALE_STEP: float = 0.01
+## Dano de um jovem em relação ao de um adulto.
+const JUVENILE_DAMAGE_MULT: float = 0.5
+## O filhote sente fome em dobro e só come na mão do dono.
+const BABY_HUNGER_MULT: float = 2.0
+## Fração da comida máxima que cada item dado na mão enche.
+const HAND_FEED_FRACTION: float = 0.25
+## A rede envia a idade em degraus de 10 s: sem tráfego por quadro, e a
+## escala ainda anda em passos de menos de 0,4%.
+const NET_GROWTH_STEP: float = 10.0
 ## Cor que o filho mutante ganha, por atributo (mesma ordem de DinoGenes.Attribute).
 const MUTATION_TINTS: Array[Color] = [
 	Color(1.0, 0.55, 0.55),
@@ -109,11 +125,12 @@ var net_mutated_attr: int:
 		return genes.mutated_attr
 	set(value):
 		genes.mutated_attr = value if value >= 0 and value < DinoGenes.Attribute.size() else -1
-var net_adult: bool:
+var net_growth: int:
 	get:
-		return is_adult()
+		return floori(growth_age / NET_GROWTH_STEP)
 	set(value):
-		growth_age = ADULT_SECONDS if value else 0.0
+		# Arredonda para baixo: o estágio nunca chega antes da hora.
+		growth_age = clampf(float(value) * NET_GROWTH_STEP, 0.0, ADULT_SECONDS)
 
 var _state: State = State.IDLE
 ## Última ordem do dono, para voltar a ela depois de uma luta.
@@ -143,8 +160,8 @@ var _scare_left: float = 0.0
 var _is_corpse: bool = false
 var _skeleton: Skeleton3D
 var _model: Node3D
-## Se o último desenho do corpo já era de adulto, para redesenhar na virada.
-var _shown_adult: bool = true
+## Escala do último desenho do corpo, para redesenhar só quando mudar o bastante.
+var _shown_scale: float = 1.0
 var _animation: AnimationPlayer
 var _strength: float = 0.0
 var _is_catching_up: bool = false
@@ -284,7 +301,8 @@ func get_next_order() -> State:
 
 ## O posto da função deste dino mais perto, ou nada.
 func find_work_station() -> WorkStation:
-	if species.work_kind.is_empty():
+	# Filhote ainda não trabalha.
+	if species.work_kind.is_empty() or get_growth_stage() == GrowthStage.BABY:
 		return null
 	return WorkStation.find_nearest(get_tree(), species.work_kind, global_position, WORK_ASSIGN_RANGE)
 
@@ -293,19 +311,68 @@ func find_work_station() -> WorkStation:
 ## nasceu de uma mutação ganha o atributo que mutou no fim.
 func get_title() -> String:
 	var values := {"dino": tr(species.name_key), "level": genes.get_level()}
+	var title := tr("DINO_TITLE").format(values)
 	if genes.mutated_attr >= 0:
 		values["attr"] = tr(ATTRIBUTE_KEYS[genes.mutated_attr])
-		return tr("DINO_TITLE_MUTANT").format(values)
-	return tr("DINO_TITLE").format(values)
+		title = tr("DINO_TITLE_MUTANT").format(values)
+	var stage_key := get_growth_stage_key()
+	return title if stage_key.is_empty() else "%s (%s)" % [title, tr(stage_key)]
 
 
 func is_adult() -> bool:
 	return growth_age >= ADULT_SECONDS
 
 
-## Tamanho do corpo em relação ao adulto. Por enquanto, só dois: filhote e adulto.
+func get_growth_stage() -> GrowthStage:
+	if growth_age >= ADULT_SECONDS:
+		return GrowthStage.ADULT
+	if growth_age >= JUVENILE_SECONDS:
+		return GrowthStage.JUVENILE
+	return GrowthStage.BABY
+
+
+## Chave de tradução do estágio, ou vazio para o adulto (que não mostra nada).
+func get_growth_stage_key() -> String:
+	match get_growth_stage():
+		GrowthStage.BABY:
+			return "GROWTH_BABY"
+		GrowthStage.JUVENILE:
+			return "GROWTH_JUVENILE"
+	return ""
+
+
+## Tamanho do corpo em relação ao adulto: cresce em linha reta de 35% a 100%.
 func get_growth_scale() -> float:
-	return 1.0 if is_adult() else BABY_SCALE
+	return lerpf(BABY_SCALE, 1.0, clampf(growth_age / ADULT_SECONDS, 0.0, 1.0))
+
+
+## O golpe do jovem vale metade; o do filhote não existe.
+func get_damage_multiplier() -> float:
+	match get_growth_stage():
+		GrowthStage.BABY:
+			return 0.0
+		GrowthStage.JUVENILE:
+			return JUVENILE_DAMAGE_MULT
+	return 1.0
+
+
+## Dar comida na mão do filhote, só em quem hospeda. Devolve vazio se deu, ou
+## a chave do aviso que explica por que não deu.
+func request_hand_feed(player: Player) -> String:
+	if health.is_dead() or not taming.is_owned_by(player):
+		return "NOTICE_FEED_NOT_NEEDED"
+	if get_growth_stage() != GrowthStage.BABY:
+		return "NOTICE_FEED_NOT_NEEDED"
+	if not player.is_near(self):
+		return "NOTICE_FEED_TOO_FAR"
+	if food >= species.max_food:
+		return "NOTICE_FEED_FULL"
+	for item: ItemData in species.diet_foods:
+		if player.inventory.get_amount(item) > 0 and player.inventory.spend({item: 1}):
+			food = minf(food + species.max_food * HAND_FEED_FRACTION, species.max_food)
+			_interaction.refresh()
+			return ""
+	return "NOTICE_FEED_NO_FOOD"
 
 
 ## O dino domado para por completo enquanto acasala.
@@ -394,6 +461,9 @@ func _look_for_prey(delta: float) -> void:
 	_hunt_rest_left -= delta
 	_scan_left -= delta
 	if species.sight_range <= 0.0 or _hunt_rest_left > 0.0 or _scan_left > 0.0:
+		return
+	# Filhote não caça.
+	if get_growth_stage() == GrowthStage.BABY:
 		return
 	_scan_left = SCAN_INTERVAL
 	# Zonzo demais para caçar.
@@ -579,6 +649,9 @@ func _process_strike() -> void:
 ## Quem apanha por tabela também revida, então um golpe pode abrir outra briga.
 ## Dá para esquivar saindo da frente a tempo.
 func _strike_area() -> void:
+	var damage := _strength * get_damage_multiplier()
+	if damage <= 0.0:
+		return
 	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
 		if not _can_hurt(being):
 			continue
@@ -588,7 +661,7 @@ func _strike_area() -> void:
 			continue
 		if (-global_basis.z).dot(to_being.normalized()) < STRIKE_ARC:
 			continue
-		if Health.of(being).take_damage(_strength, self) and being == _target:
+		if Health.of(being).take_damage(damage, self) and being == _target:
 			_has_killed_target = true
 
 
@@ -723,7 +796,7 @@ func _flat(vector: Vector3) -> Vector3:
 ## Cápsula, placa e modelo, no tamanho atual (filhote ou adulto).
 func _setup_body() -> void:
 	var size := get_growth_scale()
-	_shown_adult = is_adult()
+	_shown_scale = size
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = species.body_radius * size
 	capsule.height = species.body_length * size
@@ -764,8 +837,7 @@ func _publish_motion() -> void:
 func _on_state_received() -> void:
 	if _state == State.DEAD and not _is_corpse:
 		_become_corpse.call_deferred()
-	if is_adult() != _shown_adult:
-		_setup_body()
+	_refresh_growth_body()
 	_nameplate.visible = _state != State.MOUNTED
 	_refresh_nameplate()
 	if _shown_action != _action or not is_equal_approx(_shown_speed, _action_speed):
@@ -786,6 +858,9 @@ func _is_groggy() -> bool:
 
 
 func _react_to(attacker: Node3D, alert_herd: bool = true) -> void:
+	# Filhote não revida: fica onde está, na ordem que tinha.
+	if get_growth_stage() == GrowthStage.BABY:
+		return
 	_target = attacker
 	_since_provoked = 0.0
 	if alert_herd:
@@ -962,12 +1037,23 @@ func _adopt_newborn() -> void:
 	_enter(_order)
 
 
-## Só dinos domados crescem. Na virada para adulto, o corpo ganha o tamanho final.
+## Só dinos domados crescem. O corpo é refeito a cada 1% de tamanho, e a placa
+## e o aviso mudam na virada de estágio.
 func _process_growth(delta: float) -> void:
 	if is_adult():
 		return
-	growth_age += delta
-	if is_adult():
+	var before := get_growth_stage()
+	growth_age = minf(growth_age + delta, ADULT_SECONDS)
+	_refresh_growth_body()
+	if get_growth_stage() != before:
+		_refresh_nameplate()
+		_interaction.refresh()
+
+
+## Refaz o corpo se a escala mudou mais que SCALE_STEP, ou ao chegar em 100%.
+func _refresh_growth_body() -> void:
+	var difference := absf(get_growth_scale() - _shown_scale)
+	if difference >= SCALE_STEP or (difference > 0.0 and is_adult()):
 		_setup_body()
 
 
@@ -996,9 +1082,12 @@ func get_food_fraction() -> float:
 ## A barriga esvazia; perto de um comedouro, o dino come sozinho. Sem comida,
 ## perde vida aos poucos até morrer.
 func _process_hunger(delta: float) -> void:
-	food = maxf(food - species.max_food / species.food_seconds * delta, 0.0)
+	var is_baby := get_growth_stage() == GrowthStage.BABY
+	var rate := BABY_HUNGER_MULT if is_baby else 1.0
+	food = maxf(food - species.max_food / species.food_seconds * rate * delta, 0.0)
 	_feed_check_left -= delta
-	if _feed_check_left <= 0.0:
+	# O filhote não come do comedouro: só na mão do dono.
+	if _feed_check_left <= 0.0 and not is_baby:
 		_feed_check_left = FEED_CHECK_SECONDS
 		_eat_from_feeders()
 	if food <= 0.0:

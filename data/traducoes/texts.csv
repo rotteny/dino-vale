@@ -84,3 +84,10 @@ ATTR_APTITUDE,Aptidão,Aptitude
 EGG_COLD,Frio,Cold
 EGG_WARM,Ideal,Ideal
 EGG_LABEL,"{state} - {percent}%\nIntegridade: {integrity}%","{state} - {percent}%\nIntegrity: {integrity}%"
+GROWTH_BABY,Filhote,Baby
+GROWTH_JUVENILE,Jovem,Juvenile
+PROMPT_FEED_BABY,[V] Alimentar,[V] Feed
+NOTICE_FEED_NOT_NEEDED,Só filhotes são alimentados na mão,Only babies are hand-fed
+NOTICE_FEED_TOO_FAR,Chegue mais perto,Move closer
+NOTICE_FEED_FULL,Barriga cheia,Belly full
+NOTICE_FEED_NO_FOOD,Sem comida da dieta no inventário,No diet food in inventory
