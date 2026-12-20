@@ -1,9 +1,9 @@
 class_name PlayerStats
 extends Node
-## Estado central de um jogador. Por enquanto só o Vigor.
+## Vigor de um jogador.
 ##
 ## Cada jogador tem o seu, como filho da cena do Player. No co-op, este é o nó
-## que será sincronizado pela rede. Vida, Carga e Energia entram aqui depois.
+## que será sincronizado pela rede. A Vida fica no Health e a Carga no Inventory.
 
 ## Emitido quando o Vigor muda. A interface escuta isso para se atualizar.
 signal stamina_changed(current: float, maximum: float)
@@ -34,6 +34,15 @@ func get_stamina() -> float:
 
 func can_sprint() -> bool:
 	return not _is_exhausted and _stamina > 0.0
+
+
+## Gasta Vigor de uma vez, como num golpe. Devolve false se não houver o bastante.
+func spend_stamina(amount: float) -> bool:
+	if _is_exhausted or _stamina < amount:
+		return false
+	_rest_time = 0.0
+	_set_stamina(_stamina - amount)
+	return true
 
 
 ## Chamado pelo Player a cada passo de física.

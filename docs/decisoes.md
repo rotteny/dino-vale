@@ -22,3 +22,8 @@ Cada decisão importante entra aqui com data e motivo, para não ser rediscutida
 | 2026-12-20 | Tudo o que se aciona com "interact" herda de `Interactable`, na camada de física 3 (`interactable`) | O jogador não precisa conhecer cada tipo de alvo; dinos poderão usar a mesma base |
 | 2026-12-20 | O `Builder` gasta os itens e emite um sinal; quem põe a construção no mundo é a cena do mundo | No co-op, quem hospeda controla o que existe no mundo |
 | 2026-12-20 | Textos do jogador em `data/traducoes/texts.csv` (pt_BR e en) | Convenção do projeto: texto fora do código, com dois idiomas desde o início |
+| 2026-12-20 | Uma única cena `dino.tscn` para todas as espécies; as diferenças ficam em fichas `DinoSpecies` (`data/especies/`) | Espécie nova entra com modelo e números, sem código novo |
+| 2026-12-20 | IA dos dinos com máquina de estados e raios para desviar, sem malha de navegação | Simples de entender e suficiente no mapa de teste; rever quando o terreno tiver relevo e construções |
+| 2026-12-20 | Nó `Health` usado pelo jogador e pelos dinos | Uma regra só de dano e morte, e um ponto só para sincronizar no co-op |
+| 2026-12-20 | Camada de física 4 = `dino` | O golpe do jogador procura só dinos |
+| 2026-12-20 | Pulo com gravidade maior que a real (2,0x na subida e 2,6x na queda) | Com a gravidade normal, o personagem parecia flutuar no teste do autor |

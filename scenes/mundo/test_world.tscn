@@ -10,6 +10,9 @@
 [ext_resource type="Resource" path="res://data/itens/stone.tres" id="8"]
 [ext_resource type="Resource" path="res://data/itens/fruit.tres" id="9"]
 
+[ext_resource type="PackedScene" path="res://scenes/dinos/dino.tscn" id="10"]
+[ext_resource type="Resource" path="res://data/especies/triceratops.tres" id="11"]
+
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
 
 [sub_resource type="Sky" id="Sky"]
@@ -35,7 +38,7 @@ albedo_color = Color(0.6, 0.6, 0.6, 1)
 
 [sub_resource type="BoxMesh" id="BlockMesh"]
 material = SubResource("BlockMaterial")
-size = Vector3(4, 1, 4.525879)
+size = Vector3(4, 1, 8)
 
 [sub_resource type="BoxShape3D" id="BlockShape"]
 size = Vector3(4, 1, 8)
@@ -81,7 +84,6 @@ shape = SubResource("BlockShape")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0.5, -8)
 
 [node name="Mesh" type="MeshInstance3D" parent="JumpBlock" unique_id=185305655]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.7370605)
 mesh = SubResource("BlockMesh")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="JumpBlock" unique_id=1606835679]
@@ -290,3 +292,20 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 4)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 4)
 
 [node name="PlayerHud" parent="." unique_id=1514067017 instance=ExtResource("3")]
+
+[node name="Dinos" type="Node3D" parent="."]
+
+[node name="Triceratops1" parent="Dinos" instance=ExtResource("10")]
+position = Vector3(15, 0.1, -28)
+rotation = Vector3(0, 2.5, 0)
+species = ExtResource("11")
+
+[node name="Triceratops2" parent="Dinos" instance=ExtResource("10")]
+position = Vector3(-30, 0.1, 2)
+rotation = Vector3(0, -1.2, 0)
+species = ExtResource("11")
+
+[node name="Triceratops3" parent="Dinos" instance=ExtResource("10")]
+position = Vector3(-2, 0.1, 31)
+rotation = Vector3(0, 0.4, 0)
+species = ExtResource("11")

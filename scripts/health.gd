@@ -1,0 +1,48 @@
+class_name Health
+extends Node
+## Vida de qualquer ser vivo, jogador ou dino. Único lugar que altera a vida.
+
+signal changed(current: float, maximum: float)
+## Emitido a cada golpe. O source é quem causou o dano.
+signal damaged(source: Node3D)
+signal died
+
+@export var max_health: float = 100.0
+
+var _health: float = 0.0
+
+
+func _ready() -> void:
+	_health = max_health
+
+
+func get_health() -> float:
+	return _health
+
+
+func get_fraction() -> float:
+	return _health / max_health
+
+
+func is_dead() -> bool:
+	return _health <= 0.0
+
+
+## Define a vida máxima e enche a vida. Também serve para reviver o jogador.
+func reset(maximum: float) -> void:
+	max_health = maximum
+	_health = maximum
+	changed.emit(_health, max_health)
+
+
+## Aplica dano e devolve true se este golpe matou.
+func take_damage(amount: float, source: Node3D) -> bool:
+	if is_dead():
+		return false
+	_health = maxf(_health - amount, 0.0)
+	changed.emit(_health, max_health)
+	if is_dead():
+		died.emit()
+		return true
+	damaged.emit(source)
+	return false

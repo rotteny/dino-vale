@@ -9,20 +9,30 @@ extends CharacterBody3D
 ## Velocidades em metros por segundo. São fixas: não sobem de nível (GDD).
 @export var walk_speed: float = 4.0
 @export var sprint_speed: float = 7.0
-@export var acceleration: float = 30.0
+@export var acceleration: float = 20.0
 ## Aceleração no ar: menor, para o pulo ter peso.
 @export var air_acceleration: float = 8.0
 ## Rapidez com que o personagem vira para onde anda.
 @export var turn_speed: float = 12.0
 ## Altura do pulo, em metros.
-@export var jump_height: float = 1.2
+@export var jump_height: float = 1.1
+## Quantas vezes a gravidade normal puxa o personagem na subida e na queda.
+## Com 1.0 o pulo é realista, mas parece flutuar; cair mais rápido dá peso.
+@export var rise_gravity_scale: float = 2.0
+@export var fall_gravity_scale: float = 2.6
 
 @onready var stats: PlayerStats = $PlayerStats
 @onready var inventory: Inventory = $Inventory
 @onready var interactor: Interactor = $Interactor
 @onready var builder: Builder = $Builder
+@onready var health: Health = $Health
+@onready var _melee_attack: MeleeAttack = $MeleeAttack
 @onready var _camera_rig: CameraRig = $CameraRig
 @onready var _visual: Node3D = $Visual
+
+
+func _ready() -> void:
+	_melee_attack.swung.connect(_on_melee_attack_swung)
 
 
 func _physics_process(delta: float) -> void:
@@ -50,10 +60,12 @@ func _wants_to_sprint(direction: Vector3) -> bool:
 
 func _apply_vertical_motion(delta: float) -> void:
 	if not is_on_floor():
-		velocity += get_gravity() * delta
+		var gravity_scale := rise_gravity_scale if velocity.y > 0.0 else fall_gravity_scale
+		velocity += get_gravity() * gravity_scale * delta
 	elif Input.is_action_just_pressed("jump"):
 		# Velocidade inicial necessária para alcançar jump_height: v = raiz(2 * g * h).
-		velocity.y = sqrt(2.0 * get_gravity().length() * jump_height)
+		var gravity := get_gravity().length() * rise_gravity_scale
+		velocity.y = sqrt(2.0 * gravity * jump_height)
 
 
 func _apply_horizontal_motion(direction: Vector3, speed: float, delta: float) -> void:
@@ -74,3 +86,10 @@ func _face_direction(direction: Vector3, delta: float) -> void:
 	# Na Godot, a "frente" de um nó é o eixo -Z.
 	var target_angle := atan2(-direction.x, -direction.z)
 	_visual.rotation.y = lerp_angle(_visual.rotation.y, target_angle, 1.0 - exp(-turn_speed * delta))
+
+
+## Pequeno avanço do corpo, no lugar de uma animação de golpe.
+func _on_melee_attack_swung() -> void:
+	var tween := create_tween()
+	tween.tween_property(_visual, "position", get_facing() * 0.35, 0.08)
+	tween.tween_property(_visual, "position", Vector3.ZERO, 0.15)

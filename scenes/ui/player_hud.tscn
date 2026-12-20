@@ -9,6 +9,9 @@ bg_color = Color(0, 0, 0, 0.5)
 [sub_resource type="StyleBoxFlat" id="BarFill"]
 bg_color = Color(0.95, 0.75, 0.25, 1)
 
+[sub_resource type="StyleBoxFlat" id="HealthFill"]
+bg_color = Color(0.8, 0.25, 0.22, 1)
+
 [node name="PlayerHud" type="CanvasLayer"]
 script = ExtResource("1")
 
@@ -60,3 +63,18 @@ unique_name_in_owner = true
 visible = false
 offset_left = 24.0
 offset_top = 24.0
+
+[node name="HealthBar" type="ProgressBar" parent="."]
+unique_name_in_owner = true
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -64.0
+offset_right = 264.0
+offset_bottom = -48.0
+mouse_filter = 2
+theme_override_styles/background = SubResource("BarBackground")
+theme_override_styles/fill = SubResource("HealthFill")
+value = 100.0
+show_percentage = false

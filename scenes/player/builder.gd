@@ -11,6 +11,8 @@ signal build_failed(reason_key: String)
 
 ## Camada de física "world".
 const WORLD_MASK: int = 1
+## Camadas "world" e "dino": o que impede uma construção.
+const OBSTACLE_MASK: int = 9
 
 @export var player: Player
 @export var campfire_recipe: RecipeData
@@ -58,5 +60,5 @@ func _is_clear(ground: Vector3) -> bool:
 	query.shape = shape
 	# Um pouco acima do chão, para o próprio chão não contar como obstáculo.
 	query.transform.origin = ground + Vector3.UP * (clearance + 0.1)
-	query.collision_mask = WORLD_MASK
+	query.collision_mask = OBSTACLE_MASK
 	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()

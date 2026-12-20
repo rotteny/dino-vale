@@ -12,3 +12,5 @@ INVENTORY_RECIPE,[F] {name}: {cost},[F] {name}: {cost}
 NOTICE_TOO_HEAVY,Peso demais para carregar,Too heavy to carry
 NOTICE_MISSING_ITEMS,Faltam materiais,Not enough materials
 NOTICE_NO_SPACE,Não cabe aqui,No room here
+SPECIES_TRICERATOPS,Triceratops,Triceratops
+NOTICE_DIED,Você morreu,You died

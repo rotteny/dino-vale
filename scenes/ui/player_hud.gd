@@ -7,6 +7,7 @@ extends CanvasLayer
 
 var _notice_tween: Tween
 
+@onready var _health_bar: ProgressBar = %HealthBar
 @onready var _stamina_bar: ProgressBar = %StaminaBar
 @onready var _prompt_label: Label = %PromptLabel
 @onready var _notice_label: Label = %NoticeLabel
@@ -17,10 +18,18 @@ var _notice_tween: Tween
 func bind_player(player: Player) -> void:
 	player.stats.stamina_changed.connect(_on_stamina_changed)
 	_on_stamina_changed(player.stats.get_stamina(), player.stats.max_stamina)
+	player.health.changed.connect(_on_health_changed)
+	player.health.died.connect(_show_notice.bind("NOTICE_DIED"))
+	_on_health_changed(player.health.get_health(), player.health.max_health)
 	player.interactor.target_changed.connect(_on_target_changed)
 	player.inventory.item_rejected.connect(_on_item_rejected)
 	player.builder.build_failed.connect(_show_notice)
 	_inventory_panel.bind_inventory(player.inventory, player.builder.campfire_recipe)
+
+
+func _on_health_changed(current: float, maximum: float) -> void:
+	_health_bar.max_value = maximum
+	_health_bar.value = current
 
 
 func _on_stamina_changed(current: float, maximum: float) -> void:
