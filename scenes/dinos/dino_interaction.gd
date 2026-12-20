@@ -25,9 +25,17 @@ func get_prompt() -> String:
 	if dino.taming.is_tamed():
 		var key := "PROMPT_OWNED"
 		var is_mine := dino.taming.is_owned_by(Player.get_local(get_tree()))
+		var station_name := ""
 		if is_mine:
-			key = "PROMPT_STAY" if dino.is_following() else "PROMPT_FOLLOW"
-		var prompt := tr(key).format({"dino": dino_name, "owner": dino.taming.get_owner_name()})
+			match dino.get_next_order():
+				Dino.State.STAY:
+					key = "PROMPT_STAY"
+				Dino.State.WORK:
+					key = "PROMPT_WORK"
+					station_name = tr(dino.find_work_station().name_key)
+				_:
+					key = "PROMPT_FOLLOW"
+		var prompt := tr(key).format({"dino": dino_name, "owner": dino.taming.get_owner_name(), "station": station_name})
 		# O dono vê quanto o dino ainda tem na barriga.
 		if is_mine:
 			prompt += "\n" + tr("PROMPT_FOOD").format({"percent": roundi(dino.get_food_fraction() * 100.0)})
@@ -45,7 +53,7 @@ func interact(player: Player) -> void:
 	elif dino.taming.is_asleep():
 		dino.taming.feed(player)
 	elif dino.taming.is_owned_by(player):
-		dino.toggle_follow()
+		dino.change_order()
 
 
 ## Só dá para interagir com dino dormindo, domado ou morto.

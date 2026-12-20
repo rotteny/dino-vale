@@ -1,6 +1,6 @@
 class_name Builder
 extends Node3D
-## Constrói receitas na frente do jogador: fogueira e comedouro.
+## Constrói receitas na frente do jogador: fogueira, comedouro e serraria.
 ##
 ## O dono do jogador confere antes, para avisar na hora, e pede. Quem hospeda
 ## confere de novo, gasta os itens e avisa o mundo, que coloca a construção.
@@ -17,6 +17,7 @@ const OBSTACLE_MASK: int = 9
 @export var player: Player
 @export var campfire_recipe: RecipeData
 @export var feeder_recipe: RecipeData
+@export var sawmill_recipe: RecipeData
 ## Distância do jogador até a construção, em metros.
 @export var build_distance: float = 1.6
 ## Raio livre necessário em volta da construção.
@@ -33,6 +34,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		build(campfire_recipe)
 	elif event.is_action_pressed("build_feeder"):
 		build(feeder_recipe)
+	elif event.is_action_pressed("build_sawmill"):
+		build(sawmill_recipe)
 
 
 func build_campfire() -> void:
@@ -61,7 +64,7 @@ func _request_build(index: int, facing: Vector3) -> void:
 
 ## A ordem desta lista é o número que viaja pela rede no pedido.
 func _get_recipes() -> Array[RecipeData]:
-	return [campfire_recipe, feeder_recipe]
+	return [campfire_recipe, feeder_recipe, sawmill_recipe]
 
 
 ## O chão à frente do jogador, ou vazio se não couber uma construção ali.

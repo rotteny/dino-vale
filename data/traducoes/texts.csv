@@ -51,3 +51,7 @@ MENU_NEW_WORLD,Começar um mundo novo (o atual vira cópia de segurança),Start 
 RECIPE_FEEDER,Comedouro,Feeder
 PROMPT_FILL_FEEDER,[E] Abastecer comedouro ({count}/{capacity}),[E] Fill feeder ({count}/{capacity})
 PROMPT_FOOD,Comida: {percent}%,Food: {percent}%
+ITEM_WOOD,Madeira,Wood
+RECIPE_SAWMILL,Serraria,Sawmill
+PROMPT_WORK,[E] {dino}: trabalhar na {station},[E] {dino}: work at the {station}
+PROMPT_TAKE_PRODUCT,[E] {station}: pegar {item} ({count}/{capacity}),[E] {station}: take {item} ({count}/{capacity})

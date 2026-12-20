@@ -64,6 +64,12 @@ extends Resource
 ## Comida aceita durante a doma e quantas são necessárias no nível 1.
 @export var taming_food: ItemData
 
+@export_group("Trabalho")
+## Posto em que a espécie trabalha ("sawmill" = serraria). Vazio: não trabalha.
+@export var work_kind: StringName
+## Segundos entre uma unidade produzida e outra.
+@export var work_seconds: float = 4.0
+
 @export_group("Fome")
 ## O que o dino come no comedouro, na ordem de preferência.
 @export var diet_foods: Array[ItemData] = []

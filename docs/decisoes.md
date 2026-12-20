@@ -76,3 +76,8 @@ Cada decisão importante entra aqui com data e motivo, para não ser rediscutida
 | 2026-12-20 | Um só comedouro aceita qualquer comida; cada dino tira dele só o que é da sua dieta | Cumpre "comedouro da sua dieta" sem obrigar dois móveis no começo. Pode virar um por dieta quando houver mais espécies |
 | 2026-12-20 | Comedouro: 8 galhos e 4 fibras, tecla G, guarda 60 itens; dinos a até 20 m comem dele, até encher a barriga | O aviso de "ficando vazio" é a contagem acima do comedouro, que fica vermelha abaixo de 25% |
 | 2026-12-20 | Longe da base, o dino ainda não come | O GDD prevê comer do inventário do próprio dino em expedições; isso entra quando o dino tiver inventário |
+| 2026-12-20 | O E no próprio dino passa pelas ordens seguir → ficar → trabalhar → seguir; "trabalhar" só aparece com um posto da função dele a até 30 m | Uma tecla só, e o aviso mostra a próxima ordem. Evita um menu de ordens antes de haver mais comandos |
+| 2026-12-20 | Posto de trabalho é um script só (`WorkStation`), com a função (`kind`) e o produto; a serraria é o primeiro | O galinheiro e os próximos postos reusam o mesmo código, mudando só a cena e os dados |
+| 2026-12-20 | Serraria: 12 galhos, 6 pedras e 4 fibras, tecla H; guarda 100 madeiras. O Triceratops golpeia a árvore mais perto do posto (até 20 m) e produz 1 madeira a cada 4 s | Números provisórios. As árvores não se esgotam por enquanto. O jogador não tem como tirar madeira sozinho: é a função do Triceratops |
+| 2026-12-20 | Sem posto (destruído ou longe demais ao carregar), o dino que trabalhava passa a ficar parado | Não sai andando sozinho pelo mapa |
+| 2026-12-20 | Estados novos do dino entram no fim da lista | O save guarda a ordem pelo número; mudar a posição dos antigos estragaria mundos salvos |

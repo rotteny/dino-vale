@@ -12,8 +12,14 @@ extends CharacterBody3D
 ## A IA é uma máquina de estados: o dino está sempre em um único State, e cada
 ## estado tem uma função que decide o que fazer e quando trocar.
 
-enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED }
+## Novos estados entram no fim: o save guarda a ordem pelo número.
+enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED, WORK }
 
+## Distância até um posto para o dono poder mandar o dino trabalhar nele.
+const WORK_ASSIGN_RANGE: float = 30.0
+## Raio em volta do posto onde o dino procura árvores.
+const WORK_RADIUS: float = 20.0
+const TREES_GROUP: StringName = &"trees"
 ## Distância até um comedouro para o dino comer dele, em metros.
 const FEED_RANGE: float = 20.0
 ## Segundos entre uma ida ao comedouro e outra.
@@ -82,6 +88,9 @@ var _meat_left: int = 0
 ## Segundos desde o último golpe de quem ele persegue.
 var _since_provoked: float = 0.0
 var _feed_check_left: float = 0.0
+var _work_station: WorkStation
+var _work_tree: Node3D
+var _work_left: float = 0.0
 var _is_corpse: bool = false
 var _skeleton: Skeleton3D
 var _animation: AnimationPlayer
@@ -168,6 +177,8 @@ func _physics_process(delta: float) -> void:
 			_process_follow(delta)
 		State.MOUNTED:
 			_process_mounted(delta)
+		State.WORK:
+			_process_work(delta)
 		State.DEAD, State.UNCONSCIOUS, State.STAY:
 			_stop()
 	if _state != State.MOUNTED:
@@ -186,13 +197,33 @@ func is_following() -> bool:
 	return _order == State.FOLLOW
 
 
-## Alterna a ordem de um dino domado entre seguir e ficar.
-func toggle_follow() -> void:
-	_order = State.STAY if is_following() else State.FOLLOW
+## Passa o dino domado para a próxima ordem: seguir, ficar e, perto de um
+## posto da função dele, trabalhar.
+func change_order() -> void:
+	_order = get_next_order()
+	_work_station = find_work_station() if _order == State.WORK else null
+	_work_tree = null
 	# Uma ordem também interrompe uma luta.
 	_target = null
 	_enter(_order)
 	_interaction.refresh()
+
+
+## A ordem que o próximo E vai dar.
+func get_next_order() -> State:
+	match _order:
+		State.FOLLOW:
+			return State.STAY
+		State.STAY:
+			return State.WORK if find_work_station() else State.FOLLOW
+	return State.FOLLOW
+
+
+## O posto da função deste dino mais perto, ou nada.
+func find_work_station() -> WorkStation:
+	if species.work_kind.is_empty():
+		return null
+	return WorkStation.find_nearest(get_tree(), species.work_kind, global_position, WORK_ASSIGN_RANGE)
 
 
 ## Espécie e nível, como aparecem na tela. O sexo aparece como ícone.
@@ -803,3 +834,52 @@ func _eat_from_feeders() -> void:
 			if item == null:
 				break
 			food = minf(food + item.food_value, species.max_food)
+
+
+## Trabalhando: vai até a árvore mais perto do posto, golpeia e, a cada
+## work_seconds, guarda uma unidade no posto. Com o posto cheio, espera.
+func _process_work(delta: float) -> void:
+	if not is_instance_valid(_work_station):
+		# Depois de carregar o mundo, procura o posto de novo.
+		_work_station = find_work_station()
+		if _work_station == null:
+			_order = State.STAY
+			_enter(_order)
+			return
+	if not is_instance_valid(_work_tree):
+		_work_tree = _find_work_tree()
+		if _work_tree == null:
+			_stop()
+			_play("Idle")
+			return
+	var to_tree := _flat(_work_tree.global_position - global_position)
+	if to_tree.length() > species.attack_range:
+		_work_left = species.work_seconds
+		_play("Walk")
+		_move_towards(to_tree, species.walk_speed, delta)
+		return
+	_stop()
+	_turn_to(to_tree, delta)
+	if _work_station.is_full():
+		_play("Idle")
+		return
+	_work_left -= delta
+	if _work_left <= 0.0:
+		_work_left = species.work_seconds
+		_play("Attack")
+		_work_station.add_product(1)
+	elif _action == "Attack" and not _animation.is_playing():
+		_play("Idle")
+
+
+func _find_work_tree() -> Node3D:
+	var nearest: Node3D = null
+	var best := INF
+	for tree: Node3D in get_tree().get_nodes_in_group(TREES_GROUP):
+		if tree.global_position.distance_to(_work_station.global_position) > WORK_RADIUS:
+			continue
+		var distance := tree.global_position.distance_to(global_position)
+		if distance < best:
+			nearest = tree
+			best = distance
+	return nearest

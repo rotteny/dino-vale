@@ -11,6 +11,7 @@ const ITEMS: Array[ItemData] = [
 	preload("res://data/itens/lilac_berry.tres"),
 	preload("res://data/itens/yellow_berry.tres"),
 	preload("res://data/itens/fiber.tres"),
+	preload("res://data/itens/wood.tres"),
 	preload("res://data/itens/herb.tres"),
 	preload("res://data/itens/dart.tres"),
 	preload("res://data/itens/meat.tres"),

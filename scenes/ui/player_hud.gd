@@ -42,6 +42,7 @@ func bind_player(player: Player) -> void:
 	_inventory_panel.bind_inventory(player.inventory, {
 		&"build_campfire": player.builder.campfire_recipe,
 		&"build_feeder": player.builder.feeder_recipe,
+		&"build_sawmill": player.builder.sawmill_recipe,
 		&"craft_darts": player.crafter.darts_recipe,
 	})
 

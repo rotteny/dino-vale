@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scenes/player/builder.gd" id="6"]
 [ext_resource type="Resource" path="res://data/receitas/campfire.tres" id="7"]
 [ext_resource type="Resource" path="res://data/receitas/feeder.tres" id="feeder"]
+[ext_resource type="Resource" path="res://data/receitas/sawmill.tres" id="sawmill"]
 
 [ext_resource type="Script" path="res://scripts/health.gd" id="8"]
 [ext_resource type="Script" path="res://scenes/player/melee_attack.gd" id="9"]
@@ -114,6 +115,7 @@ script = ExtResource("6")
 player = NodePath("..")
 campfire_recipe = ExtResource("7")
 feeder_recipe = ExtResource("feeder")
+sawmill_recipe = ExtResource("sawmill")
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("8")
