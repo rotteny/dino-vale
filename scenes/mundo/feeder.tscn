@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/mundo/feeder.gd" id="1"]
+
+[sub_resource type="SceneReplicationConfig" id="StateConfig"]
+properties/0/path = NodePath(".:stock")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+
+[sub_resource type="BoxShape3D" id="AreaShape"]
+size = Vector3(1.6, 0.8, 0.9)
+
+[sub_resource type="BoxShape3D" id="BodyShape"]
+size = Vector3(1.4, 0.4, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="WoodMaterial"]
+albedo_color = Color(0.42, 0.29, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="TroughMesh"]
+material = SubResource("WoodMaterial")
+size = Vector3(1.4, 0.4, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="FoodMaterial"]
+albedo_color = Color(0.5, 0.55, 0.25, 1)
+
+[sub_resource type="BoxMesh" id="FoodMesh"]
+material = SubResource("FoodMaterial")
+size = Vector3(1.2, 0.06, 0.5)
+
+[node name="Feeder" type="Area3D"]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.4, 0)
+shape = SubResource("AreaShape")
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body"]
+position = Vector3(0, 0.2, 0)
+shape = SubResource("BodyShape")
+
+[node name="Trough" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.2, 0)
+mesh = SubResource("TroughMesh")
+
+[node name="Food" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.42, 0)
+mesh = SubResource("FoodMesh")
+
+[node name="CountLabel" type="Label3D" parent="."]
+position = Vector3(0, 1.1, 0)
+billboard = 1
+pixel_size = 0.004
+font_size = 48
+outline_size = 12
+text = "0/60"
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.5
+replication_config = SubResource("StateConfig")

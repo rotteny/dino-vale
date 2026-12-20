@@ -18,3 +18,4 @@ id = &"yellow_berry"
 name_key = "ITEM_YELLOW_BERRY"
 weight = 0.1
 world_mesh = SubResource("SphereMesh_tmogo")
+food_value = 8.0

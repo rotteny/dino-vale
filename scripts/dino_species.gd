@@ -63,6 +63,16 @@ extends Resource
 @export var torpor_per_level: float = 0.07
 ## Comida aceita durante a doma e quantas são necessárias no nível 1.
 @export var taming_food: ItemData
+
+@export_group("Fome")
+## O que o dino come no comedouro, na ordem de preferência.
+@export var diet_foods: Array[ItemData] = []
+@export var max_food: float = 100.0
+## Segundos para a barriga cheia esvaziar.
+@export var food_seconds: float = 2400.0
+## Fração da vida máxima perdida por minuto sem comida.
+@export var starve_per_minute: float = 0.01
+@export_group("")
 @export var taming_food_amount: int = 5
 ## Aumento da quantidade de comida por nível, em fração.
 @export var food_per_level: float = 0.035

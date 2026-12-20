@@ -41,6 +41,7 @@ func bind_player(player: Player) -> void:
 	player.dart_thrower.throw_failed.connect(_show_notice)
 	_inventory_panel.bind_inventory(player.inventory, {
 		&"build_campfire": player.builder.campfire_recipe,
+		&"build_feeder": player.builder.feeder_recipe,
 		&"craft_darts": player.crafter.darts_recipe,
 	})
 

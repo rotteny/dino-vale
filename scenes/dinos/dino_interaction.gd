@@ -24,9 +24,13 @@ func get_prompt() -> String:
 		return tr("PROMPT_HARVEST").format({"dino": dino_name})
 	if dino.taming.is_tamed():
 		var key := "PROMPT_OWNED"
-		if dino.taming.is_owned_by(Player.get_local(get_tree())):
+		var is_mine := dino.taming.is_owned_by(Player.get_local(get_tree()))
+		if is_mine:
 			key = "PROMPT_STAY" if dino.is_following() else "PROMPT_FOLLOW"
 		var prompt := tr(key).format({"dino": dino_name, "owner": dino.taming.get_owner_name()})
+		# O dono vê quanto o dino ainda tem na barriga.
+		if is_mine:
+			prompt += "\n" + tr("PROMPT_FOOD").format({"percent": roundi(dino.get_food_fraction() * 100.0)})
 		return prompt + "\n" + tr("PROMPT_MOUNT") if dino.species.is_rideable else prompt
 	if dino.taming.is_digesting():
 		return tr("PROMPT_DIGESTING").format({"dino": dino_name})

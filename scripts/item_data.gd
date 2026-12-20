@@ -12,3 +12,5 @@ extends Resource
 @export var weight: float = 1.0
 ## Forma mostrada quando o item está no chão.
 @export var world_mesh: Mesh
+## Quanto este item mata a fome de um dino. Com 0, não é comida.
+@export var food_value: float = 0.0

@@ -15,3 +15,4 @@ id = &"meat"
 name_key = "ITEM_MEAT"
 weight = 0.5
 world_mesh = SubResource("BoxMesh_ev5q2")
+food_value = 25.0

@@ -18,3 +18,4 @@ id = &"lilac_berry"
 name_key = "ITEM_LILAC_BERRY"
 weight = 0.1
 world_mesh = SubResource("SphereMesh_m1h1v")
+food_value = 8.0

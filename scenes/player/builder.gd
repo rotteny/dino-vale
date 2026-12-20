@@ -1,6 +1,6 @@
 class_name Builder
 extends Node3D
-## Constrói receitas na frente do jogador. Por enquanto só a fogueira.
+## Constrói receitas na frente do jogador: fogueira e comedouro.
 ##
 ## O dono do jogador confere antes, para avisar na hora, e pede. Quem hospeda
 ## confere de novo, gasta os itens e avisa o mundo, que coloca a construção.
@@ -16,6 +16,7 @@ const OBSTACLE_MASK: int = 9
 
 @export var player: Player
 @export var campfire_recipe: RecipeData
+@export var feeder_recipe: RecipeData
 ## Distância do jogador até a construção, em metros.
 @export var build_distance: float = 1.6
 ## Raio livre necessário em volta da construção.
@@ -29,25 +30,38 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("build_campfire"):
-		build_campfire()
+		build(campfire_recipe)
+	elif event.is_action_pressed("build_feeder"):
+		build(feeder_recipe)
 
 
 func build_campfire() -> void:
-	if not player.inventory.has_items(campfire_recipe.ingredients):
+	build(campfire_recipe)
+
+
+func build(recipe: RecipeData) -> void:
+	if not player.inventory.has_items(recipe.ingredients):
 		build_failed.emit("NOTICE_MISSING_ITEMS")
 	elif _find_free_ground(player.get_facing()).is_empty():
 		build_failed.emit("NOTICE_NO_SPACE")
 	else:
-		_request_campfire.rpc_id(1, player.get_facing())
+		_request_build.rpc_id(1, _get_recipes().find(recipe), player.get_facing())
 
 
 @rpc("authority", "call_local", "reliable")
-func _request_campfire(facing: Vector3) -> void:
-	if not multiplayer.is_server() or not facing.is_finite():
+func _request_build(index: int, facing: Vector3) -> void:
+	var recipes := _get_recipes()
+	if not multiplayer.is_server() or not facing.is_finite() or index < 0 or index >= recipes.size():
 		return
+	var recipe := recipes[index]
 	var ground := _find_free_ground(facing.normalized())
-	if not ground.is_empty() and player.inventory.spend(campfire_recipe.ingredients):
-		structure_built.emit(campfire_recipe.result_scene, ground.position)
+	if not ground.is_empty() and player.inventory.spend(recipe.ingredients):
+		structure_built.emit(recipe.result_scene, ground.position)
+
+
+## A ordem desta lista é o número que viaja pela rede no pedido.
+func _get_recipes() -> Array[RecipeData]:
+	return [campfire_recipe, feeder_recipe]
 
 
 ## O chão à frente do jogador, ou vazio se não couber uma construção ali.

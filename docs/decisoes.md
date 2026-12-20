@@ -71,3 +71,8 @@ Cada decisão importante entra aqui com data e motivo, para não ser rediscutida
 | 2026-12-20 | Corpos de dinos mortos e dardos em voo não são salvos | Simplifica o save; um corpo some ao recarregar o mundo |
 | 2026-12-20 | "Começar um mundo novo" guarda o mundo atual como `mundo.anterior.json`, em vez de apagá-lo | Evita perder um mundo por um clique errado, sem precisar de janela de confirmação |
 | 2026-12-20 | A variável de ambiente `DINO_VALE_SAVE` troca o arquivo do save | Os testes gravam num arquivo próprio e nunca mexem no mundo do jogador |
+| 2026-12-20 | Só dinos domados sentem fome; os selvagens se viram sozinhos | Simular a fome de todos custaria processamento sem mudar o jogo |
+| 2026-12-20 | Números provisórios da fome: barriga cheia dura 40 min; sem comida perde 1% da vida por minuto (cerca de 100 min até morrer); frutas valem 8 e carne crua 25; o dino domado começa com a barriga pela metade | O GDD deixa as taxas para o balanceamento. Todos ficam na ficha da espécie e do item, ajustáveis no editor |
+| 2026-12-20 | Um só comedouro aceita qualquer comida; cada dino tira dele só o que é da sua dieta | Cumpre "comedouro da sua dieta" sem obrigar dois móveis no começo. Pode virar um por dieta quando houver mais espécies |
+| 2026-12-20 | Comedouro: 8 galhos e 4 fibras, tecla G, guarda 60 itens; dinos a até 20 m comem dele, até encher a barriga | O aviso de "ficando vazio" é a contagem acima do comedouro, que fica vermelha abaixo de 25% |
+| 2026-12-20 | Longe da base, o dino ainda não come | O GDD prevê comer do inventário do próprio dino em expedições; isso entra quando o dino tiver inventário |

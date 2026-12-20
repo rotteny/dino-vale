@@ -14,6 +14,10 @@ extends CharacterBody3D
 
 enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED }
 
+## Distância até um comedouro para o dino comer dele, em metros.
+const FEED_RANGE: float = 20.0
+## Segundos entre uma ida ao comedouro e outra.
+const FEED_CHECK_SECONDS: float = 1.0
 ## Camada de física "world". O corpo de um dino morto passa a fazer parte dela.
 const WORLD_MASK: int = 1
 ## Altura máxima da colisão do corpo caído: baixa o bastante para subir pulando.
@@ -43,6 +47,8 @@ const WANDER_TIMEOUT: float = 12.0
 
 ## Sexo e pontos de nível deste dino.
 var genes: DinoGenes = DinoGenes.new()
+## Comida na barriga. Só os dinos domados sentem fome.
+var food: float = 0.0
 ## O que a rede envia. Um Resource não viaja, então os genes vão em partes.
 var net_position: Vector3
 var net_yaw: float = 0.0
@@ -75,6 +81,7 @@ var _hunt_rest_left: float = 0.0
 var _meat_left: int = 0
 ## Segundos desde o último golpe de quem ele persegue.
 var _since_provoked: float = 0.0
+var _feed_check_left: float = 0.0
 var _is_corpse: bool = false
 var _skeleton: Skeleton3D
 var _animation: AnimationPlayer
@@ -139,6 +146,8 @@ func _physics_process(delta: float) -> void:
 		NetMotion.follow_position(self, net_position, delta)
 		NetMotion.follow_yaw(self, net_yaw, delta)
 		return
+	if taming.is_tamed() and not health.is_dead():
+		_process_hunger(delta)
 	_state_time += delta
 	_cooldown_left -= delta
 	_retarget_mounted_player()
@@ -664,6 +673,8 @@ func _on_knocked_out() -> void:
 
 ## A eficiência da doma vira níveis extras, com pontos sorteados.
 func _on_tamed() -> void:
+	# Comeu durante a doma: começa com a barriga pela metade.
+	food = species.max_food * 0.5
 	genes.add_random_points(taming.get_tamed_level() - genes.get_level())
 	_order = State.FOLLOW
 	_enter(_order)
@@ -740,6 +751,7 @@ func get_save_data() -> Dictionary:
 		"points": Array(genes.points),
 		"health": health.get_health(),
 		"order": _order,
+		"food": food,
 		"taming": taming.get_save_data(),
 	}
 
@@ -755,6 +767,7 @@ func load_save_data(data: Dictionary) -> void:
 	_apply_genes()
 	health.set_health(data["health"])
 	taming.load_save_data(data["taming"])
+	food = data.get("food", species.max_food)
 	if taming.is_tamed():
 		_order = int(data["order"]) as State
 		_enter(_order)
@@ -762,3 +775,31 @@ func load_save_data(data: Dictionary) -> void:
 		_on_knocked_out()
 	_interaction.refresh()
 	_publish_motion()
+
+
+func get_food_fraction() -> float:
+	return food / species.max_food
+
+
+## A barriga esvazia; perto de um comedouro, o dino come sozinho. Sem comida,
+## perde vida aos poucos até morrer.
+func _process_hunger(delta: float) -> void:
+	food = maxf(food - species.max_food / species.food_seconds * delta, 0.0)
+	_feed_check_left -= delta
+	if _feed_check_left <= 0.0:
+		_feed_check_left = FEED_CHECK_SECONDS
+		_eat_from_feeders()
+	if food <= 0.0:
+		health.take_damage(health.max_health * species.starve_per_minute / 60.0 * delta, null)
+
+
+## Come enquanto couber na barriga e houver comida da dieta por perto.
+func _eat_from_feeders() -> void:
+	for feeder: Feeder in get_tree().get_nodes_in_group(Feeder.FEEDERS_GROUP):
+		if feeder.global_position.distance_to(global_position) > FEED_RANGE:
+			continue
+		while food < species.max_food:
+			var item := feeder.take_food(species.diet_foods)
+			if item == null:
+				break
+			food = minf(food + item.food_value, species.max_food)

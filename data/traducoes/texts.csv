@@ -48,3 +48,6 @@ NET_PORT_BUSY,Já existe uma partida hospedada neste computador,This computer is
 ITEM_FIBER,Fibra,Fiber
 PROMPT_PICK_BUSH,"[E] Colher arbusto ({items})","[E] Pick bush ({items})"
 MENU_NEW_WORLD,Começar um mundo novo (o atual vira cópia de segurança),Start a new world (the current one is kept as a backup)
+RECIPE_FEEDER,Comedouro,Feeder
+PROMPT_FILL_FEEDER,[E] Abastecer comedouro ({count}/{capacity}),[E] Fill feeder ({count}/{capacity})
+PROMPT_FOOD,Comida: {percent}%,Food: {percent}%
