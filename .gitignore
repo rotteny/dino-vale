@@ -1,0 +1,11 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Builds exportados (ficam fora do repositório)
+/builds/
+
+# Lixo do sistema operacional
+Thumbs.db
+desktop.ini
+.DS_Store
