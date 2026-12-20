@@ -44,6 +44,12 @@ extends Resource
 @export var attack_cooldown: float = 1.5
 ## Acima desta distância ele desiste de perseguir ou para de fugir.
 @export var forget_distance: float = 25.0
+## Segundos sem apanhar de quem persegue até desistir da briga. Vale só para
+## quem não caça (sight_range 0). Com 0, nunca desiste.
+@export var calm_seconds: float = 10.0
+## Quem está a esta distância, da mesma espécie, entra na briga para ajudar.
+## Com 0, a espécie não anda em bando.
+@export var herd_radius: float = 0.0
 ## Distância em que caça outros seres. Com 0, nunca ataca primeiro.
 @export var sight_range: float = 0.0
 ## Segundos sem caçar depois de matar uma presa.

@@ -7,7 +7,10 @@ extends RefCounted
 const ITEMS: Array[ItemData] = [
 	preload("res://data/itens/branch.tres"),
 	preload("res://data/itens/stone.tres"),
-	preload("res://data/itens/fruit.tres"),
+	preload("res://data/itens/red_berry.tres"),
+	preload("res://data/itens/lilac_berry.tres"),
+	preload("res://data/itens/yellow_berry.tres"),
+	preload("res://data/itens/fiber.tres"),
 	preload("res://data/itens/herb.tres"),
 	preload("res://data/itens/dart.tres"),
 	preload("res://data/itens/meat.tres"),

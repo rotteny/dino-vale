@@ -14,8 +14,10 @@ extends CharacterBody3D
 
 enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED }
 
-## Camada de física "world".
+## Camada de física "world". O corpo de um dino morto passa a fazer parte dela.
 const WORLD_MASK: int = 1
+## Altura máxima da colisão do corpo caído: baixa o bastante para subir pulando.
+const CORPSE_MAX_HEIGHT: float = 0.9
 ## Desvios testados, em graus, quando o caminho está bloqueado.
 const DETOURS: Array[float] = [0.0, 35.0, -35.0, 70.0, -70.0, 110.0, -110.0, 180.0]
 ## Grupo com todos os seres vivos que podem virar presa.
@@ -71,6 +73,10 @@ var _target: Node3D
 var _scan_left: float = 0.0
 var _hunt_rest_left: float = 0.0
 var _meat_left: int = 0
+## Segundos desde o último golpe de quem ele persegue.
+var _since_provoked: float = 0.0
+var _is_corpse: bool = false
+var _skeleton: Skeleton3D
 var _animation: AnimationPlayer
 var _strength: float = 0.0
 var _is_catching_up: bool = false
@@ -313,7 +319,7 @@ func _process_wander(delta: float) -> void:
 
 
 func _process_chase(delta: float) -> void:
-	if _has_lost_target():
+	if _has_lost_target() or _has_given_up(delta):
 		_calm_down()
 		return
 	var to_target := _flat(_target.global_position - global_position)
@@ -330,6 +336,7 @@ func _process_chase(delta: float) -> void:
 
 func _process_attack() -> void:
 	_stop()
+	_since_provoked += get_physics_process_delta_time()
 	if not _has_hit and _state_time >= species.attack_hit_time:
 		_has_hit = true
 		_has_killed_target = false
@@ -449,6 +456,14 @@ func _get_reach(target: Node3D, to_target: Vector3) -> float:
 	return species.attack_range
 
 
+## Um pacífico desiste de quem parou de atacar. Quem caça não desiste.
+func _has_given_up(delta: float) -> bool:
+	if species.sight_range > 0.0 or species.calm_seconds <= 0.0:
+		return false
+	_since_provoked += delta
+	return _since_provoked >= species.calm_seconds
+
+
 func _has_lost_target() -> bool:
 	return (
 		not is_instance_valid(_target)
@@ -560,6 +575,7 @@ func _setup_model() -> void:
 	_visual.add_child(model)
 	_wounds.setup(model)
 	_animation = model.get_node("AnimationPlayer") as AnimationPlayer
+	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	for action: String in ["Idle", "Walk", "Run"]:
 		_animation.get_animation(species.animation_prefix + action).loop_mode = Animation.LOOP_LINEAR
 
@@ -578,8 +594,8 @@ func _publish_motion() -> void:
 
 ## Nos outros computadores: mostra o que chegou de quem hospeda.
 func _on_state_received() -> void:
-	if _state == State.DEAD:
-		collision_layer = 0
+	if _state == State.DEAD and not _is_corpse:
+		_become_corpse.call_deferred()
 	_nameplate.visible = _state != State.MOUNTED
 	_refresh_nameplate()
 	if _shown_action != _action or not is_equal_approx(_shown_speed, _action_speed):
@@ -599,12 +615,31 @@ func _is_groggy() -> bool:
 	return taming.get_torpor_fraction() >= species.flee_torpor_fraction
 
 
-func _react_to(attacker: Node3D) -> void:
+func _react_to(attacker: Node3D, alert_herd: bool = true) -> void:
 	_target = attacker
+	_since_provoked = 0.0
+	if alert_herd:
+		_call_herd(attacker)
 	if _is_groggy():
 		_enter(State.FLEE)
 	elif _state != State.ATTACK:
 		_enter(State.CHASE)
+
+
+## Chama os da mesma espécie que estão por perto e tranquilos.
+func _call_herd(attacker: Node3D) -> void:
+	if species.herd_radius <= 0.0 or taming.is_tamed():
+		return
+	if attacker is Dino and (attacker as Dino).species == species:
+		return
+	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
+		var dino := being as Dino
+		if dino == null or dino == self or dino.species != species or dino.taming.is_tamed():
+			continue
+		if dino.health.is_dead() or dino.taming.is_asleep() or not dino.get_state() in [State.IDLE, State.WANDER]:
+			continue
+		if dino.global_position.distance_to(global_position) <= species.herd_radius:
+			dino._react_to(attacker, false)
 
 
 func _on_health_changed(_current: float, _maximum: float) -> void:
@@ -657,5 +692,37 @@ func _on_died() -> void:
 	_enter(State.DEAD)
 	taming.set_physics_process(false)
 	_interaction.refresh()
-	# O corpo fica no lugar para coletar a carne, mas não bloqueia a passagem.
+	_become_corpse()
+
+
+## O corpo vira parte do terreno: bloqueia a passagem e os dardos, dá para
+## subir nele e ninguém o arrasta. Ele só sente o chão: se sentisse quem encosta,
+## seria empurrado para fora a cada passo.
+func _become_corpse() -> void:
+	_is_corpse = true
 	collision_layer = 0
+	collision_mask = WORLD_MASK
+	if _animation.is_playing():
+		await _animation.animation_finished
+	_fit_shape_to_body()
+	collision_layer = WORLD_MASK
+
+
+## Troca a cápsula do dino em pé por uma caixa do tamanho do corpo deitado,
+## medida pelos ossos depois da animação de morte.
+func _fit_shape_to_body() -> void:
+	var to_local := global_transform.affine_inverse() * _skeleton.global_transform
+	var bounds := AABB(to_local * _skeleton.get_bone_global_pose(0).origin, Vector3.ZERO)
+	for bone in _skeleton.get_bone_count():
+		bounds = bounds.expand(to_local * _skeleton.get_bone_global_pose(bone).origin)
+	var box := BoxShape3D.new()
+	# Cauda e chifres esticados ficam de fora: o volume é o do tronco.
+	var footprint := bounds.size * 0.75
+	box.size = Vector3(
+		maxf(footprint.x, species.body_radius),
+		minf(maxf(bounds.size.y, 0.3), CORPSE_MAX_HEIGHT),
+		maxf(footprint.z, species.body_radius)
+	)
+	_shape.shape = box
+	_shape.rotation = Vector3.ZERO
+	_shape.position = Vector3(bounds.get_center().x, box.size.y * 0.5, bounds.get_center().z)

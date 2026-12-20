@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_utdw6"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_boiy6"]
+albedo_color = Color(0.55, 0.6, 0.3, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_d52tt"]
+material = SubResource("StandardMaterial3D_boiy6")
+top_radius = 0.06
+bottom_radius = 0.06
+height = 0.35
+radial_segments = 6
+
+[resource]
+script = ExtResource("1_utdw6")
+id = &"fiber"
+name_key = "ITEM_FIBER"
+weight = 0.1
+world_mesh = SubResource("CylinderMesh_d52tt")

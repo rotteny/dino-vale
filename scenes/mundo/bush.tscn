@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/mundo/bush.gd" id="1"]
+[ext_resource type="Resource" path="res://data/itens/fiber.tres" id="2"]
+[ext_resource type="Resource" path="res://data/itens/lilac_berry.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/random_size.gd" id="4"]
+
+[sub_resource type="SphereShape3D" id="AreaShape"]
+radius = 0.9
+
+[sub_resource type="StandardMaterial3D" id="LeavesMaterial"]
+albedo_color = Color(0.22, 0.4, 0.2, 1)
+
+[sub_resource type="SphereMesh" id="LeavesMesh"]
+material = SubResource("LeavesMaterial")
+radius = 0.75
+height = 1.1
+radial_segments = 7
+rings = 4
+
+[sub_resource type="SceneReplicationConfig" id="StateConfig"]
+properties/0/path = NodePath(".:fiber_left")
+properties/0/spawn = true
+properties/0/replication_mode = 1
+properties/1/path = NodePath(".:fruit_left")
+properties/1/spawn = true
+properties/1/replication_mode = 1
+
+[node name="Bush" type="Area3D"]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("1")
+fiber_item = ExtResource("2")
+fruit_item = ExtResource("3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.5, 0)
+shape = SubResource("AreaShape")
+
+[node name="Leaves" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.45, 0)
+mesh = SubResource("LeavesMesh")
+
+[node name="Fruits" type="Node3D" parent="."]
+
+[node name="Fruit1" type="MeshInstance3D" parent="Fruits"]
+position = Vector3(0.5, 0.65, 0.35)
+
+[node name="Fruit2" type="MeshInstance3D" parent="Fruits"]
+position = Vector3(-0.5, 0.55, -0.35)
+
+[node name="Fruit3" type="MeshInstance3D" parent="Fruits"]
+position = Vector3(0.05, 0.75, -0.6)
+
+[node name="RandomSize" type="Node" parent="."]
+script = ExtResource("4")
+min_scale = 0.8
+max_scale = 1.25
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.5
+replication_config = SubResource("StateConfig")

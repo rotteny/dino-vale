@@ -53,7 +53,10 @@ func _request_campfire(facing: Vector3) -> void:
 ## O chão à frente do jogador, ou vazio se não couber uma construção ali.
 func _find_free_ground(facing: Vector3) -> Dictionary:
 	var ground := _find_ground(global_position + facing * build_distance)
-	return ground if not ground.is_empty() and _is_clear(ground.position) else {}
+	# O corpo de um dino é chão para pisar, mas não para construir.
+	if ground.is_empty() or ground.collider is Dino or not _is_clear(ground.position):
+		return {}
+	return ground
 
 
 ## Lança um raio para baixo e devolve o ponto do chão, ou vazio se não houver.

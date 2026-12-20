@@ -1,7 +1,9 @@
 keys,pt_BR,en
 ITEM_BRANCH,Galho,Branch
 ITEM_STONE,Pedra,Stone
-ITEM_FRUIT,Fruta,Fruit
+ITEM_RED_BERRY,Vermelhona,Redberry
+ITEM_LILAC_BERRY,Lilosa,Lilacberry
+ITEM_YELLOW_BERRY,Amarola,Yellowberry
 RECIPE_CAMPFIRE,Fogueira,Campfire
 PROMPT_PICK_UP,[E] Pegar {item} x{amount},[E] Pick up {item} x{amount}
 PROMPT_ADD_FUEL,[E] Alimentar o fogo ({item}),[E] Feed the fire ({item})
@@ -43,3 +45,5 @@ NET_CONNECTING,Conectando...,Connecting...
 NET_FAILED,Não foi possível entrar na partida,Could not join the game
 NET_CLOSED,A partida foi encerrada por quem hospedava,The host closed the game
 NET_PORT_BUSY,Já existe uma partida hospedada neste computador,This computer is already hosting a game
+ITEM_FIBER,Fibra,Fiber
+PROMPT_PICK_BUSH,"[E] Colher arbusto ({items})","[E] Pick bush ({items})"

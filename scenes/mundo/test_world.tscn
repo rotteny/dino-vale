@@ -7,7 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/mundo/pickup.tscn" id="6"]
 [ext_resource type="Resource" path="res://data/itens/branch.tres" id="7"]
 [ext_resource type="Resource" path="res://data/itens/stone.tres" id="8"]
-[ext_resource type="Resource" path="res://data/itens/fruit.tres" id="9"]
+[ext_resource type="Resource" path="res://data/itens/lilac_berry.tres" id="9"]
 
 [ext_resource type="PackedScene" path="res://scenes/dinos/dino.tscn" id="10"]
 [ext_resource type="Resource" path="res://data/especies/triceratops.tres" id="11"]
@@ -15,6 +15,10 @@
 [ext_resource type="Resource" path="res://data/itens/herb.tres" id="12"]
 
 [ext_resource type="Resource" path="res://data/especies/deinonychus.tres" id="13"]
+
+[ext_resource type="PackedScene" path="res://scenes/mundo/bush.tscn" id="bush"]
+[ext_resource type="Resource" path="res://data/itens/red_berry.tres" id="red_berry"]
+[ext_resource type="Resource" path="res://data/itens/yellow_berry.tres" id="yellow_berry"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
 
@@ -384,4 +388,50 @@ spawn_path = NodePath("../Structures")
 
 [node name="DartSpawner" type="MultiplayerSpawner" parent="."]
 spawn_path = NodePath("../Darts")
+
+[node name="Bushes" type="Node3D" parent="."]
+
+[node name="Bush1" parent="Bushes" instance=ExtResource("bush")]
+position = Vector3(-7, 0, 6)
+fruit_item = ExtResource("red_berry")
+
+[node name="Bush2" parent="Bushes" instance=ExtResource("bush")]
+position = Vector3(9, 0, -10)
+
+[node name="Bush3" parent="Bushes" instance=ExtResource("bush")]
+position = Vector3(-15, 0, -7)
+fruit_item = ExtResource("yellow_berry")
+
+[node name="Bush4" parent="Bushes" instance=ExtResource("bush")]
+position = Vector3(14, 0, 4)
+fruit_item = ExtResource("red_berry")
+
+[node name="Bush5" parent="Bushes" instance=ExtResource("bush")]
+position = Vector3(-4, 0, 15)
+
+[node name="Bush6" parent="Bushes" instance=ExtResource("bush")]
+position = Vector3(7, 0, 13)
+fruit_item = ExtResource("yellow_berry")
+
+[node name="Bush7" parent="Bushes" instance=ExtResource("bush")]
+position = Vector3(-21, 0, 9)
+fruit_item = ExtResource("red_berry")
+
+[node name="Bush8" parent="Bushes" instance=ExtResource("bush")]
+position = Vector3(18, 0, -12)
+
+[node name="Bush9" parent="Bushes" instance=ExtResource("bush")]
+position = Vector3(-10, 0, -24)
+fruit_item = ExtResource("yellow_berry")
+
+[node name="Bush10" parent="Bushes" instance=ExtResource("bush")]
+position = Vector3(25, 0, 14)
+fruit_item = ExtResource("red_berry")
+
+[node name="Bush11" parent="Bushes" instance=ExtResource("bush")]
+position = Vector3(-26, 0, -15)
+
+[node name="Bush12" parent="Bushes" instance=ExtResource("bush")]
+position = Vector3(2, 0, -30)
+fruit_item = ExtResource("yellow_berry")
 
