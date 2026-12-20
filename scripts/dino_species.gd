@@ -57,6 +57,10 @@ extends Resource
 @export var sight_range: float = 0.0
 ## Segundos sem caçar depois de matar uma presa.
 @export var hunt_rest: float = 60.0
+## Quem caça perde o interesse no alvo depois de um tempo sorteado nesta
+## faixa, em segundos, e procura outro. Sem outro à vista, volta ao mesmo.
+@export var interest_seconds_min: float = 12.0
+@export var interest_seconds_max: float = 20.0
 ## Até onde ele passeia em volta do ponto de origem.
 @export var wander_radius: float = 8.0
 ## Se maior que 0, o selvagem foge do jogador que chega a esta distância e

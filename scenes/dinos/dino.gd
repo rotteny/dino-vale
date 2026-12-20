@@ -145,6 +145,9 @@ var _destination: Vector3
 ## Quem ele persegue ou de quem foge: um Player ou outro Dino.
 var _target: Node3D
 var _scan_left: float = 0.0
+## Alvo cujo interesse está sendo contado e quanto falta para perdê-lo.
+var _interest_target: Node3D
+var _interest_left: float = 0.0
 var _hunt_rest_left: float = 0.0
 var _meat_left: int = 0
 ## Segundos desde o último golpe de quem ele persegue.
@@ -500,10 +503,33 @@ func _is_skittish() -> bool:
 	return species.skittish_range > 0.0 and not taming.is_tamed()
 
 
-func _find_prey() -> Node3D:
+## Caçador selvagem perde o interesse no alvo de tempos em tempos e procura
+## outro à vista. Sem outro, volta ao mesmo e o relógio recomeça. Domado
+## não faz isso: a busca de presa poderia escolher o próprio dono.
+func _update_interest(delta: float) -> void:
+	if species.sight_range <= 0.0 or taming.is_tamed():
+		return
+	if _target != _interest_target:
+		_interest_target = _target
+		_interest_left = randf_range(species.interest_seconds_min, species.interest_seconds_max)
+		return
+	_interest_left -= delta
+	if _interest_left > 0.0:
+		return
+	var other := _find_prey(_target)
+	if other:
+		_target = other
+	else:
+		_interest_target = null
+
+
+## O ser à vista mais perto que ele pode caçar, ignorando `ignored`.
+func _find_prey(ignored: Node3D = null) -> Node3D:
 	var nearest: Node3D = null
 	var nearest_distance := species.sight_range
 	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
+		if being == ignored:
+			continue
 		if being is Dino and (being as Dino).species == species:
 			continue
 		# Quem está montado fica fora de alcance; a presa é a montaria.
@@ -545,6 +571,7 @@ func _process_chase(delta: float) -> void:
 	if _has_lost_target() or _has_given_up(delta):
 		_calm_down()
 		return
+	_update_interest(delta)
 	var to_target := _flat(_target.global_position - global_position)
 	if to_target.length() > _get_reach(_target, to_target):
 		_play("Run")
