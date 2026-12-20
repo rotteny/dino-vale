@@ -58,3 +58,10 @@ PROMPT_TAKE_PRODUCT,[E] {station}: pegar {item} ({count}/{capacity}),[E] {statio
 ITEM_COMPY_EGG,Ovo de Compsognathus,Compsognathus egg
 RECIPE_HENHOUSE,Galinheiro,Henhouse
 SPECIES_COMPSOGNATHUS,Compsognathus,Compsognathus
+ITEM_RATION_HERBIVORE,Ração herbívora,Herbivore ration
+ITEM_RATION_CARNIVORE,Ração carnívora,Carnivore ration
+RECIPE_COOKING_POT,Panela,Cooking pot
+PROMPT_POT_COOK,[E] Panela: cozinhar {item},[E] Cooking pot: cook {item}
+PROMPT_POT_COOKING,Panela: cozinhando {item} ({seconds} s),Cooking pot: cooking {item} ({seconds} s)
+PROMPT_POT_TAKE,[E] Panela: pegar {item} (x{count}),[E] Cooking pot: take {item} (x{count})
+PROMPT_POT_MISSING,Panela: faltam ingredientes (e 1 galho de lenha),Cooking pot: missing ingredients (and 1 branch of firewood)

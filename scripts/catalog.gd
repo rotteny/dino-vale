@@ -16,6 +16,8 @@ const ITEMS: Array[ItemData] = [
 	preload("res://data/itens/herb.tres"),
 	preload("res://data/itens/dart.tres"),
 	preload("res://data/itens/meat.tres"),
+	preload("res://data/itens/ration_herbivore.tres"),
+	preload("res://data/itens/ration_carnivore.tres"),
 ]
 const SPECIES: Array[DinoSpecies] = [
 	preload("res://data/especies/triceratops.tres"),

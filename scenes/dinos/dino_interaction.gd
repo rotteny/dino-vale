@@ -42,9 +42,11 @@ func get_prompt() -> String:
 		return prompt + "\n" + tr("PROMPT_MOUNT") if dino.species.is_rideable else prompt
 	if dino.taming.is_digesting():
 		return tr("PROMPT_DIGESTING").format({"dino": dino_name})
-	return tr("PROMPT_FEED").format(
-		{"dino": dino_name, "item": tr(dino.taming.get_food().name_key)}
-	)
+	# Com a ração certa no inventário, o aviso mostra ela no lugar da comida comum.
+	var food := dino.taming.find_ration(Player.get_local(get_tree()))
+	if food == null:
+		food = dino.taming.get_food()
+	return tr("PROMPT_FEED").format({"dino": dino_name, "item": tr(food.name_key)})
 
 
 func interact(player: Player) -> void:

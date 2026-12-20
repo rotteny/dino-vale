@@ -44,6 +44,7 @@ func bind_player(player: Player) -> void:
 		&"build_feeder": player.builder.feeder_recipe,
 		&"build_sawmill": player.builder.sawmill_recipe,
 		&"build_henhouse": player.builder.henhouse_recipe,
+		&"build_cooking_pot": player.builder.cooking_pot_recipe,
 		&"craft_darts": player.crafter.darts_recipe,
 	})
 

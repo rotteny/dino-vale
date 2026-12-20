@@ -23,6 +23,7 @@ attack_range = 0.6
 skittish_range = 8.0
 max_torpor = 20.0
 taming_food = ExtResource("1_cs001")
+diet = &"carnivore"
 work_kind = &"henhouse"
 work_seconds = 30.0
 diet_foods = Array[ExtResource("2_cs001")]([ExtResource("1_cs001")])

@@ -69,6 +69,9 @@ extends Resource
 @export var torpor_per_level: float = 0.07
 ## Comida aceita durante a doma e quantas são necessárias no nível 1.
 @export var taming_food: ItemData
+## Dieta da espécie ("herbivore" ou "carnivore"): decide qual ração ela aceita
+## na doma. Não é derivada de diet_foods.
+@export var diet: StringName
 
 @export_group("Trabalho")
 ## Posto em que a espécie trabalha ("sawmill" = serraria, "henhouse" =
@@ -89,7 +92,7 @@ extends Resource
 @export var taming_food_amount: int = 5
 ## Aumento da quantidade de comida por nível, em fração.
 @export var food_per_level: float = 0.035
-## Eficiência perdida a cada comida. As rações, no futuro, não vão tirar nada.
+## Eficiência perdida a cada comida. Ração usa a própria perda (ItemData.effectiveness_loss).
 @export var food_effectiveness_loss: float = 0.03
 ## Segundos entre uma comida e outra.
 @export var digestion_seconds: float = 5.0

@@ -124,13 +124,36 @@ func add_torpor(amount: float) -> void:
 	changed.emit()
 
 
-## Dá uma comida do inventário do jogador. Devolve false se não deu.
+## A ração da dieta desta espécie que o jogador tem, ou null. Ração de outra
+## dieta não conta: não é "comida ruim", é como se não existisse.
+func find_ration(player: Player) -> ItemData:
+	if player == null or _species.diet.is_empty():
+		return null
+	for item: ItemData in player.inventory.get_items().keys():
+		if item.ration_diet == _species.diet and player.inventory.get_amount(item) > 0:
+			return item
+	return null
+
+
+## Dá uma ração (se o jogador tiver) ou a comida comum. Devolve false se não deu.
 func feed(player: Player) -> bool:
-	if not _is_asleep or is_digesting() or not player.inventory.spend({_species.taming_food: 1}):
+	if not _is_asleep or is_digesting():
 		return false
-	_progress = minf(_progress + 1.0 / _food_needed, 1.0)
-	_lose_effectiveness(_species.food_effectiveness_loss)
-	_digestion_left = _species.digestion_seconds
+	var ration := find_ration(player)
+	var speed := 1.0
+	var loss := _species.food_effectiveness_loss
+	var digestion := _species.digestion_seconds
+	if ration != null:
+		if not player.inventory.spend({ration: 1}):
+			return false
+		speed = ration.taming_speed
+		loss = ration.effectiveness_loss
+		digestion *= ration.digestion_factor
+	elif not player.inventory.spend({_species.taming_food: 1}):
+		return false
+	_progress = minf(_progress + speed / _food_needed, 1.0)
+	_lose_effectiveness(loss)
+	_digestion_left = digestion
 	# A folga evita que 5 x 0,2 pare em 0,9999 por arredondamento.
 	if _progress >= 0.999:
 		_finish(player)

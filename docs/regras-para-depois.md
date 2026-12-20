@@ -83,3 +83,11 @@ Depende de existir água no mapa.
 ## Já no jogo, mas ainda fora do GDD
 
 Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que caçam outros dinos, inclusive os que estão sendo domados. Dino só foge com torpor alto, e o golpe dos dinos é em área. Detalhes em `decisoes.md`.
+
+## Rações e panela (para depois)
+
+- A ração melhora o vínculo inicial (GDD); `ItemData.ration_bond` fica reservado, sem uso por enquanto.
+- Estrago de ração e de ovo.
+- Descoberta de receitas por combinação de ingredientes.
+- Receitas liberadas por nível.
+- Dietas onívora, de peixe e de inseto (hoje só herbívora e carnívora).
