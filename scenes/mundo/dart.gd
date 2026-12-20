@@ -4,6 +4,9 @@ extends Node3D
 ##
 ## A cada passo, lança um raio do ponto antigo ao novo. Assim um objeto rápido
 ## não atravessa o alvo entre um passo e outro.
+##
+## Todos os computadores calculam o mesmo voo. O efeito e o fim do dardo são
+## decididos por quem hospeda.
 
 ## Camadas "world" e "dino".
 const HIT_MASK: int = 9
@@ -18,10 +21,14 @@ var _velocity: Vector3
 var _thrower: Player
 
 
+func _ready() -> void:
+	look_at(global_position + _velocity)
+
+
 func _physics_process(delta: float) -> void:
 	lifetime -= delta
 	if lifetime <= 0.0:
-		queue_free()
+		_finish()
 		return
 	_velocity += Vector3.DOWN * drop * delta
 	var next := global_position + _velocity * delta
@@ -31,12 +38,21 @@ func _physics_process(delta: float) -> void:
 		look_at(next)
 		global_position = next
 		return
-	if hit.collider is Dino:
+	if multiplayer.is_server() and hit.collider is Dino and is_instance_valid(_thrower):
 		(hit.collider as Dino).receive_dart(torpor, _thrower)
-	queue_free()
+	_finish()
 
 
+## Nos outros computadores só some da vista; quem hospeda é que apaga.
+func _finish() -> void:
+	if multiplayer.is_server():
+		queue_free()
+	else:
+		visible = false
+		set_physics_process(false)
+
+
+## Chamado antes de o dardo entrar no mundo.
 func launch(thrower: Player, direction: Vector3) -> void:
 	_thrower = thrower
 	_velocity = direction * speed
-	look_at(global_position + direction)

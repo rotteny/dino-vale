@@ -2,8 +2,8 @@ class_name Stamina
 extends Node
 ## Vigor de um jogador ou de um dino montado.
 ##
-## Cada um tem o seu, como filho da própria cena. No co-op, este é um dos nós
-## que serão sincronizados pela rede.
+## Cada um tem o seu, como filho da própria cena. No co-op, o do jogador é
+## calculado no computador dele, junto com o movimento; o do dino, por quem hospeda.
 
 ## Emitido quando o Vigor muda. A interface escuta isso para se atualizar.
 signal stamina_changed(current: float, maximum: float)
@@ -25,7 +25,8 @@ var _is_exhausted: bool = false
 
 
 func _ready() -> void:
-	_stamina = max_stamina
+	if is_multiplayer_authority():
+		_stamina = max_stamina
 
 
 ## Define o máximo e enche o Vigor.
@@ -33,6 +34,11 @@ func reset(maximum: float) -> void:
 	max_stamina = maximum
 	_stamina = maximum
 	_is_exhausted = false
+	stamina_changed.emit(_stamina, max_stamina)
+
+
+## Avisa a interface depois que o Vigor chega pela rede.
+func notify_changed() -> void:
 	stamina_changed.emit(_stamina, max_stamina)
 
 

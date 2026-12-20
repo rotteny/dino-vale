@@ -6,6 +6,9 @@ extends CharacterBody3D
 ## Nocauteado por dardos, pode ser domado e passa a seguir o dono.
 ## As espécies maiores podem ser montadas (ver Rider).
 ##
+## No co-op, a IA só roda em quem hospeda. Os outros computadores recebem posição,
+## estado e animação pelo StateSync e apenas mostram.
+##
 ## A IA é uma máquina de estados: o dino está sempre em um único State, e cada
 ## estado tem uma função que decide o que fazer e quando trocar.
 
@@ -37,7 +40,21 @@ const WANDER_TIMEOUT: float = 12.0
 @export var look_ahead: float = 4.5
 
 ## Sexo e pontos de nível deste dino.
-var genes: DinoGenes
+var genes: DinoGenes = DinoGenes.new()
+## O que a rede envia. Um Resource não viaja, então os genes vão em partes.
+var net_position: Vector3
+var net_yaw: float = 0.0
+var net_sex: int:
+	get:
+		return genes.sex
+	set(value):
+		genes.sex = value as DinoGenes.Sex
+var net_points: PackedInt32Array:
+	get:
+		# Uma cópia, senão a rede não perceberia que os pontos mudaram.
+		return genes.points.duplicate()
+	set(value):
+		genes.points = value
 
 var _state: State = State.IDLE
 ## Última ordem do dono, para voltar a ela depois de uma luta.
@@ -62,6 +79,12 @@ var _ride_direction: Vector3
 var _ride_wants_run: bool = false
 var _ride_current_speed: float = 0.0
 var _is_striking: bool = false
+## Animação atual, também enviada pela rede.
+var _action: String = "Idle"
+var _action_speed: float = 1.0
+## A última animação mostrada nos outros computadores.
+var _shown_action: String = ""
+var _shown_speed: float = 0.0
 
 @onready var health: Health = $Health
 @onready var taming: Taming = $Taming
@@ -71,21 +94,32 @@ var _is_striking: bool = false
 @onready var _visual: Node3D = $Visual
 @onready var _shape: CollisionShape3D = $CollisionShape3D
 @onready var _nameplate: Nameplate = $Nameplate
+@onready var _wounds: Wounds = $Wounds
+@onready var _state_sync: MultiplayerSynchronizer = $StateSync
 
 
 func _ready() -> void:
 	_home = global_position
 	add_to_group(BEINGS_GROUP)
-	var level := wild_level if wild_level > 0 else randi_range(1, DinoGenes.MAX_WILD_LEVEL)
-	genes = DinoGenes.roll(level)
+	if is_multiplayer_authority():
+		var level := wild_level if wild_level > 0 else randi_range(1, DinoGenes.MAX_WILD_LEVEL)
+		genes = DinoGenes.roll(level)
+		_publish_motion()
 	_meat_left = species.meat_amount
 	taming.setup(species, genes)
 	_setup_body()
 	_setup_model()
+	health.changed.connect(_on_health_changed)
+	if not is_multiplayer_authority():
+		global_position = net_position
+		rotation.y = net_yaw
+		_interaction.setup()
+		_state_sync.delta_synchronized.connect(_on_state_received)
+		_on_state_received()
+		return
 	taming.knocked_out.connect(_on_knocked_out)
 	taming.woke_up.connect(_calm_down)
 	taming.tamed.connect(_on_tamed)
-	health.changed.connect(_on_health_changed)
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 	_apply_genes()
@@ -96,6 +130,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	# No co-op, só quem hospeda a partida controla os dinos.
 	if not is_multiplayer_authority():
+		NetMotion.follow_position(self, net_position, delta)
+		NetMotion.follow_yaw(self, net_yaw, delta)
 		return
 	_state_time += delta
 	_cooldown_left -= delta
@@ -124,6 +160,7 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	move_and_slide()
+	_publish_motion()
 
 
 func get_state() -> State:
@@ -140,7 +177,6 @@ func toggle_follow() -> void:
 	# Uma ordem também interrompe uma luta.
 	_target = null
 	_enter(_order)
-	_refresh_nameplate()
 	_interaction.refresh()
 
 
@@ -151,12 +187,13 @@ func get_title() -> String:
 	)
 
 
-func can_be_ridden_by(player: Player) -> bool:
+## Qualquer jogador pode montar um dino domado, mesmo emprestado (GDD).
+func can_be_ridden() -> bool:
 	return (
 		species.is_rideable
 		and _state != State.MOUNTED
 		and not health.is_dead()
-		and taming.get_tamer() == player
+		and taming.is_tamed()
 	)
 
 
@@ -174,7 +211,6 @@ func end_ride() -> void:
 	_nameplate.visible = true
 	if not health.is_dead():
 		_enter(_order)
-	_refresh_nameplate()
 
 
 ## Pedido do cavaleiro: para onde ir e se é para correr.
@@ -315,7 +351,13 @@ func _process_flee(delta: float) -> void:
 
 
 func _process_follow(delta: float) -> void:
-	var to_tamer := _flat(taming.get_tamer().global_position - global_position)
+	var tamer := taming.get_tamer()
+	# O dono saiu da partida: espera por ele aqui.
+	if tamer == null:
+		_stop()
+		_play("Idle")
+		return
+	var to_tamer := _flat(tamer.global_position - global_position)
 	var distance := to_tamer.length()
 	if distance <= species.follow_distance:
 		_is_catching_up = false
@@ -390,12 +432,12 @@ func _can_hurt(being: Node3D) -> bool:
 		return false
 	if being == _target:
 		return true
+	# Dinos domados nunca ferem jogadores nem dinos de outros jogadores.
 	if being is Player:
-		var player := being as Player
-		return player != taming.get_tamer() and not player.rider.is_mounted()
+		return not taming.is_tamed() and not (being as Player).rider.is_mounted()
 	var dino := being as Dino
 	if taming.is_tamed():
-		return dino.taming.get_tamer() != taming.get_tamer()
+		return not dino.taming.is_tamed()
 	# Selvagens da mesma espécie não se ferem por acidente: senão um bando se mataria.
 	return dino.species != species
 
@@ -420,7 +462,6 @@ func _calm_down() -> void:
 	# Passa a morar onde parou, em vez de atravessar o mapa de volta.
 	_home = global_position
 	_enter(_order if taming.is_tamed() else State.IDLE)
-	_refresh_nameplate()
 
 
 func _enter(state: State) -> void:
@@ -517,31 +558,41 @@ func _setup_model() -> void:
 	var model := species.model.instantiate() as Node3D
 	model.scale = Vector3.ONE * species.model_scale
 	_visual.add_child(model)
+	_wounds.setup(model)
 	_animation = model.get_node("AnimationPlayer") as AnimationPlayer
 	for action: String in ["Idle", "Walk", "Run"]:
 		_animation.get_animation(species.animation_prefix + action).loop_mode = Animation.LOOP_LINEAR
 
 
 func _play(action: String, speed_scale: float = 1.0) -> void:
+	_action = action
+	_action_speed = speed_scale
 	# O segundo valor é a mistura: 0.2 s de transição entre uma animação e outra.
 	_animation.play(species.animation_prefix + action, 0.2, speed_scale)
 
 
+func _publish_motion() -> void:
+	net_position = global_position
+	net_yaw = rotation.y
+
+
+## Nos outros computadores: mostra o que chegou de quem hospeda.
+func _on_state_received() -> void:
+	if _state == State.DEAD:
+		collision_layer = 0
+	_nameplate.visible = _state != State.MOUNTED
+	_refresh_nameplate()
+	if _shown_action != _action or not is_equal_approx(_shown_speed, _action_speed):
+		_shown_action = _action
+		_shown_speed = _action_speed
+		_animation.play(species.animation_prefix + _action, 0.2, _action_speed)
+	health.notify_changed()
+	stamina.notify_changed()
+	taming.changed.emit()
+
+
 func _refresh_nameplate() -> void:
-	_nameplate.show_identity(get_title(), genes.sex, taming.is_tamed())
-	_nameplate.show_health(health.get_health(), health.max_health)
-	_nameplate.show_status(_get_status())
-
-
-func _get_status() -> String:
-	match _state:
-		State.UNCONSCIOUS:
-			return tr("STATUS_ASLEEP")
-		State.FOLLOW:
-			return tr("STATUS_FOLLOWING")
-		State.STAY:
-			return tr("STATUS_STAYING")
-	return ""
+	_nameplate.show_identity(get_title(), genes.sex)
 
 
 func _is_groggy() -> bool:
@@ -557,7 +608,7 @@ func _react_to(attacker: Node3D) -> void:
 
 
 func _on_health_changed(_current: float, _maximum: float) -> void:
-	_refresh_nameplate()
+	_wounds.show_damage(health.get_fraction())
 
 
 func _on_damaged(source: Node3D) -> void:
@@ -574,7 +625,6 @@ func _on_damaged(source: Node3D) -> void:
 func _on_knocked_out() -> void:
 	_target = null
 	_enter(State.UNCONSCIOUS)
-	_refresh_nameplate()
 
 
 ## A eficiência da doma vira níveis extras, com pontos sorteados.
@@ -599,6 +649,7 @@ func _apply_genes() -> void:
 	health.reset(species.max_health * (
 		1.0 + species.health_per_level * levels + species.health_per_point * health_points
 	))
+	_refresh_nameplate()
 
 
 func _on_died() -> void:

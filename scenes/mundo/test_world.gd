@@ -1,48 +1,212 @@
 extends Node3D
 ## Mundo de teste do protótipo cinza: chão, rampas, árvores e pedras.
+##
+## Quem hospeda (ou joga sozinho) cria tudo que muda: jogadores, dinos, itens,
+## construções e dardos. Os MultiplayerSpawner repetem cada criação nos outros
+## computadores, inclusive para quem entra no meio da partida.
 
 ## Abaixo dessa altura o jogador caiu para fora do mapa e volta ao início.
 const FALL_LIMIT_Y: float = -20.0
+const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
+const DINO_SCENE: PackedScene = preload("res://scenes/dinos/dino.tscn")
+const PICKUP_SCENE: PackedScene = preload("res://scenes/mundo/pickup.tscn")
+const MAX_NAME_LENGTH: int = 20
 
-@onready var _player: Player = $Player
+## Dinos e itens colocados no editor, guardados até o mundo ficar pronto.
+var _initial_dinos: Array[Dictionary] = []
+var _initial_pickups: Array[Dictionary] = []
+
 @onready var _player_hud: PlayerHud = $PlayerHud
 @onready var _spawn_point: Marker3D = $SpawnPoint
-@onready var _structures: Node3D = $Structures
+@onready var _players: Node3D = $Players
+@onready var _player_spawner: MultiplayerSpawner = $PlayerSpawner
+@onready var _dino_spawner: MultiplayerSpawner = $DinoSpawner
+@onready var _pickup_spawner: MultiplayerSpawner = $PickupSpawner
+@onready var _structure_spawner: MultiplayerSpawner = $StructureSpawner
+@onready var _dart_spawner: MultiplayerSpawner = $DartSpawner
+
+
+func _enter_tree() -> void:
+	$PlayerSpawner.spawn_function = _create_player
+	$DinoSpawner.spawn_function = _create_dino
+	$PickupSpawner.spawn_function = _create_pickup
+	$StructureSpawner.spawn_function = _create_structure
+	$DartSpawner.spawn_function = _create_dart
+	_take_initial_nodes()
 
 
 func _ready() -> void:
-	_player_hud.bind_player(_player)
-	_player.builder.structure_built.connect(_on_structure_built)
-	_player.dart_thrower.dart_thrown.connect(_on_dart_thrown)
-	_player.health.died.connect(_on_player_died)
-	_respawn_player()
+	if not multiplayer.is_server():
+		_player_hud.show_connecting()
+		multiplayer.connected_to_server.connect(_on_connected_to_server)
+		return
+	for data in _initial_dinos:
+		_dino_spawner.spawn(data)
+	for data in _initial_pickups:
+		_pickup_spawner.spawn(data)
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	if Network.is_dedicated:
+		_player_hud.queue_free()
+	else:
+		_add_player(1, Network.player_name)
 
 
 func _physics_process(_delta: float) -> void:
-	if _player.global_position.y < FALL_LIMIT_Y:
-		_respawn_player()
+	if not multiplayer.is_server():
+		return
+	for player: Player in _players.get_children():
+		if player.global_position.y < FALL_LIMIT_Y:
+			_respawn_player(player)
 
 
-func _respawn_player() -> void:
-	_player.rider.dismount()
-	_player.velocity = Vector3.ZERO
-	_player.global_position = _spawn_point.global_position
+func spawn_dino(species: DinoSpecies, level: int, at: Transform3D) -> Dino:
+	return _dino_spawner.spawn({"species": species.id, "level": level, "transform": at}) as Dino
+
+
+func spawn_pickup(item: ItemData, amount: int, at: Transform3D) -> Pickup:
+	return _pickup_spawner.spawn({"item": item.id, "amount": amount, "transform": at}) as Pickup
+
+
+## Tira da cena os dinos e itens do editor, anotando como eram. Só quem
+## hospeda cria eles de novo; os outros recebem os que ainda existirem.
+func _take_initial_nodes() -> void:
+	for container: Node in [get_node_or_null("Dinos"), get_node_or_null("Pickups")]:
+		if container == null:
+			continue
+		for child: Node3D in container.get_children():
+			var data := {"name": String(child.name), "transform": child.transform}
+			if child is Dino:
+				data["species"] = (child as Dino).species.id
+				data["level"] = (child as Dino).wild_level
+				_initial_dinos.append(data)
+			elif child is Pickup:
+				data["item"] = (child as Pickup).item.id
+				data["amount"] = (child as Pickup).amount
+				_initial_pickups.append(data)
+			child.free()
+
+
+func _add_player(peer_id: int, wanted_name: String) -> void:
+	if _players.has_node(str(peer_id)):
+		return
+	_player_spawner.spawn({
+		"peer_id": peer_id,
+		"name": _make_free_name(wanted_name),
+		"position": _get_spawn_position(_players.get_child_count()),
+	})
+
+
+## Dois jogadores com o mesmo nome se confundiriam, porque o nome marca o dono
+## de cada dino.
+func _make_free_name(wanted: String) -> String:
+	var base := wanted.strip_edges().strip_escapes().left(MAX_NAME_LENGTH)
+	if base.is_empty():
+		base = tr("DEFAULT_PLAYER_NAME")
+	var free_name := base
+	var number := 2
+	while Player.find_by_name(get_tree(), free_name) != null:
+		free_name = "%s %d" % [base, number]
+		number += 1
+	return free_name
+
+
+## O primeiro nasce no ponto; os outros em volta, para ninguém nascer dentro de outro.
+func _get_spawn_position(index: int) -> Vector3:
+	if index == 0:
+		return _spawn_point.position
+	var ring := ceilf(index / 8.0)
+	return _spawn_point.position + Vector3(0.0, 0.0, 1.5 * ring).rotated(Vector3.UP, index * TAU / 8.0)
+
+
+func _respawn_player(player: Player) -> void:
+	player.rider.dismount()
+	player.move_to(_get_spawn_position(player.get_index()))
+
+
+## As funções _create_ rodam em todos os computadores, com os mesmos dados.
+func _create_player(data: Dictionary) -> Node:
+	var player := PLAYER_SCENE.instantiate() as Player
+	player.name = str(data["peer_id"])
+	player.player_name = data["name"]
+	player.position = data["position"]
+	player.ready.connect(_on_player_ready.bind(player), CONNECT_ONE_SHOT)
+	return player
+
+
+func _create_dino(data: Dictionary) -> Node:
+	var dino := DINO_SCENE.instantiate() as Dino
+	dino.name = data.get("name", "Dino")
+	dino.species = Catalog.get_species(data["species"])
+	dino.wild_level = data["level"]
+	dino.transform = data["transform"]
+	return dino
+
+
+func _create_pickup(data: Dictionary) -> Node:
+	var pickup := PICKUP_SCENE.instantiate() as Pickup
+	pickup.name = data.get("name", "Pickup")
+	pickup.item = Catalog.get_item(data["item"])
+	pickup.amount = data["amount"]
+	pickup.transform = data["transform"]
+	return pickup
+
+
+func _create_structure(data: Dictionary) -> Node:
+	var structure := (load(data["scene"]) as PackedScene).instantiate() as Node3D
+	structure.position = data["position"]
+	return structure
+
+
+func _create_dart(data: Dictionary) -> Node:
+	var dart := (load(data["scene"]) as PackedScene).instantiate() as Dart
+	dart.position = data["position"]
+	dart.launch(_players.get_node_or_null(data["thrower"]) as Player, data["direction"])
+	return dart
+
+
+func _on_player_ready(player: Player) -> void:
+	if player.is_multiplayer_authority():
+		_player_hud.bind_player(player)
+	if multiplayer.is_server():
+		player.builder.structure_built.connect(_on_structure_built)
+		player.dart_thrower.dart_thrown.connect(_on_dart_thrown.bind(player))
+		player.health.died.connect(_on_player_died.bind(player))
 
 
 func _on_structure_built(scene: PackedScene, at: Vector3) -> void:
-	var structure := scene.instantiate() as Node3D
-	_structures.add_child(structure)
-	structure.global_position = at
+	_structure_spawner.spawn({"scene": scene.resource_path, "position": at})
 
 
-func _on_dart_thrown(scene: PackedScene, from: Vector3, direction: Vector3) -> void:
-	var dart := scene.instantiate() as Dart
-	add_child(dart)
-	dart.global_position = from
-	dart.launch(_player, direction)
+func _on_dart_thrown(scene: PackedScene, from: Vector3, direction: Vector3, player: Player) -> void:
+	_dart_spawner.spawn({
+		"scene": scene.resource_path,
+		"position": from,
+		"direction": direction,
+		"thrower": String(player.name),
+	})
 
 
 ## No protótipo, morrer só leva de volta ao início, com a vida cheia.
-func _on_player_died() -> void:
-	_player.health.reset(_player.health.max_health)
-	_respawn_player()
+func _on_player_died(player: Player) -> void:
+	player.health.reset(player.health.max_health)
+	_respawn_player(player)
+	player.show_death.rpc_id(player.get_multiplayer_authority())
+
+
+func _on_connected_to_server() -> void:
+	_request_join.rpc_id(1, Network.player_name)
+
+
+@rpc("any_peer", "reliable")
+func _request_join(wanted_name: String) -> void:
+	if multiplayer.is_server():
+		_add_player(multiplayer.get_remote_sender_id(), wanted_name)
+
+
+## Os dinos de quem sai continuam no mundo e voltam a obedecer se ele voltar
+## com o mesmo nome.
+func _on_peer_disconnected(peer_id: int) -> void:
+	var player := _players.get_node_or_null(str(peer_id)) as Player
+	if player:
+		player.rider.dismount()
+		player.queue_free()

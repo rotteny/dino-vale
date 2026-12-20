@@ -10,6 +10,64 @@
 
 [ext_resource type="PackedScene" path="res://scenes/dinos/nameplate.tscn" id="6"]
 
+[ext_resource type="Script" path="res://scenes/dinos/wounds.gd" id="7"]
+
+[sub_resource type="SceneReplicationConfig" id="StateConfig"]
+properties/0/path = NodePath(".:net_position")
+properties/0/spawn = true
+properties/0/replication_mode = 1
+properties/1/path = NodePath(".:net_yaw")
+properties/1/spawn = true
+properties/1/replication_mode = 1
+properties/2/path = NodePath(".:net_sex")
+properties/2/spawn = true
+properties/2/replication_mode = 2
+properties/3/path = NodePath(".:net_points")
+properties/3/spawn = true
+properties/3/replication_mode = 2
+properties/4/path = NodePath(".:_state")
+properties/4/spawn = true
+properties/4/replication_mode = 2
+properties/5/path = NodePath(".:_order")
+properties/5/spawn = true
+properties/5/replication_mode = 2
+properties/6/path = NodePath(".:_action")
+properties/6/spawn = true
+properties/6/replication_mode = 2
+properties/7/path = NodePath(".:_action_speed")
+properties/7/spawn = true
+properties/7/replication_mode = 2
+properties/8/path = NodePath("Health:max_health")
+properties/8/spawn = true
+properties/8/replication_mode = 2
+properties/9/path = NodePath("Health:_health")
+properties/9/spawn = true
+properties/9/replication_mode = 2
+properties/10/path = NodePath("Stamina:max_stamina")
+properties/10/spawn = true
+properties/10/replication_mode = 2
+properties/11/path = NodePath("Stamina:_stamina")
+properties/11/spawn = true
+properties/11/replication_mode = 2
+properties/12/path = NodePath("Taming:_owner_name")
+properties/12/spawn = true
+properties/12/replication_mode = 2
+properties/13/path = NodePath("Taming:_is_asleep")
+properties/13/spawn = true
+properties/13/replication_mode = 2
+properties/14/path = NodePath("Taming:_torpor")
+properties/14/spawn = true
+properties/14/replication_mode = 2
+properties/15/path = NodePath("Taming:_progress")
+properties/15/spawn = true
+properties/15/replication_mode = 2
+properties/16/path = NodePath("Taming:_effectiveness")
+properties/16/spawn = true
+properties/16/replication_mode = 2
+properties/17/path = NodePath("Taming:_digestion_left")
+properties/17/spawn = true
+properties/17/replication_mode = 2
+
 [node name="Dino" type="CharacterBody3D"]
 collision_layer = 8
 collision_mask = 11
@@ -43,3 +101,11 @@ sprint_cost = 10.0
 stamina_regen = 12.0
 
 [node name="Nameplate" parent="." instance=ExtResource("6")]
+
+[node name="Wounds" type="Node" parent="."]
+script = ExtResource("7")
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.05
+delta_interval = 0.05
+replication_config = SubResource("StateConfig")

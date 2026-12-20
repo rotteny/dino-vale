@@ -2,8 +2,8 @@ class_name Builder
 extends Node3D
 ## Constrói receitas na frente do jogador. Por enquanto só a fogueira.
 ##
-## Ele confere o lugar, gasta os itens e avisa. Quem coloca a construção no
-## mundo é o próprio mundo, que no co-op será controlado por quem hospeda.
+## O dono do jogador confere antes, para avisar na hora, e pede. Quem hospeda
+## confere de novo, gasta os itens e avisa o mundo, que coloca a construção.
 
 signal structure_built(scene: PackedScene, at: Vector3)
 ## Emitido quando não deu para construir, com a chave do texto do motivo.
@@ -29,20 +29,31 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("build_campfire"):
-		build(campfire_recipe)
+		build_campfire()
 
 
-func build(recipe: RecipeData) -> void:
-	if not player.inventory.has_items(recipe.ingredients):
+func build_campfire() -> void:
+	if not player.inventory.has_items(campfire_recipe.ingredients):
 		build_failed.emit("NOTICE_MISSING_ITEMS")
-		return
-	var spot := global_position + player.get_facing() * build_distance
-	var ground := _find_ground(spot)
-	if ground.is_empty() or not _is_clear(ground.position):
+	elif _find_free_ground(player.get_facing()).is_empty():
 		build_failed.emit("NOTICE_NO_SPACE")
+	else:
+		_request_campfire.rpc_id(1, player.get_facing())
+
+
+@rpc("authority", "call_local", "reliable")
+func _request_campfire(facing: Vector3) -> void:
+	if not multiplayer.is_server() or not facing.is_finite():
 		return
-	player.inventory.spend(recipe.ingredients)
-	structure_built.emit(recipe.result_scene, ground.position)
+	var ground := _find_free_ground(facing.normalized())
+	if not ground.is_empty() and player.inventory.spend(campfire_recipe.ingredients):
+		structure_built.emit(campfire_recipe.result_scene, ground.position)
+
+
+## O chão à frente do jogador, ou vazio se não couber uma construção ali.
+func _find_free_ground(facing: Vector3) -> Dictionary:
+	var ground := _find_ground(global_position + facing * build_distance)
+	return ground if not ground.is_empty() and _is_clear(ground.position) else {}
 
 
 ## Lança um raio para baixo e devolve o ponto do chão, ou vazio se não houver.

@@ -3,7 +3,7 @@ extends Node3D
 ## Montar, conduzir e desmontar um dino domado.
 ##
 ## Montado, o jogador não anda: ele só diz ao dino para onde ir e fica preso à
-## sela. Quem se move é o dino, que no co-op é controlado por quem hospeda.
+## sela. Quem decide e move o dino é quem hospeda; o dono deste jogador só pede.
 
 signal mounted(dino: Dino)
 signal dismounted
@@ -17,6 +17,9 @@ const WORLD_MASK: int = 1
 ## Distância da câmera a pé e montado, em metros.
 @export var foot_camera_distance: float = 5.0
 @export var mounted_camera_distance: float = 8.0
+
+## Caminho do dino montado, ou vazio. Só quem hospeda altera; os outros recebem.
+var mount_path: String = ""
 
 var _mount: Dino
 var _foot_layer: int = 0
@@ -36,55 +39,106 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("mount"):
 		return
 	if is_mounted():
-		dismount()
+		_request_dismount.rpc_id(1)
 		return
 	var target := player.interactor.get_target() as DinoInteraction
-	if target and target.dino.can_be_ridden_by(player):
-		mount(target.dino)
+	if target and target.dino.can_be_ridden():
+		_request_mount.rpc_id(1, target.dino.get_path())
 
 
 func is_mounted() -> bool:
-	return _mount != null
+	return is_instance_valid(_mount)
 
 
 func get_mount() -> Dino:
 	return _mount
 
 
+## Só em quem hospeda.
 func mount(dino: Dino) -> void:
-	_mount = dino
-	_mount.health.died.connect(dismount)
-	_mount.start_ride()
-	# Sem colisão, para o corpo do jogador não empurrar o próprio dino.
-	player.collision_layer = 0
-	player.collision_mask = 0
-	player.interactor.set_enabled(false)
-	player.set_camera_distance(mounted_camera_distance)
-	mounted.emit(_mount)
+	mount_path = String(dino.get_path())
+	dino.health.died.connect(dismount)
+	dino.start_ride()
+	_attach(dino)
 
 
+## Só em quem hospeda.
 func dismount() -> void:
 	if not is_mounted():
 		return
 	var dino := _mount
-	_mount = null
 	dino.health.died.disconnect(dismount)
 	dino.end_ride()
-	player.velocity = Vector3.ZERO
-	player.global_position = _find_dismount_spot(dino)
-	player.collision_layer = _foot_layer
-	player.collision_mask = _foot_mask
-	player.interactor.set_enabled(true)
-	player.set_camera_distance(foot_camera_distance)
-	dismounted.emit()
+	var spot := _find_dismount_spot(dino)
+	_detach.rpc()
+	player.move_to(spot)
 
 
-## Chamado pelo Player a cada passo de física enquanto está montado.
-func drive(direction: Vector3, wants_run: bool) -> void:
-	_mount.set_ride_command(direction, wants_run)
+## Nos outros computadores: monta quando o dino informado já existe aqui.
+func catch_up() -> void:
+	if mount_path.is_empty() or is_mounted():
+		return
+	var dino := get_node_or_null(mount_path) as Dino
+	if dino:
+		_attach(dino)
+
+
+## Prende o jogador à sela. Roda em todos os computadores.
+func follow_mount() -> void:
 	player.velocity = Vector3.ZERO
 	player.global_position = _mount.get_seat_position()
 	player.face(-_mount.global_basis.z)
+
+
+func drive(direction: Vector3, wants_run: bool) -> void:
+	_request_ride.rpc_id(1, direction, wants_run)
+
+
+func _attach(dino: Dino) -> void:
+	_mount = dino
+	# Sem colisão, para o corpo do jogador não empurrar o próprio dino.
+	player.collision_layer = 0
+	player.collision_mask = 0
+	if is_multiplayer_authority():
+		player.interactor.set_enabled(false)
+		player.set_camera_distance(mounted_camera_distance)
+	mounted.emit(_mount)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _detach() -> void:
+	if multiplayer.get_remote_sender_id() != 1:
+		return
+	mount_path = ""
+	_mount = null
+	player.collision_layer = _foot_layer
+	player.collision_mask = _foot_mask
+	if is_multiplayer_authority():
+		player.interactor.set_enabled(true)
+		player.set_camera_distance(foot_camera_distance)
+	dismounted.emit()
+
+
+@rpc("authority", "call_local", "reliable")
+func _request_mount(dino_path: NodePath) -> void:
+	var dino := get_node_or_null(dino_path) as Dino
+	if multiplayer.is_server() and dino and not is_mounted():
+		if player.is_near(dino) and dino.can_be_ridden():
+			mount(dino)
+
+
+@rpc("authority", "call_local", "reliable")
+func _request_dismount() -> void:
+	if multiplayer.is_server():
+		dismount()
+
+
+## Vai a cada passo de física; se um pedido se perder, o próximo já corrige.
+@rpc("authority", "call_local", "unreliable_ordered")
+func _request_ride(direction: Vector3, wants_run: bool) -> void:
+	if multiplayer.is_server() and is_mounted() and direction.is_finite():
+		direction.y = 0.0
+		_mount.set_ride_command(direction.limit_length(1.0), wants_run)
 
 
 ## Tenta descer pelos lados e por trás. Se tudo estiver bloqueado, fica em cima.

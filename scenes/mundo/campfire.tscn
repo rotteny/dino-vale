@@ -3,6 +3,11 @@
 [ext_resource type="Script" path="res://scenes/mundo/campfire.gd" id="1"]
 [ext_resource type="Resource" path="res://data/itens/branch.tres" id="2"]
 
+[sub_resource type="SceneReplicationConfig" id="StateConfig"]
+properties/0/path = NodePath(".:_seconds_left")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+
 [sub_resource type="CylinderShape3D" id="AreaShape"]
 radius = 0.6
 height = 0.6
@@ -84,3 +89,7 @@ position = Vector3(0, 0.9, 0)
 light_color = Color(1, 0.65, 0.35, 1)
 light_energy = 2.0
 omni_range = 8.0
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+delta_interval = 1.0
+replication_config = SubResource("StateConfig")

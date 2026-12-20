@@ -27,3 +27,17 @@ Fase 1 — protótipo cinza. Bloco 1: fundamentos da Godot 4.
 ## Licença
 
 Software proprietário gratuito, todos os direitos reservados. Veja [LICENSE.md](LICENSE.md). Componentes de terceiros: [CREDITS.md](CREDITS.md).
+
+## Jogar em grupo
+
+No menu, um jogador escolhe **Hospedar partida** e os outros digitam o endereço dele e escolhem **Entrar na partida**. A porta é a 24545 (UDP); fora da mesma rede, quem hospeda precisa liberá-la no roteador. O Windows pode pedir permissão no firewall na primeira vez.
+
+Servidor dedicado, sem janela e sem jogador:
+
+```
+Godot_v4.8-stable_win64_console.exe --headless --path C:\Projetos\dino-vale -- --server --port=24545 --max-connections=64
+```
+
+Outras opções depois de `--`: `--host` (hospeda jogando), `--join=ENDEREÇO`, `--name=NOME` e `--bind=IP`.
+
+Para testar no mesmo PC pelo editor: **Depurar > Personalizar instâncias de execução**, ative várias instâncias e rode com F5. Numa janela escolha Hospedar e, nas outras, Entrar com o endereço 127.0.0.1.

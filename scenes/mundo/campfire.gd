@@ -15,7 +15,12 @@ var _seconds_left: float = 0.0
 
 
 func _ready() -> void:
-	_set_seconds_left(initial_seconds)
+	$StateSync.delta_synchronized.connect(_refresh_fire)
+	if is_multiplayer_authority():
+		_set_seconds_left(initial_seconds)
+	else:
+		set_physics_process(false)
+		_refresh_fire()
 
 
 func _physics_process(delta: float) -> void:
@@ -41,4 +46,8 @@ func interact(player: Player) -> void:
 
 func _set_seconds_left(value: float) -> void:
 	_seconds_left = maxf(value, 0.0)
+	_refresh_fire()
+
+
+func _refresh_fire() -> void:
 	_fire.visible = is_lit()

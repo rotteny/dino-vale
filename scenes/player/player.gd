@@ -4,6 +4,17 @@ extends CharacterBody3D
 ##
 ## O corpo em si nunca gira, só o nó Visual. Assim a câmera, que é filha do
 ## corpo, não é arrastada quando o personagem vira.
+##
+## No co-op, o nome do nó é o número do computador do jogador. Cada computador
+## move o próprio personagem; vida, itens e montaria são de quem hospeda.
+
+## Emitido só no computador de quem morreu.
+signal died
+
+const PLAYERS_GROUP: StringName = &"players"
+## Distância máxima aceita por quem hospeda para interagir, em metros. Folgada,
+## porque um dino grande é alcançado longe do centro dele.
+const MAX_INTERACT_DISTANCE: float = 6.0
 
 @export_group("Movimento")
 ## Velocidades em metros por segundo. São fixas: não sobem de nível (GDD).
@@ -21,6 +32,16 @@ extends CharacterBody3D
 @export var rise_gravity_scale: float = 2.0
 @export var fall_gravity_scale: float = 2.6
 
+## Nome escolhido pelo jogador. Marca de quem é cada dino.
+var player_name: String = ""
+## Posição e direção enviadas pelo dono deste personagem aos outros.
+var net_position: Vector3
+var net_yaw: float = 0.0
+## Quantos teleportes o dono já recebeu. Posições enviadas antes do último
+## teleporte chegam atrasadas e são ignoradas, senão puxariam o corpo de volta.
+var net_teleports: int = 0
+var _teleports: int = 0
+
 @onready var stamina: Stamina = $Stamina
 @onready var inventory: Inventory = $Inventory
 @onready var interactor: Interactor = $Interactor
@@ -32,29 +53,102 @@ extends CharacterBody3D
 @onready var _melee_attack: MeleeAttack = $MeleeAttack
 @onready var _camera_rig: CameraRig = $CameraRig
 @onready var _visual: Node3D = $Visual
+@onready var _name_label: Label3D = $NameLabel
+@onready var _state_sync: MultiplayerSynchronizer = $StateSync
+
+
+## O jogador deste computador, ou null num servidor dedicado.
+static func get_local(tree: SceneTree) -> Player:
+	for player: Player in tree.get_nodes_in_group(PLAYERS_GROUP):
+		if player.is_multiplayer_authority():
+			return player
+	return null
+
+
+## O jogador com este nome, ou null se ele não estiver na partida.
+static func find_by_name(tree: SceneTree, wanted: String) -> Player:
+	for player: Player in tree.get_nodes_in_group(PLAYERS_GROUP):
+		if player.player_name == wanted:
+			return player
+	return null
+
+
+## Antes do _ready dos filhos, que já perguntam quem manda neste personagem.
+func _enter_tree() -> void:
+	set_multiplayer_authority(maxi(String(name).to_int(), 1))
+	for node: Node in [$Health, $Inventory, $StateSync]:
+		node.set_multiplayer_authority(1)
 
 
 func _ready() -> void:
 	add_to_group(Dino.BEINGS_GROUP)
+	add_to_group(PLAYERS_GROUP)
+	net_position = global_position
+	_name_label.text = player_name
+	_name_label.visible = not is_multiplayer_authority()
+	_state_sync.delta_synchronized.connect(health.notify_changed)
 	_melee_attack.swung.connect(_on_melee_attack_swung)
 
 
 func _physics_process(delta: float) -> void:
-	# No co-op, cada computador só move o próprio personagem.
+	rider.catch_up()
+	if rider.is_mounted():
+		rider.follow_mount()
 	if not is_multiplayer_authority():
+		if not rider.is_mounted() and net_teleports == _teleports:
+			NetMotion.follow_position(self, net_position, delta)
+			NetMotion.follow_yaw(_visual, net_yaw, delta)
 		return
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := _camera_rig.get_move_direction(input)
 	if rider.is_mounted():
 		stamina.update_stamina(false, delta)
 		rider.drive(direction, Input.is_action_pressed("sprint"))
-		return
+	else:
+		_process_on_foot(direction, delta)
+	net_position = global_position
+	net_yaw = _visual.rotation.y
+	net_teleports = _teleports
+
+
+func _process_on_foot(direction: Vector3, delta: float) -> void:
 	var is_sprinting := _wants_to_sprint(direction) and stamina.can_sprint()
 	stamina.update_stamina(is_sprinting, delta)
 	_apply_vertical_motion(delta)
 	_apply_horizontal_motion(direction, sprint_speed if is_sprinting else walk_speed, delta)
 	_face_direction(direction, delta)
 	move_and_slide()
+
+
+## Coloca o jogador num lugar, sem deslizar até lá.
+func place_at(to: Vector3) -> void:
+	velocity = Vector3.ZERO
+	global_position = to
+	net_position = to
+
+
+func is_near(node: Node3D) -> bool:
+	return global_position.distance_to(node.global_position) <= MAX_INTERACT_DISTANCE
+
+
+## Só em quem hospeda: leva o jogador a um lugar em todos os computadores.
+func move_to(to: Vector3) -> void:
+	_teleports += 1
+	_teleport.rpc(to, _teleports)
+
+
+## Só quem hospeda (sempre o número 1) pode mandar estas duas.
+@rpc("any_peer", "call_local", "reliable")
+func _teleport(to: Vector3, count: int) -> void:
+	if multiplayer.get_remote_sender_id() == 1:
+		_teleports = count
+		place_at(to)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func show_death() -> void:
+	if multiplayer.get_remote_sender_id() == 1:
+		died.emit()
 
 
 ## Direção para onde o personagem está olhando.

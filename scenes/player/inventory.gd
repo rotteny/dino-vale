@@ -3,6 +3,7 @@ extends Node
 ## Itens que um jogador carrega, limitados pelo peso (atributo Carga).
 ##
 ## Único lugar que guarda e altera os itens. A interface só escuta os sinais.
+## No co-op, quem altera é quem hospeda; o dono do jogador recebe uma cópia.
 
 ## Emitido quando qualquer quantidade muda.
 signal changed
@@ -20,9 +21,11 @@ func add_item(item: ItemData, amount: int) -> int:
 	var accepted := mini(amount, _get_room_for(item))
 	if accepted > 0:
 		_items[item] = get_amount(item) + accepted
-		changed.emit()
+		_announce_change()
 	if accepted < amount:
 		item_rejected.emit(item)
+		if _has_remote_owner():
+			_receive_rejection.rpc_id(_get_owner_id(), item.id)
 	return accepted
 
 
@@ -34,7 +37,7 @@ func spend(cost: Dictionary[ItemData, int]) -> bool:
 		_items[item] -= cost[item]
 		if _items[item] == 0:
 			_items.erase(item)
-	changed.emit()
+	_announce_change()
 	return true
 
 
@@ -66,3 +69,34 @@ func _get_room_for(item: ItemData) -> int:
 		return 9999
 	# A folga mínima evita perder uma unidade por arredondamento de decimais.
 	return maxi(0, floori((max_weight - get_weight()) / item.weight + 0.001))
+
+
+func _get_owner_id() -> int:
+	return get_parent().get_multiplayer_authority()
+
+
+func _has_remote_owner() -> bool:
+	return _get_owner_id() in multiplayer.get_peers()
+
+
+func _announce_change() -> void:
+	changed.emit()
+	if not _has_remote_owner():
+		return
+	var amounts: Dictionary[StringName, int] = {}
+	for item in _items:
+		amounts[item.id] = _items[item]
+	_receive_items.rpc_id(_get_owner_id(), amounts)
+
+
+@rpc("authority", "reliable")
+func _receive_items(amounts: Dictionary) -> void:
+	_items.clear()
+	for id: StringName in amounts:
+		_items[Catalog.get_item(id)] = amounts[id]
+	changed.emit()
+
+
+@rpc("authority", "reliable")
+func _receive_rejection(item_id: StringName) -> void:
+	item_rejected.emit(Catalog.get_item(item_id))

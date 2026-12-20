@@ -11,13 +11,14 @@ config_version=5
 [application]
 
 config/name="Dino Vale"
-run/main_scene="res://scenes/mundo/test_world.tscn"
+run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 config/icon="res://icon.svg"
 
 [autoload]
 
 LabStats="*res://scenes/estudo/lab_stats.gd"
+Network="*res://scripts/network.gd"
 
 [display]
 

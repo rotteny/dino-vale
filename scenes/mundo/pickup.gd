@@ -10,6 +10,7 @@ extends Interactable
 
 func _ready() -> void:
 	_mesh.mesh = item.world_mesh
+	$StateSync.delta_synchronized.connect(prompt_changed.emit)
 
 
 func get_prompt() -> String:

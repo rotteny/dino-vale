@@ -31,7 +31,9 @@ var _effectiveness: float = 1.0
 var _digestion_left: float = 0.0
 var _since_last_dart: float = 0.0
 var _is_asleep: bool = false
-var _tamer: Player
+## Nome do dono, ou vazio se é selvagem. Guardar o nome, e não o jogador, faz o
+## dino continuar dele se ele sair da partida e voltar.
+var _owner_name: String = ""
 
 
 func _physics_process(delta: float) -> void:
@@ -73,12 +75,20 @@ func is_asleep() -> bool:
 
 
 func is_tamed() -> bool:
-	return _tamer != null
+	return not _owner_name.is_empty()
 
 
-## O jogador que domou este dino, ou null se ele é selvagem.
+func get_owner_name() -> String:
+	return _owner_name
+
+
+## O dono deste dino, ou null se ele é selvagem ou o dono não está na partida.
 func get_tamer() -> Player:
-	return _tamer
+	return Player.find_by_name(get_tree(), _owner_name) if is_tamed() else null
+
+
+func is_owned_by(player: Player) -> bool:
+	return is_tamed() and player != null and player.player_name == _owner_name
 
 
 func get_food() -> ItemData:
@@ -143,7 +153,7 @@ func _wake_up() -> void:
 
 
 func _finish(player: Player) -> void:
-	_tamer = player
+	_owner_name = player.player_name
 	_is_asleep = false
 	_torpor = 0.0
 	tamed.emit()

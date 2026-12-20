@@ -23,8 +23,10 @@ func get_prompt() -> String:
 	if dino.health.is_dead():
 		return tr("PROMPT_HARVEST").format({"dino": dino_name})
 	if dino.taming.is_tamed():
-		var key := "PROMPT_STAY" if dino.is_following() else "PROMPT_FOLLOW"
-		var prompt := tr(key).format({"dino": dino_name})
+		var key := "PROMPT_OWNED"
+		if dino.taming.is_owned_by(Player.get_local(get_tree())):
+			key = "PROMPT_STAY" if dino.is_following() else "PROMPT_FOLLOW"
+		var prompt := tr(key).format({"dino": dino_name, "owner": dino.taming.get_owner_name()})
 		return prompt + "\n" + tr("PROMPT_MOUNT") if dino.species.is_rideable else prompt
 	if dino.taming.is_digesting():
 		return tr("PROMPT_DIGESTING").format({"dino": dino_name})
@@ -38,7 +40,7 @@ func interact(player: Player) -> void:
 		dino.harvest(player)
 	elif dino.taming.is_asleep():
 		dino.taming.feed(player)
-	elif dino.taming.get_tamer() == player:
+	elif dino.taming.is_owned_by(player):
 		dino.toggle_follow()
 
 

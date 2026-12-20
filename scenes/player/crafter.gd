@@ -17,12 +17,25 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("craft_darts"):
-		craft(darts_recipe)
+		craft_darts()
 
 
-func craft(recipe: RecipeData) -> void:
-	if not player.inventory.spend(recipe.ingredients):
+func craft_darts() -> void:
+	if player.inventory.has_items(darts_recipe.ingredients):
+		_request_darts.rpc_id(1)
+	else:
 		craft_failed.emit("NOTICE_MISSING_ITEMS")
+
+
+@rpc("authority", "call_local", "reliable")
+func _request_darts() -> void:
+	if not multiplayer.is_server() or not player.inventory.spend(darts_recipe.ingredients):
 		return
-	var amount := player.inventory.add_item(recipe.result_item, recipe.result_amount)
-	crafted.emit(recipe.result_item, amount)
+	var amount := player.inventory.add_item(darts_recipe.result_item, darts_recipe.result_amount)
+	_confirm_darts.rpc_id(get_multiplayer_authority(), amount)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _confirm_darts(amount: int) -> void:
+	if multiplayer.get_remote_sender_id() == 1:
+		crafted.emit(darts_recipe.result_item, amount)

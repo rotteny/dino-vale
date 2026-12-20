@@ -1,6 +1,7 @@
 class_name Health
 extends Node
 ## Vida de qualquer ser vivo, jogador ou dino. Único lugar que altera a vida.
+## No co-op, só quem hospeda chama take_damage e reset.
 
 signal changed(current: float, maximum: float)
 ## Emitido a cada golpe. O source é quem causou o dano.
@@ -18,7 +19,9 @@ static func of(being: Node3D) -> Health:
 
 
 func _ready() -> void:
-	_health = max_health
+	# Nos outros computadores, a vida chega de quem hospeda.
+	if is_multiplayer_authority():
+		_health = max_health
 
 
 func get_health() -> float:
@@ -37,6 +40,11 @@ func is_dead() -> bool:
 func reset(maximum: float) -> void:
 	max_health = maximum
 	_health = maximum
+	changed.emit(_health, max_health)
+
+
+## Avisa a interface depois que a vida chega pela rede.
+func notify_changed() -> void:
 	changed.emit(_health, max_health)
 
 

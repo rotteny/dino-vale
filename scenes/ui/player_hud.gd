@@ -17,12 +17,19 @@ var _target: Interactable
 @onready var _mount_panel: MountPanel = %MountPanel
 
 
+## Aviso fixo, até o jogador aparecer no mundo.
+func show_connecting() -> void:
+	_notice_label.text = tr("NET_CONNECTING")
+	_notice_label.modulate.a = 1.0
+
+
 ## Liga a interface a um jogador.
 func bind_player(player: Player) -> void:
+	_notice_label.text = ""
 	player.stamina.stamina_changed.connect(_on_stamina_changed)
 	_on_stamina_changed(player.stamina.get_stamina(), player.stamina.max_stamina)
 	player.health.changed.connect(_on_health_changed)
-	player.health.died.connect(_show_notice.bind("NOTICE_DIED"))
+	player.died.connect(_show_notice.bind("NOTICE_DIED"))
 	_on_health_changed(player.health.get_health(), player.health.max_health)
 	player.interactor.target_changed.connect(_on_target_changed)
 	player.inventory.item_rejected.connect(_on_item_rejected)
