@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://dln50fa1fwhhd"]
+
+[ext_resource type="Script" uid="uid://4up634fbuovj" path="res://scripts/item_data.gd" id="1_jik4u"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jw0ws"]
+albedo_color = Color(0.62, 0.62, 0.66, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_f51li"]
+material = SubResource("StandardMaterial3D_jw0ws")
+radius = 0.2
+height = 0.3
+radial_segments = 6
+rings = 3
+
+[resource]
+script = ExtResource("1_jik4u")
+id = &"stone"
+name_key = "ITEM_STONE"
+world_mesh = SubResource("SphereMesh_f51li")

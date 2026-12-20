@@ -17,3 +17,8 @@ Cada decisão importante entra aqui com data e motivo, para não ser rediscutida
 | 2026-12-20 | Câmera com `SpringArm3D`; o corpo do Player não gira, só o nó `Visual` | O braço encurta ao bater em paredes, e a câmera não é arrastada quando o personagem vira |
 | 2026-12-20 | Camadas de física: 1 = `world`, 2 = `player` | A câmera só desvia do cenário, nunca do próprio jogador |
 | 2026-12-20 | `test_world.tscn` é a cena principal (F5); o laboratório roda com F6 | O F5 passa a abrir o jogo |
+| 2026-12-20 | Itens e receitas são Resources (`ItemData` em `data/itens/`, `RecipeData` em `data/receitas/`) | Criar um item novo não exige código, só um `.tres` |
+| 2026-12-20 | Inventário limitado só por peso (30 kg), sem espaços fixos | O GDD define Carga como o peso que o jogador leva; menos microgestão |
+| 2026-12-20 | Tudo o que se aciona com "interact" herda de `Interactable`, na camada de física 3 (`interactable`) | O jogador não precisa conhecer cada tipo de alvo; dinos poderão usar a mesma base |
+| 2026-12-20 | O `Builder` gasta os itens e emite um sinal; quem põe a construção no mundo é a cena do mundo | No co-op, quem hospeda controla o que existe no mundo |
+| 2026-12-20 | Textos do jogador em `data/traducoes/texts.csv` (pt_BR e en) | Convenção do projeto: texto fora do código, com dois idiomas desde o início |

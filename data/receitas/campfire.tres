@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_gx732"]
+[ext_resource type="Resource" path="res://data/itens/branch.tres" id="2_wt8u3"]
+[ext_resource type="Resource" path="res://data/itens/stone.tres" id="3_uore2"]
+[ext_resource type="PackedScene" path="res://scenes/mundo/campfire.tscn" id="4_xa0dq"]
+[ext_resource type="Script" path="res://scripts/recipe_data.gd" id="5_k6hdt"]
+
+[resource]
+script = ExtResource("5_k6hdt")
+name_key = "RECIPE_CAMPFIRE"
+ingredients = Dictionary[ExtResource("1_gx732"), int]({
+ExtResource("2_wt8u3"): 5,
+ExtResource("3_uore2"): 3
+})
+result_scene = ExtResource("4_xa0dq")

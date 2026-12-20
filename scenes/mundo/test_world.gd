@@ -7,10 +7,12 @@ const FALL_LIMIT_Y: float = -20.0
 @onready var _player: Player = $Player
 @onready var _player_hud: PlayerHud = $PlayerHud
 @onready var _spawn_point: Marker3D = $SpawnPoint
+@onready var _structures: Node3D = $Structures
 
 
 func _ready() -> void:
-	_player_hud.bind_stats(_player.stats)
+	_player_hud.bind_player(_player)
+	_player.builder.structure_built.connect(_on_structure_built)
 	_respawn_player()
 
 
@@ -22,3 +24,9 @@ func _physics_process(_delta: float) -> void:
 func _respawn_player() -> void:
 	_player.velocity = Vector3.ZERO
 	_player.global_position = _spawn_point.global_position
+
+
+func _on_structure_built(scene: PackedScene, at: Vector3) -> void:
+	var structure := scene.instantiate() as Node3D
+	_structures.add_child(structure)
+	structure.global_position = at

@@ -1,8 +1,15 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/player/player_stats.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/player/camera_rig.tscn" id="3"]
+[ext_resource type="Script" path="res://scenes/player/inventory.gd" id="4"]
+[ext_resource type="Script" path="res://scenes/player/interactor.gd" id="5"]
+[ext_resource type="Script" path="res://scenes/player/builder.gd" id="6"]
+[ext_resource type="Resource" path="res://data/receitas/campfire.tres" id="7"]
+
+[sub_resource type="SphereShape3D" id="ReachShape"]
+radius = 1.5
 
 [sub_resource type="CapsuleShape3D" id="BodyShape"]
 radius = 0.35
@@ -47,3 +54,22 @@ script = ExtResource("2")
 
 [node name="CameraRig" parent="." instance=ExtResource("3")]
 position = Vector3(0, 1.6, 0)
+
+[node name="Inventory" type="Node" parent="."]
+script = ExtResource("4")
+
+[node name="Interactor" type="Area3D" parent="." node_paths=PackedStringArray("player")]
+position = Vector3(0, 0.6, 0)
+collision_layer = 0
+collision_mask = 4
+monitorable = false
+script = ExtResource("5")
+player = NodePath("..")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Interactor"]
+shape = SubResource("ReachShape")
+
+[node name="Builder" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("6")
+player = NodePath("..")
+campfire_recipe = ExtResource("7")

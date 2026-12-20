@@ -18,6 +18,9 @@ extends CharacterBody3D
 @export var jump_height: float = 1.2
 
 @onready var stats: PlayerStats = $PlayerStats
+@onready var inventory: Inventory = $Inventory
+@onready var interactor: Interactor = $Interactor
+@onready var builder: Builder = $Builder
 @onready var _camera_rig: CameraRig = $CameraRig
 @onready var _visual: Node3D = $Visual
 
@@ -34,6 +37,11 @@ func _physics_process(delta: float) -> void:
 	_apply_horizontal_motion(direction, sprint_speed if is_sprinting else walk_speed, delta)
 	_face_direction(direction, delta)
 	move_and_slide()
+
+
+## Direção para onde o personagem está olhando.
+func get_facing() -> Vector3:
+	return -_visual.global_basis.z
 
 
 func _wants_to_sprint(direction: Vector3) -> bool:

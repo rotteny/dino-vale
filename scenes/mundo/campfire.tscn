@@ -1,0 +1,86 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scenes/mundo/campfire.gd" id="1"]
+[ext_resource type="Resource" path="res://data/itens/branch.tres" id="2"]
+
+[sub_resource type="CylinderShape3D" id="AreaShape"]
+radius = 0.6
+height = 0.6
+
+[sub_resource type="CylinderShape3D" id="BodyShape"]
+radius = 0.45
+height = 0.3
+
+[sub_resource type="StandardMaterial3D" id="StoneMaterial"]
+albedo_color = Color(0.45, 0.45, 0.47, 1)
+
+[sub_resource type="TorusMesh" id="RingMesh"]
+material = SubResource("StoneMaterial")
+inner_radius = 0.35
+outer_radius = 0.55
+rings = 9
+ring_segments = 5
+
+[sub_resource type="StandardMaterial3D" id="WoodMaterial"]
+albedo_color = Color(0.35, 0.23, 0.14, 1)
+
+[sub_resource type="CylinderMesh" id="LogMesh"]
+material = SubResource("WoodMaterial")
+top_radius = 0.06
+bottom_radius = 0.06
+height = 0.7
+radial_segments = 6
+
+[sub_resource type="StandardMaterial3D" id="FlameMaterial"]
+shading_mode = 0
+albedo_color = Color(1, 0.55, 0.15, 1)
+
+[sub_resource type="CylinderMesh" id="FlameMesh"]
+material = SubResource("FlameMaterial")
+top_radius = 0.0
+bottom_radius = 0.2
+height = 0.6
+radial_segments = 6
+
+[node name="Campfire" type="Area3D"]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("1")
+fuel_item = ExtResource("2")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.3, 0)
+shape = SubResource("AreaShape")
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body"]
+position = Vector3(0, 0.15, 0)
+shape = SubResource("BodyShape")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.05, 0)
+mesh = SubResource("RingMesh")
+
+[node name="LogA" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.12, 0)
+rotation = Vector3(1.5708, 0.6, 0)
+mesh = SubResource("LogMesh")
+
+[node name="LogB" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.2, 0)
+rotation = Vector3(1.5708, -0.8, 0)
+mesh = SubResource("LogMesh")
+
+[node name="Fire" type="Node3D" parent="."]
+
+[node name="Flame" type="MeshInstance3D" parent="Fire"]
+position = Vector3(0, 0.5, 0)
+mesh = SubResource("FlameMesh")
+
+[node name="Light" type="OmniLight3D" parent="Fire"]
+position = Vector3(0, 0.9, 0)
+light_color = Color(1, 0.65, 0.35, 1)
+light_energy = 2.0
+omni_range = 8.0

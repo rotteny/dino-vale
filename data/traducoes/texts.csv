@@ -1,0 +1,14 @@
+keys,pt_BR,en
+ITEM_BRANCH,Galho,Branch
+ITEM_STONE,Pedra,Stone
+ITEM_FRUIT,Fruta,Fruit
+RECIPE_CAMPFIRE,Fogueira,Campfire
+PROMPT_PICK_UP,[E] Pegar {item} x{amount},[E] Pick up {item} x{amount}
+PROMPT_ADD_FUEL,[E] Alimentar o fogo ({item}),[E] Feed the fire ({item})
+INVENTORY_TITLE,Inventário,Inventory
+INVENTORY_EMPTY,Vazio,Empty
+INVENTORY_WEIGHT,Peso: {current} / {max} kg,Weight: {current} / {max} kg
+INVENTORY_RECIPE,[F] {name}: {cost},[F] {name}: {cost}
+NOTICE_TOO_HEAVY,Peso demais para carregar,Too heavy to carry
+NOTICE_MISSING_ITEMS,Faltam materiais,Not enough materials
+NOTICE_NO_SPACE,Não cabe aqui,No room here
