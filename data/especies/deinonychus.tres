@@ -30,3 +30,4 @@ taming_food_amount = 4
 follow_distance = 3.5
 meat_item = ExtResource("1_a5mwh")
 meat_amount = 2
+egg_color = Color(0.55, 0.65, 0.5, 1)

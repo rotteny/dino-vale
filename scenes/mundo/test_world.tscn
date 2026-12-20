@@ -395,6 +395,8 @@ species = ExtResource("compsognathus")
 
 [node name="Darts" type="Node3D" parent="."]
 
+[node name="Eggs" type="Node3D" parent="."]
+
 [node name="PlayerSpawner" type="MultiplayerSpawner" parent="."]
 spawn_path = NodePath("../Players")
 
@@ -409,6 +411,9 @@ spawn_path = NodePath("../Structures")
 
 [node name="DartSpawner" type="MultiplayerSpawner" parent="."]
 spawn_path = NodePath("../Darts")
+
+[node name="EggSpawner" type="MultiplayerSpawner" parent="."]
+spawn_path = NodePath("../Eggs")
 
 [node name="Bushes" type="Node3D" parent="."]
 

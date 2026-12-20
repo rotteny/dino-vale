@@ -15,6 +15,8 @@ var _seconds_left: float = 0.0
 
 
 func _ready() -> void:
+	# Aquece ovos férteis por perto enquanto estiver acesa (ver FertileEgg).
+	add_to_group(FertileEgg.HEAT_GROUP)
 	$StateSync.delta_synchronized.connect(_refresh_fire)
 	if is_multiplayer_authority():
 		_set_seconds_left(initial_seconds)

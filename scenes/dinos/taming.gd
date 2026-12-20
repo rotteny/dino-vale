@@ -175,6 +175,15 @@ func _wake_up() -> void:
 	woke_up.emit()
 
 
+## Um filhote nasce domado, sem passar pela doma. Não emite tamed: quem nasce
+## não ganha níveis de eficiência.
+func adopt(owner_name: String) -> void:
+	_owner_name = owner_name
+	_is_asleep = false
+	_torpor = 0.0
+	changed.emit()
+
+
 func _finish(player: Player) -> void:
 	_owner_name = player.player_name
 	_is_asleep = false

@@ -42,6 +42,7 @@ func bind_player(player: Player) -> void:
 	player.rider.mounted.connect(_on_mounted)
 	player.rider.dismounted.connect(_mount_panel.bind_mount.bind(null))
 	player.crafter.craft_failed.connect(_show_notice)
+	player.interactor.mate_failed.connect(_show_notice)
 	player.crafter.crafted.connect(_on_crafted)
 	player.dart_thrower.throw_failed.connect(_show_notice)
 	_inventory_panel.build_requested.connect(player.builder.start_placement)

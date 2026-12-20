@@ -28,3 +28,4 @@ meat_item = ExtResource("1_1tp03")
 meat_amount = 8
 is_rideable = true
 seat_offset = Vector3(0, 2, -0.2)
+egg_color = Color(0.8, 0.78, 0.62, 1)

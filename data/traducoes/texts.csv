@@ -68,3 +68,19 @@ BUILD_MENU_TITLE,Construir,Build
 CRAFT_MENU_TITLE,Criar,Craft
 BUILD_HINT,Clique: colocar · Roda/Q/E: girar · Esc: cancelar,Click: place · Wheel/Q/E: rotate · Esc: cancel
 BUILD_HINT_PAD,A: colocar · LB/RB: girar · B: cancelar,A: place · LB/RB: rotate · B: cancel
+PROMPT_MATE,[T] Acasalar,[T] Mate
+PROMPT_MATING,Acasalando...,Mating...
+PROMPT_PREGNANT,Grávida,Pregnant
+PROMPT_MATE_RESTING,Descansando,Resting
+NOTICE_MATE_NOT_READY,Ela não pode acasalar agora,She can't mate right now
+NOTICE_MATE_HUNGRY,Com fome demais para acasalar,Too hungry to mate
+NOTICE_MATE_NO_PARTNER,Nenhum macho pronto por perto,No ready male nearby
+DINO_TITLE_MUTANT,{dino} - nv {level} [mut. {attr}],{dino} - lv {level} [mut. {attr}]
+ATTR_HEALTH,Vida,Health
+ATTR_STAMINA,Vigor,Stamina
+ATTR_STRENGTH,Força,Strength
+ATTR_CARRY,Carga,Carry
+ATTR_APTITUDE,Aptidão,Aptitude
+EGG_COLD,Frio,Cold
+EGG_WARM,Ideal,Ideal
+EGG_LABEL,"{state} - {percent}%\nIntegridade: {integrity}%","{state} - {percent}%\nIntegrity: {integrity}%"

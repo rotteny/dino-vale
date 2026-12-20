@@ -10,6 +10,7 @@ const FALL_LIMIT_Y: float = -20.0
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 const DINO_SCENE: PackedScene = preload("res://scenes/dinos/dino.tscn")
 const PICKUP_SCENE: PackedScene = preload("res://scenes/mundo/pickup.tscn")
+const EGG_SCENE: PackedScene = preload("res://scenes/mundo/fertile_egg.tscn")
 const MAX_NAME_LENGTH: int = 20
 ## Segundos entre um salvamento automático e outro.
 const AUTOSAVE_SECONDS: float = 300.0
@@ -29,6 +30,7 @@ var _autosave_left: float = AUTOSAVE_SECONDS
 @onready var _pickup_spawner: MultiplayerSpawner = $PickupSpawner
 @onready var _structure_spawner: MultiplayerSpawner = $StructureSpawner
 @onready var _dart_spawner: MultiplayerSpawner = $DartSpawner
+@onready var _egg_spawner: MultiplayerSpawner = $EggSpawner
 
 
 func _enter_tree() -> void:
@@ -38,6 +40,7 @@ func _enter_tree() -> void:
 	$PickupSpawner.spawn_function = _create_pickup
 	$StructureSpawner.spawn_function = _create_structure
 	$DartSpawner.spawn_function = _create_dart
+	$EggSpawner.spawn_function = _create_egg
 	_take_initial_nodes()
 
 
@@ -160,9 +163,27 @@ func _create_dino(data: Dictionary) -> Node:
 	dino.species = Catalog.get_species(data["species"])
 	dino.wild_level = data["level"]
 	dino.transform = data["transform"]
+	# Filhote que acabou de chocar: os genes e o dono vêm do ovo.
+	if data.has("birth"):
+		dino.birth_data = data["birth"]
+	if multiplayer.is_server():
+		dino.ready.connect(_watch_dino.bind(dino), CONNECT_ONE_SHOT)
 	if data.has("save") and multiplayer.is_server():
 		dino.ready.connect(dino.load_save_data.bind(data["save"]), CONNECT_ONE_SHOT)
 	return dino
+
+
+## O ovo é criado em todos os computadores, mas só quem hospeda o faz chocar.
+func _create_egg(data: Dictionary) -> Node:
+	var egg := EGG_SCENE.instantiate() as FertileEgg
+	var position: Variant = data.get("position")
+	egg.position = position if position is Vector3 else Vector3.ZERO
+	# Dado inválido não pode travar o spawn: o ovo nasce e some no mesmo quadro.
+	if not egg.load_data(data):
+		egg.ready.connect(egg.queue_free, CONNECT_ONE_SHOT)
+	elif multiplayer.is_server():
+		egg.hatched.connect(_on_egg_hatched.bind(egg))
+	return egg
 
 
 func _create_pickup(data: Dictionary) -> Node:
@@ -193,6 +214,25 @@ func _create_dart(data: Dictionary) -> Node:
 	dart.position = data["position"]
 	dart.launch(_players.get_node_or_null(data["thrower"]) as Player, data["direction"])
 	return dart
+
+
+## Só quem hospeda: uma fêmea que botou um ovo cria o ovo no mundo.
+func _watch_dino(dino: Dino) -> void:
+	dino.breeding.egg_laid.connect(_on_egg_laid)
+
+
+func _on_egg_laid(egg: Dictionary) -> void:
+	_egg_spawner.spawn(egg)
+
+
+## O ovo chocou: o filhote nasce no lugar dele, já domado.
+func _on_egg_hatched(birth: Dictionary, egg: FertileEgg) -> void:
+	_dino_spawner.spawn({
+		"species": StringName(birth["species"]),
+		"level": 1,
+		"transform": Transform3D(Basis.IDENTITY, egg.global_position),
+		"birth": birth,
+	})
 
 
 func _on_player_ready(player: Player) -> void:
@@ -280,6 +320,12 @@ func save_world() -> void:
 		if structure.has_method("get_save_data"):
 			entry["state"] = structure.get_save_data()
 		structures.append(entry)
+	var eggs: Array = []
+	for egg: FertileEgg in $Eggs.get_children():
+		if not egg.is_queued_for_deletion():
+			var entry := egg.get_save_data()
+			entry["position"] = SaveGame.from_vector(egg.global_position)
+			eggs.append(entry)
 	var bushes := {}
 	for bush: Bush in $Bushes.get_children():
 		bushes[String(bush.name)] = bush.get_save_data()
@@ -290,6 +336,7 @@ func save_world() -> void:
 		"pickups": pickups,
 		"structures": structures,
 		"bushes": bushes,
+		"eggs": eggs,
 	})
 
 
@@ -317,6 +364,13 @@ func _load_world(saved: Dictionary) -> void:
 		if data.has("state"):
 			entry["save"] = data["state"]
 		_structure_spawner.spawn(entry)
+	# Saves antigos não têm ovos. O que vier malformado é ignorado.
+	for data: Variant in saved.get("eggs", []):
+		if not data is Dictionary or not _is_valid_position(data.get("position")):
+			continue
+		var entry: Dictionary = (data as Dictionary).duplicate()
+		entry["position"] = SaveGame.to_vector(data["position"])
+		_egg_spawner.spawn(entry)
 	for bush_name: String in saved["bushes"]:
 		var bush := $Bushes.get_node_or_null(bush_name) as Bush
 		if bush:
@@ -328,3 +382,13 @@ func _restore_player(player: Player, saved: Dictionary) -> void:
 	player.inventory.load_save_data(saved["inventory"])
 	if multiplayer.is_server():
 		player.health.set_health(saved["health"])
+
+
+## Uma posição de save válida: três números finitos.
+func _is_valid_position(value: Variant) -> bool:
+	if not value is Array or (value as Array).size() != 3:
+		return false
+	for part: Variant in value:
+		if not (part is float or part is int) or not is_finite(float(part)):
+			return false
+	return true

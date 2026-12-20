@@ -4,6 +4,8 @@ extends Area3D
 
 ## Emitido quando o alvo muda. O alvo é null quando não há nada por perto.
 signal target_changed(target: Interactable)
+## O pedido de acasalar não foi aceito; reason_key é a chave do aviso.
+signal mate_failed(reason_key: String)
 
 @export var player: Player
 
@@ -28,6 +30,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") and is_instance_valid(_target):
 		_request_interact.rpc_id(1, _target.get_path())
 		_update_target()
+	if event.is_action_pressed("mate") and is_instance_valid(_target) and _target is DinoInteraction:
+		_request_mate.rpc_id(1, _target.get_path())
 
 
 func get_target() -> Interactable:
@@ -74,3 +78,24 @@ func _request_interact(target_path: NodePath) -> void:
 	var target := get_node_or_null(target_path) as Interactable
 	if multiplayer.is_server() and target and player.is_near(target):
 		target.interact(player)
+
+
+## Quem hospeda confere a distância e o dono, e começa o acasalamento. Se não
+## der, avisa quem pediu.
+@rpc("authority", "call_local", "reliable")
+func _request_mate(target_path: NodePath) -> void:
+	if not multiplayer.is_server():
+		return
+	var target := get_node_or_null(target_path) as DinoInteraction
+	if target == null or not player.is_near(target):
+		return
+	var reason := target.dino.breeding.request_mate(player)
+	if not reason.is_empty():
+		_report_mate_failed.rpc_id(get_multiplayer_authority(), reason)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _report_mate_failed(reason_key: String) -> void:
+	# Só quem hospeda (id 1, ou 0 quando a chamada é local) pode avisar.
+	if multiplayer.get_remote_sender_id() in [0, 1]:
+		mate_failed.emit(reason_key)

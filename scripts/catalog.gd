@@ -40,3 +40,10 @@ static func get_species(id: StringName) -> DinoSpecies:
 			return species
 	push_error("Espécie fora do Catalog: %s" % id)
 	return null
+
+
+static func has_species(id: StringName) -> bool:
+	for species in SPECIES:
+		if species.id == id:
+			return true
+	return false

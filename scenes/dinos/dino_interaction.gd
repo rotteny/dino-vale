@@ -39,6 +39,7 @@ func get_prompt() -> String:
 		# O dono vê quanto o dino ainda tem na barriga.
 		if is_mine:
 			prompt += "\n" + tr("PROMPT_FOOD").format({"percent": roundi(dino.get_food_fraction() * 100.0)})
+			prompt += _get_breeding_line()
 		return prompt + "\n" + tr("PROMPT_MOUNT") if dino.species.is_rideable else prompt
 	if dino.taming.is_digesting():
 		return tr("PROMPT_DIGESTING").format({"dino": dino_name})
@@ -68,3 +69,19 @@ func refresh() -> void:
 	if prompt != _last_prompt:
 		_last_prompt = prompt
 		prompt_changed.emit()
+
+
+## Linha extra da fêmea adulta do dono: acasalar, ou o que ela está passando.
+func _get_breeding_line() -> String:
+	if dino.genes.sex != DinoGenes.Sex.FEMALE or not dino.is_adult() or dino.species.mate_radius <= 0.0:
+		return ""
+	match dino.breeding.status:
+		Breeding.Status.READY:
+			return "\n" + tr("PROMPT_MATE")
+		Breeding.Status.MATING:
+			return "\n" + tr("PROMPT_MATING")
+		Breeding.Status.PREGNANT:
+			return "\n" + tr("PROMPT_PREGNANT")
+		Breeding.Status.RESTING:
+			return "\n" + tr("PROMPT_MATE_RESTING")
+	return ""

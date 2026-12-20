@@ -91,3 +91,14 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 - Descoberta de receitas por combinação de ingredientes.
 - Receitas liberadas por nível.
 - Dietas onívora, de peixe e de inseto (hoje só herbívora e carnívora).
+
+## Criação: ficou para depois (parte 1 feita em 2026-12-20)
+
+- **Carregar o ovo:** hoje ele choca onde caiu. Pegar, empurrar ou levar até a fogueira (ou a chocadeira) fica para depois, junto com a ideia de que pegar o ovo irrita a mãe.
+- **Chocadeira e Citipati:** a chocadeira (steampunk, gasta energia, mais rápida) e o Citipati, que choca os ovos e ajuda a esquentar. Hoje só a fogueira é fonte de calor, e o ovo fica "Frio" ou "Ideal".
+- **Temperatura por espécie:** cada espécie com a sua faixa ("frio", "ideal", "quente"), com perda de integridade também no calor demais. Hoje todas valem 6 m de uma fonte acesa.
+- **Ovo selvagem e mãe irritada:** a fêmea selvagem botar na natureza, o ovo ser fértil se houver macho por perto, e a mãe e a espécie reagirem a quem pega.
+- **Fator 0,8 de herança:** se a criação ficar forte demais, passar a herdar `0,8 * valor` dos pais (o nível dos filhotes ficaria abaixo dos pais e exigiria mais gerações).
+- **Fêmea que bota longe da fogueira:** o ovo cai ao lado dela. Quem cria precisa ter uma fogueira acesa perto de onde ela fica (ou trazê-la para perto da fogueira antes de acasalar).
+- **Acasalar com dono diferente** (emprestado) e botão de controle para a ação de acasalar.
+- **Parte 2:** estágios BABY/JUVENILE/ADULT, escala crescente, restrições por estágio e alimentar o filhote na mão.

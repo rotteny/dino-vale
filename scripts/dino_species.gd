@@ -115,6 +115,20 @@ extends Resource
 @export var ride_speed: float = 4.5
 
 
+@export_group("Criação")
+## Distância máxima entre a fêmea e o macho para acasalar, em metros.
+@export var mate_radius: float = 12.0
+## Segundos que os dois ficam parados acasalando.
+@export var mate_seconds: float = 10.0
+## Segundos de gravidez até a fêmea botar o ovo.
+@export var gestation_seconds: float = 120.0
+## Segundos até poder acasalar de novo, por sexo.
+@export var mate_cooldown_female: float = 1200.0
+@export var mate_cooldown_male: float = 300.0
+## Cor do ovo fértil da espécie.
+@export var egg_color: Color = Color(0.93, 0.88, 0.75)
+
+
 ## Altura da placa de nome, em metros, a partir do chão.
 func get_nameplate_height() -> float:
 	if nameplate_offset >= 0.0:

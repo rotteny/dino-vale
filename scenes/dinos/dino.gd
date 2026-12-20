@@ -13,7 +13,24 @@ extends CharacterBody3D
 ## estado tem uma função que decide o que fazer e quando trocar.
 
 ## Novos estados entram no fim: o save guarda a ordem pelo número.
-enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED, WORK }
+enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED, WORK, MATE }
+
+## Segundos de vida para virar adulto. Quem nasce tem 0; os outros já são adultos.
+const ADULT_SECONDS: float = 1800.0
+## Tamanho do filhote em relação ao adulto (fixo por enquanto).
+const BABY_SCALE: float = 0.35
+## Cor que o filho mutante ganha, por atributo (mesma ordem de DinoGenes.Attribute).
+const MUTATION_TINTS: Array[Color] = [
+	Color(1.0, 0.55, 0.55),
+	Color(1.0, 0.95, 0.5),
+	Color(1.0, 0.7, 0.4),
+	Color(0.55, 0.75, 1.0),
+	Color(0.8, 0.6, 1.0),
+]
+## Chaves de tradução do nome de cada atributo.
+const ATTRIBUTE_KEYS: Array[String] = [
+	"ATTR_HEALTH", "ATTR_STAMINA", "ATTR_STRENGTH", "ATTR_CARRY", "ATTR_APTITUDE"
+]
 
 ## Distância até um posto para o dono poder mandar o dino trabalhar nele.
 const WORK_ASSIGN_RANGE: float = 30.0
@@ -61,6 +78,11 @@ const WANDER_TIMEOUT: float = 12.0
 var genes: DinoGenes = DinoGenes.new()
 ## Comida na barriga. Só os dinos domados sentem fome.
 var food: float = 0.0
+## Segundos de vida. Dinos que já existiam, e saves antigos, contam como adultos.
+var growth_age: float = ADULT_SECONDS
+## Preenchido pelo mundo antes de entrar na cena, quando o dino nasce de um ovo:
+## {"genes": ..., "owner": ...}. Vazio nos outros.
+var birth_data: Dictionary = {}
 ## O que a rede envia. Um Resource não viaja, então os genes vão em partes.
 var net_position: Vector3
 var net_yaw: float = 0.0
@@ -75,6 +97,23 @@ var net_points: PackedInt32Array:
 		return genes.points.duplicate()
 	set(value):
 		genes.points = value
+
+## Mutação e idade também viajam: só servem para a cor, a placa e o tamanho.
+var net_mutations: int:
+	get:
+		return genes.mutations
+	set(value):
+		genes.mutations = clampi(value, 0, DinoGenes.MAX_MUTATIONS)
+var net_mutated_attr: int:
+	get:
+		return genes.mutated_attr
+	set(value):
+		genes.mutated_attr = value if value >= 0 and value < DinoGenes.Attribute.size() else -1
+var net_adult: bool:
+	get:
+		return is_adult()
+	set(value):
+		growth_age = ADULT_SECONDS if value else 0.0
 
 var _state: State = State.IDLE
 ## Última ordem do dono, para voltar a ela depois de uma luta.
@@ -103,6 +142,9 @@ var _work_spot_left: float = 0.0
 var _scare_left: float = 0.0
 var _is_corpse: bool = false
 var _skeleton: Skeleton3D
+var _model: Node3D
+## Se o último desenho do corpo já era de adulto, para redesenhar na virada.
+var _shown_adult: bool = true
 var _animation: AnimationPlayer
 var _strength: float = 0.0
 var _is_catching_up: bool = false
@@ -120,6 +162,7 @@ var _shown_speed: float = 0.0
 
 @onready var health: Health = $Health
 @onready var taming: Taming = $Taming
+@onready var breeding: Breeding = $Breeding
 @onready var stamina: Stamina = $Stamina
 @onready var _interaction: DinoInteraction = $Interaction
 @onready var _interaction_shape: CollisionShape3D = $Interaction/CollisionShape3D
@@ -136,6 +179,9 @@ func _ready() -> void:
 	if is_multiplayer_authority():
 		var level := wild_level if wild_level > 0 else randi_range(1, DinoGenes.MAX_WILD_LEVEL)
 		genes = DinoGenes.roll(level)
+		if not birth_data.is_empty():
+			genes = DinoGenes.from_dict(birth_data["genes"])
+			growth_age = 0.0
 		_publish_motion()
 	_meat_left = species.meat_amount
 	taming.setup(species, genes)
@@ -154,8 +200,13 @@ func _ready() -> void:
 	taming.tamed.connect(_on_tamed)
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
+	health.damaged.connect(breeding.on_damaged)
+	breeding.status_changed.connect(_interaction.refresh)
 	_apply_genes()
-	_enter(State.IDLE)
+	if birth_data.is_empty():
+		_enter(State.IDLE)
+	else:
+		_adopt_newborn()
 	_interaction.setup()
 
 
@@ -167,6 +218,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if taming.is_tamed() and not health.is_dead():
 		_process_hunger(delta)
+		_process_growth(delta)
 	_state_time += delta
 	_cooldown_left -= delta
 	_retarget_mounted_player()
@@ -190,7 +242,7 @@ func _physics_process(delta: float) -> void:
 			_process_mounted(delta)
 		State.WORK:
 			_process_work(delta)
-		State.DEAD, State.UNCONSCIOUS, State.STAY:
+		State.DEAD, State.UNCONSCIOUS, State.STAY, State.MATE:
 			_stop()
 	if _state != State.MOUNTED:
 		stamina.update_stamina(false, delta)
@@ -237,17 +289,42 @@ func find_work_station() -> WorkStation:
 	return WorkStation.find_nearest(get_tree(), species.work_kind, global_position, WORK_ASSIGN_RANGE)
 
 
-## Espécie e nível, como aparecem na tela. O sexo aparece como ícone.
+## Espécie e nível, como aparecem na tela. O sexo aparece como ícone. Quem
+## nasceu de uma mutação ganha o atributo que mutou no fim.
 func get_title() -> String:
-	return tr("DINO_TITLE").format(
-		{"dino": tr(species.name_key), "level": genes.get_level()}
-	)
+	var values := {"dino": tr(species.name_key), "level": genes.get_level()}
+	if genes.mutated_attr >= 0:
+		values["attr"] = tr(ATTRIBUTE_KEYS[genes.mutated_attr])
+		return tr("DINO_TITLE_MUTANT").format(values)
+	return tr("DINO_TITLE").format(values)
+
+
+func is_adult() -> bool:
+	return growth_age >= ADULT_SECONDS
+
+
+## Tamanho do corpo em relação ao adulto. Por enquanto, só dois: filhote e adulto.
+func get_growth_scale() -> float:
+	return 1.0 if is_adult() else BABY_SCALE
+
+
+## O dino domado para por completo enquanto acasala.
+func begin_mating() -> void:
+	_target = null
+	_enter(State.MATE)
+
+
+## Volta à última ordem, se nada interrompeu antes.
+func end_mating() -> void:
+	if _state == State.MATE and not health.is_dead():
+		_enter(_order)
 
 
 ## Qualquer jogador pode montar um dino domado, mesmo emprestado (GDD).
 func can_be_ridden() -> bool:
 	return (
 		species.is_rideable
+		and is_adult()
 		and _state != State.MOUNTED
 		and not health.is_dead()
 		and taming.is_tamed()
@@ -565,7 +642,7 @@ func _enter(state: State) -> void:
 	_state = state
 	_state_time = 0.0
 	match state:
-		State.STAY:
+		State.STAY, State.MATE:
 			_play("Idle")
 		State.IDLE:
 			_idle_duration = randf_range(2.0, 5.0)
@@ -643,22 +720,28 @@ func _flat(vector: Vector3) -> Vector3:
 	return Vector3(vector.x, 0.0, vector.z)
 
 
+## Cápsula, placa e modelo, no tamanho atual (filhote ou adulto).
 func _setup_body() -> void:
+	var size := get_growth_scale()
+	_shown_adult = is_adult()
 	var capsule := CapsuleShape3D.new()
-	capsule.radius = species.body_radius
-	capsule.height = species.body_length
+	capsule.radius = species.body_radius * size
+	capsule.height = species.body_length * size
 	_shape.shape = capsule
-	_shape.position.y = species.body_radius
+	_shape.position.y = capsule.radius
 	_interaction_shape.shape = capsule
-	_interaction_shape.position.y = species.body_radius
-	_nameplate.position.y = species.get_nameplate_height()
+	_interaction_shape.position.y = capsule.radius
+	_nameplate.position.y = species.get_nameplate_height() * size
+	_visual.scale = Vector3.ONE * size
 
 
 func _setup_model() -> void:
 	var model := species.model.instantiate() as Node3D
 	model.scale = Vector3.ONE * species.model_scale
 	_visual.add_child(model)
+	_model = model
 	_wounds.setup(model)
+	_apply_mutation_tint()
 	_animation = model.get_node("AnimationPlayer") as AnimationPlayer
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	for action: String in ["Idle", "Walk", "Run"]:
@@ -681,6 +764,8 @@ func _publish_motion() -> void:
 func _on_state_received() -> void:
 	if _state == State.DEAD and not _is_corpse:
 		_become_corpse.call_deferred()
+	if is_adult() != _shown_adult:
+		_setup_body()
 	_nameplate.visible = _state != State.MOUNTED
 	_refresh_nameplate()
 	if _shown_action != _action or not is_equal_approx(_shown_speed, _action_speed):
@@ -832,6 +917,10 @@ func get_save_data() -> Dictionary:
 		"order": _order,
 		"food": food,
 		"taming": taming.get_save_data(),
+		"mutations": genes.mutations,
+		"mutated_attr": genes.mutated_attr,
+		"growth_age": growth_age,
+		"breeding": breeding.get_save_data(),
 	}
 
 
@@ -840,6 +929,15 @@ func get_save_data() -> Dictionary:
 func load_save_data(data: Dictionary) -> void:
 	genes.sex = int(data["sex"]) as DinoGenes.Sex
 	genes.points = PackedInt32Array(data["points"])
+	# Saves antigos não têm estes campos: sem mutação e adulto.
+	genes.mutations = clampi(DinoGenes.to_int(data.get("mutations"), 0), 0, DinoGenes.MAX_MUTATIONS)
+	var attribute := DinoGenes.to_int(data.get("mutated_attr"), -1)
+	genes.mutated_attr = attribute if attribute >= 0 and attribute < DinoGenes.Attribute.size() else -1
+	var saved_age: Variant = data.get("growth_age", ADULT_SECONDS)
+	growth_age = clampf(float(saved_age), 0.0, ADULT_SECONDS) if (saved_age is float or saved_age is int) and is_finite(float(saved_age)) else ADULT_SECONDS
+	_setup_body()
+	_apply_mutation_tint()
+	breeding.load_save_data(data.get("breeding", {}))
 	rotation.y = data["yaw"]
 	_home = SaveGame.to_vector(data["home"])
 	taming.setup(species, genes)
@@ -854,6 +952,41 @@ func load_save_data(data: Dictionary) -> void:
 		_on_knocked_out()
 	_interaction.refresh()
 	_publish_motion()
+
+
+## Filhote que acabou de nascer: já é do dono, com a barriga cheia, e o segue.
+func _adopt_newborn() -> void:
+	taming.adopt(String(birth_data.get("owner", "")))
+	food = species.max_food
+	_order = State.FOLLOW
+	_enter(_order)
+
+
+## Só dinos domados crescem. Na virada para adulto, o corpo ganha o tamanho final.
+func _process_growth(delta: float) -> void:
+	if is_adult():
+		return
+	growth_age += delta
+	if is_adult():
+		_setup_body()
+
+
+## Pinta o modelo da cor do atributo que mutou. Sem mutação, tira a cor.
+func _apply_mutation_tint() -> void:
+	if _model == null:
+		return
+	for node in _model.find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		for surface in part.mesh.get_surface_count():
+			part.set_surface_override_material(surface, null)
+			if genes.mutated_attr < 0:
+				continue
+			var base := part.get_active_material(surface) as BaseMaterial3D
+			if base == null:
+				continue
+			var tinted := base.duplicate() as BaseMaterial3D
+			tinted.albedo_color *= MUTATION_TINTS[genes.mutated_attr]
+			part.set_surface_override_material(surface, tinted)
 
 
 func get_food_fraction() -> float:
