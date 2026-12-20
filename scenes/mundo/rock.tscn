@@ -1,0 +1,24 @@
+[gd_scene load_steps=4 format=3]
+
+[sub_resource type="SphereShape3D" id="RockShape"]
+radius = 0.7
+
+[sub_resource type="StandardMaterial3D" id="RockMaterial"]
+albedo_color = Color(0.5, 0.5, 0.52, 1)
+
+[sub_resource type="SphereMesh" id="RockMesh"]
+material = SubResource("RockMaterial")
+radius = 0.7
+height = 1.4
+radial_segments = 7
+rings = 3
+
+[node name="Rock" type="StaticBody3D"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.3, 0)
+shape = SubResource("RockShape")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.3, 0)
+mesh = SubResource("RockMesh")

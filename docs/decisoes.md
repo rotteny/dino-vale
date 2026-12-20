@@ -13,3 +13,7 @@ Cada decisão importante entra aqui com data e motivo, para não ser rediscutida
 | 2026-12-20 | Pasta `scenes/estudo/` para o laboratório do Bloco 1, separada das cenas do jogo | Código de estudo não se mistura com o jogo; a pasta sai do projeto quando não servir mais de referência |
 | 2026-12-20 | Estado importante centralizado em Autoload que emite sinais quando muda (padrão do `LabStats`) | Um lugar só para ler e alterar o estado, que depois será o ponto sincronizado pela rede no co-op |
 | 2026-12-20 | Controles sempre por ações do Input Map, nunca por tecla direta no código | Permite trocar teclas nas opções, usar teclado e controle juntos e separar dispositivos no co-op |
+| 2026-12-20 | Estado do jogador em um nó `PlayerStats` dentro da cena do Player, e não em Autoload | No co-op há até 4 jogadores, cada um com seu Vigor; o Autoload continua valendo para estado único do mundo |
+| 2026-12-20 | Câmera com `SpringArm3D`; o corpo do Player não gira, só o nó `Visual` | O braço encurta ao bater em paredes, e a câmera não é arrastada quando o personagem vira |
+| 2026-12-20 | Camadas de física: 1 = `world`, 2 = `player` | A câmera só desvia do cenário, nunca do próprio jogador |
+| 2026-12-20 | `test_world.tscn` é a cena principal (F5); o laboratório roda com F6 | O F5 passa a abrir o jogo |

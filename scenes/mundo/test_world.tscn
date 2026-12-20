@@ -1,0 +1,194 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scenes/mundo/test_world.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ui/player_hud.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/mundo/tree.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/mundo/rock.tscn" id="5"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
+
+[sub_resource type="Environment" id="Environment"]
+background_mode = 2
+sky = SubResource("Sky")
+tonemap_mode = 2
+
+[sub_resource type="StandardMaterial3D" id="GroundMaterial"]
+albedo_color = Color(0.42, 0.5, 0.36, 1)
+
+[sub_resource type="BoxMesh" id="GroundMesh"]
+material = SubResource("GroundMaterial")
+size = Vector3(80, 1, 80)
+
+[sub_resource type="BoxShape3D" id="GroundShape"]
+size = Vector3(80, 1, 80)
+
+[sub_resource type="StandardMaterial3D" id="BlockMaterial"]
+albedo_color = Color(0.6, 0.6, 0.6, 1)
+
+[sub_resource type="BoxMesh" id="BlockMesh"]
+material = SubResource("BlockMaterial")
+size = Vector3(4, 1, 8)
+
+[sub_resource type="BoxShape3D" id="BlockShape"]
+size = Vector3(4, 1, 8)
+
+[node name="TestWorld" type="Node3D"]
+script = ExtResource("1")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.9, 0.6, 0)
+shadow_enabled = true
+
+[node name="Ground" type="StaticBody3D" parent="."]
+position = Vector3(0, -0.5, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("GroundMesh")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
+shape = SubResource("GroundShape")
+
+[node name="Ramp" type="StaticBody3D" parent="."]
+position = Vector3(12, 0.9, -6)
+rotation = Vector3(0.35, 0, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Ramp"]
+mesh = SubResource("BlockMesh")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Ramp"]
+shape = SubResource("BlockShape")
+
+[node name="Platform" type="StaticBody3D" parent="."]
+position = Vector3(12, 1.75, -13.5)
+rotation = Vector3(0, 0, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Platform"]
+mesh = SubResource("BlockMesh")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Platform"]
+shape = SubResource("BlockShape")
+
+[node name="JumpBlock" type="StaticBody3D" parent="."]
+position = Vector3(-12, 0.5, -8)
+rotation = Vector3(0, 0, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="JumpBlock"]
+mesh = SubResource("BlockMesh")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="JumpBlock"]
+shape = SubResource("BlockShape")
+
+[node name="Trees" type="Node3D" parent="."]
+
+[node name="Tree1" parent="Trees" instance=ExtResource("4")]
+position = Vector3(-6, 0, -14)
+rotation = Vector3(0, 0.3, 0)
+
+[node name="Tree2" parent="Trees" instance=ExtResource("4")]
+position = Vector3(-10, 0, -20)
+rotation = Vector3(0, 1.1, 0)
+
+[node name="Tree3" parent="Trees" instance=ExtResource("4")]
+position = Vector3(-3, 0, -22)
+rotation = Vector3(0, 2.0, 0)
+
+[node name="Tree4" parent="Trees" instance=ExtResource("4")]
+position = Vector3(4, 0, -18)
+rotation = Vector3(0, 0.7, 0)
+
+[node name="Tree5" parent="Trees" instance=ExtResource("4")]
+position = Vector3(6, 0, -27)
+rotation = Vector3(0, 1.6, 0)
+
+[node name="Tree6" parent="Trees" instance=ExtResource("4")]
+position = Vector3(-18, 0, -14)
+rotation = Vector3(0, 2.4, 0)
+
+[node name="Tree7" parent="Trees" instance=ExtResource("4")]
+position = Vector3(-22, 0, -4)
+rotation = Vector3(0, 0.9, 0)
+
+[node name="Tree8" parent="Trees" instance=ExtResource("4")]
+position = Vector3(-17, 0, 5)
+rotation = Vector3(0, 1.8, 0)
+
+[node name="Tree9" parent="Trees" instance=ExtResource("4")]
+position = Vector3(-25, 0, 14)
+rotation = Vector3(0, 0.2, 0)
+
+[node name="Tree10" parent="Trees" instance=ExtResource("4")]
+position = Vector3(-9, 0, 16)
+rotation = Vector3(0, 2.7, 0)
+
+[node name="Tree11" parent="Trees" instance=ExtResource("4")]
+position = Vector3(3, 0, 20)
+rotation = Vector3(0, 1.3, 0)
+
+[node name="Tree12" parent="Trees" instance=ExtResource("4")]
+position = Vector3(12, 0, 14)
+rotation = Vector3(0, 0.5, 0)
+
+[node name="Tree13" parent="Trees" instance=ExtResource("4")]
+position = Vector3(20, 0, 8)
+rotation = Vector3(0, 2.2, 0)
+
+[node name="Tree14" parent="Trees" instance=ExtResource("4")]
+position = Vector3(24, 0, -5)
+rotation = Vector3(0, 1.0, 0)
+
+[node name="Tree15" parent="Trees" instance=ExtResource("4")]
+position = Vector3(22, 0, -20)
+rotation = Vector3(0, 0.4, 0)
+
+[node name="Tree16" parent="Trees" instance=ExtResource("4")]
+position = Vector3(28, 0, 22)
+rotation = Vector3(0, 1.9, 0)
+
+[node name="Rocks" type="Node3D" parent="."]
+
+[node name="Rock1" parent="Rocks" instance=ExtResource("5")]
+position = Vector3(5, 0, -7)
+rotation = Vector3(0, 0.4, 0)
+
+[node name="Rock2" parent="Rocks" instance=ExtResource("5")]
+position = Vector3(-5, 0, -5)
+rotation = Vector3(0, 1.2, 0)
+
+[node name="Rock3" parent="Rocks" instance=ExtResource("5")]
+position = Vector3(-14, 0, -1)
+rotation = Vector3(0, 2.1, 0)
+
+[node name="Rock4" parent="Rocks" instance=ExtResource("5")]
+position = Vector3(7, 0, 6)
+rotation = Vector3(0, 0.8, 0)
+
+[node name="Rock5" parent="Rocks" instance=ExtResource("5")]
+position = Vector3(-6, 0, 10)
+rotation = Vector3(0, 1.7, 0)
+
+[node name="Rock6" parent="Rocks" instance=ExtResource("5")]
+position = Vector3(17, 0, -1)
+rotation = Vector3(0, 2.6, 0)
+
+[node name="Rock7" parent="Rocks" instance=ExtResource("5")]
+position = Vector3(-20, 0, -22)
+rotation = Vector3(0, 0.1, 0)
+
+[node name="Rock8" parent="Rocks" instance=ExtResource("5")]
+position = Vector3(15, 0, 24)
+rotation = Vector3(0, 1.4, 0)
+
+[node name="SpawnPoint" type="Marker3D" parent="."]
+position = Vector3(0, 0.1, 4)
+
+[node name="Player" parent="." instance=ExtResource("2")]
+position = Vector3(0, 0.1, 4)
+
+[node name="PlayerHud" parent="." instance=ExtResource("3")]
