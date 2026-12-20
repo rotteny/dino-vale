@@ -36,6 +36,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if player.is_ui_busy():
+		return
 	if not event.is_action_pressed("mount"):
 		return
 	if is_mounted():

@@ -16,6 +16,9 @@ const AIM_MASK: int = 9
 @export var min_pitch: float = -70.0
 @export var max_pitch: float = 30.0
 
+## Com um menu aberto o mouse fica livre e a câmera não gira.
+var _cursor_free: bool = false
+
 @onready var _spring_arm: SpringArm3D = $SpringArm3D
 @onready var _camera: Camera3D = $SpringArm3D/Camera3D
 
@@ -31,11 +34,15 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _cursor_free:
+		return
 	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	_turn(stick * stick_speed * delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _cursor_free:
+		return
 	if event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.is_pressed():
@@ -43,6 +50,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		# O mouse já informa quanto andou desde o último evento, então não usa delta.
 		_turn((event as InputEventMouseMotion).screen_relative * mouse_sensitivity)
+
+
+## Liga ou desliga o mouse livre (menus). Desligado, o mouse volta a ser preso à tela.
+func set_cursor_free(free: bool) -> void:
+	_cursor_free = free
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if free else Input.MOUSE_MODE_CAPTURED
 
 
 ## Converte o comando (x = lados, y = frente/trás) em direção no mundo,

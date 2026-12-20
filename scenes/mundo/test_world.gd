@@ -177,6 +177,8 @@ func _create_pickup(data: Dictionary) -> Node:
 func _create_structure(data: Dictionary) -> Node:
 	var structure := (load(data["scene"]) as PackedScene).instantiate() as Node3D
 	structure.position = data["position"]
+	# Construções antigas (e pedidos sem giro) não têm "yaw": ficam sem girar.
+	structure.rotation.y = SaveGame.get_yaw(data)
 	structure.add_to_group(Bush.STRUCTURES_GROUP)
 	if data.has("save") and multiplayer.is_server():
 		structure.ready.connect(structure.load_save_data.bind(data["save"]), CONNECT_ONE_SHOT)
@@ -202,8 +204,8 @@ func _on_player_ready(player: Player) -> void:
 		player.health.died.connect(_on_player_died.bind(player))
 
 
-func _on_structure_built(scene: PackedScene, at: Vector3) -> void:
-	_structure_spawner.spawn({"scene": scene.resource_path, "position": at})
+func _on_structure_built(scene: PackedScene, at: Vector3, yaw: float) -> void:
+	_structure_spawner.spawn({"scene": scene.resource_path, "position": at, "yaw": yaw})
 
 
 func _on_dart_thrown(scene: PackedScene, from: Vector3, direction: Vector3, player: Player) -> void:
@@ -273,6 +275,7 @@ func save_world() -> void:
 		var entry := {
 			"scene": structure.scene_file_path,
 			"position": SaveGame.from_vector(structure.global_position),
+			"yaw": structure.rotation.y,
 		}
 		if structure.has_method("get_save_data"):
 			entry["state"] = structure.get_save_data()
@@ -306,7 +309,11 @@ func _load_world(saved: Dictionary) -> void:
 		var at := Transform3D(Basis(Vector3.UP, data["yaw"]), SaveGame.to_vector(data["position"]))
 		spawn_pickup(Catalog.get_item(StringName(data["item"])), int(data["amount"]), at)
 	for data: Dictionary in saved["structures"]:
-		var entry := {"scene": data["scene"], "position": SaveGame.to_vector(data["position"])}
+		var entry := {
+			"scene": data["scene"],
+			"position": SaveGame.to_vector(data["position"]),
+			"yaw": SaveGame.get_yaw(data),
+		}
 		if data.has("state"):
 			entry["save"] = data["state"]
 		_structure_spawner.spawn(entry)

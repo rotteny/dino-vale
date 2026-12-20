@@ -67,3 +67,13 @@ static func from_vector(vector: Vector3) -> Array:
 
 static func to_vector(values: Array) -> Vector3:
 	return Vector3(values[0], values[1], values[2])
+
+
+## O giro (em radianos) de uma entrada do save. Saves antigos não têm o campo
+## "yaw", e dado de rede ou de arquivo não é confiável: o que não for número
+## finito vira 0.
+static func get_yaw(data: Dictionary) -> float:
+	var value: Variant = data.get("yaw", 0.0)
+	if (value is float or value is int) and is_finite(float(value)):
+		return wrapf(float(value), -PI, PI)
+	return 0.0

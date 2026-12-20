@@ -16,6 +16,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if player.is_ui_busy():
+		return
 	if event.is_action_pressed("craft_darts"):
 		craft_darts()
 

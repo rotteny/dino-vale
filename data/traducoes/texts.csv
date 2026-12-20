@@ -10,7 +10,6 @@ PROMPT_ADD_FUEL,[E] Alimentar o fogo ({item}),[E] Feed the fire ({item})
 INVENTORY_TITLE,Inventário,Inventory
 INVENTORY_EMPTY,Vazio,Empty
 INVENTORY_WEIGHT,Peso: {current} / {max} kg,Weight: {current} / {max} kg
-INVENTORY_RECIPE,[{key}] {name}: {cost},[{key}] {name}: {cost}
 NOTICE_TOO_HEAVY,Peso demais para carregar,Too heavy to carry
 NOTICE_MISSING_ITEMS,Faltam materiais,Not enough materials
 NOTICE_NO_SPACE,Não cabe aqui,No room here
@@ -65,3 +64,7 @@ PROMPT_POT_COOK,[E] Panela: cozinhar {item},[E] Cooking pot: cook {item}
 PROMPT_POT_COOKING,Panela: cozinhando {item} ({seconds} s),Cooking pot: cooking {item} ({seconds} s)
 PROMPT_POT_TAKE,[E] Panela: pegar {item} (x{count}),[E] Cooking pot: take {item} (x{count})
 PROMPT_POT_MISSING,Panela: faltam ingredientes (e 1 galho de lenha),Cooking pot: missing ingredients (and 1 branch of firewood)
+BUILD_MENU_TITLE,Construir,Build
+CRAFT_MENU_TITLE,Criar,Craft
+BUILD_HINT,Clique: colocar · Roda/Q/E: girar · Esc: cancelar,Click: place · Wheel/Q/E: rotate · Esc: cancel
+BUILD_HINT_PAD,A: colocar · LB/RB: girar · B: cancelar,A: place · LB/RB: rotate · B: cancel

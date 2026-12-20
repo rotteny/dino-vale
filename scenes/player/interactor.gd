@@ -23,6 +23,8 @@ func _physics_process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if player.is_ui_busy():
+		return
 	if event.is_action_pressed("interact") and is_instance_valid(_target):
 		_request_interact.rpc_id(1, _target.get_path())
 		_update_target()

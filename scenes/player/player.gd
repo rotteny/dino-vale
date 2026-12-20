@@ -41,6 +41,8 @@ var net_yaw: float = 0.0
 ## teleporte chegam atrasadas e são ignoradas, senão puxariam o corpo de volta.
 var net_teleports: int = 0
 var _teleports: int = 0
+## Verdadeiro com o menu do Tab aberto: o mouse fica livre e o jogador não age no mundo.
+var _menu_open: bool = false
 
 @onready var stamina: Stamina = $Stamina
 @onready var inventory: Inventory = $Inventory
@@ -99,7 +101,10 @@ func _physics_process(delta: float) -> void:
 			NetMotion.follow_position(self, net_position, delta)
 			NetMotion.follow_yaw(_visual, net_yaw, delta)
 		return
-	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	# Com o menu aberto o analógico e as setas navegam pelos botões, então o corpo fica parado.
+	var input := Vector2.ZERO if _menu_open else Input.get_vector(
+		"move_left", "move_right", "move_forward", "move_back"
+	)
 	var direction := _camera_rig.get_move_direction(input)
 	if rider.is_mounted():
 		stamina.update_stamina(false, delta)
@@ -125,6 +130,28 @@ func place_at(to: Vector3) -> void:
 	velocity = Vector3.ZERO
 	global_position = to
 	net_position = to
+
+
+## O menu abriu ou fechou. Aberto, o mouse fica livre e os comandos do mundo
+## (golpe, dardo, interagir, pular, montar) ficam parados.
+func set_menu_open(open: bool) -> void:
+	_menu_open = open
+	if is_multiplayer_authority():
+		_camera_rig.set_cursor_free(open)
+
+
+func is_menu_open() -> bool:
+	return _menu_open
+
+
+## Menu aberto ou posicionando uma construção: os comandos do mundo não valem.
+func is_ui_busy() -> bool:
+	return _menu_open or builder.is_input_locked()
+
+
+## Ponto do mundo para onde a mira aponta.
+func get_aim_point() -> Vector3:
+	return _camera_rig.get_aim_point()
 
 
 func is_near(node: Node3D) -> bool:
@@ -180,7 +207,7 @@ func _apply_vertical_motion(delta: float) -> void:
 	if not is_on_floor():
 		var gravity_scale := rise_gravity_scale if velocity.y > 0.0 else fall_gravity_scale
 		velocity += get_gravity() * gravity_scale * delta
-	elif Input.is_action_just_pressed("jump"):
+	elif Input.is_action_just_pressed("jump") and not is_ui_busy():
 		# Velocidade inicial necessária para alcançar jump_height: v = raiz(2 * g * h).
 		var gravity := get_gravity().length() * rise_gravity_scale
 		velocity.y = sqrt(2.0 * gravity * jump_height)
