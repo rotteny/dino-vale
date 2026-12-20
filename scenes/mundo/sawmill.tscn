@@ -50,6 +50,7 @@ script = ExtResource("1")
 kind = &"sawmill"
 name_key = "RECIPE_SAWMILL"
 product = ExtResource("2")
+needs_tree = true
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.6, 0)

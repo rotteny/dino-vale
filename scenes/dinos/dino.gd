@@ -20,6 +20,12 @@ const WORK_ASSIGN_RANGE: float = 30.0
 ## Raio em volta do posto onde o dino procura árvores.
 const WORK_RADIUS: float = 20.0
 const TREES_GROUP: StringName = &"trees"
+## Anel em volta de um posto sem árvore onde o dino circula, em metros.
+const WORK_RING_MIN: float = 1.2
+const WORK_RING_MAX: float = 1.9
+const WORK_SPOT_MIN_SECONDS: float = 6.0
+const WORK_SPOT_MAX_SECONDS: float = 12.0
+const WORK_SPOT_TOLERANCE: float = 0.25
 ## Distância até um comedouro para o dino comer dele, em metros.
 const FEED_RANGE: float = 20.0
 ## Segundos entre uma ida ao comedouro e outra.
@@ -91,6 +97,10 @@ var _feed_check_left: float = 0.0
 var _work_station: WorkStation
 var _work_tree: Node3D
 var _work_left: float = 0.0
+var _work_spot: Vector3
+## Segundos até trocar de ponto no anel do posto.
+var _work_spot_left: float = 0.0
+var _scare_left: float = 0.0
 var _is_corpse: bool = false
 var _skeleton: Skeleton3D
 var _animation: AnimationPlayer
@@ -162,6 +172,7 @@ func _physics_process(delta: float) -> void:
 	_retarget_mounted_player()
 	if _state in [State.IDLE, State.WANDER]:
 		_look_for_prey(delta)
+		_look_for_scare(delta)
 	match _state:
 		State.IDLE:
 			_process_idle()
@@ -317,6 +328,31 @@ func _look_for_prey(delta: float) -> void:
 		_enter(State.CHASE)
 
 
+## Bicho arisco: foge do jogador que chega perto, sem esperar ser atacado.
+func _look_for_scare(delta: float) -> void:
+	_scare_left -= delta
+	if not _is_skittish() or _scare_left > 0.0:
+		return
+	_scare_left = SCAN_INTERVAL
+	var nearest: Node3D = null
+	var nearest_distance := species.skittish_range
+	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
+		if not being is Player:
+			continue
+		var distance := global_position.distance_to(being.global_position)
+		if distance < nearest_distance and not Health.of(being).is_dead():
+			nearest = being
+			nearest_distance = distance
+	if nearest:
+		_target = nearest
+		_enter(State.FLEE)
+
+
+## Selvagem de espécie arisca: nunca revida, só foge.
+func _is_skittish() -> bool:
+	return species.skittish_range > 0.0 and not taming.is_tamed()
+
+
 func _find_prey() -> Node3D:
 	var nearest: Node3D = null
 	var nearest_distance := species.sight_range
@@ -390,11 +426,17 @@ func _process_attack() -> void:
 
 
 func _process_flee(delta: float) -> void:
-	# Para de fugir quando despista quem o ataca ou quando o torpor baixa.
-	if _has_lost_target() or not _is_groggy():
+	# Para de fugir quando despista quem o ataca ou quando o torpor baixa. O
+	# arisco só para quando já está longe o bastante.
+	if _has_lost_target() or not (_is_groggy() or _is_scared_of(_target)):
 		_calm_down()
 		return
 	_move_towards(_flat(global_position - _target.global_position), species.run_speed, delta)
+
+
+## O arisco ainda está perto demais de quem o assustou.
+func _is_scared_of(other: Node3D) -> bool:
+	return _is_skittish() and global_position.distance_to(other.global_position) < species.skittish_range * 1.5
 
 
 func _process_follow(delta: float) -> void:
@@ -535,6 +577,9 @@ func _enter(state: State) -> void:
 		State.ATTACK:
 			_has_hit = false
 			_play("Attack")
+		State.WORK:
+			_work_left = species.work_seconds
+			_work_spot_left = 0.0
 		State.DEAD, State.UNCONSCIOUS:
 			_play("Death")
 
@@ -606,7 +651,7 @@ func _setup_body() -> void:
 	_shape.position.y = species.body_radius
 	_interaction_shape.shape = capsule
 	_interaction_shape.position.y = species.body_radius
-	_nameplate.position.y = species.body_radius * 2.0 + 1.3
+	_nameplate.position.y = species.get_nameplate_height()
 
 
 func _setup_model() -> void:
@@ -660,6 +705,9 @@ func _react_to(attacker: Node3D, alert_herd: bool = true) -> void:
 	_since_provoked = 0.0
 	if alert_herd:
 		_call_herd(attacker)
+	if _is_skittish():
+		_enter(State.FLEE)
+		return
 	if _is_groggy():
 		_enter(State.FLEE)
 	elif _state != State.ATTACK:
@@ -836,8 +884,9 @@ func _eat_from_feeders() -> void:
 			food = minf(food + item.food_value, species.max_food)
 
 
-## Trabalhando: vai até a árvore mais perto do posto, golpeia e, a cada
-## work_seconds, guarda uma unidade no posto. Com o posto cheio, espera.
+## Trabalhando: com posto que precisa de árvore, vai até a árvore mais perto e
+## golpeia; senão, circula em volta do posto. Em ambos, a cada work_seconds
+## guarda uma unidade no posto. Com o posto cheio, espera.
 func _process_work(delta: float) -> void:
 	if not is_instance_valid(_work_station):
 		# Depois de carregar o mundo, procura o posto de novo.
@@ -846,6 +895,13 @@ func _process_work(delta: float) -> void:
 			_order = State.STAY
 			_enter(_order)
 			return
+	if _work_station.needs_tree:
+		_work_at_tree(delta)
+	else:
+		_work_at_station(delta)
+
+
+func _work_at_tree(delta: float) -> void:
 	if not is_instance_valid(_work_tree):
 		_work_tree = _find_work_tree()
 		if _work_tree == null:
@@ -870,6 +926,29 @@ func _process_work(delta: float) -> void:
 		_work_station.add_product(1)
 	elif _action == "Attack" and not _animation.is_playing():
 		_play("Idle")
+
+
+## Anda até um ponto do anel em volta do posto, fica ali um tempo e troca de
+## ponto. O relógio da produção corre também enquanto ele anda.
+func _work_at_station(delta: float) -> void:
+	if _work_spot_left <= 0.0:
+		var offset := Vector2.from_angle(randf() * TAU) * randf_range(WORK_RING_MIN, WORK_RING_MAX)
+		_work_spot = _work_station.global_position + Vector3(offset.x, 0.0, offset.y)
+		_work_spot_left = randf_range(WORK_SPOT_MIN_SECONDS, WORK_SPOT_MAX_SECONDS)
+	_work_spot_left -= delta
+	var to_spot := _flat(_work_spot - global_position)
+	if to_spot.length() > WORK_SPOT_TOLERANCE:
+		_play("Walk")
+		_move_towards(to_spot, species.walk_speed, delta)
+	else:
+		_stop()
+		_play("Idle")
+	if _work_station.is_full():
+		return
+	_work_left -= delta
+	if _work_left <= 0.0:
+		_work_left = species.work_seconds
+		_work_station.add_product(1)
 
 
 func _find_work_tree() -> Node3D:

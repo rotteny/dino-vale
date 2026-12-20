@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_hh001"]
+[ext_resource type="Resource" path="res://data/itens/branch.tres" id="2_hh001"]
+[ext_resource type="Resource" path="res://data/itens/fiber.tres" id="3_hh001"]
+[ext_resource type="Resource" path="res://data/itens/wood.tres" id="4_hh001"]
+[ext_resource type="PackedScene" path="res://scenes/mundo/henhouse.tscn" id="5_hh001"]
+[ext_resource type="Script" path="res://scripts/recipe_data.gd" id="6_hh001"]
+
+[resource]
+script = ExtResource("6_hh001")
+name_key = "RECIPE_HENHOUSE"
+ingredients = Dictionary[ExtResource("1_hh001"), int]({
+ExtResource("2_hh001"): 10,
+ExtResource("3_hh001"): 8,
+ExtResource("4_hh001"): 2
+})
+result_scene = ExtResource("5_hh001")

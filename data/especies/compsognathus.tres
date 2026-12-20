@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="DinoSpecies" format=3]
+
+[ext_resource type="Resource" path="res://data/itens/meat.tres" id="1_cs001"]
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="2_cs001"]
+[ext_resource type="PackedScene" path="res://assets/models/dinos/velociraptor.fbx" id="3_cs001"]
+[ext_resource type="Script" path="res://scripts/dino_species.gd" id="4_cs001"]
+
+[resource]
+script = ExtResource("4_cs001")
+id = &"compsognathus"
+name_key = "SPECIES_COMPSOGNATHUS"
+model = ExtResource("3_cs001")
+model_scale = 0.078
+animation_prefix = "Armature|Velociraptor_"
+body_radius = 0.14
+body_length = 0.6
+nameplate_offset = 0.6
+max_health = 30.0
+strength = 3.0
+walk_speed = 1.2
+run_speed = 7.0
+attack_range = 0.6
+skittish_range = 8.0
+max_torpor = 20.0
+taming_food = ExtResource("1_cs001")
+work_kind = &"henhouse"
+work_seconds = 30.0
+diet_foods = Array[ExtResource("2_cs001")]([ExtResource("1_cs001")])
+taming_food_amount = 2
+follow_distance = 2.0
+meat_item = ExtResource("1_cs001")
+meat_amount = 2

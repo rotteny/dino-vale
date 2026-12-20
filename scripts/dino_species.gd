@@ -15,6 +15,9 @@ extends Resource
 ## Cápsula de colisão deitada, em metros.
 @export var body_radius: float = 1.0
 @export var body_length: float = 4.0
+## Altura da placa acima do corpo, em metros. Com valor negativo (padrão), usa
+## corpo * 2 + 1,3, a altura das espécies grandes.
+@export var nameplate_offset: float = -1.0
 
 @export_group("Atributos")
 @export var max_health: float = 100.0
@@ -56,6 +59,9 @@ extends Resource
 @export var hunt_rest: float = 60.0
 ## Até onde ele passeia em volta do ponto de origem.
 @export var wander_radius: float = 8.0
+## Se maior que 0, o selvagem foge do jogador que chega a esta distância e
+## nunca revida. Vale só para bichos miúdos.
+@export var skittish_range: float = 0.0
 
 @export_group("Doma")
 ## Torpor necessário para dormir no nível 1 e o aumento por nível, em fração.
@@ -65,7 +71,8 @@ extends Resource
 @export var taming_food: ItemData
 
 @export_group("Trabalho")
-## Posto em que a espécie trabalha ("sawmill" = serraria). Vazio: não trabalha.
+## Posto em que a espécie trabalha ("sawmill" = serraria, "henhouse" =
+## galinheiro). Vazio: não trabalha.
 @export var work_kind: StringName
 ## Segundos entre uma unidade produzida e outra.
 @export var work_seconds: float = 4.0
@@ -103,3 +110,10 @@ extends Resource
 @export var seat_offset: Vector3 = Vector3(0.0, 2.0, 0.0)
 ## Velocidade montado sem correr. Correndo, ele usa run_speed.
 @export var ride_speed: float = 4.5
+
+
+## Altura da placa de nome, em metros, a partir do chão.
+func get_nameplate_height() -> float:
+	if nameplate_offset >= 0.0:
+		return nameplate_offset
+	return body_radius * 2.0 + 1.3

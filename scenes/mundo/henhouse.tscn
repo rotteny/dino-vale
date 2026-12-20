@@ -1,0 +1,96 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/mundo/work_station.gd" id="1"]
+[ext_resource type="Resource" path="res://data/itens/compy_egg.tres" id="2"]
+
+[sub_resource type="SceneReplicationConfig" id="StateConfig"]
+properties/0/path = NodePath(".:stored")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+
+[sub_resource type="BoxShape3D" id="AreaShape"]
+size = Vector3(1.6, 1.4, 1.4)
+
+[sub_resource type="BoxShape3D" id="HutShape"]
+size = Vector3(1.2, 0.9, 1.0)
+
+[sub_resource type="StandardMaterial3D" id="WallMaterial"]
+albedo_color = Color(0.7, 0.62, 0.42, 1)
+
+[sub_resource type="BoxMesh" id="HutMesh"]
+material = SubResource("WallMaterial")
+size = Vector3(1.2, 0.9, 1.0)
+
+[sub_resource type="StandardMaterial3D" id="RoofMaterial"]
+albedo_color = Color(0.82, 0.72, 0.38, 1)
+
+[sub_resource type="PrismMesh" id="RoofMesh"]
+material = SubResource("RoofMaterial")
+size = Vector3(1.4, 0.45, 1.2)
+
+[sub_resource type="StandardMaterial3D" id="FenceMaterial"]
+albedo_color = Color(0.5, 0.5, 0.52, 1)
+
+[sub_resource type="BoxMesh" id="FenceLongMesh"]
+material = SubResource("FenceMaterial")
+size = Vector3(4.4, 0.4, 0.08)
+
+[sub_resource type="BoxMesh" id="FenceShortMesh"]
+material = SubResource("FenceMaterial")
+size = Vector3(0.08, 0.4, 4.4)
+
+[node name="Henhouse" type="Area3D"]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("1")
+kind = &"henhouse"
+name_key = "RECIPE_HENHOUSE"
+product = ExtResource("2")
+capacity = 30
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.7, 0)
+shape = SubResource("AreaShape")
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body"]
+position = Vector3(0, 0.45, 0)
+shape = SubResource("HutShape")
+
+[node name="Hut" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.45, 0)
+mesh = SubResource("HutMesh")
+
+[node name="Roof" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.125, 0)
+mesh = SubResource("RoofMesh")
+
+[node name="FenceNorth" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.2, -2.2)
+mesh = SubResource("FenceLongMesh")
+
+[node name="FenceSouth" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.2, 2.2)
+mesh = SubResource("FenceLongMesh")
+
+[node name="FenceWest" type="MeshInstance3D" parent="."]
+position = Vector3(-2.2, 0.2, 0)
+mesh = SubResource("FenceShortMesh")
+
+[node name="FenceEast" type="MeshInstance3D" parent="."]
+position = Vector3(2.2, 0.2, 0)
+mesh = SubResource("FenceShortMesh")
+
+[node name="CountLabel" type="Label3D" parent="."]
+position = Vector3(0, 1.8, 0)
+billboard = 1
+pixel_size = 0.004
+font_size = 48
+outline_size = 12
+text = "0/30"
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.5
+replication_config = SubResource("StateConfig")

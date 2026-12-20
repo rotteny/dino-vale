@@ -53,5 +53,8 @@ PROMPT_FILL_FEEDER,[E] Abastecer comedouro ({count}/{capacity}),[E] Fill feeder 
 PROMPT_FOOD,Comida: {percent}%,Food: {percent}%
 ITEM_WOOD,Madeira,Wood
 RECIPE_SAWMILL,Serraria,Sawmill
-PROMPT_WORK,[E] {dino}: trabalhar na {station},[E] {dino}: work at the {station}
+PROMPT_WORK,[E] {dino}: trabalhar: {station},[E] {dino}: work: {station}
 PROMPT_TAKE_PRODUCT,[E] {station}: pegar {item} ({count}/{capacity}),[E] {station}: take {item} ({count}/{capacity})
+ITEM_COMPY_EGG,Ovo de Compsognathus,Compsognathus egg
+RECIPE_HENHOUSE,Galinheiro,Henhouse
+SPECIES_COMPSOGNATHUS,Compsognathus,Compsognathus

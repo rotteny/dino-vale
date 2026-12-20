@@ -12,6 +12,7 @@ const ITEMS: Array[ItemData] = [
 	preload("res://data/itens/yellow_berry.tres"),
 	preload("res://data/itens/fiber.tres"),
 	preload("res://data/itens/wood.tres"),
+	preload("res://data/itens/compy_egg.tres"),
 	preload("res://data/itens/herb.tres"),
 	preload("res://data/itens/dart.tres"),
 	preload("res://data/itens/meat.tres"),
@@ -19,6 +20,7 @@ const ITEMS: Array[ItemData] = [
 const SPECIES: Array[DinoSpecies] = [
 	preload("res://data/especies/triceratops.tres"),
 	preload("res://data/especies/deinonychus.tres"),
+	preload("res://data/especies/compsognathus.tres"),
 ]
 
 
