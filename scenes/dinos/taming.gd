@@ -1,0 +1,153 @@
+class_name Taming
+extends Node
+## Doma por nocaute de um dino: torpor, alimentação e eficiência.
+##
+## Dardos enchem o torpor. Cheio, o dino dorme e pode ser alimentado. A cada
+## comida a doma avança; se o torpor acabar antes, ele acorda e ela recomeça.
+
+## Emitido quando torpor, doma ou eficiência mudam.
+signal changed
+signal knocked_out
+signal woke_up
+signal tamed
+
+## Torpor perdido por segundo dormindo.
+@export var asleep_decay: float = 1.0
+## Torpor perdido por segundo acordado, depois da pausa abaixo.
+@export var awake_decay: float = 3.0
+@export var awake_decay_delay: float = 5.0
+## Eficiência perdida a cada golpe que o dino leva dormindo.
+@export var hit_penalty: float = 0.15
+## Eficiência perdida quando ele acorda no meio da doma.
+@export var wake_penalty: float = 0.3
+
+var _species: DinoSpecies
+var _genes: DinoGenes
+var _max_torpor: float = 0.0
+var _food_needed: int = 1
+var _torpor: float = 0.0
+var _progress: float = 0.0
+var _effectiveness: float = 1.0
+var _digestion_left: float = 0.0
+var _since_last_dart: float = 0.0
+var _is_asleep: bool = false
+var _tamer: Player
+
+
+func _physics_process(delta: float) -> void:
+	if not is_multiplayer_authority() or _torpor <= 0.0:
+		return
+	_digestion_left = maxf(_digestion_left - delta, 0.0)
+	_since_last_dart += delta
+	if _is_asleep:
+		_torpor = maxf(_torpor - asleep_decay * delta, 0.0)
+		if _torpor <= 0.0:
+			_wake_up()
+	elif _since_last_dart > awake_decay_delay:
+		_torpor = maxf(_torpor - awake_decay * delta, 0.0)
+	changed.emit()
+
+
+func setup(species: DinoSpecies, genes: DinoGenes) -> void:
+	_species = species
+	_genes = genes
+	var levels_above_one := genes.get_level() - 1
+	_max_torpor = species.max_torpor * (1.0 + species.torpor_per_level * levels_above_one)
+	_food_needed = roundi(
+		species.taming_food_amount * (1.0 + species.food_per_level * levels_above_one)
+	)
+
+
+func get_level() -> int:
+	return _genes.get_level()
+
+
+## Nível com que ele acordaria se a doma terminasse agora.
+func get_tamed_level() -> int:
+	return get_level() + roundi(get_level() * _species.max_level_bonus * _effectiveness)
+
+
+func is_asleep() -> bool:
+	return _is_asleep
+
+
+func is_tamed() -> bool:
+	return _tamer != null
+
+
+## O jogador que domou este dino, ou null se ele é selvagem.
+func get_tamer() -> Player:
+	return _tamer
+
+
+func get_food() -> ItemData:
+	return _species.taming_food
+
+
+func is_digesting() -> bool:
+	return _digestion_left > 0.0
+
+
+## Frações de 0 a 1, para a interface.
+func get_torpor_fraction() -> float:
+	return _torpor / _max_torpor
+
+
+func get_progress() -> float:
+	return _progress
+
+
+func get_effectiveness() -> float:
+	return _effectiveness
+
+
+func add_torpor(amount: float) -> void:
+	if is_tamed():
+		return
+	_since_last_dart = 0.0
+	_torpor = minf(_torpor + amount, _max_torpor)
+	if not _is_asleep and _torpor >= _max_torpor:
+		_is_asleep = true
+		_digestion_left = 0.0
+		knocked_out.emit()
+	changed.emit()
+
+
+## Dá uma comida do inventário do jogador. Devolve false se não deu.
+func feed(player: Player) -> bool:
+	if not _is_asleep or is_digesting() or not player.inventory.spend({_species.taming_food: 1}):
+		return false
+	_progress = minf(_progress + 1.0 / _food_needed, 1.0)
+	_lose_effectiveness(_species.food_effectiveness_loss)
+	_digestion_left = _species.digestion_seconds
+	# A folga evita que 5 x 0,2 pare em 0,9999 por arredondamento.
+	if _progress >= 0.999:
+		_finish(player)
+	changed.emit()
+	return true
+
+
+## Chamado quando o dino leva um golpe dormindo.
+func register_hit() -> void:
+	_lose_effectiveness(hit_penalty)
+	changed.emit()
+
+
+func _wake_up() -> void:
+	_is_asleep = false
+	if _progress > 0.0:
+		_lose_effectiveness(wake_penalty)
+	_progress = 0.0
+	woke_up.emit()
+
+
+func _finish(player: Player) -> void:
+	_tamer = player
+	_is_asleep = false
+	_torpor = 0.0
+	tamed.emit()
+
+
+func _lose_effectiveness(amount: float) -> void:
+	# Arredonda para as subtrações seguidas não acumularem erro de decimais.
+	_effectiveness = snappedf(maxf(_effectiveness - amount, 0.0), 0.001)

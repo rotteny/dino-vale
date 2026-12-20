@@ -15,7 +15,7 @@ Referência: https://docs.godotengine.org/en/stable/tutorials/legal/complying_wi
 
 | Asset | Autor | Origem | Licença | Uso no jogo | Status |
 | --- | --- | --- | --- | --- | --- |
-| Animated LowPoly Dinosaurs | Quaternius | https://quaternius.itch.io/animated-lowpoly-dinosaurs | CC0 | Dinos provisórios do protótipo: `assets/models/dinos/triceratops.fbx` | Importado em 2026-12-20 (só o Triceratops) |
+| Animated LowPoly Dinosaurs | Quaternius | https://quaternius.itch.io/animated-lowpoly-dinosaurs | CC0 | Dinos provisórios do protótipo: `triceratops.fbx` (Triceratops) e `velociraptor.fbx` (Deinonychus), em `assets/models/dinos/` | Importado em 2026-12-20 |
 
 Modelos gerados no **Meshy** (plano gratuito) são licenciados em CC BY 4.0 e exigem crédito: "Modelos criados com Meshy – CC BY 4.0". Registrar cada um nesta tabela.
 

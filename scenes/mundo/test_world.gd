@@ -13,6 +13,7 @@ const FALL_LIMIT_Y: float = -20.0
 func _ready() -> void:
 	_player_hud.bind_player(_player)
 	_player.builder.structure_built.connect(_on_structure_built)
+	_player.dart_thrower.dart_thrown.connect(_on_dart_thrown)
 	_player.health.died.connect(_on_player_died)
 	_respawn_player()
 
@@ -31,6 +32,13 @@ func _on_structure_built(scene: PackedScene, at: Vector3) -> void:
 	var structure := scene.instantiate() as Node3D
 	_structures.add_child(structure)
 	structure.global_position = at
+
+
+func _on_dart_thrown(scene: PackedScene, from: Vector3, direction: Vector3) -> void:
+	var dart := scene.instantiate() as Dart
+	add_child(dart)
+	dart.global_position = from
+	dart.launch(_player, direction)
 
 
 ## No protótipo, morrer só leva de volta ao início, com a vida cheia.

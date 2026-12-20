@@ -26,12 +26,15 @@ extends CharacterBody3D
 @onready var interactor: Interactor = $Interactor
 @onready var builder: Builder = $Builder
 @onready var health: Health = $Health
+@onready var crafter: Crafter = $Crafter
+@onready var dart_thrower: DartThrower = $DartThrower
 @onready var _melee_attack: MeleeAttack = $MeleeAttack
 @onready var _camera_rig: CameraRig = $CameraRig
 @onready var _visual: Node3D = $Visual
 
 
 func _ready() -> void:
+	add_to_group(Dino.BEINGS_GROUP)
 	_melee_attack.swung.connect(_on_melee_attack_swung)
 
 
@@ -52,6 +55,18 @@ func _physics_process(delta: float) -> void:
 ## Direção para onde o personagem está olhando.
 func get_facing() -> Vector3:
 	return -_visual.global_basis.z
+
+
+## Vira o personagem na hora para uma direção, como ao mirar.
+func face(direction: Vector3) -> void:
+	_visual.rotation.y = atan2(-direction.x, -direction.z)
+
+
+## Direção de um ponto do corpo até onde a mira aponta.
+func get_aim_direction(from: Vector3) -> Vector3:
+	var to_aim := _camera_rig.get_aim_point() - from
+	# Alvo colado no corpo daria uma direção torta; usa a da câmera.
+	return to_aim.normalized() if to_aim.length() > 1.0 else _camera_rig.get_forward()
 
 
 func _wants_to_sprint(direction: Vector3) -> bool:

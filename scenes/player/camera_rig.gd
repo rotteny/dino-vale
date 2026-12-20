@@ -6,6 +6,9 @@ extends Node3D
 ## O SpringArm3D é um braço que encurta quando bate em algo, para a câmera
 ## não atravessar paredes.
 
+## Camadas "world" e "dino": o que a mira acerta.
+const AIM_MASK: int = 9
+
 ## Graus de giro por pixel de movimento do mouse.
 @export var mouse_sensitivity: float = 0.15
 ## Graus por segundo com o analógico no máximo.
@@ -46,6 +49,21 @@ func _unhandled_input(event: InputEvent) -> void:
 ## do ponto de vista da câmera.
 func get_move_direction(input: Vector2) -> Vector3:
 	return global_basis * Vector3(input.x, 0.0, input.y)
+
+
+## Ponto do mundo que está no centro da tela, até max_distance metros.
+func get_aim_point(max_distance: float = 60.0) -> Vector3:
+	var forward := get_forward()
+	# Começa na altura do jogador, para ignorar o que está entre ele e a câmera.
+	var start := _camera.global_position + forward * _spring_arm.get_hit_length()
+	var end := start + forward * max_distance
+	var query := PhysicsRayQueryParameters3D.create(start, end, AIM_MASK)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return end if hit.is_empty() else hit.position
+
+
+func get_forward() -> Vector3:
+	return -_camera.global_basis.z
 
 
 func _turn(degrees: Vector2) -> void:

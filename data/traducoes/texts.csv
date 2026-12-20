@@ -8,9 +8,30 @@ PROMPT_ADD_FUEL,[E] Alimentar o fogo ({item}),[E] Feed the fire ({item})
 INVENTORY_TITLE,Inventário,Inventory
 INVENTORY_EMPTY,Vazio,Empty
 INVENTORY_WEIGHT,Peso: {current} / {max} kg,Weight: {current} / {max} kg
-INVENTORY_RECIPE,[F] {name}: {cost},[F] {name}: {cost}
+INVENTORY_RECIPE,[{key}] {name}: {cost},[{key}] {name}: {cost}
 NOTICE_TOO_HEAVY,Peso demais para carregar,Too heavy to carry
 NOTICE_MISSING_ITEMS,Faltam materiais,Not enough materials
 NOTICE_NO_SPACE,Não cabe aqui,No room here
 SPECIES_TRICERATOPS,Triceratops,Triceratops
 NOTICE_DIED,Você morreu,You died
+ITEM_HERB,Erva sonífera,Sleeping herb
+ITEM_DART,Dardo sonífero,Sleeping dart
+RECIPE_DARTS,Dardos (4),Darts (4)
+PROMPT_FEED,[E] Alimentar {dino} ({item}),[E] Feed {dino} ({item})
+PROMPT_DIGESTING,{dino} está mastigando...,{dino} is chewing...
+PROMPT_STAY,[E] {dino}: ficar,[E] {dino}: stay
+PROMPT_FOLLOW,[E] {dino}: seguir,[E] {dino}: follow
+STATUS_ASLEEP,Dormindo,Asleep
+STATUS_FOLLOWING,Seguindo,Following
+STATUS_STAYING,Parado,Staying
+TAMING_PROGRESS,Doma,Taming
+TAMING_TORPOR,Torpor,Torpor
+TAMING_EFFECTIVENESS,Eficiência: {percent}% (nível {from} vira {to}),Effectiveness: {percent}% (level {from} becomes {to})
+NOTICE_NO_DARTS,Sem dardos,No darts
+NOTICE_CRAFTED,+{amount} {item},+{amount} {item}
+ITEM_MEAT,Carne crua,Raw meat
+SPECIES_DEINONYCHUS,Deinonychus,Deinonychus
+SEX_MALE,macho,male
+SEX_FEMALE,fêmea,female
+DINO_TITLE,{dino} {sex} - nível {level},{dino} {sex} - level {level}
+PROMPT_HARVEST,[E] Coletar carne de {dino},[E] Harvest meat from {dino}

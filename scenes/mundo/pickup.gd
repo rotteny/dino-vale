@@ -21,3 +21,5 @@ func interact(player: Player) -> void:
 	amount -= player.inventory.add_item(item, amount)
 	if amount == 0:
 		queue_free()
+	else:
+		prompt_changed.emit()

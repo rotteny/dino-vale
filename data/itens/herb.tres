@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_5v3k8"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ma3r2"]
+albedo_color = Color(0.55, 0.3, 0.7, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_qrtq4"]
+material = SubResource("StandardMaterial3D_ma3r2")
+top_radius = 0.2
+bottom_radius = 0.03
+height = 0.35
+radial_segments = 6
+
+[resource]
+script = ExtResource("1_5v3k8")
+id = &"herb"
+name_key = "ITEM_HERB"
+weight = 0.1
+world_mesh = SubResource("CylinderMesh_qrtq4")

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_x0t5d"]
+[ext_resource type="Resource" path="res://data/itens/branch.tres" id="2_2m8uv"]
+[ext_resource type="Resource" path="res://data/itens/herb.tres" id="3_7cq5g"]
+[ext_resource type="Resource" path="res://data/itens/dart.tres" id="4_wwth4"]
+[ext_resource type="Script" path="res://scripts/recipe_data.gd" id="5_tkv76"]
+
+[resource]
+script = ExtResource("5_tkv76")
+name_key = "RECIPE_DARTS"
+ingredients = Dictionary[ExtResource("1_x0t5d"), int]({
+ExtResource("2_2m8uv"): 1,
+ExtResource("3_7cq5g"): 1
+})
+result_item = ExtResource("4_wwth4")
+result_amount = 4

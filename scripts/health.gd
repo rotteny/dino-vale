@@ -12,6 +12,11 @@ signal died
 var _health: float = 0.0
 
 
+## Acha a vida de um ser vivo. Jogador e dinos têm um nó chamado Health.
+static func of(being: Node3D) -> Health:
+	return being.get_node("Health") as Health
+
+
 func _ready() -> void:
 	_health = max_health
 

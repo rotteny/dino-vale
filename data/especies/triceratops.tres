@@ -1,7 +1,9 @@
 [gd_resource type="Resource" script_class="DinoSpecies" format=3]
 
+[ext_resource type="Resource" path="res://data/itens/meat.tres" id="1_1tp03"]
 [ext_resource type="PackedScene" path="res://assets/models/dinos/triceratops.fbx" id="1_yq848"]
 [ext_resource type="Script" path="res://scripts/dino_species.gd" id="2_bqs3l"]
+[ext_resource type="Resource" path="res://data/itens/fruit.tres" id="3_bqs3l"]
 
 [resource]
 script = ExtResource("2_bqs3l")
@@ -14,3 +16,6 @@ body_radius = 1.1
 body_length = 5.0
 max_health = 200.0
 strength = 25.0
+taming_food = ExtResource("3_bqs3l")
+meat_item = ExtResource("1_1tp03")
+meat_amount = 8

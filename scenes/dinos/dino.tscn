@@ -3,6 +3,9 @@
 [ext_resource type="Script" path="res://scenes/dinos/dino.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/health.gd" id="2"]
 
+[ext_resource type="Script" path="res://scenes/dinos/taming.gd" id="3"]
+[ext_resource type="Script" path="res://scenes/dinos/dino_interaction.gd" id="4"]
+
 [node name="Dino" type="CharacterBody3D"]
 collision_layer = 8
 collision_mask = 11
@@ -21,3 +24,16 @@ outline_size = 10
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("2")
+
+[node name="Taming" type="Node" parent="."]
+script = ExtResource("3")
+
+[node name="Interaction" type="Area3D" parent="." node_paths=PackedStringArray("dino")]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+script = ExtResource("4")
+dino = NodePath("..")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Interaction"]
+rotation = Vector3(1.5707964, 0, 0)

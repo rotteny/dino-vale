@@ -6,12 +6,14 @@ extends CanvasLayer
 @export var notice_seconds: float = 2.0
 
 var _notice_tween: Tween
+var _target: Interactable
 
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _stamina_bar: ProgressBar = %StaminaBar
 @onready var _prompt_label: Label = %PromptLabel
 @onready var _notice_label: Label = %NoticeLabel
 @onready var _inventory_panel: InventoryPanel = %InventoryPanel
+@onready var _taming_panel: TamingPanel = %TamingPanel
 
 
 ## Liga a interface a um jogador.
@@ -24,7 +26,13 @@ func bind_player(player: Player) -> void:
 	player.interactor.target_changed.connect(_on_target_changed)
 	player.inventory.item_rejected.connect(_on_item_rejected)
 	player.builder.build_failed.connect(_show_notice)
-	_inventory_panel.bind_inventory(player.inventory, player.builder.campfire_recipe)
+	player.crafter.craft_failed.connect(_show_notice)
+	player.crafter.crafted.connect(_on_crafted)
+	player.dart_thrower.throw_failed.connect(_show_notice)
+	_inventory_panel.bind_inventory(player.inventory, {
+		&"build_campfire": player.builder.campfire_recipe,
+		&"craft_darts": player.crafter.darts_recipe,
+	})
 
 
 func _on_health_changed(current: float, maximum: float) -> void:
@@ -38,7 +46,22 @@ func _on_stamina_changed(current: float, maximum: float) -> void:
 
 
 func _on_target_changed(target: Interactable) -> void:
-	_prompt_label.text = "" if target == null else target.get_prompt()
+	if is_instance_valid(_target):
+		_target.prompt_changed.disconnect(_refresh_prompt)
+	_target = target
+	if _target:
+		_target.prompt_changed.connect(_refresh_prompt)
+	_refresh_prompt()
+	var dino_target := target as DinoInteraction
+	_taming_panel.bind_taming(dino_target.dino.taming if dino_target else null)
+
+
+func _refresh_prompt() -> void:
+	_prompt_label.text = _target.get_prompt() if is_instance_valid(_target) else ""
+
+
+func _on_crafted(item: ItemData, amount: int) -> void:
+	_show_text(tr("NOTICE_CRAFTED").format({"item": tr(item.name_key), "amount": amount}))
 
 
 func _on_item_rejected(_item: ItemData) -> void:
@@ -46,9 +69,13 @@ func _on_item_rejected(_item: ItemData) -> void:
 
 
 func _show_notice(text_key: String) -> void:
+	_show_text(tr(text_key))
+
+
+func _show_text(text: String) -> void:
 	if _notice_tween:
 		_notice_tween.kill()
-	_notice_label.text = tr(text_key)
+	_notice_label.text = text
 	_notice_label.modulate.a = 1.0
 	_notice_tween = create_tween()
 	_notice_tween.tween_interval(notice_seconds)

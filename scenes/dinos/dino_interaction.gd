@@ -1,0 +1,53 @@
+class_name DinoInteraction
+extends Interactable
+## O que o jogador pode fazer com um dino: alimentar dormindo, dar ordens
+## ou coletar a carne do corpo.
+
+## Camada de física "interactable".
+const INTERACTABLE_LAYER: int = 4
+
+@export var dino: Dino
+
+var _last_prompt: String = ""
+
+
+## Chamado pelo Dino. Não pode ser no _ready daqui: os filhos ficam prontos
+## antes do pai, e o Dino ainda não teria encontrado a Vida e a Doma.
+func setup() -> void:
+	dino.taming.changed.connect(refresh)
+	refresh()
+
+
+func get_prompt() -> String:
+	var dino_name := tr(dino.species.name_key)
+	if dino.health.is_dead():
+		return tr("PROMPT_HARVEST").format({"dino": dino_name})
+	if dino.taming.is_tamed():
+		var key := "PROMPT_STAY" if dino.is_following() else "PROMPT_FOLLOW"
+		return tr(key).format({"dino": dino_name})
+	if dino.taming.is_digesting():
+		return tr("PROMPT_DIGESTING").format({"dino": dino_name})
+	return tr("PROMPT_FEED").format(
+		{"dino": dino_name, "item": tr(dino.taming.get_food().name_key)}
+	)
+
+
+func interact(player: Player) -> void:
+	if dino.health.is_dead():
+		dino.harvest(player)
+	elif dino.taming.is_asleep():
+		dino.taming.feed(player)
+	elif dino.taming.get_tamer() == player:
+		dino.toggle_follow()
+
+
+## Só dá para interagir com dino dormindo, domado ou morto.
+func refresh() -> void:
+	var can_interact := (
+		dino.taming.is_asleep() or dino.taming.is_tamed() or dino.health.is_dead()
+	)
+	collision_layer = INTERACTABLE_LAYER if can_interact else 0
+	var prompt := get_prompt()
+	if prompt != _last_prompt:
+		_last_prompt = prompt
+		prompt_changed.emit()

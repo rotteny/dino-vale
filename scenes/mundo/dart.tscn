@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/mundo/dart.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="DartMaterial"]
+albedo_color = Color(0.45, 0.2, 0.55, 1)
+
+[sub_resource type="CylinderMesh" id="DartMesh"]
+material = SubResource("DartMaterial")
+top_radius = 0.0
+bottom_radius = 0.04
+height = 0.5
+radial_segments = 6
+
+[node name="Dart" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+rotation = Vector3(-1.5707964, 0, 0)
+mesh = SubResource("DartMesh")

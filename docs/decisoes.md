@@ -27,3 +27,13 @@ Cada decisão importante entra aqui com data e motivo, para não ser rediscutida
 | 2026-12-20 | Nó `Health` usado pelo jogador e pelos dinos | Uma regra só de dano e morte, e um ponto só para sincronizar no co-op |
 | 2026-12-20 | Camada de física 4 = `dino` | O golpe do jogador procura só dinos |
 | 2026-12-20 | Pulo com gravidade maior que a real (2,0x na subida e 2,6x na queda) | Com a gravidade normal, o personagem parecia flutuar no teste do autor |
+| 2026-12-20 | Doma por nocaute no nó `Taming`, separado da IA em `dino.gd` | O torpor, a comida e a eficácia ficam num lugar só, que será sincronizado no co-op |
+| 2026-12-20 | Dardos fabricados com 1 galho e 1 erva sonífera (rendem 4), arremessados com a mão | O GDD pede dardos de veneno vegetal; arco e zarabatana podem vir depois |
+| 2026-12-20 | Fruta crua como comida de doma do Triceratops, provisoriamente | As rações do GDD dependem de ovos e cozinha, que vêm na fase do loop de base |
+| 2026-12-20 | Câmera deslocada 0,6 m para o ombro direito, com mira no centro da tela | Sem isso, o personagem cobria o alvo ao mirar |
+| 2026-12-20 | Dinos selvagens de nível 1 a 30; doma perfeita dá +50% (30 vira 45) | Equivale ao 150 e ao 225 do ARK divididos por 5; números menores e cada ponto mais perceptível |
+| 2026-12-20 | Cada nível sorteia 1 ponto entre Vida, Vigor, Força, Carga e Aptidão; o torpor sobe em todo nível | Dinos do mesmo nível saem diferentes, o que dá motivo para procurar e cruzar |
+| 2026-12-20 | Ponto vale +15% de Vida ou +10% de Força; torpor +7% por nível | Multiplicar por 5 o ganho do ARK deixaria a sorte pesar demais; valores iniciais, a ajustar jogando |
+| 2026-12-20 | Sexo e pontos em `DinoGenes`; o nível é calculado pela soma dos pontos | Será a base da herança; um macho poderá acasalar com várias fêmeas |
+| 2026-12-20 | Carnívoros caçam jogadores e dinos de outras espécies, inclusive os que dormem | Proteger o dino durante a doma faz parte do desafio, como no ARK |
+| 2026-12-20 | Deinonychus usa provisoriamente o modelo de Velociraptor da Quaternius | É a espécie do MVP, e o pacote não tem um modelo próprio dela |

@@ -11,6 +11,12 @@
 [ext_resource type="Script" path="res://scripts/health.gd" id="8"]
 [ext_resource type="Script" path="res://scenes/player/melee_attack.gd" id="9"]
 
+[ext_resource type="Script" path="res://scenes/player/crafter.gd" id="10"]
+[ext_resource type="Script" path="res://scenes/player/dart_thrower.gd" id="11"]
+[ext_resource type="Resource" path="res://data/receitas/darts.tres" id="12"]
+[ext_resource type="Resource" path="res://data/itens/dart.tres" id="13"]
+[ext_resource type="PackedScene" path="res://scenes/mundo/dart.tscn" id="14"]
+
 [sub_resource type="SphereShape3D" id="ReachShape"]
 radius = 1.5
 
@@ -84,3 +90,15 @@ script = ExtResource("8")
 position = Vector3(0, 1, 0)
 script = ExtResource("9")
 player = NodePath("..")
+
+[node name="Crafter" type="Node" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("10")
+player = NodePath("..")
+darts_recipe = ExtResource("12")
+
+[node name="DartThrower" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+position = Vector3(0, 1.4, 0)
+script = ExtResource("11")
+player = NodePath("..")
+dart_item = ExtResource("13")
+dart_scene = ExtResource("14")

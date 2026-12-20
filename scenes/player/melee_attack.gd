@@ -41,7 +41,8 @@ func attack() -> void:
 	_cooldown_left = cooldown
 	swung.emit()
 	var dino := _find_dino()
-	if dino:
+	# Ninguém machuca dino domado por engano.
+	if dino and not dino.taming.is_tamed():
 		dino.health.take_damage(damage, player)
 
 
