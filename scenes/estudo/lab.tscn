@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/estudo/lab.gd" id="1_1q1ab"]
+[ext_resource type="PackedScene" path="res://scenes/estudo/spinning_cube.tscn" id="2_smuw7"]
+[ext_resource type="PackedScene" path="res://scenes/estudo/box_spawner.tscn" id="3_iknph"]
+[ext_resource type="PackedScene" path="res://scenes/estudo/drop_zone.tscn" id="4_ddwwk"]
+[ext_resource type="PackedScene" path="res://scenes/estudo/lab_hud.tscn" id="5_f01xv"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lkspj"]
+size = Vector3(20, 1, 20)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cy2yf"]
+size = Vector3(20, 1, 20)
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_nwq7a"]
+
+[sub_resource type="Sky" id="Sky_pxp4g"]
+sky_material = SubResource("ProceduralSkyMaterial_nwq7a")
+
+[sub_resource type="Environment" id="Environment_ereoh"]
+background_mode = 2
+sky = SubResource("Sky_pxp4g")
+
+[node name="Lab" type="Node3D" unique_id=761210496]
+script = ExtResource("1_1q1ab")
+
+[node name="Floor" type="StaticBody3D" parent="." unique_id=4349721]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=152161849]
+shape = SubResource("BoxShape3D_lkspj")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Floor" unique_id=1689008276]
+mesh = SubResource("BoxMesh_cy2yf")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1321036759]
+transform = Transform3D(0.8660254, -0.38302222, 0.32139382, 0, 0.64278764, 0.76604444, -0.5, -0.66341394, 0.5566704, 0, 0, 0)
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=842665239]
+environment = SubResource("Environment_ereoh")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1603752602]
+transform = Transform3D(1, 0, 0, 0, 0.8660254, 0.5, 0, -0.5, 0.8660254, 0, 8, 12)
+
+[node name="SpinningCube" parent="." unique_id=323817333 instance=ExtResource("2_smuw7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.5, 0)
+
+[node name="BoxSpawner" parent="." unique_id=672442104 instance=ExtResource("3_iknph")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0)
+
+[node name="DropZone" parent="." unique_id=1764703717 instance=ExtResource("4_ddwwk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+
+[node name="LabHud" parent="." unique_id=978484792 instance=ExtResource("5_f01xv")]

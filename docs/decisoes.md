@@ -10,3 +10,7 @@ Cada decisão importante entra aqui com data e motivo, para não ser rediscutida
 | 2026-12-20 | Projeto em C:\Projetos\dino-vale, fora do WSL e do OneDrive | Desempenho do editor e Git sem problemas de permissão ou sincronização |
 | 2026-12-20 | Código em inglês, documentação em português | Consistência com a API da Godot |
 | 2026-12-20 | Versionamento com Git, branch principal `main`, finais de linha LF (`.gitattributes`) e `.godot/` ignorado | Histórico das mudanças desde o início; LF evita diffs falsos entre Windows e Linux; `.godot/` é cache regenerado pela engine |
+| 2026-12-20 | Pasta `scenes/estudo/` para o laboratório do Bloco 1, separada das cenas do jogo | Código de estudo não se mistura com o jogo; a pasta sai do projeto quando não servir mais de referência |
+| 2026-12-20 | Estado importante centralizado em Autoload que emite sinais quando muda (padrão do `LabStats`) | Um lugar só para ler e alterar o estado, que depois será o ponto sincronizado pela rede no co-op |
+| 2026-12-20 | Controles sempre por ações do Input Map, nunca por tecla direta no código | Permite trocar teclas nas opções, usar teclado e controle juntos e separar dispositivos no co-op |
+| 2026-12-20 | Quando o Claude monta cenas, elas são geradas pela própria Godot 4.8 (headless) e testadas rodando, nunca escritas à mão | Mantém o formato idêntico ao do editor (regra 4 do CLAUDE.md) e garante que a cena abre e funciona antes de chegar ao autor |

@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/estudo/drop_zone.gd" id="1_qgei7"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_3diq4"]
+size = Vector3(6, 2, 6)
+
+[node name="DropZone" type="Area3D" unique_id=1764703717]
+script = ExtResource("1_qgei7")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1245711563]
+shape = SubResource("BoxShape3D_3diq4")
