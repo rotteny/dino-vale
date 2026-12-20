@@ -13,7 +13,13 @@ Roteiro de estudo da Fase 1. Ao final você terá montado, no editor, uma **cena
 | Tecla Espaço | Input Map (ações, não teclas) | Controles do jogador e da montaria |
 | Zona + contador | Sinais e Autoload (estado central) | Doma, inventário, vida, multiplayer |
 
-**Divisão do trabalho:** os scripts (`.gd`) já estão prontos e testados em `scenes/estudo/`. **As cenas (`.tscn`) você monta no editor.** Montar nós na mão é justamente o que este bloco ensina.
+**O laboratório já está montado e testado** em `scenes/estudo/`: scripts (`.gd`) e cenas (`.tscn`). As cenas foram geradas pela própria Godot, no mesmo formato do editor, e `lab.tscn` já é a cena principal (F5 roda direto).
+
+Duas formas de usar este roteiro:
+- **Explorar:** abra cada cena, compare a árvore e o Inspetor com o passo a passo e leia os scripts.
+- **Refazer (recomendado para fixar):** crie uma cena nova com outro nome (por exemplo `lab_treino.tscn`) e monte tudo do zero seguindo os passos. Na hora de salvar, use nomes diferentes dos que já existem para não sobrescrever.
+
+Os exercícios e o desafio final são seus de qualquer jeito.
 
 > Os nomes do editor aparecem em português, com o nome em inglês entre parênteses, porque a tradução pode variar.
 
@@ -231,15 +237,17 @@ Repare que você não precisa mexer na interface: ela já ouve o `boxes_changed`
 
 ## Entregando o bloco
 
-Quando o laboratório estiver funcionando:
+Quando terminar os exercícios e o desafio:
 
 ```bash
 git add scenes/estudo project.godot
-git commit -m "Monta cenas do laboratório do Bloco 1"
+git commit -m "Resolve exercícios do Bloco 1"
 git push
 ```
 
-Eu reviso as cenas e o desafio no pull request antes de juntar na `main`.
+Eu reviso no pull request antes de juntar na `main`.
+
+> Na primeira vez que você salvar as cenas no editor, a Godot acrescenta um `uid="uid://..."` no cabeçalho de cada `.tscn`. É normal: é um identificador que permite mover arquivos sem quebrar as referências.
 
 ## Glossário rápido
 

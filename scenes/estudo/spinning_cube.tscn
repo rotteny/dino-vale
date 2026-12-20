@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/estudo/spinning_cube.gd" id="1_4gatn"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_tcxtx"]
+
+[node name="SpinningCube" type="MeshInstance3D" unique_id=323817333]
+mesh = SubResource("BoxMesh_tcxtx")
+script = ExtResource("1_4gatn")

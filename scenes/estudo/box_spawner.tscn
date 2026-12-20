@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/estudo/box_spawner.gd" id="1_iqlx7"]
+[ext_resource type="PackedScene" path="res://scenes/estudo/falling_box.tscn" id="2_og3l1"]
+
+[node name="BoxSpawner" type="Marker3D" unique_id=672442104]
+script = ExtResource("1_iqlx7")
+box_scene = ExtResource("2_og3l1")

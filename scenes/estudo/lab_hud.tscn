@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/estudo/lab_hud.gd" id="1_17yhe"]
+
+[node name="LabHud" type="CanvasLayer" unique_id=978484792]
+script = ExtResource("1_17yhe")
+
+[node name="CounterLabel" type="Label" parent="." unique_id=2056607189]
+unique_name_in_owner = true
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 24.0
+offset_bottom = 24.0
+theme_override_font_sizes/font_size = 32
