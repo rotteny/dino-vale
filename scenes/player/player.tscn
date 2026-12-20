@@ -1,7 +1,7 @@
 [gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1"]
-[ext_resource type="Script" path="res://scenes/player/player_stats.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/stamina.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/player/camera_rig.tscn" id="3"]
 [ext_resource type="Script" path="res://scenes/player/inventory.gd" id="4"]
 [ext_resource type="Script" path="res://scenes/player/interactor.gd" id="5"]
@@ -16,6 +16,8 @@
 [ext_resource type="Resource" path="res://data/receitas/darts.tres" id="12"]
 [ext_resource type="Resource" path="res://data/itens/dart.tres" id="13"]
 [ext_resource type="PackedScene" path="res://scenes/mundo/dart.tscn" id="14"]
+
+[ext_resource type="Script" path="res://scenes/player/rider.gd" id="15"]
 
 [sub_resource type="SphereShape3D" id="ReachShape"]
 radius = 1.5
@@ -58,7 +60,7 @@ mesh = SubResource("BodyMesh")
 position = Vector3(0, 1.5, -0.28)
 mesh = SubResource("FaceMesh")
 
-[node name="PlayerStats" type="Node" parent="."]
+[node name="Stamina" type="Node" parent="."]
 script = ExtResource("2")
 
 [node name="CameraRig" parent="." instance=ExtResource("3")]
@@ -102,3 +104,7 @@ script = ExtResource("11")
 player = NodePath("..")
 dart_item = ExtResource("13")
 dart_scene = ExtResource("14")
+
+[node name="Rider" type="Node3D" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("15")
+player = NodePath("..")

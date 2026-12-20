@@ -26,6 +26,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		_update_target()
 
 
+func get_target() -> Interactable:
+	return _target
+
+
+## Desligado, ele esquece o alvo e para de procurar.
+func set_enabled(enabled: bool) -> void:
+	set_physics_process(enabled)
+	set_process_unhandled_input(enabled)
+	if not enabled:
+		_target = null
+		target_changed.emit(null)
+
+
 func _update_target() -> void:
 	var nearest := _find_nearest()
 	if nearest == _target:

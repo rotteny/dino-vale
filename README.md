@@ -1,6 +1,6 @@
 # Dino Vale
 
-Jogo de sobrevivência cooperativo (1 a 4 jogadores) num continente perdido, onde os dinossauros fazem tudo: coletam, transportam, protegem, produzem e derrotam os chefes.
+Jogo de sobrevivência cooperativo, sem limite fixo de jogadores (quem limita é o hardware que hospeda) e hospedado por um jogador ou por um servidor dedicado, num continente perdido, onde os dinossauros fazem tudo: coletam, transportam, protegem, produzem e derrotam os chefes.
 
 - **Engine:** Godot 4.8 (GDScript), renderizador Mobile
 - **Estilo:** 3D low-poly naturalista, terceira pessoa

@@ -9,6 +9,8 @@ enum Sex { FEMALE, MALE }
 enum Attribute { HEALTH, STAMINA, STRENGTH, CARRY, APTITUDE }
 
 const MAX_WILD_LEVEL: int = 30
+## Teto de qualquer dino, somando doma, criação e treino.
+const MAX_LEVEL: int = 90
 
 @export var sex: Sex = Sex.FEMALE
 ## Uma posição por Attribute, na mesma ordem.
@@ -34,6 +36,7 @@ func get_points(attribute: Attribute) -> int:
 	return points[attribute]
 
 
+## Pontos que passariam do nível máximo são perdidos.
 func add_random_points(amount: int) -> void:
-	for i in amount:
+	for i in mini(amount, MAX_LEVEL - get_level()):
 		points[randi() % points.size()] += 1

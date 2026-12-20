@@ -37,3 +37,13 @@ Cada decisão importante entra aqui com data e motivo, para não ser rediscutida
 | 2026-12-20 | Sexo e pontos em `DinoGenes`; o nível é calculado pela soma dos pontos | Será a base da herança; um macho poderá acasalar com várias fêmeas |
 | 2026-12-20 | Carnívoros caçam jogadores e dinos de outras espécies, inclusive os que dormem | Proteger o dino durante a doma faz parte do desafio, como no ARK |
 | 2026-12-20 | Deinonychus usa provisoriamente o modelo de Velociraptor da Quaternius | É a espécie do MVP, e o pacote não tem um modelo próprio dela |
+| 2026-12-20 | Todo nível aumenta Vida (+2%) e Força (+1%); cada ponto sorteado no atributo soma mais 5% | No teste do autor, dinos de níveis diferentes apareciam com a mesma vida. Substitui os +15% e +10% só por ponto, com a mesma média no nível 30 |
+| 2026-12-20 | Montado, o jogador só envia direção e corrida; quem se move é o dino (`Rider` e estado `MOUNTED`) | No co-op, quem hospeda controla os dinos e recebe só o pedido do cavaleiro |
+| 2026-12-20 | Só espécies com `is_rideable` aceitam cavaleiro; o Deinonychus não | Ele tem cerca de 3,4 m com a cauda e é leve demais para levar uma pessoa |
+| 2026-12-20 | `PlayerStats` virou `Stamina`, usado pelo jogador e pelos dinos | O Vigor do dino limita a corrida montada, com as mesmas regras |
+| 2026-12-20 | Golpe dos dinos em área, à frente; quem é atingido revida contra quem bateu | Regra do autor. Não fere o dono, outros dinos dele nem, entre selvagens, a própria espécie |
+| 2026-12-20 | Placa sobre o dino com sexo (azul ou rosa), nome, nível e barra de vida | Pedido do autor, para identificar os dinos de longe |
+| 2026-12-20 | Dino só foge com 70% ou mais de torpor, nunca por pouca vida | Regra do autor: ele foge quando está perto de apagar; fora isso, luta até morrer |
+| 2026-12-20 | Sem limite fixo de jogadores; quem limita é o hardware que hospeda. Substitui o "1 a 4 jogadores" | Regra do autor. No código, nada pode supor um número de jogadores; o máximo de conexões será uma configuração de quem hospeda |
+| 2026-12-20 | A partida pode ser hospedada por um jogador ou por um servidor dedicado, com o mesmo código | Regra do autor; o GDD deixava o servidor dedicado fora do MVP. Quem hospeda simula o mundo e pode não ter jogador, câmera nem HUD |
+| 2026-12-20 | Nenhum dino passa do nível 90 (`DinoGenes.MAX_LEVEL`); pontos excedentes são perdidos | O autor pediu um teto como o 450 do ARK; 90 é esse valor dividido por 5, a mesma escala do 30 e do 45 |

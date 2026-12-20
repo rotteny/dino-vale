@@ -26,12 +26,12 @@ STATUS_FOLLOWING,Seguindo,Following
 STATUS_STAYING,Parado,Staying
 TAMING_PROGRESS,Doma,Taming
 TAMING_TORPOR,Torpor,Torpor
-TAMING_EFFECTIVENESS,Eficiência: {percent}% (nível {from} vira {to}),Effectiveness: {percent}% (level {from} becomes {to})
+TAMING_EFFECTIVENESS,Eficiência: {percent}% (nv {from} vira {to}),Effectiveness: {percent}% (lv {from} becomes {to})
 NOTICE_NO_DARTS,Sem dardos,No darts
 NOTICE_CRAFTED,+{amount} {item},+{amount} {item}
 ITEM_MEAT,Carne crua,Raw meat
 SPECIES_DEINONYCHUS,Deinonychus,Deinonychus
-SEX_MALE,macho,male
-SEX_FEMALE,fêmea,female
-DINO_TITLE,{dino} {sex} - nível {level},{dino} {sex} - level {level}
+DINO_TITLE,{dino} - nv {level},{dino} - lv {level}
 PROMPT_HARVEST,[E] Coletar carne de {dino},[E] Harvest meat from {dino}
+PROMPT_MOUNT,[R] Montar,[R] Ride
+NOTICE_MOUNTED,[R] Desmontar,[R] Dismount

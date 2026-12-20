@@ -51,6 +51,12 @@ func get_move_direction(input: Vector2) -> Vector3:
 	return global_basis * Vector3(input.x, 0.0, input.y)
 
 
+## Afasta ou aproxima a câmera aos poucos.
+func set_distance(distance: float) -> void:
+	var tween := create_tween()
+	tween.tween_property(_spring_arm, "spring_length", distance, 0.4).set_trans(Tween.TRANS_SINE)
+
+
 ## Ponto do mundo que está no centro da tela, até max_distance metros.
 func get_aim_point(max_distance: float = 60.0) -> Vector3:
 	var forward := get_forward()

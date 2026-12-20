@@ -19,3 +19,5 @@ strength = 25.0
 taming_food = ExtResource("3_bqs3l")
 meat_item = ExtResource("1_1tp03")
 meat_amount = 8
+is_rideable = true
+seat_offset = Vector3(0, 2, -0.2)

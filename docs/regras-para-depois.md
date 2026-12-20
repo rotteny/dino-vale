@@ -56,6 +56,30 @@ O GDD continua sendo a fonte da verdade: quando uma regra for para lá, ela sai 
 
 - Um calmante de ervas, feito na cozinha, que reduz a perda de eficiência.
 
+## Água e afogamento
+
+**Regra do autor (2026-12-20)**
+
+- Se um dino que não é aquático dormir na água, o oxigênio dele começa a cair, e ele pode morrer afogado.
+
+Depende de existir água no mapa.
+
+## Chefes
+
+**Regras do autor (2026-12-20)**
+
+- A vida do chefe aumenta conforme o número de jogadores.
+- O desafio mínimo de um chefe é pensado para 1 jogador com pelo menos 10 dinos, estratégia bem montada e equipamentos fortes.
+- Na arena entram no máximo 20 dinos no total, independente do número de jogadores.
+- Na arena entram no máximo 5 jogadores.
+
+**Sugestões do Claude, ainda não aprovadas**
+
+- Contar os jogadores que estão na arena no momento da invocação, e não os conectados ao servidor. O valor fica fixo até o fim da luta.
+- Cada jogador a mais soma pouca vida (por exemplo, +15%; com 5 jogadores, +60%). Como o limite de 20 dinos é do grupo todo, a força do grupo quase não cresce com mais jogadores.
+- Aumentar só a vida. Com mais dano, os dinos morreriam mais, e a morte é permanente.
+- Com mais de um jogador, o grupo combina quem leva quais dinos; o altar mostra a contagem (por exemplo, 14/20) antes da invocação.
+
 ## Já no jogo, mas ainda fora do GDD
 
-Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que caçam outros dinos, inclusive os que estão sendo domados. Detalhes em `decisoes.md`.
+Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que caçam outros dinos, inclusive os que estão sendo domados. Dino só foge com torpor alto, e o golpe dos dinos é em área. Detalhes em `decisoes.md`.

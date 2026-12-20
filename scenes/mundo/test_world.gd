@@ -24,6 +24,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _respawn_player() -> void:
+	_player.rider.dismount()
 	_player.velocity = Vector3.ZERO
 	_player.global_position = _spawn_point.global_position
 

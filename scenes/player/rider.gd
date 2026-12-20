@@ -1,0 +1,117 @@
+class_name Rider
+extends Node3D
+## Montar, conduzir e desmontar um dino domado.
+##
+## Montado, o jogador não anda: ele só diz ao dino para onde ir e fica preso à
+## sela. Quem se move é o dino, que no co-op é controlado por quem hospeda.
+
+signal mounted(dino: Dino)
+signal dismounted
+
+## Camadas "world" e "dino": o que impede de descer num lugar.
+const OBSTACLE_MASK: int = 9
+## Camada de física "world".
+const WORLD_MASK: int = 1
+
+@export var player: Player
+## Distância da câmera a pé e montado, em metros.
+@export var foot_camera_distance: float = 5.0
+@export var mounted_camera_distance: float = 8.0
+
+var _mount: Dino
+var _foot_layer: int = 0
+var _foot_mask: int = 0
+
+
+func _ready() -> void:
+	_foot_layer = player.collision_layer
+	_foot_mask = player.collision_mask
+	# O jogador é atualizado depois dos dinos, para não ficar um passo atrás da sela.
+	player.process_physics_priority = 1
+	if not is_multiplayer_authority():
+		set_process_unhandled_input(false)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("mount"):
+		return
+	if is_mounted():
+		dismount()
+		return
+	var target := player.interactor.get_target() as DinoInteraction
+	if target and target.dino.can_be_ridden_by(player):
+		mount(target.dino)
+
+
+func is_mounted() -> bool:
+	return _mount != null
+
+
+func get_mount() -> Dino:
+	return _mount
+
+
+func mount(dino: Dino) -> void:
+	_mount = dino
+	_mount.health.died.connect(dismount)
+	_mount.start_ride()
+	# Sem colisão, para o corpo do jogador não empurrar o próprio dino.
+	player.collision_layer = 0
+	player.collision_mask = 0
+	player.interactor.set_enabled(false)
+	player.set_camera_distance(mounted_camera_distance)
+	mounted.emit(_mount)
+
+
+func dismount() -> void:
+	if not is_mounted():
+		return
+	var dino := _mount
+	_mount = null
+	dino.health.died.disconnect(dismount)
+	dino.end_ride()
+	player.velocity = Vector3.ZERO
+	player.global_position = _find_dismount_spot(dino)
+	player.collision_layer = _foot_layer
+	player.collision_mask = _foot_mask
+	player.interactor.set_enabled(true)
+	player.set_camera_distance(foot_camera_distance)
+	dismounted.emit()
+
+
+## Chamado pelo Player a cada passo de física enquanto está montado.
+func drive(direction: Vector3, wants_run: bool) -> void:
+	_mount.set_ride_command(direction, wants_run)
+	player.velocity = Vector3.ZERO
+	player.global_position = _mount.get_seat_position()
+	player.face(-_mount.global_basis.z)
+
+
+## Tenta descer pelos lados e por trás. Se tudo estiver bloqueado, fica em cima.
+func _find_dismount_spot(dino: Dino) -> Vector3:
+	var side := dino.global_basis.x * (dino.species.body_radius + 0.7)
+	var back := dino.global_basis.z * (dino.species.body_length * 0.5 + 0.7)
+	for offset: Vector3 in [side, -side, back]:
+		var ground := _find_ground(dino.global_position + offset)
+		if not ground.is_empty() and _is_free(ground.position):
+			return ground.position + Vector3.UP * 0.05
+	return dino.get_seat_position() + Vector3.UP * 0.5
+
+
+func _find_ground(spot: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(
+		spot + Vector3.UP * 1.5, spot + Vector3.DOWN * 3.0, WORLD_MASK
+	)
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+
+func _is_free(ground: Vector3) -> bool:
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.35
+	shape.height = 1.7
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	# Um pouco acima do chão, para uma rampa não contar como obstáculo.
+	query.transform.origin = ground + Vector3.UP * 1.05
+	query.collision_mask = OBSTACLE_MASK
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()

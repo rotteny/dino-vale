@@ -4,7 +4,7 @@ Leia este arquivo antes de qualquer tarefa neste repositório.
 
 ## O que é
 
-Jogo de sobrevivência cooperativo (1 a 4 jogadores) com dinossauros, num continente perdido. Os dinos fazem tudo: coletam, transportam, protegem, produzem e derrotam chefes. Inspirado no ARK (doma, genética, fazenda, receitas) e no Don't Starve, mas leve e focado.
+Jogo de sobrevivência cooperativo, sem limite fixo de jogadores (quem limita é o hardware que hospeda) e hospedado por um jogador ou por um servidor dedicado, com dinossauros, num continente perdido. Os dinos fazem tudo: coletam, transportam, protegem, produzem e derrotam chefes. Inspirado no ARK (doma, genética, fazenda, receitas) e no Don't Starve, mas leve e focado.
 
 - **Autor:** Rotteny, desenvolvedor solo. Projeto de hobby, sem prazo.
 - **GDD (fonte da verdade do design):** https://claude.ai/artifact/V7ehRqt2WYfHMAEKar39Qy

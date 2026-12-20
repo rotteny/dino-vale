@@ -1,9 +1,9 @@
-class_name PlayerStats
+class_name Stamina
 extends Node
-## Vigor de um jogador.
+## Vigor de um jogador ou de um dino montado.
 ##
-## Cada jogador tem o seu, como filho da cena do Player. No co-op, este é o nó
-## que será sincronizado pela rede. A Vida fica no Health e a Carga no Inventory.
+## Cada um tem o seu, como filho da própria cena. No co-op, este é um dos nós
+## que serão sincronizados pela rede.
 
 ## Emitido quando o Vigor muda. A interface escuta isso para se atualizar.
 signal stamina_changed(current: float, maximum: float)
@@ -28,6 +28,14 @@ func _ready() -> void:
 	_stamina = max_stamina
 
 
+## Define o máximo e enche o Vigor.
+func reset(maximum: float) -> void:
+	max_stamina = maximum
+	_stamina = maximum
+	_is_exhausted = false
+	stamina_changed.emit(_stamina, max_stamina)
+
+
 func get_stamina() -> float:
 	return _stamina
 
@@ -45,7 +53,7 @@ func spend_stamina(amount: float) -> bool:
 	return true
 
 
-## Chamado pelo Player a cada passo de física.
+## Chamado a cada passo de física por quem corre.
 func update_stamina(is_sprinting: bool, delta: float) -> void:
 	if is_sprinting:
 		_rest_time = 0.0

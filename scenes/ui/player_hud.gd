@@ -14,18 +14,21 @@ var _target: Interactable
 @onready var _notice_label: Label = %NoticeLabel
 @onready var _inventory_panel: InventoryPanel = %InventoryPanel
 @onready var _taming_panel: TamingPanel = %TamingPanel
+@onready var _mount_panel: MountPanel = %MountPanel
 
 
 ## Liga a interface a um jogador.
 func bind_player(player: Player) -> void:
-	player.stats.stamina_changed.connect(_on_stamina_changed)
-	_on_stamina_changed(player.stats.get_stamina(), player.stats.max_stamina)
+	player.stamina.stamina_changed.connect(_on_stamina_changed)
+	_on_stamina_changed(player.stamina.get_stamina(), player.stamina.max_stamina)
 	player.health.changed.connect(_on_health_changed)
 	player.health.died.connect(_show_notice.bind("NOTICE_DIED"))
 	_on_health_changed(player.health.get_health(), player.health.max_health)
 	player.interactor.target_changed.connect(_on_target_changed)
 	player.inventory.item_rejected.connect(_on_item_rejected)
 	player.builder.build_failed.connect(_show_notice)
+	player.rider.mounted.connect(_on_mounted)
+	player.rider.dismounted.connect(_mount_panel.bind_mount.bind(null))
 	player.crafter.craft_failed.connect(_show_notice)
 	player.crafter.crafted.connect(_on_crafted)
 	player.dart_thrower.throw_failed.connect(_show_notice)
@@ -58,6 +61,11 @@ func _on_target_changed(target: Interactable) -> void:
 
 func _refresh_prompt() -> void:
 	_prompt_label.text = _target.get_prompt() if is_instance_valid(_target) else ""
+
+
+func _on_mounted(dino: Dino) -> void:
+	_mount_panel.bind_mount(dino)
+	_show_notice("NOTICE_MOUNTED")
 
 
 func _on_crafted(item: ItemData, amount: int) -> void:

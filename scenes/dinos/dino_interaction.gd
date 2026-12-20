@@ -24,7 +24,8 @@ func get_prompt() -> String:
 		return tr("PROMPT_HARVEST").format({"dino": dino_name})
 	if dino.taming.is_tamed():
 		var key := "PROMPT_STAY" if dino.is_following() else "PROMPT_FOLLOW"
-		return tr(key).format({"dino": dino_name})
+		var prompt := tr(key).format({"dino": dino_name})
+		return prompt + "\n" + tr("PROMPT_MOUNT") if dino.species.is_rideable else prompt
 	if dino.taming.is_digesting():
 		return tr("PROMPT_DIGESTING").format({"dino": dino_name})
 	return tr("PROMPT_FEED").format(

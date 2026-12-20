@@ -20,17 +20,23 @@ extends Resource
 @export var max_health: float = 100.0
 ## Dano de cada golpe (atributo Força).
 @export var strength: float = 10.0
-## Quanto cada ponto de nível acrescenta, em fração do valor do nível 1.
-@export var health_per_point: float = 0.15
-@export var strength_per_point: float = 0.1
+## Aumento garantido a cada nível, em fração do valor do nível 1.
+@export var health_per_level: float = 0.02
+@export var strength_per_level: float = 0.01
+## Aumento extra de cada ponto sorteado no atributo.
+@export var health_per_point: float = 0.05
+@export var strength_per_point: float = 0.05
+## Vigor, gasto ao correr montado.
+@export var max_stamina: float = 150.0
+@export var stamina_per_point: float = 0.1
 ## Velocidades fixas da espécie, em metros por segundo (GDD).
 @export var walk_speed: float = 1.5
 @export var run_speed: float = 6.0
 
 @export_group("Comportamento")
-## Ferido e com a vida abaixo desta fração, ele foge em vez de revidar.
-## Com 1.0, a espécie sempre foge.
-@export_range(0.0, 1.0) var flee_health_fraction: float = 0.25
+## Com o torpor a partir desta fração, quase apagando, ele foge em vez de
+## revidar. Pouca vida não faz um dino fugir.
+@export_range(0.0, 1.0) var flee_torpor_fraction: float = 0.7
 ## Distância do centro do dino em que o golpe alcança, em metros.
 @export var attack_range: float = 4.0
 ## Segundos entre o começo do golpe e o impacto.
@@ -67,3 +73,11 @@ extends Resource
 ## Carne que o corpo rende.
 @export var meat_item: ItemData
 @export var meat_amount: int = 5
+
+@export_group("Montaria")
+@export var is_rideable: bool = false
+## Onde ficam os pés do jogador, a partir do chão no centro do dino.
+## Na Godot, Z negativo é para a frente.
+@export var seat_offset: Vector3 = Vector3(0.0, 2.0, 0.0)
+## Velocidade montado sem correr. Correndo, ele usa run_speed.
+@export var ride_speed: float = 4.5

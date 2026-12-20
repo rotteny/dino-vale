@@ -21,13 +21,14 @@ extends CharacterBody3D
 @export var rise_gravity_scale: float = 2.0
 @export var fall_gravity_scale: float = 2.6
 
-@onready var stats: PlayerStats = $PlayerStats
+@onready var stamina: Stamina = $Stamina
 @onready var inventory: Inventory = $Inventory
 @onready var interactor: Interactor = $Interactor
 @onready var builder: Builder = $Builder
 @onready var health: Health = $Health
 @onready var crafter: Crafter = $Crafter
 @onready var dart_thrower: DartThrower = $DartThrower
+@onready var rider: Rider = $Rider
 @onready var _melee_attack: MeleeAttack = $MeleeAttack
 @onready var _camera_rig: CameraRig = $CameraRig
 @onready var _visual: Node3D = $Visual
@@ -44,8 +45,12 @@ func _physics_process(delta: float) -> void:
 		return
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := _camera_rig.get_move_direction(input)
-	var is_sprinting := _wants_to_sprint(direction) and stats.can_sprint()
-	stats.update_stamina(is_sprinting, delta)
+	if rider.is_mounted():
+		stamina.update_stamina(false, delta)
+		rider.drive(direction, Input.is_action_pressed("sprint"))
+		return
+	var is_sprinting := _wants_to_sprint(direction) and stamina.can_sprint()
+	stamina.update_stamina(is_sprinting, delta)
 	_apply_vertical_motion(delta)
 	_apply_horizontal_motion(direction, sprint_speed if is_sprinting else walk_speed, delta)
 	_face_direction(direction, delta)
@@ -60,6 +65,10 @@ func get_facing() -> Vector3:
 ## Vira o personagem na hora para uma direção, como ao mirar.
 func face(direction: Vector3) -> void:
 	_visual.rotation.y = atan2(-direction.x, -direction.z)
+
+
+func set_camera_distance(distance: float) -> void:
+	_camera_rig.set_distance(distance)
 
 
 ## Direção de um ponto do corpo até onde a mira aponta.

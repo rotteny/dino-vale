@@ -36,7 +36,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func attack() -> void:
-	if _cooldown_left > 0.0 or not player.stats.spend_stamina(stamina_cost):
+	# Montado, quem ataca é o dino.
+	if player.rider.is_mounted():
+		player.rider.get_mount().strike()
+		return
+	if _cooldown_left > 0.0 or not player.stamina.spend_stamina(stamina_cost):
 		return
 	_cooldown_left = cooldown
 	swung.emit()

@@ -1,13 +1,15 @@
 class_name Dino
 extends CharacterBody3D
-## Dino selvagem: passeia, revida quando apanha, foge quando está fraco e morre.
+## Dino selvagem: passeia, revida quando apanha e luta até morrer.
+## Só foge quando o torpor está alto e ele está quase apagando.
 ## Carnívoros caçam jogadores e dinos de outras espécies, até os que dormem.
 ## Nocauteado por dardos, pode ser domado e passa a seguir o dono.
+## As espécies maiores podem ser montadas (ver Rider).
 ##
 ## A IA é uma máquina de estados: o dino está sempre em um único State, e cada
 ## estado tem uma função que decide o que fazer e quando trocar.
 
-enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY }
+enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED }
 
 ## Camada de física "world".
 const WORLD_MASK: int = 1
@@ -17,6 +19,12 @@ const DETOURS: Array[float] = [0.0, 35.0, -35.0, 70.0, -70.0, 110.0, -110.0, 180
 const BEINGS_GROUP: StringName = &"beings"
 ## Segundos entre uma procura por presas e outra.
 const SCAN_INTERVAL: float = 0.5
+## Abertura do golpe: 0.5 pega quem está até 60 graus para cada lado da frente.
+const STRIKE_ARC: float = 0.5
+## Diferença de altura que o golpe ainda alcança, em metros.
+const STRIKE_HEIGHT: float = 2.0
+## Ganho de velocidade montado, em metros por segundo ao quadrado.
+const RIDE_ACCELERATION: float = 8.0
 ## Segundos até desistir de um passeio que não chega ao destino.
 const WANDER_TIMEOUT: float = 12.0
 
@@ -38,6 +46,7 @@ var _state_time: float = 0.0
 var _idle_duration: float = 2.0
 var _cooldown_left: float = 0.0
 var _has_hit: bool = false
+var _has_killed_target: bool = false
 var _home: Vector3
 var _destination: Vector3
 ## Quem ele persegue ou de quem foge: um Player ou outro Dino.
@@ -48,14 +57,20 @@ var _meat_left: int = 0
 var _animation: AnimationPlayer
 var _strength: float = 0.0
 var _is_catching_up: bool = false
+## O que o cavaleiro pediu neste passo.
+var _ride_direction: Vector3
+var _ride_wants_run: bool = false
+var _ride_current_speed: float = 0.0
+var _is_striking: bool = false
 
 @onready var health: Health = $Health
 @onready var taming: Taming = $Taming
+@onready var stamina: Stamina = $Stamina
 @onready var _interaction: DinoInteraction = $Interaction
 @onready var _interaction_shape: CollisionShape3D = $Interaction/CollisionShape3D
 @onready var _visual: Node3D = $Visual
 @onready var _shape: CollisionShape3D = $CollisionShape3D
-@onready var _label: Label3D = $Label3D
+@onready var _nameplate: Nameplate = $Nameplate
 
 
 func _ready() -> void:
@@ -84,6 +99,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_state_time += delta
 	_cooldown_left -= delta
+	_retarget_mounted_player()
 	if _state in [State.IDLE, State.WANDER]:
 		_look_for_prey(delta)
 	match _state:
@@ -99,8 +115,12 @@ func _physics_process(delta: float) -> void:
 			_process_flee(delta)
 		State.FOLLOW:
 			_process_follow(delta)
+		State.MOUNTED:
+			_process_mounted(delta)
 		State.DEAD, State.UNCONSCIOUS, State.STAY:
 			_stop()
+	if _state != State.MOUNTED:
+		stamina.update_stamina(false, delta)
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	move_and_slide()
@@ -120,8 +140,61 @@ func toggle_follow() -> void:
 	# Uma ordem também interrompe uma luta.
 	_target = null
 	_enter(_order)
-	_refresh_label()
+	_refresh_nameplate()
 	_interaction.refresh()
+
+
+## Espécie e nível, como aparecem na tela. O sexo aparece como ícone.
+func get_title() -> String:
+	return tr("DINO_TITLE").format(
+		{"dino": tr(species.name_key), "level": genes.get_level()}
+	)
+
+
+func can_be_ridden_by(player: Player) -> bool:
+	return (
+		species.is_rideable
+		and _state != State.MOUNTED
+		and not health.is_dead()
+		and taming.get_tamer() == player
+	)
+
+
+func start_ride() -> void:
+	_target = null
+	_ride_direction = Vector3.ZERO
+	_ride_current_speed = 0.0
+	_is_striking = false
+	_nameplate.visible = false
+	_enter(State.MOUNTED)
+
+
+## Volta à última ordem, seguir ou ficar.
+func end_ride() -> void:
+	_nameplate.visible = true
+	if not health.is_dead():
+		_enter(_order)
+	_refresh_nameplate()
+
+
+## Pedido do cavaleiro: para onde ir e se é para correr.
+func set_ride_command(direction: Vector3, wants_run: bool) -> void:
+	_ride_direction = direction
+	_ride_wants_run = wants_run
+
+
+func get_seat_position() -> Vector3:
+	return global_transform * species.seat_offset
+
+
+## Golpe ordenado pelo cavaleiro.
+func strike() -> void:
+	if _state != State.MOUNTED or _is_striking or _cooldown_left > 0.0:
+		return
+	_is_striking = true
+	_has_hit = false
+	_state_time = 0.0
+	_play("Attack")
 
 
 ## Entrega a carne do corpo, que some quando acaba.
@@ -153,8 +226,8 @@ func _look_for_prey(delta: float) -> void:
 	if species.sight_range <= 0.0 or _hunt_rest_left > 0.0 or _scan_left > 0.0:
 		return
 	_scan_left = SCAN_INTERVAL
-	# Ferido demais para caçar.
-	if health.get_fraction() <= species.flee_health_fraction:
+	# Zonzo demais para caçar.
+	if _is_groggy():
 		return
 	var prey := _find_prey()
 	if prey:
@@ -168,11 +241,23 @@ func _find_prey() -> Node3D:
 	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
 		if being is Dino and (being as Dino).species == species:
 			continue
+		# Quem está montado fica fora de alcance; a presa é a montaria.
+		if being is Player and (being as Player).rider.is_mounted():
+			continue
 		var distance := global_position.distance_to(being.global_position)
 		if distance < nearest_distance and not Health.of(being).is_dead():
 			nearest = being
 			nearest_distance = distance
 	return nearest
+
+
+## Se o jogador perseguido montou, a briga passa a ser com a montaria.
+func _retarget_mounted_player() -> void:
+	if not is_instance_valid(_target) or not _target is Player:
+		return
+	var rider := (_target as Player).rider
+	if rider.is_mounted() and rider.get_mount() != self:
+		_target = rider.get_mount()
 
 
 func _process_idle() -> void:
@@ -196,7 +281,7 @@ func _process_chase(delta: float) -> void:
 		_calm_down()
 		return
 	var to_target := _flat(_target.global_position - global_position)
-	if to_target.length() > _get_reach(to_target):
+	if to_target.length() > _get_reach(_target, to_target):
 		_play("Run")
 		_move_towards(to_target, species.run_speed, delta)
 		return
@@ -211,14 +296,19 @@ func _process_attack() -> void:
 	_stop()
 	if not _has_hit and _state_time >= species.attack_hit_time:
 		_has_hit = true
-		_try_hit()
+		_has_killed_target = false
+		_strike_area()
+		if _has_killed_target:
+			_hunt_rest_left = species.hunt_rest
+			_calm_down()
 	if _state == State.ATTACK and not _animation.is_playing():
 		_cooldown_left = species.attack_cooldown
 		_enter(State.CHASE)
 
 
 func _process_flee(delta: float) -> void:
-	if _has_lost_target():
+	# Para de fugir quando despista quem o ataca ou quando o torpor baixa.
+	if _has_lost_target() or not _is_groggy():
 		_calm_down()
 		return
 	_move_towards(_flat(global_position - _target.global_position), species.run_speed, delta)
@@ -239,23 +329,81 @@ func _process_follow(delta: float) -> void:
 	_move_towards(to_tamer, species.run_speed if _is_catching_up else species.walk_speed, delta)
 
 
-## O golpe só acerta se o alvo ainda estiver perto e na frente: dá para esquivar.
-func _try_hit() -> void:
-	if not is_instance_valid(_target):
+func _process_mounted(delta: float) -> void:
+	if _is_striking:
+		_process_strike()
 		return
-	var to_target := _flat(_target.global_position - global_position)
-	var height_gap := absf(_target.global_position.y - global_position.y)
-	if to_target.length() > _get_reach(to_target) + 0.5 or height_gap > 2.0:
-		return
-	if _is_facing(to_target) and Health.of(_target).take_damage(_strength, self):
-		_hunt_rest_left = species.hunt_rest
-		_calm_down()
+	var is_moving := not _ride_direction.is_zero_approx()
+	var is_running := is_moving and _ride_wants_run and stamina.can_sprint()
+	stamina.update_stamina(is_running, delta)
+	_turn_to(_ride_direction, delta)
+	var forward := -global_basis.z
+	var wanted_speed := 0.0
+	# Ele se recusa a andar para um precipício, mas desce degraus pequenos.
+	if is_moving and _has_ground(global_position + forward * (species.body_length * 0.5 + 0.5)):
+		wanted_speed = species.run_speed if is_running else species.ride_speed
+	if wanted_speed == 0.0 and is_moving:
+		_ride_current_speed = 0.0
+	_ride_current_speed = move_toward(
+		_ride_current_speed, wanted_speed, RIDE_ACCELERATION * delta
+	)
+	velocity.x = forward.x * _ride_current_speed
+	velocity.z = forward.z * _ride_current_speed
+	if _ride_current_speed < 0.2:
+		_play("Idle")
+	else:
+		# A animação acompanha a velocidade, para os pés não patinarem.
+		_play("Run", maxf(_ride_current_speed / species.run_speed, 0.4))
+
+
+func _process_strike() -> void:
+	_stop()
+	_ride_current_speed = 0.0
+	if not _has_hit and _state_time >= species.attack_hit_time:
+		_has_hit = true
+		_strike_area()
+	if not _animation.is_playing():
+		_is_striking = false
+		_cooldown_left = species.attack_cooldown
+
+
+## Golpe em área: fere todos que estão perto e na frente, não só o alvo.
+## Quem apanha por tabela também revida, então um golpe pode abrir outra briga.
+## Dá para esquivar saindo da frente a tempo.
+func _strike_area() -> void:
+	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
+		if not _can_hurt(being):
+			continue
+		var to_being := _flat(being.global_position - global_position)
+		var height_gap := absf(being.global_position.y - global_position.y)
+		if to_being.length() > _get_reach(being, to_being) + 0.5 or height_gap > STRIKE_HEIGHT:
+			continue
+		if (-global_basis.z).dot(to_being.normalized()) < STRIKE_ARC:
+			continue
+		if Health.of(being).take_damage(_strength, self) and being == _target:
+			_has_killed_target = true
+
+
+## Quem o golpe pode ferir. O alvo sempre pode; os outros dependem do lado.
+func _can_hurt(being: Node3D) -> bool:
+	if being == self or Health.of(being).is_dead():
+		return false
+	if being == _target:
+		return true
+	if being is Player:
+		var player := being as Player
+		return player != taming.get_tamer() and not player.rider.is_mounted()
+	var dino := being as Dino
+	if taming.is_tamed():
+		return dino.taming.get_tamer() != taming.get_tamer()
+	# Selvagens da mesma espécie não se ferem por acidente: senão um bando se mataria.
+	return dino.species != species
 
 
 ## Distância em que o golpe alcança o alvo. Um alvo comprido é alcançado antes.
-func _get_reach(to_target: Vector3) -> float:
-	if _target is Dino:
-		return species.attack_range + (_target as Dino).get_extent(to_target)
+func _get_reach(target: Node3D, to_target: Vector3) -> float:
+	if target is Dino:
+		return species.attack_range + (target as Dino).get_extent(to_target)
 	return species.attack_range
 
 
@@ -272,7 +420,7 @@ func _calm_down() -> void:
 	# Passa a morar onde parou, em vez de atravessar o mapa de volta.
 	_home = global_position
 	_enter(_order if taming.is_tamed() else State.IDLE)
-	_refresh_label()
+	_refresh_nameplate()
 
 
 func _enter(state: State) -> void:
@@ -339,8 +487,15 @@ func _is_clear(direction: Vector3) -> bool:
 	var forward := PhysicsRayQueryParameters3D.create(start, end, WORLD_MASK)
 	if not space.intersect_ray(forward).is_empty():
 		return false
-	var down := PhysicsRayQueryParameters3D.create(end, end + Vector3.DOWN * 3.0, WORLD_MASK)
-	return not space.intersect_ray(down).is_empty()
+	return _has_ground(global_position + direction * look_ahead)
+
+
+## Se há chão embaixo de um ponto, até uns 2 metros abaixo dos pés.
+func _has_ground(spot: Vector3) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(
+		spot + Vector3.UP * 1.5, spot + Vector3.DOWN * 2.2, WORLD_MASK
+	)
+	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 func _flat(vector: Vector3) -> Vector3:
@@ -355,7 +510,7 @@ func _setup_body() -> void:
 	_shape.position.y = species.body_radius
 	_interaction_shape.shape = capsule
 	_interaction_shape.position.y = species.body_radius
-	_label.position.y = species.body_radius * 2.0 + 1.2
+	_nameplate.position.y = species.body_radius * 2.0 + 1.3
 
 
 func _setup_model() -> void:
@@ -367,43 +522,50 @@ func _setup_model() -> void:
 		_animation.get_animation(species.animation_prefix + action).loop_mode = Animation.LOOP_LINEAR
 
 
-func _play(action: String) -> void:
+func _play(action: String, speed_scale: float = 1.0) -> void:
 	# O segundo valor é a mistura: 0.2 s de transição entre uma animação e outra.
-	_animation.play(species.animation_prefix + action, 0.2)
+	_animation.play(species.animation_prefix + action, 0.2, speed_scale)
 
 
-func _refresh_label() -> void:
-	var sex_key := "SEX_MALE" if genes.sex == DinoGenes.Sex.MALE else "SEX_FEMALE"
-	var text := tr("DINO_TITLE").format(
-		{"dino": tr(species.name_key), "sex": tr(sex_key), "level": genes.get_level()}
-	)
-	text += "\n%d/%d" % [ceili(snappedf(health.get_health(), 0.01)), roundi(health.max_health)]
-	if not health.is_dead():
-		match _state:
-			State.UNCONSCIOUS:
-				text += "\n" + tr("STATUS_ASLEEP")
-			State.FOLLOW:
-				text += "\n" + tr("STATUS_FOLLOWING")
-			State.STAY:
-				text += "\n" + tr("STATUS_STAYING")
-	_label.text = text
+func _refresh_nameplate() -> void:
+	_nameplate.show_identity(get_title(), genes.sex, taming.is_tamed())
+	_nameplate.show_health(health.get_health(), health.max_health)
+	_nameplate.show_status(_get_status())
+
+
+func _get_status() -> String:
+	match _state:
+		State.UNCONSCIOUS:
+			return tr("STATUS_ASLEEP")
+		State.FOLLOW:
+			return tr("STATUS_FOLLOWING")
+		State.STAY:
+			return tr("STATUS_STAYING")
+	return ""
+
+
+func _is_groggy() -> bool:
+	return taming.get_torpor_fraction() >= species.flee_torpor_fraction
 
 
 func _react_to(attacker: Node3D) -> void:
 	_target = attacker
-	if health.get_fraction() <= species.flee_health_fraction:
+	if _is_groggy():
 		_enter(State.FLEE)
 	elif _state != State.ATTACK:
 		_enter(State.CHASE)
 
 
 func _on_health_changed(_current: float, _maximum: float) -> void:
-	_refresh_label()
+	_refresh_nameplate()
 
 
 func _on_damaged(source: Node3D) -> void:
 	if taming.is_asleep():
 		taming.register_hit()
+	# Montado, ele espera a ordem do cavaleiro para revidar.
+	elif _state == State.MOUNTED:
+		return
 	# Um dino domado se defende de outros dinos, nunca do jogador.
 	elif source is Dino or (source is Player and not taming.is_tamed()):
 		_react_to(source)
@@ -412,7 +574,7 @@ func _on_damaged(source: Node3D) -> void:
 func _on_knocked_out() -> void:
 	_target = null
 	_enter(State.UNCONSCIOUS)
-	_refresh_label()
+	_refresh_nameplate()
 
 
 ## A eficiência da doma vira níveis extras, com pontos sorteados.
@@ -421,14 +583,22 @@ func _on_tamed() -> void:
 	_order = State.FOLLOW
 	_enter(_order)
 	_apply_genes()
+	_interaction.refresh()
 
 
-## Calcula Vida e Força pelos pontos, e enche a vida.
+## Calcula Vida, Vigor e Força pelo nível e pelos pontos, e enche as barras.
 func _apply_genes() -> void:
-	var strength_points := genes.get_points(DinoGenes.Attribute.STRENGTH)
+	var levels := genes.get_level() - 1
 	var health_points := genes.get_points(DinoGenes.Attribute.HEALTH)
-	_strength = species.strength * (1.0 + species.strength_per_point * strength_points)
-	health.reset(species.max_health * (1.0 + species.health_per_point * health_points))
+	var strength_points := genes.get_points(DinoGenes.Attribute.STRENGTH)
+	var stamina_points := genes.get_points(DinoGenes.Attribute.STAMINA)
+	_strength = species.strength * (
+		1.0 + species.strength_per_level * levels + species.strength_per_point * strength_points
+	)
+	stamina.reset(species.max_stamina * (1.0 + species.stamina_per_point * stamina_points))
+	health.reset(species.max_health * (
+		1.0 + species.health_per_level * levels + species.health_per_point * health_points
+	))
 
 
 func _on_died() -> void:
