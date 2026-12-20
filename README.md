@@ -22,7 +22,7 @@ CLAUDE.md    contexto do projeto para o Claude
 
 ## Fase atual
 
-Fase 1 — protótipo cinza. Bloco 1: fundamentos da Godot 4.
+Fase 1 (protótipo cinza) concluída: dá para coletar, domar um dino, sair montado nele e jogar em grupo. A fase 2 (co-op cedo) está em validação, faltando o teste entre computadores diferentes. A próxima é a fase 3, o loop de base: postos de trabalho, ovos, rações e criação.
 
 ## Licença
 

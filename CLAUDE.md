@@ -53,12 +53,18 @@ Antes de propor mecânica, espécie, item, máquina ou chefe, confira o GDD (ou 
 
 ## Fase atual
 
-Fase 1 — protótipo cinza. Meta: domar o primeiro dino e sair montado nele. Blocos:
+**Fase 1 — protótipo cinza: concluída** (2026-12-20). Meta: domar o primeiro dino e sair montado nele. Todos os blocos estão feitos:
 
-1. Fundamentos da Godot 4 ← atual
+1. Fundamentos da Godot 4
 2. Personagem e mundo de teste
 3. Coleta e inventário
 4. Primeiro dino (CC0 da Quaternius)
 5. Doma
 6. Montaria
-7. Teste de co-op (duas instâncias no mesmo PC)
+7. Co-op: jogador hospedando ou servidor dedicado, sem limite fixo de jogadores
+
+Depois da fase 1 entraram também: placa só com sexo, nome e nível; ferimentos na pele; corpo de dino sólido; herbívoros que desistem da briga e bando de Triceratops; tamanhos variados; arbustos com fibra e frutas.
+
+**Fase 2 — co-op cedo: em validação.** O co-op já funciona entre duas ou mais instâncias no mesmo PC. Falta testar entre computadores diferentes, em rede de verdade.
+
+**Próxima: Fase 3 — loop de base** (postos de trabalho, ovos, rações e criação), conforme o GDD. Os blocos dela ainda não foram planejados. Regras já anotadas para ela estão em `docs/regras-para-depois.md`.
