@@ -7,7 +7,6 @@
 [ext_resource type="PackedScene" path="res://scenes/mundo/pickup.tscn" id="6"]
 [ext_resource type="Resource" path="res://data/itens/branch.tres" id="7"]
 [ext_resource type="Resource" path="res://data/itens/stone.tres" id="8"]
-[ext_resource type="Resource" path="res://data/itens/lilac_berry.tres" id="9"]
 
 [ext_resource type="PackedScene" path="res://scenes/dinos/dino.tscn" id="10"]
 [ext_resource type="Resource" path="res://data/especies/triceratops.tres" id="11"]
@@ -266,36 +265,6 @@ item = ExtResource("8")
 [node name="Stone8" parent="Pickups" unique_id=347862111 instance=ExtResource("6")]
 transform = Transform3D(0.3623577, 0, 0.9320391, 0, 1, 0, -0.9320391, 0, 0.3623577, 14, 0, 22)
 item = ExtResource("8")
-
-[node name="Fruit1" parent="Pickups" unique_id=41937819 instance=ExtResource("6")]
-transform = Transform3D(-0.8011436, 0, 0.5984721, 0, 1, 0, -0.5984721, 0, -0.8011436, -3, 0, -14)
-item = ExtResource("9")
-amount = 2
-
-[node name="Fruit2" parent="Pickups" unique_id=2106373960 instance=ExtResource("6")]
-transform = Transform3D(-0.79096776, 0, -0.61185783, 0, 1, 0, 0.61185783, 0, -0.79096776, -11, 0, -18)
-item = ExtResource("9")
-amount = 2
-
-[node name="Fruit3" parent="Pickups" unique_id=1856730451 instance=ExtResource("6")]
-transform = Transform3D(0.37797767, 0, -0.92581475, 0, 1, 0, 0.92581475, 0, 0.37797767, 5, 0, -25)
-item = ExtResource("9")
-amount = 2
-
-[node name="Fruit4" parent="Pickups" unique_id=1522769236 instance=ExtResource("6")]
-transform = Transform3D(0.9800666, 0, 0.19866933, 0, 1, 0, -0.19866933, 0, 0.9800666, -18, 0, 3)
-item = ExtResource("9")
-amount = 2
-
-[node name="Fruit5" parent="Pickups" unique_id=450866691 instance=ExtResource("6")]
-transform = Transform3D(0.0707372, 0, 0.997495, 0, 1, 0, -0.997495, 0, 0.0707372, 13, 0, 16)
-item = ExtResource("9")
-amount = 2
-
-[node name="Fruit6" parent="Pickups" unique_id=858764310 instance=ExtResource("6")]
-transform = Transform3D(-0.9422223, 0, 0.3349882, 0, 1, 0, -0.3349882, 0, -0.9422223, 21, 0, 6)
-item = ExtResource("9")
-amount = 2
 
 [node name="Herb1" parent="Pickups" instance=ExtResource("6")]
 position = Vector3(-9, 0, -4)
