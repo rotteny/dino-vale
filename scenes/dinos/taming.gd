@@ -2,7 +2,7 @@ class_name Taming
 extends Node
 ## Doma por nocaute de um dino: torpor, alimentação e eficiência.
 ##
-## Dardos enchem o torpor. Cheio, o dino dorme e pode ser alimentado. A cada
+## Flechas de sono enchem o torpor. Cheio, o dino dorme e pode ser alimentado. A cada
 ## comida a doma avança; se o torpor acabar antes, ele acorda e ela recomeça.
 
 ## Emitido quando torpor, doma ou eficiência mudam.
@@ -29,7 +29,7 @@ var _torpor: float = 0.0
 var _progress: float = 0.0
 var _effectiveness: float = 1.0
 var _digestion_left: float = 0.0
-var _since_last_dart: float = 0.0
+var _since_last_torpor: float = 0.0
 var _is_asleep: bool = false
 ## Nome do dono, ou vazio se é selvagem. Guardar o nome, e não o jogador, faz o
 ## dino continuar dele se ele sair da partida e voltar.
@@ -40,12 +40,12 @@ func _physics_process(delta: float) -> void:
 	if not is_multiplayer_authority() or _torpor <= 0.0:
 		return
 	_digestion_left = maxf(_digestion_left - delta, 0.0)
-	_since_last_dart += delta
+	_since_last_torpor += delta
 	if _is_asleep:
 		_torpor = maxf(_torpor - asleep_decay * delta, 0.0)
 		if _torpor <= 0.0:
 			_wake_up()
-	elif _since_last_dart > awake_decay_delay:
+	elif _since_last_torpor > awake_decay_delay:
 		_torpor = maxf(_torpor - awake_decay * delta, 0.0)
 	changed.emit()
 
@@ -115,7 +115,7 @@ func get_effectiveness() -> float:
 func add_torpor(amount: float) -> void:
 	if is_tamed():
 		return
-	_since_last_dart = 0.0
+	_since_last_torpor = 0.0
 	_torpor = minf(_torpor + amount, _max_torpor)
 	if not _is_asleep and _torpor >= _max_torpor:
 		_is_asleep = true

@@ -12,6 +12,8 @@ const REACH: float = 4.0
 
 ## Qual estação é esta ("rustic_workbench"...). Combina com RecipeData.requires_station.
 @export var station_id: StringName = &""
+## Chave do nome em data/traducoes/texts.csv (usada no aviso "Usar ...").
+@export var name_key: String = ""
 
 
 ## Há uma estação deste tipo a até REACH metros do ponto?

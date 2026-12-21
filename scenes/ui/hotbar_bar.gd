@@ -39,10 +39,13 @@ func get_views() -> Array[HotbarSlotView]:
 func _refresh() -> void:
 	if _hotbar == null:
 		return
+	# Com o arco na mão, a flecha ativa também fica destacada.
+	var bow := _hotbar.get_equipped_tool()
+	var active_ammo: ItemData = _hotbar.get_active_ammo() if bow != null and bow.tool_kind == &"bow" else null
 	# O cursor do controle só aparece quando há um controle ligado.
 	var show_cursor := not Input.get_connected_joypads().is_empty()
 	for index in _views.size():
 		var item := _hotbar.get_slot_item(index)
 		var amount := _hotbar.inventory.get_amount(item) if item else 0
-		var equipped := item != null and item.id == _hotbar.equipped_id
+		var equipped := item != null and (item.id == _hotbar.equipped_id or item == active_ammo)
 		_views[index].show_state(item, amount, equipped, show_cursor and index == _hotbar.selected_slot)

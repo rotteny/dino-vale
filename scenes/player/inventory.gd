@@ -9,6 +9,8 @@ extends Node
 signal changed
 ## Emitido quando um item não coube inteiro por causa do peso.
 signal item_rejected(item: ItemData)
+## Emitido quando os itens são trocados de uma vez pelos do save (não é ganho nem gasto).
+signal restored
 
 ## Peso máximo, em quilos. Vai subir de nível com o atributo Carga.
 @export var max_weight: float = 30.0
@@ -123,9 +125,11 @@ func get_save_data() -> Dictionary:
 ## Troca os itens pelos do save. Roda em todos os computadores, com os mesmos
 ## dados, então não precisa avisar ninguém pela rede.
 func load_save_data(data: Dictionary) -> void:
+	restored.emit()
 	_items.clear()
 	for id: String in data:
 		var item := Catalog.get_item(StringName(id))
 		if item and int(data[id]) > 0:
-			_items[item] = int(data[id])
+			# Soma: um item antigo (dardo) pode virar um que o save já tem.
+			_items[item] = _items.get(item, 0) + int(data[id])
 	changed.emit()

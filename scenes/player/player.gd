@@ -10,6 +10,10 @@ extends CharacterBody3D
 
 ## Emitido só no computador de quem morreu.
 signal died
+## Emitido no computador do dono quando o host manda um aviso para o log de atividades.
+signal activity(kind: StringName, text_key: String, arg: String)
+## Emitido no computador do dono quando ele usa uma estação de trabalho (E).
+signal station_opened(station_id: StringName)
 
 const PLAYERS_GROUP: StringName = &"players"
 ## Distância máxima aceita por quem hospeda para interagir, em metros. Folgada,
@@ -50,7 +54,7 @@ var _menu_open: bool = false
 @onready var builder: Builder = $Builder
 @onready var health: Health = $Health
 @onready var crafter: Crafter = $Crafter
-@onready var dart_thrower: DartThrower = $DartThrower
+@onready var bow_shooter: BowShooter = $BowShooter
 @onready var rider: Rider = $Rider
 @onready var melee_attack: MeleeAttack = $MeleeAttack
 @onready var hotbar: Hotbar = $Hotbar
@@ -137,7 +141,7 @@ func place_at(to: Vector3) -> void:
 
 
 ## O menu abriu ou fechou. Aberto, o mouse fica livre e os comandos do mundo
-## (golpe, dardo, interagir, pular, montar) ficam parados.
+## (golpe, disparo, interagir, pular, montar) ficam parados.
 func set_menu_open(open: bool) -> void:
 	_menu_open = open
 	if is_multiplayer_authority():
@@ -180,6 +184,34 @@ func _teleport(to: Vector3, count: int) -> void:
 func show_death() -> void:
 	if multiplayer.get_remote_sender_id() == 1:
 		died.emit()
+
+
+## Só em quem hospeda: avisa o dono do jogador de algo para o log de atividades.
+## `text_key` é uma chave de texts.csv; `arg` entra em {name} (um nome, por exemplo).
+func send_activity(kind: StringName, text_key: String, arg: String = "") -> void:
+	var owner_id := get_multiplayer_authority()
+	# Dono que já saiu da partida: nada a avisar.
+	if owner_id == multiplayer.get_unique_id() or owner_id in multiplayer.get_peers():
+		log_activity.rpc_id(owner_id, kind, text_key, arg)
+
+
+## Só em quem hospeda: manda abrir o painel da estação no computador do dono.
+func send_station_opened(station_id: StringName) -> void:
+	var owner_id := get_multiplayer_authority()
+	if owner_id == multiplayer.get_unique_id() or owner_id in multiplayer.get_peers():
+		open_station.rpc_id(owner_id, station_id)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func log_activity(kind: StringName, text_key: String, arg: String) -> void:
+	if multiplayer.get_remote_sender_id() in [0, 1] and text_key.begins_with("LOG_"):
+		activity.emit(kind, text_key, arg.left(60))
+
+
+@rpc("any_peer", "call_local", "reliable")
+func open_station(station_id: StringName) -> void:
+	if multiplayer.get_remote_sender_id() in [0, 1]:
+		station_opened.emit(station_id)
 
 
 ## Há uma estação de trabalho deste tipo (bancada...) ao alcance do jogador?

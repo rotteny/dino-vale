@@ -1,28 +1,38 @@
-class_name Dart
+class_name Arrow
 extends Node3D
-## Dardo sonífero em voo. Ao acertar um dino, aumenta o torpor dele.
+## Flecha em voo. Ao acertar um dino, causa o dano e/ou o torpor do item de munição.
 ##
 ## A cada passo, lança um raio do ponto antigo ao novo. Assim um objeto rápido
 ## não atravessa o alvo entre um passo e outro.
 ##
-## Todos os computadores calculam o mesmo voo. O efeito e o fim do dardo são
-## decididos por quem hospeda.
+## Todos os computadores calculam o mesmo voo. O efeito e o fim da flecha são
+## decididos por quem hospeda. Flecha que bate no cenário avisa por `missed`,
+## e o mundo decide se ela vira um item no chão.
+
+## Emitido só em quem hospeda, quando a flecha bate em algo que não é um dino.
+signal missed(item: ItemData, at: Vector3)
 
 ## Camadas "world" e "dino".
 const HIT_MASK: int = 9
 
 @export var speed: float = 30.0
-## Queda do dardo, em metros por segundo ao quadrado.
+## Queda da flecha, em metros por segundo ao quadrado.
 @export var drop: float = 5.0
-@export var torpor: float = 25.0
 @export var lifetime: float = 4.0
 
+## A munição que esta flecha é (dá o dano, o torpor e a forma).
+var item: ItemData
+
 var _velocity: Vector3
-var _thrower: Player
+var _shooter: Player
+
+@onready var _mesh: MeshInstance3D = $Mesh
 
 
 func _ready() -> void:
-	look_at(global_position + _velocity)
+	if item:
+		_mesh.mesh = item.world_mesh
+	look_at(global_position + _velocity, _up_for(_velocity))
 
 
 func _physics_process(delta: float) -> void:
@@ -35,12 +45,30 @@ func _physics_process(delta: float) -> void:
 	var query := PhysicsRayQueryParameters3D.create(global_position, next, HIT_MASK)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
-		look_at(next)
+		look_at(next, _up_for(_velocity))
 		global_position = next
 		return
-	if multiplayer.is_server() and hit.collider is Dino and is_instance_valid(_thrower):
-		(hit.collider as Dino).receive_dart(torpor, _thrower)
+	if multiplayer.is_server():
+		if hit.collider is Dino:
+			_hit_dino(hit.collider as Dino)
+		else:
+			missed.emit(item, hit.position)
 	_finish()
+
+
+## Dano e torpor do item. Dino domado não é ferido por engano.
+func _hit_dino(dino: Dino) -> void:
+	if not is_instance_valid(_shooter) or item == null or dino.taming.is_tamed():
+		return
+	if item.ammo_damage > 0.0:
+		dino.health.take_damage(item.ammo_damage, _shooter)
+	if item.ammo_torpor > 0.0:
+		dino.receive_torpor(item.ammo_torpor, _shooter)
+
+
+## Eixo "para cima" do look_at: o mundial, ou outro quando a flecha voa quase na vertical.
+func _up_for(direction: Vector3) -> Vector3:
+	return Vector3.UP if absf(direction.normalized().y) < 0.99 else Vector3.RIGHT
 
 
 ## Nos outros computadores só some da vista; quem hospeda é que apaga.
@@ -52,7 +80,8 @@ func _finish() -> void:
 		set_physics_process(false)
 
 
-## Chamado antes de o dardo entrar no mundo.
-func launch(thrower: Player, direction: Vector3) -> void:
-	_thrower = thrower
+## Chamado antes de a flecha entrar no mundo.
+func launch(shooter: Player, direction: Vector3, ammo: ItemData) -> void:
+	_shooter = shooter
+	item = ammo
 	_velocity = direction * speed

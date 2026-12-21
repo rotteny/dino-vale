@@ -4,7 +4,7 @@ extends ArrayMesh
 ## cabeça cinza. O cabo fica na vertical, de y = -0,35 a 0,35, e a cabeça no topo.
 ## "axe" tem a lâmina de lado; "pickaxe", a ponta atravessada.
 
-## "axe" ou "pickaxe". Trocar remonta a malha.
+## "axe", "pickaxe" ou "bow" (arco). Trocar remonta a malha.
 @export var shape: StringName = &"axe":
 	set(value):
 		shape = value
@@ -17,6 +17,9 @@ func _init() -> void:
 
 func _build() -> void:
 	clear_surfaces()
+	if shape == &"bow":
+		_build_bow()
+		return
 	var handle_box := BoxMesh.new()
 	handle_box.size = Vector3(0.06, 0.7, 0.06)
 	_add_part(handle_box, Transform3D.IDENTITY, Color(0.45, 0.3, 0.17))
@@ -39,3 +42,19 @@ func _add_part(box: BoxMesh, at: Transform3D, color: Color) -> void:
 	builder.set_material(material)
 	builder.append_from(box, 0, at)
 	builder.commit(self)
+
+
+## Arco: três segmentos de madeira curvados para o lado e a corda esticada.
+func _build_bow() -> void:
+	var wood := Color(0.45, 0.3, 0.17)
+	var middle := BoxMesh.new()
+	middle.size = Vector3(0.06, 0.34, 0.06)
+	_add_part(middle, Transform3D.IDENTITY, wood)
+	for direction: float in [1.0, -1.0]:
+		var limb := BoxMesh.new()
+		limb.size = Vector3(0.05, 0.3, 0.05)
+		var at := Transform3D(Basis(Vector3(0, 0, 1), direction * 0.45), Vector3(0.07, direction * 0.3, 0.0))
+		_add_part(limb, at, wood)
+	var string_box := BoxMesh.new()
+	string_box.size = Vector3(0.01, 0.8, 0.01)
+	_add_part(string_box, Transform3D(Basis.IDENTITY, Vector3(-0.1, 0.0, 0.0)), Color(0.85, 0.82, 0.7))

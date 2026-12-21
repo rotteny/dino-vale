@@ -3,7 +3,7 @@ extends CharacterBody3D
 ## Dino selvagem: passeia, revida quando apanha e luta até morrer.
 ## Só foge quando o torpor está alto e ele está quase apagando.
 ## Carnívoros caçam jogadores e dinos de outras espécies, até os que dormem.
-## Nocauteado por dardos, pode ser domado e passa a seguir o dono.
+## Nocauteado por flechas de sono, pode ser domado e passa a seguir o dono.
 ## As espécies maiores podem ser montadas (ver Rider).
 ##
 ## No co-op, a IA só roda em quem hospeda. Os outros computadores recebem posição,
@@ -451,8 +451,8 @@ func get_extent(direction: Vector3) -> float:
 	return lerpf(species.body_radius, species.body_length * 0.5, alignment)
 
 
-## Um dardo dá sono, mas também irrita quem ainda está acordado.
-func receive_dart(torpor: float, thrower: Player) -> void:
+## Uma flecha de sono dá sono, mas também irrita quem ainda está acordado.
+func receive_torpor(torpor: float, thrower: Player) -> void:
 	if health.is_dead() or taming.is_tamed():
 		return
 	taming.add_torpor(torpor)
@@ -982,7 +982,7 @@ func _on_died() -> void:
 	_become_corpse()
 
 
-## O corpo vira parte do terreno: bloqueia a passagem e os dardos, dá para
+## O corpo vira parte do terreno: bloqueia a passagem e as flechas, dá para
 ## subir nele e ninguém o arrasta. Ele só sente o chão: se sentisse quem encosta,
 ## seria empurrado para fora a cada passo.
 func _become_corpse() -> void:

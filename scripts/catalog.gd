@@ -20,7 +20,9 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/wood.tres",
 	"res://data/itens/compy_egg.tres",
 	"res://data/itens/herb.tres",
-	"res://data/itens/dart.tres",
+	"res://data/itens/arrow.tres",
+	"res://data/itens/arrow_sleep.tres",
+	"res://data/itens/bow.tres",
 	"res://data/itens/meat.tres",
 	"res://data/itens/ration_herbivore.tres",
 	"res://data/itens/ration_carnivore.tres",
@@ -32,10 +34,14 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/axe.tres",
 	"res://data/itens/pickaxe.tres",
 	"res://data/itens/kit_rustic_workbench.tres",
+	"res://data/itens/kit_sleeping_bag.tres",
 ]
 ## Receitas feitas à mão. A posição na lista é o número que viaja pela rede no pedido.
 const RECIPE_PATHS: PackedStringArray = [
-	"res://data/receitas/darts.tres",
+	"res://data/receitas/bow.tres",
+	"res://data/receitas/arrow.tres",
+	"res://data/receitas/arrow_sleep.tres",
+	"res://data/receitas/sleeping_bag.tres",
 	"res://data/receitas/campfire.tres",
 	"res://data/receitas/feeder.tres",
 	"res://data/receitas/sawmill.tres",
@@ -45,6 +51,11 @@ const RECIPE_PATHS: PackedStringArray = [
 	"res://data/receitas/pickaxe.tres",
 	"res://data/receitas/rustic_workbench.tres",
 ]
+## Itens que saíram do jogo e o que os substitui. Saves antigos ainda citam o id velho;
+## quem lê id de save passa por find_item, que já devolve o substituto (1 para 1).
+const LEGACY_ITEM_IDS: Dictionary[StringName, StringName] = {
+	&"dart": &"arrow_sleep",
+}
 const SPECIES: Array[DinoSpecies] = [
 	preload("res://data/especies/triceratops.tres"),
 	preload("res://data/especies/deinonychus.tres"),
@@ -80,6 +91,7 @@ static func get_item(id: StringName) -> ItemData:
 
 ## Como get_item, mas sem erro quando o id não existe. Para dado que veio da rede.
 static func find_item(id: StringName) -> ItemData:
+	id = LEGACY_ITEM_IDS.get(id, id)
 	for item in get_items():
 		if item.id == id:
 			return item

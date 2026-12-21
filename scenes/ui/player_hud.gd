@@ -12,6 +12,17 @@ var _player: Player
 var _last_health: float = -1.0
 var _damage_flash: Panel
 var _flash_tween: Tween
+var _ammo_label: AmmoLabel
+var _activity_log: ActivityLog
+## Inventário na última leitura, para o log perceber o que entrou e saiu.
+var _known_amounts: Dictionary[ItemData, int] = {}
+var _log_resync: bool = false
+var _log_bound_msec: int = 0
+## Pedido de criação em andamento: até lá o log não conta o resultado nem os ingredientes.
+var _craft_until_msec: int = 0
+var _craft_item: ItemData
+## Logo depois de ligar ao jogador o inventário chega de uma vez (save, rede): não é ganho.
+var log_grace_msec: int = 1500
 
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _stamina_bar: ProgressBar = %StaminaBar
@@ -26,6 +37,10 @@ var _flash_tween: Tween
 
 func _ready() -> void:
 	_build_damage_flash()
+	_ammo_label = AmmoLabel.new()
+	add_child(_ammo_label)
+	_activity_log = ActivityLog.new()
+	add_child(_activity_log)
 
 
 ## Moldura vermelha que pisca na borda da tela quando o jogador leva dano com o
@@ -72,7 +87,7 @@ func bind_player(player: Player) -> void:
 	player.interactor.mate_failed.connect(_show_notice)
 	player.interactor.feed_failed.connect(_show_notice)
 	player.crafter.crafted.connect(_on_crafted)
-	player.dart_thrower.throw_failed.connect(_show_notice)
+	player.bow_shooter.shoot_failed.connect(_show_notice)
 	_inventory_panel.install_requested.connect(player.builder.start_placement)
 	_inventory_panel.craft_requested.connect(player.crafter.craft)
 	_inventory_panel.visibility_changed.connect(_on_inventory_visibility_changed)
@@ -81,6 +96,8 @@ func bind_player(player: Player) -> void:
 	_inventory_panel.bind_hotbar(player.hotbar)
 	_inventory_panel.hotbar_assign_requested.connect(player.hotbar.assign)
 	_hotbar_bar.bind_hotbar(player.hotbar)
+	_ammo_label.bind_hotbar(player.hotbar)
+	_bind_activity_log(player)
 	_hotbar_bar.assign_requested.connect(player.hotbar.assign)
 	_hotbar_bar.clear_requested.connect(player.hotbar.clear_slot)
 	player.hotbar.assign_failed.connect(_show_notice)
@@ -116,6 +133,16 @@ func get_notice_text() -> String:
 	return _notice_label.text
 
 
+## O log de atividades (para os testes).
+func get_activity_log() -> ActivityLog:
+	return _activity_log
+
+
+## O indicador de munição do arco (para os testes).
+func get_ammo_label() -> AmmoLabel:
+	return _ammo_label
+
+
 func get_inventory_panel() -> InventoryPanel:
 	return _inventory_panel
 
@@ -146,6 +173,7 @@ func _on_mounted(dino: Dino) -> void:
 
 
 func _on_crafted(item: ItemData, amount: int) -> void:
+	_activity_log.push(tr("LOG_CRAFTED").format({"item": tr(item.name_key), "amount": amount}), &"craft")
 	if item.is_kit():
 		# Kit novo: já fica selecionado no painel, com o botão Instalar à vista.
 		_inventory_panel.select_new_item(item)
@@ -160,6 +188,7 @@ func _on_gathered(item: ItemData, amount: int) -> void:
 
 
 func _on_item_rejected(_item: ItemData) -> void:
+	_activity_log.push(tr("NOTICE_TOO_HEAVY"), &"warn")
 	_show_notice("NOTICE_TOO_HEAVY")
 
 
@@ -178,6 +207,59 @@ func _show_text(text: String) -> void:
 
 
 ## O painel abriu ou fechou: avisa o jogador (mouse livre, comandos do mundo parados).
+## Liga o log aos eventos do jogador. Coleta, criação e consumo saem da diferença do
+## inventário (que já chega ao dono); o resto o host manda por Player.send_activity.
+func _bind_activity_log(player: Player) -> void:
+	_log_bound_msec = Time.get_ticks_msec()
+	_known_amounts = player.inventory.get_items()
+	player.inventory.restored.connect(func() -> void: _log_resync = true)
+	player.inventory.changed.connect(_on_inventory_changed_for_log)
+	player.crafter.craft_started.connect(_on_craft_started)
+	player.crafter.craft_failed.connect(_log_warning)
+	player.bow_shooter.shoot_failed.connect(_log_warning)
+	player.activity.connect(_on_activity)
+	player.station_opened.connect(_inventory_panel.open_for_station)
+
+
+func _log_warning(text_key: String) -> void:
+	_activity_log.push(tr(text_key), &"warn")
+
+
+func _on_craft_started(item: ItemData) -> void:
+	_craft_item = item
+	_craft_until_msec = Time.get_ticks_msec() + 1500
+
+
+func _on_activity(kind: StringName, text_key: String, arg: String) -> void:
+	var shown := tr(arg) if arg.begins_with("SPECIES_") else arg
+	_activity_log.push(tr(text_key).format({"name": shown}), kind)
+
+
+func _on_inventory_changed_for_log() -> void:
+	var now := _player.inventory.get_items()
+	var quiet := _log_resync or Time.get_ticks_msec() - _log_bound_msec < log_grace_msec
+	_log_resync = false
+	var crafting := Time.get_ticks_msec() < _craft_until_msec
+	if not quiet:
+		for item: ItemData in now:
+			_log_delta(item, now[item] - _known_amounts.get(item, 0), crafting)
+		for item: ItemData in _known_amounts:
+			if not now.has(item):
+				_log_delta(item, -_known_amounts[item], crafting)
+	_known_amounts = now
+
+
+func _log_delta(item: ItemData, delta: int, crafting: bool) -> void:
+	if delta > 0:
+		if not (crafting and item == _craft_item):
+			_activity_log.push_amount(tr(item.name_key), delta, &"gain")
+	elif delta < 0 and not crafting:
+		if item.is_kit():
+			_activity_log.push(tr("LOG_INSTALLED").format({"item": tr(item.name_key)}), &"info")
+		elif item.get_kind() in [ItemData.Kind.FOOD, ItemData.Kind.RATION]:
+			_activity_log.push_amount(tr(item.name_key), delta, &"info")
+
+
 func _on_inventory_visibility_changed() -> void:
 	_player.set_menu_open(_inventory_panel.visible)
 	# Abrir o menu desiste de uma construção que estava sendo posicionada.

@@ -1,22 +1,17 @@
 class_name Crafter
 extends Node
-## Transforma itens do inventário em outros itens: dardos, rações e kits de construção.
+## Transforma itens do inventário em outros itens: flechas, rações e kits de construção.
 ##
 ## O dono do jogador pede; quem hospeda confere ingredientes, espaço na carga e,
 ## nas receitas de estação, a bancada por perto. Depois gasta e entrega. O pedido viaja só com o número da receita em Catalog.get_recipes().
 
 signal crafted(item: ItemData, amount: int)
+## Emitido no dono ao pedir uma criação que passou nas conferências locais.
+signal craft_started(item: ItemData)
 ## Emitido quando não deu para fabricar, com a chave do texto do motivo.
 signal craft_failed(reason_key: String)
 
 @export var player: Player
-## Receita dos dardos (a mesma que está em Catalog.get_recipes()).
-@export var darts_recipe: RecipeData
-
-
-## Cria dardos (receita fixa; sem tecla própria).
-func craft_darts() -> void:
-	craft(darts_recipe)
 
 
 ## Chave do texto "Precisa de {estação}" (um por estação em texts.csv).
@@ -37,6 +32,7 @@ func craft(recipe: RecipeData) -> void:
 	elif not player.inventory.has_room_after_spending(recipe.ingredients, recipe.result_item, recipe.result_amount):
 		craft_failed.emit("NOTICE_TOO_HEAVY")
 	else:
+		craft_started.emit(recipe.result_item)
 		_request_craft.rpc_id(1, index)
 
 

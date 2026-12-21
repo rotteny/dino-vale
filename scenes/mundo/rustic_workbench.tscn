@@ -1,6 +1,10 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/mundo/crafting_station.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/mundo/station_interaction.gd" id="2"]
+
+[sub_resource type="BoxShape3D" id="UseShape"]
+size = Vector3(2.2, 1.2, 1.3)
 
 [sub_resource type="BoxShape3D" id="TopShape"]
 size = Vector3(1.8, 0.12, 0.9)
@@ -28,6 +32,18 @@ radial_segments = 8
 [node name="RusticWorkbench" type="StaticBody3D"]
 script = ExtResource("1")
 station_id = &"rustic_workbench"
+name_key = "ITEM_KIT_RUSTIC_WORKBENCH"
+
+[node name="Interaction" type="Area3D" parent="." node_paths=PackedStringArray("station")]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("2")
+station = NodePath("..")
+
+[node name="UseShape" type="CollisionShape3D" parent="Interaction"]
+position = Vector3(0, 0.6, 0)
+shape = SubResource("UseShape")
 
 [node name="TopShape" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.86, 0)

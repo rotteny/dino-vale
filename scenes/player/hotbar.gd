@@ -6,6 +6,7 @@ extends Node
 ## Usar um slot:
 ## - ferramenta: equipa (usar de novo desequipa);
 ## - kit de construção: entra no modo de posicionamento (Builder.start_placement);
+## - flecha: vira a munição ativa do arco (get_active_ammo);
 ## - outros itens: nada por enquanto.
 ## Slot cujo item não está no inventário fica "apagado" (a interface mostra esmaecido).
 ##
@@ -41,6 +42,9 @@ var equipped_id: StringName = &"":
 		changed.emit()
 ## Slot que o controle (D-pad) está apontando.
 var selected_slot: int = 0
+## Munição que o jogador escolheu (vazio = a padrão). Só o dono do jogador precisa saber:
+## o disparo leva o id no pedido e quem hospeda confere.
+var ammo_id: StringName = &""
 
 var _slots: Array[StringName] = []
 
@@ -108,6 +112,21 @@ func get_equipped_tool() -> ItemData:
 	return item
 
 
+## A munição que a arma equipada dispara agora (do tipo que ela aceita). A escolhida, se o jogador ainda a tem; senão a
+## primeira que ele tiver, na ordem do catálogo (flecha simples antes da de sono).
+func get_active_ammo() -> ItemData:
+	var weapon := get_equipped_tool()
+	if weapon == null:
+		return null
+	var chosen := Catalog.find_item(ammo_id) if ammo_id != &"" else null
+	if chosen != null and chosen.is_ammo_for(weapon) and inventory.get_amount(chosen) > 0:
+		return chosen
+	for item in Catalog.get_items():
+		if item.is_ammo_for(weapon) and inventory.get_amount(item) > 0:
+			return item
+	return null
+
+
 ## Move o cursor do controle (dá a volta nas pontas).
 func select_slot(index: int) -> void:
 	selected_slot = posmod(index, SLOT_COUNT)
@@ -158,14 +177,17 @@ func use_slot(index: int) -> void:
 		_equip(&"" if equipped_id == item.id else item.id)
 	elif item.is_kit():
 		player.builder.start_placement(item)
+	elif item.is_ammo():
+		ammo_id = item.id
+		changed.emit()
 
 
-## O que o save guarda: os ids dos slots (texto) e a ferramenta equipada.
+## O que o save guarda: os ids dos slots (texto), a ferramenta equipada e a munição escolhida.
 func get_save_data() -> Dictionary:
 	var ids: Array = []
 	for id in _slots:
 		ids.append(String(id))
-	return {"slots": ids, "equipped": String(equipped_id)}
+	return {"slots": ids, "equipped": String(equipped_id), "ammo": String(ammo_id)}
 
 
 ## Restaura do save. Dado de arquivo não é confiável: id desconhecido, repetido
@@ -176,6 +198,8 @@ func load_save_data(data: Dictionary) -> void:
 	_slots = ids
 	var wanted := StringName(str(data.get("equipped", "")))
 	equipped_id = wanted if _is_valid_equipped(wanted) else &""
+	var ammo := Catalog.find_item(StringName(str(data.get("ammo", ""))))
+	ammo_id = ammo.id if ammo != null and ammo.is_ammo() else &""
 	changed.emit()
 
 
@@ -208,9 +232,10 @@ func _sanitize(raw: Variant) -> Array[StringName]:
 	for index in mini(source.size(), SLOT_COUNT):
 		if not source[index] is String and not source[index] is StringName:
 			continue
-		var id := StringName(source[index])
-		if id != &"" and Catalog.find_item(id) != null and not ids.has(id):
-			ids[index] = id
+		var item := Catalog.find_item(StringName(source[index]))
+		# O id canônico: um item antigo (dardo) entra como o que o substituiu.
+		if item != null and not ids.has(item.id):
+			ids[index] = item.id
 	return ids
 
 

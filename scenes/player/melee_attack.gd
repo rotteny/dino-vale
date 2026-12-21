@@ -1,6 +1,7 @@
 class_name MeleeAttack
 extends Node3D
 ## Golpe corpo a corpo do jogador: soco com as mãos ou golpe com a ferramenta equipada.
+## Com o arco equipado, o mesmo botão dispara uma flecha (veja BowShooter).
 ##
 ## O dono do jogador gasta o Vigor e pede; quem hospeda decide se acertou.
 ##
@@ -61,6 +62,10 @@ func attack() -> void:
 		_request_strike.rpc_id(1)
 		return
 	var tool := player.hotbar.get_equipped_tool()
+	# O arco dispara no lugar do golpe, com o mesmo botão.
+	if tool and tool.tool_kind == &"bow":
+		player.bow_shooter.shoot()
+		return
 	var stamina := tool.tool_stamina if tool else stamina_cost
 	if _cooldown_left > 0.0 or not player.stamina.spend_stamina(stamina):
 		return
@@ -86,6 +91,9 @@ func _request_hit(facing: Vector3) -> void:
 		return
 	# Quem hospeda decide a ferramenta pelo que ele mesmo sabe, não pelo pedido.
 	var tool := player.hotbar.get_equipped_tool()
+	# Com o arco na mão não há golpe: quem dispara é o BowShooter.
+	if tool and tool.tool_kind == &"bow":
+		return
 	# A folga evita recusar um pedido legítimo que a rede entregou adiantado.
 	_server_cooldown_left = (tool.tool_cooldown if tool else cooldown) * 0.8
 	var direction := facing.normalized()

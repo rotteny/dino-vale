@@ -2,7 +2,7 @@ extends Node3D
 ## Mundo de teste do protótipo cinza: chão, rampas, árvores e pedras.
 ##
 ## Quem hospeda (ou joga sozinho) cria tudo que muda: jogadores, dinos, itens,
-## construções e dardos. Os MultiplayerSpawner repetem cada criação nos outros
+## construções e flechas. Os MultiplayerSpawner repetem cada criação nos outros
 ## computadores, inclusive para quem entra no meio da partida.
 
 ## Abaixo dessa altura o jogador caiu para fora do mapa e volta ao início.
@@ -29,7 +29,7 @@ var _autosave_left: float = AUTOSAVE_SECONDS
 @onready var _dino_spawner: MultiplayerSpawner = $DinoSpawner
 @onready var _pickup_spawner: MultiplayerSpawner = $PickupSpawner
 @onready var _structure_spawner: MultiplayerSpawner = $StructureSpawner
-@onready var _dart_spawner: MultiplayerSpawner = $DartSpawner
+@onready var _arrow_spawner: MultiplayerSpawner = $ArrowSpawner
 @onready var _egg_spawner: MultiplayerSpawner = $EggSpawner
 
 
@@ -39,7 +39,7 @@ func _enter_tree() -> void:
 	$DinoSpawner.spawn_function = _create_dino
 	$PickupSpawner.spawn_function = _create_pickup
 	$StructureSpawner.spawn_function = _create_structure
-	$DartSpawner.spawn_function = _create_dart
+	$ArrowSpawner.spawn_function = _create_arrow
 	$EggSpawner.spawn_function = _create_egg
 	_take_initial_nodes()
 
@@ -140,9 +140,14 @@ func _get_spawn_position(index: int) -> Vector3:
 	return _spawn_point.position + Vector3(0.0, 0.0, 1.5 * ring).rotated(Vector3.UP, index * TAU / 8.0)
 
 
+## Leva o jogador de volta: ao saco de dormir dele, se ainda existir; senão ao ponto de início.
 func _respawn_player(player: Player) -> void:
 	player.rider.dismount()
-	player.move_to(_get_spawn_position(player.get_index()))
+	var bag := SleepingBag.find_for(get_tree(), player.player_name)
+	if bag:
+		player.move_to(bag.get_respawn_position())
+	else:
+		player.move_to(_get_spawn_position(player.get_index()))
 
 
 ## As funções _create_ rodam em todos os computadores, com os mesmos dados.
@@ -209,16 +214,30 @@ func _create_structure(data: Dictionary) -> Node:
 	return structure
 
 
-func _create_dart(data: Dictionary) -> Node:
-	var dart := (load(data["scene"]) as PackedScene).instantiate() as Dart
-	dart.position = data["position"]
-	dart.launch(_players.get_node_or_null(data["thrower"]) as Player, data["direction"])
-	return dart
+func _create_arrow(data: Dictionary) -> Node:
+	var arrow := (load(data["scene"]) as PackedScene).instantiate() as Arrow
+	arrow.position = data["position"]
+	arrow.launch(
+		_players.get_node_or_null(data["shooter"]) as Player,
+		data["direction"],
+		Catalog.get_item(data["ammo"]),
+	)
+	if multiplayer.is_server():
+		arrow.missed.connect(_on_arrow_missed)
+	return arrow
 
 
 ## Só quem hospeda: uma fêmea que botou um ovo cria o ovo no mundo.
 func _watch_dino(dino: Dino) -> void:
 	dino.breeding.egg_laid.connect(_on_egg_laid)
+	dino.taming.tamed.connect(_on_dino_tamed.bind(dino))
+
+
+## Avisa o dono (no log de atividades dele) que o dino foi domado.
+func _on_dino_tamed(dino: Dino) -> void:
+	var owner_player := dino.taming.get_tamer()
+	if owner_player:
+		owner_player.send_activity(&"gain", "LOG_TAMED", dino.species.name_key)
 
 
 func _on_egg_laid(egg: Dictionary) -> void:
@@ -240,7 +259,7 @@ func _on_player_ready(player: Player) -> void:
 		_player_hud.bind_player(player)
 	if multiplayer.is_server():
 		player.builder.structure_built.connect(_on_structure_built)
-		player.dart_thrower.dart_thrown.connect(_on_dart_thrown.bind(player))
+		player.bow_shooter.arrow_shot.connect(_on_arrow_shot.bind(player))
 		player.health.died.connect(_on_player_died.bind(player))
 
 
@@ -248,13 +267,20 @@ func _on_structure_built(scene: PackedScene, at: Vector3, yaw: float) -> void:
 	_structure_spawner.spawn({"scene": scene.resource_path, "position": at, "yaw": yaw})
 
 
-func _on_dart_thrown(scene: PackedScene, from: Vector3, direction: Vector3, player: Player) -> void:
-	_dart_spawner.spawn({
+func _on_arrow_shot(scene: PackedScene, ammo: ItemData, from: Vector3, direction: Vector3, player: Player) -> void:
+	_arrow_spawner.spawn({
 		"scene": scene.resource_path,
+		"ammo": ammo.id,
 		"position": from,
 		"direction": direction,
-		"thrower": String(player.name),
+		"shooter": String(player.name),
 	})
+
+
+## A flecha bateu no cenário: se for do tipo recuperável, vira 1 item no chão no ponto do impacto.
+func _on_arrow_missed(item: ItemData, at: Vector3) -> void:
+	if item != null and item.ammo_recoverable:
+		spawn_pickup(item, 1, Transform3D(Basis.IDENTITY, at))
 
 
 ## No protótipo, morrer só leva de volta ao início, com a vida cheia.

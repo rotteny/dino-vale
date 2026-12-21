@@ -123,7 +123,11 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 ## Progressão por estações: ficou para depois (bancada rústica e ferramentas feitas em 2026-12-20)
 
 - **Tiers seguintes:** bancada de carpinteiro (depende da serraria), forno, forja e mesa de ferreiro (dependem de minério do Ankylosaurus) e, depois, vapor.
-- **Parte 2 da progressão:** arco, flechas, troca do dardo por flecha tranquilizante (os dardos hoje saem da mão) e saco de dormir.
+- **Parte 2 da progressão:** feita (arco, flechas, flecha de sono, saco de dormir).
+- **Arco composto e besta:** a besta (mecânica, sem pólvora) usa as mesmas flechas, incluindo a de sono: basta uma arma com `accepts_ammo = &"arrow"`. Não entra ainda.
+- **Flecha reforçada** (mais dano, talvez recuperável).
+- **Saco de dormir:** conforto e sono com o ciclo dia/noite (hoje só define o ponto de renascimento); soltar um saco cujo dono nunca volta.
+- **Arco montado:** hoje só o dino ataca montado.
 - **Durabilidade das ferramentas** e **ferramentas melhores** (mais rendimento por golpe, menos vigor).
 - **Galhos extras ao golpear árvore:** hoje o machado só rende madeira.
 - **Barra rápida com comida:** quando a fome do jogador existir, itens de comida poderão ser usados pela barra.

@@ -16,8 +16,6 @@ NOTICE_NO_SPACE,Não cabe aqui,No room here
 SPECIES_TRICERATOPS,Triceratops,Triceratops
 NOTICE_DIED,Você morreu,You died
 ITEM_HERB,Erva sonífera,Sleeping herb
-ITEM_DART,Dardo sonífero,Sleeping dart
-RECIPE_DARTS,Dardos (4),Darts (4)
 PROMPT_FEED,[E] Alimentar {dino} ({item}),[E] Feed {dino} ({item})
 PROMPT_DIGESTING,{dino} está mastigando...,{dino} is chewing...
 PROMPT_STAY,[E] {dino}: ficar,[E] {dino}: stay
@@ -25,7 +23,6 @@ PROMPT_FOLLOW,[E] {dino}: seguir,[E] {dino}: follow
 TAMING_PROGRESS,Doma,Taming
 TAMING_TORPOR,Torpor,Torpor
 TAMING_EFFECTIVENESS,Eficiência: {percent}% (nv {from} vira {to}),Effectiveness: {percent}% (lv {from} becomes {to})
-NOTICE_NO_DARTS,Sem dardos,No darts
 NOTICE_CRAFTED,+{amount} {item},+{amount} {item}
 ITEM_MEAT,Carne crua,Raw meat
 SPECIES_DEINONYCHUS,Deinonychus,Deinonychus
@@ -134,3 +131,23 @@ INV_KIND_TOOL,Ferramenta,Tool
 INV_EFFECT_TOOL,"Equipe pela barra rápida. Rende 1 {product} a cada {hits} golpes no alvo certo. Dano: {damage}.","Equip it from the hotbar. Yields 1 {product} per {hits} hits on the right target. Damage: {damage}."
 INV_MENU_TO_BAR,Pôr na barra,Add to hotbar
 NOTICE_HOTBAR_FULL,Barra rápida cheia,Hotbar is full
+ITEM_BOW,Arco,Bow
+ITEM_ARROW,Flecha,Arrow
+ITEM_ARROW_SLEEP,Flecha de sono,Sleep arrow
+ITEM_KIT_SLEEPING_BAG,Saco de dormir,Sleeping bag
+RECIPE_BOW,Arco,Bow
+RECIPE_ARROW,Flechas (4),Arrows (4)
+RECIPE_ARROW_SLEEP,Flechas de sono (4),Sleep arrows (4)
+RECIPE_SLEEPING_BAG,Saco de dormir,Sleeping bag
+NOTICE_NO_ARROWS,Sem flechas,No arrows
+HUD_AMMO,Munição: {item} x{amount},Ammo: {item} x{amount}
+INV_EFFECT_BOW,"Equipe pela barra rápida e atire com o botão de ataque (Vigor 6 por disparo). Escolha a munição apertando o número da flecha.","Equip it from the hotbar and shoot with the attack button (6 Stamina per shot). Pick the ammo by pressing the arrow's number."
+INV_EFFECT_AMMO,"Munição. Dano: {damage}. Torpor: {torpor}.","Ammo. Damage: {damage}. Torpor: {torpor}."
+PROMPT_SET_SPAWN,[E] Definir ponto de renascimento,[E] Set respawn point
+PROMPT_SPAWN_MINE,Seu ponto de renascimento,Your respawn point
+PROMPT_SPAWN_OTHER,Saco de dormir de {name},{name}'s sleeping bag
+LOG_CRAFTED,Criado: {item} x{amount},Crafted: {item} x{amount}
+LOG_INSTALLED,Instalado: {item},Placed: {item}
+LOG_SPAWN_SET,Ponto de renascimento definido,Respawn point set
+LOG_TAMED,{name} foi domado,{name} was tamed
+PROMPT_USE_STATION,[E] Usar {station},[E] Use {station}

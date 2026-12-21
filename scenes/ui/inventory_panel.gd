@@ -131,6 +131,18 @@ func set_open(open: bool) -> void:
 		_focus_start()
 
 
+## Abre o painel pela estação de trabalho (E): na aba Ferramentas, ou na de Construções
+## se a estação não tem receita de ferramenta.
+func open_for_station(station_id: StringName) -> void:
+	set_open(true)
+	var has_tools := false
+	for row in _rows:
+		if row.recipe.requires_station == station_id and row.recipe.is_tool():
+			has_tools = true
+			break
+	_set_tab(Tab.TOOLS if has_tools else Tab.BUILDINGS)
+
+
 ## Liga o painel ao inventário do jogador e cria as linhas de receita.
 func bind_inventory(inventory: Inventory) -> void:
 	_inventory = inventory
@@ -296,6 +308,13 @@ func _update_detail() -> void:
 
 ## O que o item faz, em uma frase. Só o que já existe no jogo.
 func _describe_effect(item: ItemData) -> String:
+	if item.accepts_ammo != &"":
+		return tr("INV_EFFECT_BOW")
+	if item.is_ammo():
+		return tr("INV_EFFECT_AMMO").format({
+			"damage": "%.0f" % item.ammo_damage,
+			"torpor": "%.0f" % item.ammo_torpor,
+		})
 	match item.get_kind():
 		ItemData.Kind.BUILDING:
 			return tr("INV_EFFECT_KIT")

@@ -32,7 +32,7 @@ enum Kind { RESOURCE, FOOD, RATION, BUILDING, TOOL }
 
 @export_group("Ferramenta")
 ## Se não vazio, o item é uma ferramenta equipável: "axe" (árvores) ou
-## "pickaxe" (rochas). Veja MeleeAttack.
+## "pickaxe" (rochas) ou "bow" (arco, veja BowShooter). Veja MeleeAttack.
 @export var tool_kind: StringName = &""
 ## Dano de cada golpe (em dino e em tudo que o golpe acerta).
 @export var tool_damage: float = 10.0
@@ -44,6 +44,19 @@ enum Kind { RESOURCE, FOOD, RATION, BUILDING, TOOL }
 @export var tool_hits_per_unit: int = 10
 ## O que a ferramenta rende (madeira para o machado, pedra para a picareta).
 @export var tool_product: ItemData
+## Tipo de munição que a arma dispara (o ammo_kind do item). Vazio = não dispara.
+@export var accepts_ammo: StringName = &""
+
+@export_group("Munição")
+## Tipo de munição ("arrow" = flecha). A arma só aceita o tipo que ela declara em accepts_ammo.
+## Sem tipo, ou com dano e torpor em 0, o item não é munição.
+@export var ammo_kind: StringName = &""
+## Dano que o projétil causa ao acertar um ser.
+@export var ammo_damage: float = 0.0
+## Torpor que o projétil soma ao dino que acertar (doma por nocaute).
+@export var ammo_torpor: float = 0.0
+## Se o projétil que erra vira um item no chão, no ponto do impacto.
+@export var ammo_recoverable: bool = false
 
 
 func is_kit() -> bool:
@@ -52,6 +65,16 @@ func is_kit() -> bool:
 
 func is_tool() -> bool:
 	return tool_kind != &""
+
+
+## Serve de munição (de alguma arma)?
+func is_ammo() -> bool:
+	return ammo_kind != &"" and (ammo_damage > 0.0 or ammo_torpor > 0.0)
+
+
+## Esta munição serve na arma indicada?
+func is_ammo_for(weapon: ItemData) -> bool:
+	return weapon != null and weapon.accepts_ammo != &"" and is_ammo() and ammo_kind == weapon.accepts_ammo
 
 
 ## O tipo do item, deduzido dos campos acima.
