@@ -89,6 +89,8 @@ const DETOURS: Array[float] = [0.0, 35.0, -35.0, 70.0, -70.0, 110.0, -110.0, 180
 const BEINGS_GROUP: StringName = &"beings"
 ## Segundos entre uma procura por presas e outra.
 const SCAN_INTERVAL: float = 0.5
+## O bote para a esta fração do alcance do golpe, para não atropelar o alvo.
+const LUNGE_STOP: float = 0.7
 ## Abertura do golpe: 0.5 pega quem está até 60 graus para cada lado da frente.
 const STRIKE_ARC: float = 0.5
 ## Cone da frente que o golpe de cauda não alcança: 90 graus, o cosseno de 45.
@@ -352,7 +354,7 @@ func _physics_process(delta: float) -> void:
 		State.CHASE:
 			_process_chase(delta)
 		State.ATTACK:
-			_process_attack()
+			_process_attack(delta)
 		State.FLEE:
 			_process_flee(delta)
 		State.FOLLOW:
@@ -694,7 +696,7 @@ func strike() -> void:
 	_is_striking = true
 	_has_hit = false
 	_state_time = 0.0
-	_play("Attack")
+	_play("Attack", species.attack_speed)
 
 
 ## Entrega a carne do corpo, que some quando acaba.
@@ -859,8 +861,6 @@ func _process_chase(delta: float) -> void:
 		_play("Run")
 		_move_towards(to_target, species.run_speed, delta)
 		return
-	# Alcançou: a briga renova o interesse. Só se cansa de quem não consegue pegar.
-	_interest_target = null
 	_stop()
 	_play("Idle")
 	# Quem golpeia com a cauda vira as costas ao alvo em vez de encará-lo.
@@ -870,9 +870,11 @@ func _process_chase(delta: float) -> void:
 		_enter(State.ATTACK)
 
 
-func _process_attack() -> void:
+func _process_attack(delta: float) -> void:
 	_stop()
-	_since_provoked += get_physics_process_delta_time()
+	if species.attack_lunge and not _has_hit:
+		_lunge(delta)
+	_since_provoked += delta
 	if not _has_hit and _state_time >= species.attack_hit_time:
 		_has_hit = true
 		_has_killed_target = false
@@ -883,6 +885,15 @@ func _process_attack() -> void:
 	if _state == State.ATTACK and not _animation.is_playing():
 		_cooldown_left = species.attack_cooldown
 		_enter(State.CHASE)
+
+
+## O bote: até o instante do golpe, segue correndo no alvo enquanto não encosta nele.
+func _lunge(delta: float) -> void:
+	if not is_instance_valid(_target):
+		return
+	var to_target := _flat(_target.global_position - global_position)
+	if to_target.length() > _get_reach(_target, to_target) * LUNGE_STOP:
+		_move_towards(to_target, species.run_speed, delta)
 
 
 func _process_flee(delta: float) -> void:
@@ -1011,6 +1022,9 @@ func _strike_area() -> void:
 		var was_awake := not (being is Dino and (being as Dino).taming.is_asleep())
 		var killed := Health.of(being).take_damage(damage, self)
 		training.on_strike(being, was_awake, killed)
+		if being == _target:
+			# Acertou: a briga renova o interesse. Só se cansa de quem não consegue morder.
+			_interest_target = null
 		if killed and being == _target:
 			_has_killed_target = true
 
@@ -1119,7 +1133,7 @@ func _enter(state: State) -> void:
 			_play("Run")
 		State.ATTACK:
 			_has_hit = false
-			_play("Attack")
+			_play("Attack", species.attack_speed)
 		State.WORK:
 			_work_left = species.work_seconds
 			_work_spot_left = 0.0
