@@ -156,3 +156,5 @@ LOG_INSTALLED,Instalado: {item},Placed: {item}
 LOG_SPAWN_SET,Ponto de renascimento definido,Respawn point set
 LOG_TAMED,{name} foi domado,{name} was tamed
 PROMPT_USE_STATION,[E] Usar {station},[E] Use {station}
+SCALE_BRONTOSAURUS,Brontossauro — ~22 m,Brontosaurus — ~22 m
+SCALE_TREX,T-Rex — ~12 m,T-Rex — ~12 m

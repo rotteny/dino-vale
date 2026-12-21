@@ -29,6 +29,7 @@ var log_grace_msec: int = 1500
 @onready var _prompt_label: Label = %PromptLabel
 @onready var _notice_label: Label = %NoticeLabel
 @onready var _inventory_panel: InventoryPanel = %InventoryPanel
+@onready var _crosshair: Control = %Crosshair
 @onready var _taming_panel: TamingPanel = %TamingPanel
 @onready var _mount_panel: MountPanel = %MountPanel
 @onready var _build_hint_label: Label = %BuildHintLabel
@@ -262,6 +263,8 @@ func _log_delta(item: ItemData, delta: int, crafting: bool) -> void:
 
 func _on_inventory_visibility_changed() -> void:
 	_player.set_menu_open(_inventory_panel.visible)
+	# A mira é um ponto no centro da tela: com o painel aberto ela caía em cima do texto.
+	_crosshair.visible = not _inventory_panel.visible
 	# Abrir o menu desiste de uma construção que estava sendo posicionada.
 	if _inventory_panel.visible:
 		_player.builder.cancel_placement()

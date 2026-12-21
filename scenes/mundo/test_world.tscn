@@ -20,6 +20,10 @@
 [ext_resource type="Resource" path="res://data/itens/red_berry.tres" id="red_berry"]
 [ext_resource type="Resource" path="res://data/itens/yellow_berry.tres" id="yellow_berry"]
 
+[ext_resource type="PackedScene" path="res://scenes/mundo/scale_model.tscn" id="scale_model"]
+[ext_resource type="PackedScene" path="res://assets/models/dinos/apatosaurus.fbx" id="apatosaurus_fbx"]
+[ext_resource type="PackedScene" path="res://assets/models/dinos/trex.fbx" id="trex_fbx"]
+
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
 
 [sub_resource type="Sky" id="Sky"]
@@ -479,3 +483,23 @@ position = Vector3(-26, 0, -15)
 position = Vector3(2, 0, -30)
 fruit_item = ExtResource("yellow_berry")
 
+
+[node name="ScaleModels" type="Node3D" parent="."]
+
+[node name="Brontosaurus" parent="ScaleModels" instance=ExtResource("scale_model")]
+position = Vector3(-13, 0, -35)
+rotation = Vector3(0, 1.5707964, 0)
+model = ExtResource("apatosaurus_fbx")
+target_length_m = 22.0
+body_height_m = 4.5
+idle_animation = &"Armature|Apatosaurus_Idle"
+label_key = "SCALE_BRONTOSAURUS"
+
+[node name="TRex" parent="ScaleModels" instance=ExtResource("scale_model")]
+position = Vector3(12.2, 0, -35)
+rotation = Vector3(0, 1.5707964, 0)
+model = ExtResource("trex_fbx")
+target_length_m = 12.3
+body_height_m = 3.9
+idle_animation = &"Armature|TRex_Idle"
+label_key = "SCALE_TREX"
