@@ -16,6 +16,8 @@ const MAX_NAME_LENGTH: int = 20
 const REFUSED_GRACE: float = 3.0
 ## Segundos entre um salvamento automático e outro.
 const AUTOSAVE_SECONDS: float = 300.0
+## Espécies que já existiam no mapa quando o save ainda não anotava "map_species".
+const LEGACY_MAP_SPECIES: Array[String] = ["triceratops", "deinonychus", "compsognathus"]
 
 ## Dinos e itens colocados no editor, guardados até o mundo ficar pronto.
 var _initial_dinos: Array[Dictionary] = []
@@ -410,6 +412,7 @@ func save_world() -> void:
 		"saved_at": Time.get_datetime_string_from_system(),
 		"players": _player_saves,
 		"dinos": dinos,
+		"map_species": _get_map_species(),
 		"pickups": pickups,
 		"structures": structures,
 		"bushes": bushes,
@@ -429,6 +432,7 @@ func _load_world(saved: Dictionary) -> void:
 			"transform": at,
 			"save": data,
 		})
+	_spawn_new_species(saved.get("map_species"))
 	for data: Dictionary in saved["pickups"]:
 		var at := Transform3D(Basis(Vector3.UP, data["yaw"]), SaveGame.to_vector(data["position"]))
 		spawn_pickup(Catalog.get_item(StringName(data["item"])), int(data["amount"]), at)
@@ -452,6 +456,25 @@ func _load_world(saved: Dictionary) -> void:
 		var bush := $Bushes.get_node_or_null(bush_name) as Bush
 		if bush:
 			bush.load_save_data(saved["bushes"][bush_name])
+
+
+## Espécies que o mapa tem de fábrica, para o save saber quais este mundo já recebeu.
+func _get_map_species() -> Array[String]:
+	var result: Array[String] = []
+	for data in _initial_dinos:
+		var id := String(data["species"])
+		if not result.has(id):
+			result.append(id)
+	return result
+
+
+## Um mundo salvo antes de uma espécie existir recebe os selvagens dela. As que ele
+## já conhecia não voltam, mesmo que não reste nenhum: podem ter sido caçadas.
+func _spawn_new_species(known: Variant) -> void:
+	var known_ids: Array = known if known is Array else LEGACY_MAP_SPECIES
+	for data in _initial_dinos:
+		if not known_ids.has(String(data["species"])):
+			_dino_spawner.spawn(data)
 
 
 ## Devolve itens, barra rápida e vida de quem já jogou neste mundo.
