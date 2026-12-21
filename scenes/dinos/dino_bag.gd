@@ -223,9 +223,13 @@ func check_access(player: Player) -> String:
 		return "NOTICE_BAG_NOT_OWNER"
 	if not dino.is_adult():
 		return "NOTICE_BAG_TOO_YOUNG"
-	if dino.taming.is_asleep() or dino.get_state() in [Dino.State.MOUNTED, Dino.State.UNCONSCIOUS, Dino.State.DEAD]:
+	if dino.taming.is_asleep() or dino.get_state() in [Dino.State.UNCONSCIOUS, Dino.State.DEAD]:
 		return "NOTICE_BAG_NOT_NOW"
+	# Montado, só a carga do próprio dino que se monta; a pé, só a de um dino que ninguém monta.
 	if player.rider.is_mounted():
+		if player.rider.get_mount() != dino:
+			return "NOTICE_BAG_NOT_NOW"
+	elif dino.get_state() == Dino.State.MOUNTED:
 		return "NOTICE_BAG_NOT_NOW"
 	if not player.is_near(dino):
 		return "NOTICE_BAG_TOO_FAR"

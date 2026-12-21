@@ -28,7 +28,10 @@ func bind_mount(dino: Dino) -> void:
 	visible = _mount != null
 	_cargo_label.visible = false
 	_dismount_hint_label.visible = _mount != null
-	_dismount_hint_label.text = tr("HUD_DISMOUNT_HINT").format({"key": get_action_key_name("mount")})
+	_dismount_hint_label.text = "%s   %s" % [
+		tr("HUD_DISMOUNT_HINT").format({"key": get_action_key_name("mount")}),
+		tr("HUD_DINO_HINT").format({"key": get_action_key_name("whistle_follow_one")}),
+	]
 	if not visible:
 		return
 	_name_label.text = _mount.get_title()

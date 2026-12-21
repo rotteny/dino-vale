@@ -4,7 +4,8 @@
 [ext_resource type="Theme" path="res://assets/ui/rpg_theme.tres" id="2"]
 
 [node name="InventoryPanel" type="PanelContainer"]
-custom_minimum_size = Vector2(1100, 590)
+theme_type_variation = &"PanelSolid"
+custom_minimum_size = Vector2(1290, 590)
 mouse_filter = 0
 theme = ExtResource("2")
 script = ExtResource("1")

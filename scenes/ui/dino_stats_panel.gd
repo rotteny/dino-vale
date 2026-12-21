@@ -1,11 +1,17 @@
 class_name DinoStatsPanel
 extends PanelContainer
 ## Painel de atributos do dino domado: por atributo, o valor, os pontos e a qualidade
-## (rótulo e estrelas) do sorteio de cada nível. Só o dono abre, com [I] mirando no dino.
+## (rótulo e estrelas) do sorteio de cada nível. Só o dono abre; hoje ele vive dentro da tela
+## do dino (DinoScreen), no modo `embedded`: a tela abre, fecha e segura o jogador.
 ## Tudo vem dos genes que o host replica (DinoStats é conta pura): não pede nada ao host.
 ## A placa do dino nunca mostra a qualidade; só este painel.
 
+## Só embutido: o painel se fechou sozinho (dino morto, longe, montado por outro...).
+signal closed
+
 const ACTION: StringName = &"open_dino_stats"
+## Largura mínima embutido (a tela do dino divide o espaço com a carga).
+const EMBEDDED_WIDTH: float = 450.0
 const STAR_FULL: String = "★"
 const STAR_EMPTY: String = "☆"
 const COLUMN_COLOR: Color = Color(0.6, 0.62, 0.65)
@@ -22,6 +28,9 @@ const QUALITY_COLORS: Array[Color] = [
 	Color(0.95, 0.8, 0.4),
 ]
 
+## Ligado antes de entrar na árvore: a tela do dino cuida das teclas, do menu aberto, do cabeçalho
+## e do botão de comportamento.
+var embedded: bool = false
 var _player: Player
 var _dino: Dino
 ## Pontos vistos na última atualização e, por atributo, até quando a linha fica destacada.
@@ -39,10 +48,18 @@ var _mode_button: Button
 
 func _ready() -> void:
 	hide()
+	if embedded:
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		$Rows/Header.hide()
+		$Rows/TitleSeparator.hide()
+		add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		custom_minimum_size.x = EMBEDDED_WIDTH
+		return
 	_mode_button = Button.new()
 	_mode_button.focus_mode = Control.FOCUS_NONE
 	_mode_button.tooltip_text = "UI_DINO_MODE_HINT"
-	_mode_button.pressed.connect(_on_mode_pressed)
+	_mode_button.pressed.connect(toggle_mode)
 	$Rows.add_child(_mode_button)
 
 
@@ -104,7 +121,8 @@ func open_for(dino: Dino) -> void:
 	# O XP e o treino só o host sabe: o dono pede o de agora (e recebe as mudanças depois).
 	dino.training.request_progress_from_host()
 	show()
-	_player.set_menu_open(true)
+	if not embedded:
+		_player.set_menu_open(true)
 	refresh()
 
 
@@ -112,7 +130,10 @@ func close() -> void:
 	_dino = null
 	if visible:
 		hide()
-		_player.set_menu_open(false)
+		if not embedded:
+			_player.set_menu_open(false)
+		else:
+			closed.emit()
 
 
 func refresh() -> void:
@@ -139,7 +160,8 @@ func refresh() -> void:
 			quality_text = STAR_FULL.repeat(stars) + STAR_EMPTY.repeat(5 - stars) + "  " + tr(row["quality"])
 		_grid.add_child(_make_label(quality_text, QUALITY_COLORS[stars]))
 	_refresh_training()
-	_mode_button.text = build_mode_text(_dino.behavior)
+	if _mode_button != null:
+		_mode_button.text = build_mode_text(_dino.behavior)
 	_hint_label.visible = _dino.genes.get_level() < DinoStats.MIN_QUALITY_LEVEL
 	_hint_label.text = tr("UI_DINO_QUALITY_HINT").format({"level": DinoStats.MIN_QUALITY_LEVEL})
 
@@ -236,7 +258,7 @@ func is_row_highlighted(attribute: int) -> bool:
 
 ## Alterna o modo de comportamento do dino: passivo <-> defensor. Só pede; o host confere o
 ## dono e aplica, e o novo modo volta pela rede (o texto do botão acompanha em refresh).
-func _on_mode_pressed() -> void:
+func toggle_mode() -> void:
 	if _dino == null or not is_instance_valid(_dino) or _player == null:
 		return
 	if not _dino.taming.is_owned_by(_player):

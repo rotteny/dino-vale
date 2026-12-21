@@ -22,8 +22,6 @@ NOTICE_DIED,Você morreu,You died
 ITEM_HERB,Erva sonífera,Sleeping herb
 PROMPT_FEED,[E] Alimentar {dino} ({item}),[E] Feed {dino} ({item})
 PROMPT_DIGESTING,{dino} está mastigando...,{dino} is chewing...
-PROMPT_STAY,[E] {dino}: ficar,[E] {dino}: stay
-PROMPT_FOLLOW,[E] {dino}: seguir,[E] {dino}: follow
 TAMING_PROGRESS,Doma,Taming
 TAMING_TORPOR,Torpor,Torpor
 TAMING_EFFECTIVENESS,Eficiência: {percent}% (nv {from} vira {to}),Effectiveness: {percent}% (lv {from} becomes {to})
@@ -60,7 +58,6 @@ ITEM_THATCH,Palha,Thatch
 ITEM_FLINT,Sílex,Flint
 PROMPT_PICK_GRASS,[E] Colher palha,[E] Gather thatch
 RECIPE_SAWMILL,Serraria,Sawmill
-PROMPT_WORK,[E] {dino}: trabalhar: {station},[E] {dino}: work: {station}
 PROMPT_TAKE_PRODUCT,[E] {station}: pegar {item} ({count}/{capacity}),[E] {station}: take {item} ({count}/{capacity})
 ITEM_COMPY_EGG,Ovo de Comp,Comp egg
 RECIPE_HENHOUSE,Ninhal,Nesting ground
@@ -284,9 +281,7 @@ NOTICE_STRUCT_GROUND_HIGH,O chão desta célula é alto demais para o piso vizin
 NOTICE_STRUCT_GROUND_LOW,O chão desta célula é baixo demais para o piso vizinho,The ground here is too low for the neighboring floor
 LOG_STRUCT_RAMP_SHORT,A rampa da porta ficou mais curta e mais inclinada por falta de espaço,The door ramp came out shorter and steeper for lack of room
 LOG_STRUCT_RAMP_NONE,Sem espaço para a rampa da porta,No room for the door ramp
-PROMPT_BAG,[B] Abrir carga,[B] Open cargo
 BAG_TITLE,Carga: {dino},Cargo: {dino}
-BAG_CLOSE_HINT,F / Esc: fechar,F / Esc: close
 BAG_YOU_TITLE,Você,You
 BAG_BAG_TITLE,Carga,Cargo
 BAG_EMPTY,Vazio,Empty
@@ -346,8 +341,6 @@ DIR_BACK_LEFT,atrás e à esquerda,behind and to the left
 DIR_LEFT,à esquerda,to the left
 DIR_FRONT_LEFT,à frente e à esquerda,ahead and to the left
 PROMPT_ALERTS,"Alerta: avisa de animais selvagens a até {m} m","Alert: warns of wild animals within {m} m"
-PROMPT_STATS,[I] Atributos,[I] Attributes
-UI_DINO_STATS_CLOSE,I / Esc: fechar,I / Esc: close
 UI_DINO_COL_ATTRIBUTE,Atributo,Attribute
 UI_DINO_COL_VALUE,Valor,Value
 UI_DINO_POINTS,Pontos,Points
@@ -412,3 +405,12 @@ UI_DINO_MODE_PASSIVE,Passivo,Passive
 UI_DINO_MODE_HINT,Defensor ataca quem ferir você ou seus dinos por perto. Passivo nunca luta.,Defender attacks whoever hurts you or your nearby dinos. Passive never fights.
 HUD_DISMOUNT_HINT,[{key}] Desmontar,[{key}] Dismount
 LOG_DINO_GATHERED,"{dino}: ","{dino}: "
+PROMPT_OPEN,[E] {dino}: abrir,[E] {dino}: open
+DINO_SCREEN_CLOSE,E / Esc: fechar,E / Esc: close
+DINO_ORDERS_TITLE,Ordem,Order
+DINO_ORDER_FOLLOW,Seguir,Follow
+DINO_ORDER_STAY,Ficar,Stay
+DINO_ORDER_WORK,Trabalhar: {station},Work: {station}
+HUD_DINO_HINT,[{key}] Dino,[{key}] Dino
+PLAYER_STATS_TITLE,Atributos,Attributes
+PLAYER_STAT_ARMOR,Proteção,Protection

@@ -33,6 +33,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if player.is_ui_busy():
 		return
 	if event.is_action_pressed(&"whistle_follow_one"):
+		# Montado o [F] abre a tela do dino montado (DinoScreen), não assobia.
+		if player.rider.is_mounted():
+			return
 		# Mira em nada: nada acontece.
 		var target := player.interactor.get_target() as DinoInteraction
 		if is_instance_valid(target):
