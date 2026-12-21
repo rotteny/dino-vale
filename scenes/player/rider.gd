@@ -7,6 +7,8 @@ extends Node3D
 
 signal mounted(dino: Dino)
 signal dismounted
+## O pedido de montar não foi aceito; reason_key é a chave do aviso.
+signal mount_failed(reason_key: String)
 
 ## Camadas "world" e "dino": o que impede de descer num lugar.
 const OBSTACLE_MASK: int = 9
@@ -44,8 +46,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_request_dismount.rpc_id(1)
 		return
 	var target := player.interactor.get_target() as DinoInteraction
-	if target and target.dino.can_be_ridden():
+	if target == null:
+		return
+	if target.dino.can_be_ridden():
 		_request_mount.rpc_id(1, target.dino.get_path())
+	elif target.dino.needs_saddle():
+		mount_failed.emit("NOTICE_SADDLE_NEEDED")
 
 
 func is_mounted() -> bool:

@@ -28,6 +28,7 @@ const KIND_KEYS: Dictionary[ItemData.Kind, String] = {
 	ItemData.Kind.RATION: "INV_KIND_RATION",
 	ItemData.Kind.BUILDING: "INV_KIND_BUILDING",
 	ItemData.Kind.TOOL: "INV_KIND_TOOL",
+	ItemData.Kind.SADDLE: "INV_KIND_SADDLE",
 }
 
 ## Ids das entradas do menu de clique direito.
@@ -137,7 +138,7 @@ func open_for_station(station_id: StringName) -> void:
 	set_open(true)
 	var has_tools := false
 	for row in _rows:
-		if row.recipe.requires_station == station_id and row.recipe.is_tool():
+		if row.recipe.requires_station == station_id and _is_equipment(row.recipe):
 			has_tools = true
 			break
 	_set_tab(Tab.TOOLS if has_tools else Tab.BUILDINGS)
@@ -237,11 +238,16 @@ func _set_tab(tab: Tab) -> void:
 		row.visible = _get_recipe_tab(row.recipe) == tab
 
 
+## Ferramenta e sela ficam na aba Ferramentas.
+func _is_equipment(recipe: RecipeData) -> bool:
+	return recipe.is_tool() or (recipe.result_item != null and recipe.result_item.is_saddle())
+
+
 ## A aba onde a receita aparece.
 func _get_recipe_tab(recipe: RecipeData) -> Tab:
 	if recipe.is_building():
 		return Tab.BUILDINGS
-	return Tab.TOOLS if recipe.is_tool() else Tab.ITEMS
+	return Tab.TOOLS if _is_equipment(recipe) else Tab.ITEMS
 
 
 func _refresh() -> void:
@@ -331,6 +337,14 @@ func _describe_effect(item: ItemData) -> String:
 				"yields": "; ".join(parts),
 				"damage": "%.0f" % item.tool_damage,
 			})
+		ItemData.Kind.SADDLE:
+			var protection := 0.0
+			var dino_name := ""
+			if Catalog.has_species(item.saddle_species):
+				var species := Catalog.get_species(item.saddle_species)
+				dino_name = tr(species.name_key)
+				protection = species.saddle.get_reduction(item.saddle_level) if species.saddle else 0.0
+			return tr("INV_EFFECT_SADDLE").format({"dino": dino_name, "percent": roundi(protection * 100.0)})
 		ItemData.Kind.RATION:
 			return tr("INV_EFFECT_RATION").format({
 				"diet": tr("DIET_" + String(item.ration_diet).to_upper()),

@@ -12,6 +12,9 @@ extends CharacterBody3D
 ## A IA é uma máquina de estados: o dino está sempre em um único State, e cada
 ## estado tem uma função que decide o que fazer e quando trocar.
 
+## A sela foi colocada, tirada ou melhorada (em todos os computadores).
+signal saddle_changed
+
 ## Novos estados entram no fim: o save guarda a ordem pelo número.
 enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED, WORK, MATE }
 
@@ -81,6 +84,8 @@ const STRIKE_HEIGHT: float = 2.0
 const RIDE_ACCELERATION: float = 8.0
 ## Segundos até desistir de um passeio que não chega ao destino.
 const WANDER_TIMEOUT: float = 12.0
+## Quanto da inclinação da coluna a sela acompanha (1 = toda): a sela deitada reta fica mais firme.
+const SADDLE_TILT: float = 0.6
 
 @export var species: DinoSpecies
 ## Nível ao nascer no mundo. Com 0, é sorteado.
@@ -89,6 +94,8 @@ const WANDER_TIMEOUT: float = 12.0
 @export var turn_speed: float = 150.0
 ## Distância à frente em que ele procura obstáculos e buracos, em metros.
 @export var look_ahead: float = 4.5
+## Segundos sem receber golpe para poder colocar ou tirar a sela.
+@export_range(0.0, 10.0) var saddle_combat_seconds: float = 5.0
 
 ## Sexo e pontos de nível deste dino.
 var genes: DinoGenes = DinoGenes.new()
@@ -99,6 +106,15 @@ var growth_age: float = ADULT_SECONDS
 ## Preenchido pelo mundo antes de entrar na cena, quando o dino nasce de um ovo:
 ## {"genes": ..., "owner": ...}. Vazio nos outros.
 var birth_data: Dictionary = {}
+## Nível da sela (0 = sem sela). Quem hospeda altera; vai pela rede e pelo save.
+## O nível vira dano reduzido e o desenho da sela nas costas (_refresh_saddle).
+var saddle_level: int = 0:
+	set(value):
+		var clamped := clampi(value, 0, _get_max_saddle_level())
+		if clamped == saddle_level:
+			return
+		saddle_level = clamped
+		_refresh_saddle()
 ## O que a rede envia. Um Resource não viaja, então os genes vão em partes.
 var net_position: Vector3
 var net_yaw: float = 0.0
@@ -152,6 +168,10 @@ var _hunt_rest_left: float = 0.0
 var _meat_left: int = 0
 ## Segundos desde o último golpe de quem ele persegue.
 var _since_provoked: float = 0.0
+## Segundos desde o último golpe recebido (de alguém, não de fome).
+var _since_hit: float = 1000000.0
+var _saddle: Node3D
+var _saddle_bones: Vector2i = Vector2i(-1, -1)
 var _feed_check_left: float = 0.0
 var _work_station: WorkStation
 var _work_tree: Node3D
@@ -230,6 +250,11 @@ func _ready() -> void:
 	_interaction.setup()
 
 
+## Só o visual: a sela segue o corpo animado.
+func _process(_delta: float) -> void:
+	_update_saddle_pose()
+
+
 func _physics_process(delta: float) -> void:
 	# No co-op, só quem hospeda a partida controla os dinos.
 	if not is_multiplayer_authority():
@@ -240,6 +265,7 @@ func _physics_process(delta: float) -> void:
 		_process_hunger(delta)
 		_process_growth(delta)
 	_state_time += delta
+	_since_hit += delta
 	_cooldown_left -= delta
 	_retarget_mounted_player()
 	if _state in [State.IDLE, State.WANDER]:
@@ -390,8 +416,45 @@ func end_mating() -> void:
 		_enter(_order)
 
 
-## Qualquer jogador pode montar um dino domado, mesmo emprestado (GDD).
+## O dono pede para colocar ou tirar a sela, só em quem hospeda. Confere tudo e
+## devolve a chave do aviso: NOTICE_SADDLE_ON ou NOTICE_SADDLE_OFF se deu certo,
+## ou o motivo da recusa.
+func request_saddle(player: Player) -> String:
+	if health.is_dead() or not taming.is_tamed() or taming.is_asleep():
+		return "NOTICE_SADDLE_NOT_NOW"
+	if not taming.is_owned_by(player):
+		return "NOTICE_SADDLE_NOT_OWNER"
+	if species.saddle == null:
+		return "NOTICE_SADDLE_UNUSED"
+	if not is_adult():
+		return "NOTICE_SADDLE_TOO_YOUNG"
+	if not player.is_near(self):
+		return "NOTICE_SADDLE_TOO_FAR"
+	if _state == State.MOUNTED:
+		return "NOTICE_SADDLE_DISMOUNT_FIRST"
+	if _since_hit < saddle_combat_seconds:
+		return "NOTICE_SADDLE_COMBAT"
+	if saddle_level > 0:
+		return _take_off_saddle(player)
+	return _put_on_saddle(player)
+
+
+## Pode ser montado (com sela, se é adulto, vivo, domado e sem cavaleiro)?
 func can_be_ridden() -> bool:
+	return saddle_level > 0 and _is_mountable_without_saddle()
+
+
+## É montável em tudo, menos que está sem sela? Serve para avisar "Precisa de sela".
+func needs_saddle() -> bool:
+	return saddle_level == 0 and species.saddle != null and _is_mountable_without_saddle()
+
+
+## A redução de dano que a sela dá agora (0 a SaddleData.MAX_REDUCTION).
+func get_saddle_reduction() -> float:
+	return species.saddle.get_reduction(saddle_level) if species.saddle else 0.0
+
+
+func _is_mountable_without_saddle() -> bool:
 	return (
 		species.is_rideable
 		and is_adult()
@@ -399,6 +462,90 @@ func can_be_ridden() -> bool:
 		and not health.is_dead()
 		and taming.is_tamed()
 	)
+
+
+func _get_max_saddle_level() -> int:
+	# Antes de a espécie chegar (spawn pela rede) ainda não dá para limitar.
+	if species == null:
+		return 99
+	return species.saddle.get_max_level() if species.saddle else 0
+
+
+func _put_on_saddle(player: Player) -> String:
+	var inventory := player.inventory
+	# Havendo mais de uma sela de níveis diferentes, usa a de maior nível.
+	for level in range(species.saddle.get_max_level(), 0, -1):
+		var item := species.saddle.get_item(level)
+		if item != null and inventory.get_amount(item) > 0 and inventory.spend({item: 1}):
+			saddle_level = level
+			return "NOTICE_SADDLE_ON"
+	for item: ItemData in inventory.get_items():
+		if item.is_saddle():
+			return "NOTICE_SADDLE_WRONG_SPECIES"
+	return "NOTICE_SADDLE_NONE"
+
+
+func _take_off_saddle(player: Player) -> String:
+	if _state == State.WORK:
+		return "NOTICE_SADDLE_STOP_WORK"
+	var item := species.saddle.get_item(saddle_level)
+	if item == null:
+		return "NOTICE_SADDLE_NOT_NOW"
+	# A sela nunca cai no chão: sem espaço na carga, ela continua no dino.
+	if not player.inventory.has_room_for(item, 1):
+		return "NOTICE_SADDLE_FULL"
+	player.inventory.add_item(item, 1)
+	saddle_level = 0
+	return "NOTICE_SADDLE_OFF"
+
+
+## Põe o desenho e o redutor de dano de acordo com o nível. Roda em todos os
+## computadores: no host quando o nível muda, nos outros quando ele chega pela rede.
+func _refresh_saddle() -> void:
+	# Antes do _setup_model não há modelo nem vida prontos; ele chama esta função de novo.
+	if _model == null:
+		return
+	if saddle_level > _get_max_saddle_level():
+		saddle_level = _get_max_saddle_level()
+		return
+	health.saddle_multiplier = species.saddle.get_multiplier(saddle_level) if species.saddle else 1.0
+	var item := species.saddle.get_item(saddle_level) if species.saddle else null
+	if item == null or item.world_mesh == null:
+		if _saddle != null:
+			_saddle.queue_free()
+			_saddle = null
+	else:
+		if _saddle == null:
+			_saddle = Node3D.new()
+			_saddle.name = "Saddle"
+			_saddle.add_child(MeshInstance3D.new())
+			add_child(_saddle)
+			_saddle_bones = Vector2i(_skeleton.find_bone(species.saddle_rear_bone), _skeleton.find_bone(species.saddle_front_bone))
+		(_saddle.get_child(0) as MeshInstance3D).mesh = item.world_mesh
+		_update_saddle_pose()
+	saddle_changed.emit()
+	if _interaction != null:
+		_interaction.refresh()
+
+
+## A sela acompanha o corpo animado: fica entre o quadril e os ombros e inclina
+## com a coluna.
+func _update_saddle_pose() -> void:
+	if _saddle == null or _saddle_bones.x < 0 or _saddle_bones.y < 0:
+		return
+	var to_dino := global_transform.affine_inverse() * _skeleton.global_transform
+	var rear := to_dino * _skeleton.get_bone_global_pose(_saddle_bones.x).origin
+	var front := to_dino * _skeleton.get_bone_global_pose(_saddle_bones.y).origin
+	var spine := front - rear
+	var tilt := Basis.looking_at(Vector3(0.0, spine.y * SADDLE_TILT, spine.z).normalized(), Vector3.UP)
+	_saddle.transform = Transform3D(tilt, (rear + front) * 0.5 + tilt * species.saddle_offset)
+
+
+## A sela do corpo é entregue com o resto do saque, no mesmo nível.
+func _take_saddle_loot(player: Player) -> void:
+	var item := species.saddle.get_item(saddle_level) if species.saddle else null
+	if item != null and player.inventory.add_item(item, 1) == 1:
+		saddle_level = 0
 
 
 func start_ride() -> void:
@@ -423,7 +570,10 @@ func set_ride_command(direction: Vector3, wants_run: bool) -> void:
 	_ride_wants_run = wants_run
 
 
+## Onde ficam os pés do cavaleiro: no assento da sela, que acompanha o corpo.
 func get_seat_position() -> Vector3:
+	if _saddle != null:
+		return _saddle.global_transform * species.saddle_seat_offset
 	return global_transform * species.seat_offset
 
 
@@ -440,7 +590,9 @@ func strike() -> void:
 ## Entrega a carne do corpo, que some quando acaba.
 func harvest(player: Player) -> void:
 	_meat_left -= player.inventory.add_item(species.meat_item, _meat_left)
-	if _meat_left == 0:
+	_take_saddle_loot(player)
+	# O corpo só some quando não sobra nada: nem carne, nem sela.
+	if _meat_left == 0 and saddle_level == 0:
 		_interaction.queue_free()
 		queue_free()
 
@@ -856,6 +1008,7 @@ func _setup_model() -> void:
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	for action: String in ["Idle", "Walk", "Run"]:
 		_animation.get_animation(species.animation_prefix + action).loop_mode = Animation.LOOP_LINEAR
+	_refresh_saddle()
 
 
 func _play(action: String, speed_scale: float = 1.0) -> void:
@@ -932,6 +1085,8 @@ func _on_health_changed(_current: float, _maximum: float) -> void:
 
 
 func _on_damaged(source: Node3D) -> void:
+	if source != null:
+		_since_hit = 0.0
 	if taming.is_asleep():
 		taming.register_hit()
 	# Montado, ele espera a ordem do cavaleiro para revidar.
@@ -1033,6 +1188,7 @@ func get_save_data() -> Dictionary:
 		"mutated_attr": genes.mutated_attr,
 		"growth_age": growth_age,
 		"breeding": breeding.get_save_data(),
+		"saddle_level": saddle_level,
 	}
 
 
@@ -1050,6 +1206,8 @@ func load_save_data(data: Dictionary) -> void:
 	_setup_body()
 	_apply_mutation_tint()
 	breeding.load_save_data(data.get("breeding", {}))
+	# Save antigo não tem sela: o dino volta sem ela. O setter limita ao que a espécie tem.
+	saddle_level = DinoGenes.to_int(data.get("saddle_level"), 0)
 	rotation.y = data["yaw"]
 	_home = SaveGame.to_vector(data["home"])
 	taming.setup(species, genes)

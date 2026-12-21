@@ -10,6 +10,10 @@ signal died
 
 @export var max_health: float = 100.0
 
+## Fator do dano de um golpe (de quem tem source), por causa da sela. Fica separado
+## para outros bônus (casal) terem o próprio fator e os dois se multiplicarem.
+var saddle_multiplier: float = 1.0
+
 var _health: float = 0.0
 
 
@@ -58,6 +62,9 @@ func notify_changed() -> void:
 func take_damage(amount: float, source: Node3D) -> bool:
 	if is_dead():
 		return false
+	# Só golpe tem fonte: fome e outros danos sem fonte passam inteiros.
+	if source != null:
+		amount *= saddle_multiplier
 	_health = maxf(_health - amount, 0.0)
 	changed.emit(_health, max_health)
 	if is_dead():

@@ -76,6 +76,11 @@ func has_room_after_spending(cost: Dictionary[ItemData, int], item: ItemData, am
 	return weight_after <= max_weight + 0.001
 
 
+## Cabem estas unidades na carga agora?
+func has_room_for(item: ItemData, amount: int) -> bool:
+	return _get_room_for(item) >= amount
+
+
 func _get_room_for(item: ItemData) -> int:
 	if item.weight <= 0.0:
 		return 9999

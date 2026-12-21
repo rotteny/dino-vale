@@ -198,3 +198,25 @@ INTRO_3_3,Chame seus amigos e construam a base juntos.,Call your friends and bui
 CHAT_PLACEHOLDER,Digite e aperte Enter (Esc cancela),Type and press Enter (Esc cancels)
 CHAT_JOINED,{name} entrou na partida,{name} joined the game
 CHAT_LEFT,{name} saiu da partida,{name} left the game
+ITEM_SADDLE_TRICERATOPS,Sela de Trike,Trike Saddle
+RECIPE_SADDLE_TRICERATOPS,Sela de Trike,Trike Saddle
+SADDLE_LEVEL_1,Sela rústica,Rustic saddle
+INV_KIND_SADDLE,Sela,Saddle
+INV_EFFECT_SADDLE,"Assento e armadura do {dino}: reduz em {percent}% o dano que ele sofre. Fique perto do dino domado e aperte G para colocar.","Seat and armor for the {dino}: cuts the damage it takes by {percent}%. Stand near the tamed dino and press G to put it on."
+PROMPT_SADDLE_ON,[G] Selar,[G] Saddle up
+PROMPT_SADDLE_OFF,[G] Tirar sela,[G] Remove saddle
+PROMPT_NEEDS_SADDLE,Precisa de sela para montar,Needs a saddle to ride
+NOTICE_SADDLE_NEEDED,Precisa de sela,Needs a saddle
+NOTICE_SADDLE_ON,Sela colocada,Saddle on
+NOTICE_SADDLE_OFF,Sela guardada,Saddle stored
+NOTICE_SADDLE_NONE,Você não tem sela para este dino,You have no saddle for this dino
+NOTICE_SADDLE_WRONG_SPECIES,Esta sela não serve neste dino,This saddle doesn't fit this dino
+NOTICE_SADDLE_UNUSED,Este dino não usa sela,This dino doesn't use a saddle
+NOTICE_SADDLE_TOO_YOUNG,Ainda não aguenta sela,Too young for a saddle
+NOTICE_SADDLE_NOT_OWNER,Só o dono pode selar,Only the owner can saddle
+NOTICE_SADDLE_NOT_NOW,Agora não,Not now
+NOTICE_SADDLE_TOO_FAR,Chegue mais perto,Move closer
+NOTICE_SADDLE_DISMOUNT_FIRST,Desmonte primeiro,Dismount first
+NOTICE_SADDLE_STOP_WORK,Mande parar o trabalho,Stop its work first
+NOTICE_SADDLE_COMBAT,Em combate,In combat
+NOTICE_SADDLE_FULL,Carga cheia,Inventory full

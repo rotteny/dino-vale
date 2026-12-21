@@ -8,6 +8,8 @@ signal target_changed(target: Interactable)
 signal mate_failed(reason_key: String)
 ## O pedido de alimentar o filhote na mão não foi aceito.
 signal feed_failed(reason_key: String)
+## Resposta ao pedido de colocar ou tirar a sela (sucesso ou motivo da recusa).
+signal saddle_notice(notice_key: String)
 
 @export var player: Player
 
@@ -36,6 +38,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_request_mate.rpc_id(1, _target.get_path())
 	if event.is_action_pressed("feed_baby") and is_instance_valid(_target) and _target is DinoInteraction:
 		_request_feed.rpc_id(1, _target.get_path())
+	if event.is_action_pressed("saddle") and is_instance_valid(_target) and _target is DinoInteraction:
+		_request_saddle.rpc_id(1, _target.get_path())
 
 
 func get_target() -> Interactable:
@@ -123,3 +127,21 @@ func _request_feed(target_path: NodePath) -> void:
 func _report_feed_failed(reason_key: String) -> void:
 	if multiplayer.get_remote_sender_id() in [0, 1]:
 		feed_failed.emit(reason_key)
+
+
+## Quem hospeda confere dono, distância e o resto das regras, e coloca ou tira a
+## sela. Avisa quem pediu do resultado, seja a sela colocada ou o motivo da recusa.
+@rpc("authority", "call_local", "reliable")
+func _request_saddle(target_path: NodePath) -> void:
+	if not multiplayer.is_server():
+		return
+	var target := get_node_or_null(target_path) as DinoInteraction
+	if target == null or not player.is_near(target):
+		return
+	_report_saddle.rpc_id(get_multiplayer_authority(), target.dino.request_saddle(player))
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _report_saddle(notice_key: String) -> void:
+	if multiplayer.get_remote_sender_id() in [0, 1]:
+		saddle_notice.emit(notice_key)

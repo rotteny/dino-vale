@@ -46,7 +46,7 @@ func get_prompt() -> String:
 			prompt += _get_breeding_line()
 			if dino.get_growth_stage() == Dino.GrowthStage.BABY:
 				prompt += "\n" + tr("PROMPT_FEED_BABY")
-		return prompt + "\n" + tr("PROMPT_MOUNT") if dino.species.is_rideable and dino.is_adult() else prompt
+		return prompt + _get_mount_lines(is_mine)
 	if dino.taming.is_digesting():
 		return tr("PROMPT_DIGESTING").format({"dino": dino_name})
 	# Com a ração certa no inventário, o aviso mostra ela no lugar da comida comum.
@@ -75,6 +75,36 @@ func refresh() -> void:
 	if prompt != _last_prompt:
 		_last_prompt = prompt
 		prompt_changed.emit()
+
+
+## Linhas de montaria e sela. "Montar" só aparece com sela; "Selar" e "Tirar sela"
+## só quando o dono pode mesmo fazer isso agora.
+func _get_mount_lines(is_mine: bool) -> String:
+	if not dino.species.is_rideable or dino.species.saddle == null or not dino.is_adult():
+		return ""
+	var lines := ""
+	if dino.saddle_level > 0:
+		lines += "\n" + tr("PROMPT_MOUNT")
+	elif not _can_put_on_saddle(is_mine):
+		lines += "\n" + tr("PROMPT_NEEDS_SADDLE")
+	if is_mine and dino.get_state() != Dino.State.MOUNTED:
+		if dino.saddle_level > 0 and dino.get_state() != Dino.State.WORK:
+			lines += "\n" + tr("PROMPT_SADDLE_OFF")
+		elif _can_put_on_saddle(is_mine):
+			lines += "\n" + tr("PROMPT_SADDLE_ON")
+	return lines
+
+
+## O dono carrega uma sela desta espécie e o dino ainda está sem?
+func _can_put_on_saddle(is_mine: bool) -> bool:
+	var local := Player.get_local(get_tree())
+	if not is_mine or dino.saddle_level > 0 or local == null:
+		return false
+	for level in range(1, dino.species.saddle.get_max_level() + 1):
+		var item := dino.species.saddle.get_item(level)
+		if item != null and local.inventory.get_amount(item) > 0:
+			return true
+	return false
 
 
 ## Linha extra da fêmea adulta do dono: acasalar, ou o que ela está passando.

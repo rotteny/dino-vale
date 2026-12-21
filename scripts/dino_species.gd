@@ -112,6 +112,16 @@ extends Resource
 
 @export_group("Montaria")
 @export var is_rideable: bool = false
+## A sela da espécie. Sem ela (null), o dino não usa sela e portanto não é montado.
+@export var saddle: SaddleData
+## Onde a sela assenta, a partir do ponto médio entre o quadril e os ombros do
+## dino, no espaço do dino (Z negativo é para a frente).
+@export var saddle_offset: Vector3 = Vector3(0.0, 0.45, 0.0)
+## Onde ficam os pés do jogador, a partir da origem da sela (o meio do assento).
+@export var saddle_seat_offset: Vector3 = Vector3(0.0, -0.3, 0.0)
+## Ossos do quadril e dos ombros no modelo: a sela fica entre eles e inclina com a coluna.
+@export var saddle_rear_bone: StringName = &"Hips"
+@export var saddle_front_bone: StringName = &"Shoulders"
 ## Onde ficam os pés do jogador, a partir do chão no centro do dino.
 ## Na Godot, Z negativo é para a frente.
 @export var seat_offset: Vector3 = Vector3(0.0, 2.0, 0.0)

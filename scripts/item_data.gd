@@ -5,7 +5,7 @@ extends Resource
 ## É só a "ficha" do item. Quantos o jogador tem fica no Inventory.
 
 ## Tipos de item mostrados no detalhe do inventário.
-enum Kind { RESOURCE, FOOD, RATION, BUILDING, TOOL }
+enum Kind { RESOURCE, FOOD, RATION, BUILDING, TOOL, SADDLE }
 
 ## Identificador único e estável. Será usado em saves e na rede.
 @export var id: StringName
@@ -29,6 +29,13 @@ enum Kind { RESOURCE, FOOD, RATION, BUILDING, TOOL }
 ## Se preenchida, o item é um kit de construção: instalá-lo no mundo gasta 1
 ## kit e coloca esta cena. Vazia = item comum.
 @export var placed_scene: PackedScene
+
+@export_group("Sela")
+## Se preenchido, o item é a sela desta espécie (id da DinoSpecies). Cada nível de
+## sela é um item próprio, então o inventário não precisa guardar "nível no item".
+@export var saddle_species: StringName = &""
+## Nível da sela (1 em diante). Só vale com saddle_species.
+@export var saddle_level: int = 0
 
 @export_group("Ferramenta")
 ## Se não vazio, o item é uma ferramenta equipável: "axe" (árvores) ou
@@ -66,6 +73,10 @@ func is_tool() -> bool:
 	return tool_kind != &""
 
 
+func is_saddle() -> bool:
+	return saddle_species != &"" and saddle_level > 0
+
+
 ## O que esta ferramenta rende num alvo do grupo pedido, ou null (não rende nada).
 func get_tool_yield(target_group: StringName) -> ToolYield:
 	for entry in tool_yields:
@@ -90,6 +101,8 @@ func get_kind() -> Kind:
 		return Kind.BUILDING
 	if tool_kind != &"":
 		return Kind.TOOL
+	if is_saddle():
+		return Kind.SADDLE
 	if ration_diet != &"":
 		return Kind.RATION
 	if food_value > 0.0:

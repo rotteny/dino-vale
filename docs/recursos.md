@@ -54,13 +54,15 @@ Progressão de criação (decisão do autor): **mão -> bancada rústica -> banc
 | Estação | Refinos que abre | Ferramentas e construção |
 |---|---|---|
 | Mão | `rope` (3 fibra, lento), `spark` (lascada + pedra) | Ferramenta de madeira e pedra, kits rústicos |
-| Bancada rústica [existe, bloco 16] | `plank` (1 madeira -> 1 tábua, 20 s), `rope` rápido | Machado, picareta, construção da era 2 |
-| Bancada de carpinteiro [novo] | `plank` 1 -> 2 (10 s), `tanned_hide` (couro + gordura, 3 min de espera) | Móveis, sela, bolsa de carga |
+| Bancada rústica [existe, bloco 16] | `plank` (1 madeira -> 1 tábua, 20 s), `rope` rápido | Machado, picareta, construção da era 2, **sela de Trike nível 1 (bloco 24: 10 madeira, 8 fibra, 8 palha, 4 pedra; 10% de proteção)** |
+| Bancada de carpinteiro [novo] | `plank` 1 -> 2 (10 s), `tanned_hide` (couro + gordura, 3 min de espera) | Móveis, melhoria da sela (nível 2, 20%), bolsa de carga |
 | Forno de barro [novo] | `brick` (2 argila -> 1), `glass` (areia + carvão vegetal), `charcoal` (2 madeira -> 1), `preserved_meat` (carne + sal) | Construção da era 3, chaminé |
 | Forja [novo, fixa] | `iron_ingot`, `copper_ingot` (2 minério + 1 carvão -> 1 lingote, 20 s) | Era 4, ferro rústico |
 | Mesa de ferreiro [novo] | Ferramenta e peça de ferro, `mortar` (pedra moída + seiva + sal) | Machado e picareta de ferro, reforço |
 | Vapor [novo, era 5] | Lingote em 5 s, `oil` (gordura ou seiva), `flour` por moinho | Caldeira, chocadeira, lampião |
 | Composteira [novo, passiva] | `compost` (2 esterco -> 1 adubo, 5 min sem vigília) | Adubo vai para a roça |
+
+**Selas (bloco 24, decisão do autor):** cada espécie montável tem uma sela com receita própria, com materiais que combinam com ela (a sela de uma espécie não serve em outra). Um dino usa uma só, melhorada em níveis (cada nível é um item próprio), e toda sela reduz o dano que ele sofre em até 30% (teto único, constante `SaddleData.MAX_REDUCTION`). Hoje só existe o nível 1 do Trike; os níveis 2 (couro, corda, 20%) e 3 (lingote de ferro, 30%) esperam os materiais existirem. `shell` (quitina) fica para a sela de uma espécie de inseto, exoesqueleto ou tartaruga, nunca para o Trike.
 
 Moinho de pedra girado por dino (Triceratops ou Brachiosaurus) faz `flour` antes do vapor; o vapor só acelera. Refino dentro de construção passiva (panela, composteira, forno) segue o padrão já existente: o jogador carrega e volta depois.
 

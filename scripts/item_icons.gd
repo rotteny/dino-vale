@@ -71,12 +71,13 @@ static func _bake(tree: SceneTree, content: Node3D, texture: ImageTexture) -> vo
 		if not is_instance_valid(viewport):
 			return
 		var image := viewport.get_texture().get_image()
-		if _has_pixels(image):
+		# O primeiro desenho pode sair com a câmera ainda fora do lugar (a sela saiu de lado,
+		# só com as bordas): o ícone só vale a partir do segundo desenho.
+		if attempt >= 1 and _has_pixels(image):
 			image.convert(Image.FORMAT_RGBA8)
 			texture.update(image)
 			break
-		# Saiu vazio (o quadro ainda não tinha sido desenhado, por exemplo enquanto
-		# o mundo carrega): pede para desenhar de novo e confere no próximo quadro.
+		# Pede para desenhar de novo e confere no próximo quadro.
 		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	viewport.queue_free()
 

@@ -101,6 +101,10 @@ func bind_player(player: Player) -> void:
 	player.crafter.craft_failed.connect(_show_notice)
 	player.interactor.mate_failed.connect(_show_notice)
 	player.interactor.feed_failed.connect(_show_notice)
+	player.interactor.saddle_notice.connect(_show_notice)
+	player.rider.mount_failed.connect(_show_notice)
+	# O aviso de sela no dino depende do que o jogador carrega.
+	player.inventory.changed.connect(_refresh_prompt)
 	player.crafter.crafted.connect(_on_crafted)
 	player.bow_shooter.shoot_failed.connect(_show_notice)
 	_inventory_panel.install_requested.connect(player.builder.start_placement)
