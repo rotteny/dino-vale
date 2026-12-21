@@ -269,6 +269,8 @@ func _ready() -> void:
 		bag.name = "Bag"
 		bag.dino = self
 		add_child(bag)
+	if species.alert_radius > 0.0:
+		add_child(Sentinel.create())
 	if not is_multiplayer_authority():
 		global_position = net_position
 		rotation.y = net_yaw
@@ -346,6 +348,11 @@ func _physics_process(delta: float) -> void:
 		velocity += get_gravity() * delta
 	move_and_slide()
 	_publish_motion()
+
+
+## Descansando depois de caçar? Enquanto descansa, o vigia (Sentinel) não o conta.
+func is_hunt_resting() -> bool:
+	return _hunt_rest_left > 0.0
 
 
 func get_state() -> State:

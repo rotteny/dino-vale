@@ -314,3 +314,16 @@ NOTICE_EQUIP_TWO_HANDED,Arco usa as duas mãos,The bow needs both hands
 NOTICE_EQUIP_NOT_FOUND,Você não tem esse item,You don't have that item
 NOTICE_EQUIP_GUARD_BROKEN,Guarda quebrada,Guard broken
 NOTICE_EQUIP_NO_STAMINA_BLOCK,Sem Vigor para bloquear,Not enough Stamina to block
+ALERT_LIGHT,Algo se move {dir},Something moves {dir}
+ALERT_PREDATOR,"PERIGO: predador {dir}, a ~{m} m","DANGER: predator {dir}, ~{m} m away"
+ALERT_GIANT,"Animal gigante {dir}, a ~{m} m","Giant animal {dir}, ~{m} m away"
+ALERT_CLOSE,Está chegando!,It's coming!
+DIR_FRONT,à frente,ahead
+DIR_FRONT_RIGHT,à frente e à direita,ahead and to the right
+DIR_RIGHT,à direita,to the right
+DIR_BACK_RIGHT,atrás e à direita,behind and to the right
+DIR_BACK,atrás,behind
+DIR_BACK_LEFT,atrás e à esquerda,behind and to the left
+DIR_LEFT,à esquerda,to the left
+DIR_FRONT_LEFT,à frente e à esquerda,ahead and to the left
+PROMPT_ALERTS,"Alerta: avisa de animais selvagens a até {m} m","Alert: warns of wild animals within {m} m"

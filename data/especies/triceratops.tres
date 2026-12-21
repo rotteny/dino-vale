@@ -34,3 +34,4 @@ is_rideable = true
 saddle = ExtResource("5_saddle")
 seat_offset = Vector3(0, 2, -0.2)
 egg_color = Color(0.8, 0.78, 0.62, 1)
+alert_level = 1

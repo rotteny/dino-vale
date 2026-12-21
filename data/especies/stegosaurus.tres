@@ -45,3 +45,4 @@ saddle_offset = Vector3(0, 0.15, -1.0)
 saddle_rear_bone = &"Hips"
 saddle_front_bone = &"Shoulders"
 ride_speed = 3.5
+alert_level = 1

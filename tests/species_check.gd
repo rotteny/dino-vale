@@ -41,6 +41,11 @@ const ALLOWED: Dictionary = {
 		&"strength_per_point": "0,05 é o ritmo de Força da referência",
 	},
 }
+## Nível de alerta de cada espécie (spec 6.3): Comp, Trike e Stego leves; Nychus alarme;
+## o Parasauro vigia (alert_radius) e não dispara.
+const ALERT_LEVELS: Dictionary = {
+	&"compsognathus": 1, &"triceratops": 1, &"stegosaurus": 1, &"deinonychus": 2, &"parasaurolophus": 0,
+}
 var _fails: int = 0
 
 
@@ -61,6 +66,7 @@ func _initialize() -> void:
 		_check_growing(species, attribute)
 	for id: StringName in species:
 		_check_rideable(species[id] as DinoSpecies)
+		_check_alert(species[id] as DinoSpecies)
 	print("species_check: %s" % ("FALHOU (%d)" % _fails if _fails > 0 else "OK"))
 	quit(1 if _fails > 0 else 0)
 
@@ -98,3 +104,11 @@ func _check_rideable(s: DinoSpecies) -> void:
 	_check(s.is_rideable == big_enough, "%s: montável = corpo >= %s m (corpo %s, montável %s)" % [s.id, DinoSpecies.RIDE_MIN_BODY_LENGTH, s.body_length, s.is_rideable])
 	_check(not s.is_rideable or s.saddle != null, "%s: montável tem sela" % s.id)
 	_check(s.is_rideable or s.saddle == null, "%s: sem montaria, sem sela" % s.id)
+
+
+## Alerta: nível por espécie conforme a spec; só vigia tem raio, na faixa segura de 30 a 60 m.
+func _check_alert(s: DinoSpecies) -> void:
+	_check(s.alert_level == int(ALERT_LEVELS.get(s.id, -1)), "%s: alert_level = %s (esperado %s)" % [s.id, s.alert_level, ALERT_LEVELS.get(s.id, "?")])
+	if s.alert_radius > 0.0:
+		_check(s.alert_radius >= 30.0 and s.alert_radius <= 60.0, "%s: alert_radius na faixa segura 30 a 60 m (%s)" % [s.id, s.alert_radius])
+		_check(s.alert_level == 0, "%s: vigia não dispara o próprio alerta" % s.id)

@@ -14,6 +14,8 @@ signal died
 signal activity(kind: StringName, text_key: String, arg: String)
 ## Emitido no computador do dono quando ele usa uma estação de trabalho (E).
 signal station_opened(station_id: StringName)
+## O vigia (Parasauro) avisou de um selvagem: classe, ângulo e distância arredondada.
+signal alerted(kind: int, bearing: int, distance: int)
 
 const PLAYERS_GROUP: StringName = &"players"
 ## Distância máxima aceita por quem hospeda para interagir, em metros. Folgada,
@@ -279,6 +281,20 @@ func send_station_opened(station_id: StringName) -> void:
 func log_activity(kind: StringName, text_key: String, arg: String) -> void:
 	if multiplayer.get_remote_sender_id() in [0, 1] and text_key.begins_with("LOG_"):
 		activity.emit(kind, text_key, arg.left(60))
+
+
+## Só em quem hospeda: manda o aviso do vigia ao dono do jogador. Leva só a classe
+## (AlertRules.Kind), o ângulo e a distância arredondada; nunca espécie, sexo ou nível.
+func send_alert(kind: int, bearing: int, distance: int) -> void:
+	var owner_id := get_multiplayer_authority()
+	if owner_id == multiplayer.get_unique_id() or owner_id in multiplayer.get_peers():
+		receive_alert.rpc_id(owner_id, kind, bearing, distance)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func receive_alert(kind: int, bearing: int, distance: int) -> void:
+	if multiplayer.get_remote_sender_id() in [0, 1] and AlertRules.is_valid(kind, bearing, distance):
+		alerted.emit(kind, bearing, distance)
 
 
 @rpc("any_peer", "call_local", "reliable")

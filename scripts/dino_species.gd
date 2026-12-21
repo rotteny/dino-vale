@@ -189,3 +189,15 @@ func get_nameplate_height() -> float:
 @export var gather_radius: float = 20.0
 ## Fração da capacidade que as frutas colhidas podem ocupar.
 @export_range(0.0, 1.0) var gather_fruit_share: float = 0.5
+
+
+@export_group("Alerta")
+## O que este selvagem dispara no alerta do vigia (Sentinel): 0 nada, 1 aviso leve
+## (herbívoros e pequenos), 2 alarme (caçadores e gigantes).
+@export_range(0, 2) var alert_level: int = 0
+## Só vigia (Parasauro): raio de percepção base, em metros. Com 0, a espécie não vigia.
+## Cada ponto de Aptidão soma 3%, até +40% (AlertRules.get_radius).
+@export var alert_radius: float = 0.0
+## Selvagem de aviso leve que chega a esta distância do jogador já foi visto por ele e
+## não dispara (o Compsognathus). Com 0, sempre dispara.
+@export var alert_ignore_near: float = 0.0

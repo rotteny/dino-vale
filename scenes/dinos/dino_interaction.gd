@@ -44,6 +44,9 @@ func get_prompt() -> String:
 			prompt += "\n" + tr("PROMPT_CARED")
 		if dino.species.cares_for_young and dino.is_adult():
 			prompt += "\n" + tr("PROMPT_CARES")
+		if dino.species.alert_radius > 0.0 and dino.is_adult():
+			var radius := AlertRules.get_radius(dino.species.alert_radius, dino.genes.get_points(DinoGenes.Attribute.APTITUDE))
+			prompt += "\n" + tr("PROMPT_ALERTS").format({"m": roundi(radius)})
 		# O dono vê quanto o dino ainda tem na barriga.
 		if is_mine:
 			prompt += "\n" + tr("PROMPT_FOOD").format({"percent": roundi(dino.get_food_fraction() * 100.0)})

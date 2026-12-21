@@ -22,6 +22,7 @@ var _damage_flash: Panel
 var _flash_tween: Tween
 var _ammo_label: AmmoLabel
 var _activity_log: ActivityLog
+var _alert_overlay: AlertOverlay
 var _pause_menu: PauseMenu
 var _chat: ChatRelay
 ## Inventário na última leitura, para o log perceber o que entrou e saiu.
@@ -55,6 +56,8 @@ func _ready() -> void:
 	add_child(_ammo_label)
 	_activity_log = ActivityLog.new()
 	add_child(_activity_log)
+	_alert_overlay = AlertOverlay.new()
+	add_child(_alert_overlay)
 	_pause_menu = PAUSE_SCENE.instantiate() as PauseMenu
 	add_child(_pause_menu)
 	_pause_menu.opened.connect(_on_pause_toggled.bind(true))
@@ -271,6 +274,7 @@ func _bind_activity_log(player: Player) -> void:
 	player.crafter.craft_failed.connect(_log_warning)
 	player.bow_shooter.shoot_failed.connect(_log_warning)
 	player.activity.connect(_on_activity)
+	player.alerted.connect(_on_alerted)
 	player.station_opened.connect(_inventory_panel.open_for_station)
 
 
@@ -286,6 +290,19 @@ func _on_craft_started(item: ItemData) -> void:
 func _on_activity(kind: StringName, text_key: String, arg: String) -> void:
 	var shown := tr(arg) if arg.begins_with("SPECIES_") else arg
 	_activity_log.push(tr(text_key).format({"name": shown}), kind)
+
+## Aviso do vigia: o leve vai ao log com uma nota; o alarme, ao texto vermelho e à seta.
+## O texto nunca traz espécie, sexo ou nível, só classe, direção e distância.
+func _on_alerted(kind: int, bearing: int, distance: int) -> void:
+	var camera := get_viewport().get_camera_3d()
+	var yaw := AlertRules.get_yaw(-camera.global_basis.z) if camera != null else 0.0
+	var text := AlertRules.get_text(kind, AlertRules.get_sector(bearing, yaw), distance)
+	if AlertRules.is_alarm(kind):
+		_alert_overlay.show_alarm(text, bearing)
+	else:
+		_activity_log.push(text, &"info")
+		_alert_overlay.play_note()
+
 
 
 func _on_inventory_changed_for_log() -> void:
