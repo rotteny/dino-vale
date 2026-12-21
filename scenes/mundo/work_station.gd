@@ -3,7 +3,7 @@ extends Interactable
 ## Posto de trabalho: um dino domado da função certa trabalha perto dele e o
 ## que ele produz fica guardado aqui, até o jogador pegar.
 ##
-## A serraria e o galinheiro usam este mesmo script; mudam só a cena e os dados.
+## A serraria e o ninhal usam este mesmo script; mudam só a cena e os dados.
 
 const STATIONS_GROUP: StringName = &"work_stations"
 
@@ -17,7 +17,7 @@ const STATIONS_GROUP: StringName = &"work_stations"
 @export var bonus_product: ItemData
 @export var bonus_every: int = 3
 ## Se verdadeiro, o dino trabalha golpeando uma árvore perto do posto (serraria).
-## Senão, ele circula em volta do posto (galinheiro).
+## Senão, ele circula em volta do posto (ninhal).
 @export var needs_tree: bool = false
 
 ## Quanto produto está guardado. Só quem hospeda altera; os outros recebem.

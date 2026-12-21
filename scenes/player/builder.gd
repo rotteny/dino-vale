@@ -1,6 +1,6 @@
 class_name Builder
 extends Node3D
-## Instala construções a partir de kits: fogueira, comedouro, serraria, galinheiro e panela.
+## Instala construções a partir de kits: fogueira, comedouro, serraria, ninhal e panela.
 ##
 ## Fluxo: criar e instalar são coisas separadas. A receita (menu do Tab) só gera um
 ## kit no inventário. Para instalar, o jogador escolhe o kit (botão do Tab, clique direito no slot ou a barra rápida 1 a 9), entra no

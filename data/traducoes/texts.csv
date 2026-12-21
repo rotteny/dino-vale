@@ -54,7 +54,7 @@ RECIPE_SAWMILL,Serraria,Sawmill
 PROMPT_WORK,[E] {dino}: trabalhar: {station},[E] {dino}: work: {station}
 PROMPT_TAKE_PRODUCT,[E] {station}: pegar {item} ({count}/{capacity}),[E] {station}: take {item} ({count}/{capacity})
 ITEM_COMPY_EGG,Ovo de Compsognathus,Compsognathus egg
-RECIPE_HENHOUSE,Galinheiro,Henhouse
+RECIPE_HENHOUSE,Ninhal,Nesting ground
 SPECIES_COMPSOGNATHUS,Compsognathus,Compsognathus
 ITEM_RATION_HERBIVORE,Ração herbívora,Herbivore ration
 ITEM_RATION_CARNIVORE,Ração carnívora,Carnivore ration
@@ -93,7 +93,7 @@ NOTICE_FEED_NO_FOOD,Sem comida da dieta no inventário,No diet food in inventory
 ITEM_KIT_CAMPFIRE,Fogueira,Campfire
 ITEM_KIT_FEEDER,Comedouro,Feeder
 ITEM_KIT_SAWMILL,Serraria,Sawmill
-ITEM_KIT_HENHOUSE,Galinheiro,Henhouse
+ITEM_KIT_HENHOUSE,Ninhal,Nesting ground
 ITEM_KIT_COOKING_POT,Panela,Cooking pot
 INV_CLOSE_HINT,Tab / Esc: fechar,Tab / Esc: close
 INV_BAG_TITLE,Mochila,Backpack

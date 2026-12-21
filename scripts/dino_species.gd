@@ -79,7 +79,7 @@ extends Resource
 
 @export_group("Trabalho")
 ## Posto em que a espécie trabalha ("sawmill" = serraria, "henhouse" =
-## galinheiro). Vazio: não trabalha.
+## ninhal). Vazio: não trabalha.
 @export var work_kind: StringName
 ## Segundos entre uma unidade produzida e outra.
 @export var work_seconds: float = 4.0
