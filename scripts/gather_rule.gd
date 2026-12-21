@@ -20,6 +20,11 @@ const APTITUDE_MAX_BONUS: float = 0.20
 @export var per_strength: float = 0.0
 ## Unidades por golpe que não dependem da Força (arbusto: 1).
 @export var fixed_units: float = 0.0
+## Rendimento por unidade tirada da fonte: cada unidade que sai da reserva entrega este tanto
+## de itens (carcaça do Carnotauro: 1,25 = 25% a mais de carne e de couro). A reserva gasta é a
+## mesma; o resto fracionário fica guardado para a unidade seguinte (StrikeGatherer). Só a
+## carcaça usa. Faixa segura: 1,0 a 2,0.
+@export_range(1.0, 2.0, 0.05) var yield_mult: float = 1.0
 
 
 ## Unidades que um golpe inteiro rende (antes de dividir entre os alvos).

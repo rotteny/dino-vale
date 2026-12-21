@@ -840,6 +840,9 @@ func _find_prey(ignored: Node3D, max_distance: float) -> Node3D:
 			continue
 		if being is Dino and (being as Dino).species == species:
 			continue
+		# Carnívoro só caça carnívoro se a espécie for assim (hunts_carnivores).
+		if being is Dino and not species.hunts_carnivores and (being as Dino).species.diet == &"carnivore":
+			continue
 		# Quem está montado fica fora de alcance; a presa é a montaria.
 		if being is Player and (being as Player).rider.is_mounted():
 			continue
@@ -1279,6 +1282,7 @@ func _setup_model() -> void:
 		_strike_warning.setup(species.attack_range + 0.5, TAIL_BLIND_ARC)
 		_animation.animation_started.connect(_on_animation_started)
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	DinoHorns.attach(model, _skeleton, species)
 	for action: String in ["Idle", "Walk", "Run"]:
 		_animation.get_animation(species.animation_prefix + action).loop_mode = Animation.LOOP_LINEAR
 	_refresh_saddle()
@@ -1677,21 +1681,28 @@ func _refresh_growth_body() -> void:
 		_setup_body()
 
 
-## Pinta o modelo da cor do atributo que mutou. Sem mutação, tira a cor.
+## Pinta o modelo da cor da espécie (model_tint) e da do atributo que mutou. Sem nenhuma, tira a cor.
 func _apply_mutation_tint() -> void:
 	if _model == null:
 		return
+	# O renderizador dummy do --headless reclama dos materiais por superfície quando o dino é
+	# liberado (já acontece com mutante). Sem janela não há o que ver: a cor da espécie fica de fora.
+	var species_tint := species.model_tint if DisplayServer.get_name() != "headless" else Color.WHITE
 	for node in _model.find_children("*", "MeshInstance3D", true, false):
 		var part := node as MeshInstance3D
+		if part.get_parent().name == DinoHorns.NODE_NAME:
+			continue
 		for surface in part.mesh.get_surface_count():
 			part.set_surface_override_material(surface, null)
-			if genes.mutated_attr < 0:
+			if genes.mutated_attr < 0 and species_tint == Color.WHITE:
 				continue
 			var base := part.get_active_material(surface) as BaseMaterial3D
 			if base == null:
 				continue
 			var tinted := base.duplicate() as BaseMaterial3D
-			tinted.albedo_color *= MUTATION_TINTS[genes.mutated_attr]
+			tinted.albedo_color *= species_tint
+			if genes.mutated_attr >= 0:
+				tinted.albedo_color *= MUTATION_TINTS[genes.mutated_attr]
 			part.set_surface_override_material(surface, tinted)
 
 

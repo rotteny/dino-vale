@@ -13,15 +13,16 @@ const CHECKED: Array[StringName] = [
 ]
 ## Todas as espécies que devem ter ficha.
 const ALL_SPECIES: Array[StringName] = [
-	&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops",
+	&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus",
 ]
 ## Ordem crescente da base de cada atributo (a do porte, com as exceções da spec:
-## o Parasaur tem Força menor que a do Nychus e mais Vigor que o Stego, por ser montaria).
+## o Parasaur tem Força menor que a do Nychus e mais Vigor que o Stego, por ser montaria;
+## o Vigor do Carnotauro empata com o do Trike, 200, e por isso ele fica fora dessa ordem).
 const ORDER: Dictionary = {
-	&"max_health": [&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops"],
-	&"strength": [&"compsognathus", &"parasaurolophus", &"deinonychus", &"stegosaurus", &"triceratops"],
+	&"max_health": [&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus"],
+	&"strength": [&"compsognathus", &"parasaurolophus", &"deinonychus", &"stegosaurus", &"triceratops", &"carnotaurus"],
 	&"max_stamina": [&"compsognathus", &"deinonychus", &"stegosaurus", &"parasaurolophus", &"triceratops"],
-	&"max_torpor": [&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops"],
+	&"max_torpor": [&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus"],
 }
 ## Valores que coincidem com o padrão de propósito: espécie -> atributo -> motivo.
 const ALLOWED: Dictionary = {
@@ -36,6 +37,10 @@ const ALLOWED: Dictionary = {
 	&"compsognathus": {
 		&"strength_per_point": "0,05 é o ritmo de Força da referência",
 	},
+	&"carnotaurus": {
+		&"health_per_level": "0,02 é o ritmo de Vida de referência (médio)",
+		&"health_per_point": "0,05 é o ritmo de Vida de referência (médio)",
+	},
 	&"parasaurolophus": {
 		&"strength": "Força 10 é o padrão e é o número da spec (coice leve)",
 		&"strength_per_point": "0,05 é o ritmo de Força da referência",
@@ -44,7 +49,7 @@ const ALLOWED: Dictionary = {
 ## Nível de alerta de cada espécie (spec 6.3): Comp, Trike e Stego leves; Nychus alarme;
 ## o Parasauro vigia (alert_radius) e não dispara.
 const ALERT_LEVELS: Dictionary = {
-	&"compsognathus": 1, &"triceratops": 1, &"stegosaurus": 1, &"deinonychus": 2, &"parasaurolophus": 0,
+	&"compsognathus": 1, &"triceratops": 1, &"stegosaurus": 1, &"deinonychus": 2, &"parasaurolophus": 0, &"carnotaurus": 2,
 }
 var _fails: int = 0
 

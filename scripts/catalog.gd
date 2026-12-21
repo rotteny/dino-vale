@@ -41,6 +41,7 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/saddle_triceratops.tres",
 	"res://data/itens/saddle_stegosaurus.tres",
 	"res://data/itens/saddle_parasaurolophus.tres",
+	"res://data/itens/saddle_carnotaurus.tres",
 	"res://data/itens/kit_thatch_floor.tres",
 	"res://data/itens/kit_thatch_wall.tres",
 	"res://data/itens/kit_thatch_door.tres",
@@ -67,6 +68,7 @@ const RECIPE_PATHS: PackedStringArray = [
 	"res://data/receitas/saddle_triceratops.tres",
 	"res://data/receitas/saddle_stegosaurus.tres",
 	"res://data/receitas/saddle_parasaurolophus.tres",
+	"res://data/receitas/saddle_carnotaurus.tres",
 	"res://data/receitas/thatch_floor.tres",
 	"res://data/receitas/thatch_wall.tres",
 	"res://data/receitas/thatch_door.tres",
@@ -88,6 +90,7 @@ const SPECIES: Array[DinoSpecies] = [
 	preload("res://data/especies/compsognathus.tres"),
 	preload("res://data/especies/stegosaurus.tres"),
 	preload("res://data/especies/parasaurolophus.tres"),
+	preload("res://data/especies/carnotaurus.tres"),
 ]
 
 static var _items: Array[ItemData] = []

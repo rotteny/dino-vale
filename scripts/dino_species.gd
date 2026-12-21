@@ -21,6 +21,18 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 ## Altura da placa acima do corpo, em metros. Com valor negativo (padrão), usa
 ## corpo * 2 + 1,3, a altura das espécies grandes.
 @export var nameplate_offset: float = -1.0
+## Cor que multiplica as cores do modelo (branco = as do modelo). Serve ao modelo provisório
+## de uma espécie sem arte própria, que reaproveita a malha de outra.
+@export var model_tint: Color = Color.WHITE
+## Chifres provisórios (DinoHorns): dois cones presos a este osso, um de cada lado. Vazio = sem
+## chifres. Medidas em metros, na escala final do dino (o modelo já vem escalado).
+@export var horn_bone: StringName
+@export var horn_length: float = 0.25
+@export var horn_radius: float = 0.08
+## Onde fica a base de um chifre, a partir da origem do osso: X de lado, Y para cima e Z
+## negativo para a frente, em metros no espaço do dino. O outro chifre é o espelho em X.
+@export var horn_offset: Vector3 = Vector3(0.28, 0.32, -0.45)
+@export var horn_color: Color = Color(0.85, 0.8, 0.68)
 
 @export_group("Atributos")
 @export var max_health: float = 100.0
@@ -81,6 +93,9 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 ## Se maior que 0, o selvagem foge do jogador que chega a esta distância e
 ## nunca revida. Vale só para bichos miúdos.
 @export var skittish_range: float = 0.0
+## Caça também outros carnívoros (dieta "carnivore"). Sem isto, o caçador só persegue quem
+## não é carnívoro: o Carnotauro selvagem deixa o Nychus, o Comp e os da própria dieta em paz.
+@export var hunts_carnivores: bool = false
 
 @export_group("Doma")
 ## Torpor necessário para dormir no nível 1 e o aumento por nível, em fração.
