@@ -185,7 +185,7 @@ func _update_sighting(
 		if AlertRules.is_alarm(kind) and not sighting.close_warned and half:
 			sighting.close_warned = true
 			listener.last_alarm = _clock
-			_deliver(player, AlertRules.Kind.CLOSE, animal, from_player)
+			_deliver(player, AlertRules.Kind.CLOSE, animal, from_player, sentinel)
 		return
 	var cooldown := AlertRules.ALARM_COOLDOWN if AlertRules.is_alarm(kind) else AlertRules.LIGHT_COOLDOWN
 	if _clock - sighting.last_fired < cooldown:
@@ -216,13 +216,16 @@ func _update_sighting(
 		honkers[animal.get_instance_id()] = sentinel
 	sighting.inside = true
 	sighting.last_fired = _clock
-	_deliver(player, kind, animal, from_player)
+	_deliver(player, kind, animal, from_player, sentinel)
 
 
-func _deliver(player: Player, kind: int, animal: Dino, distance: float) -> void:
+## Manda o aviso ao jogador. Se ele é o dono do vigia, o vigia ganha o XP do alerta.
+func _deliver(player: Player, kind: int, animal: Dino, distance: float, sentinel: Sentinel) -> void:
 	var bearing := AlertRules.get_bearing(player.global_position, animal.global_position)
 	var shown := AlertRules.round_distance(distance)
 	player.send_alert(kind, bearing, shown)
+	if player == sentinel.dino.taming.get_tamer():
+		sentinel.dino.training.on_alert(animal)
 	alert_sent.emit(player, kind, bearing, shown)
 
 

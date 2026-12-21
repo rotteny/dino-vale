@@ -16,6 +16,8 @@ signal activity(kind: StringName, text_key: String, arg: String)
 signal station_opened(station_id: StringName)
 ## O vigia (Parasauro) avisou de um selvagem: classe, ângulo e distância arredondada.
 signal alerted(kind: int, bearing: int, distance: int)
+## Um dino do jogador subiu de nível pelo treino (só no computador do dono).
+signal dino_leveled_up(species_key: String, level: int, count: int)
 
 const PLAYERS_GROUP: StringName = &"players"
 ## Distância máxima aceita por quem hospeda para interagir, em metros. Folgada,
@@ -111,6 +113,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	add_to_group(Dino.BEINGS_GROUP)
 	add_to_group(PLAYERS_GROUP)
+	health.caps_dino_hits = true
 	net_position = global_position
 	_name_label.text = player_name
 	_name_label.visible = not is_multiplayer_authority()
@@ -295,6 +298,25 @@ func send_alert(kind: int, bearing: int, distance: int) -> void:
 func receive_alert(kind: int, bearing: int, distance: int) -> void:
 	if multiplayer.get_remote_sender_id() in [0, 1] and AlertRules.is_valid(kind, bearing, distance):
 		alerted.emit(kind, bearing, distance)
+
+
+## Só em quem hospeda: avisa o dono que um dos dinos dele subiu de nível. Leva só a chave do nome
+## da espécie, o nível novo e quantos níveis subiram juntos.
+func send_dino_level_up(species_key: String, level: int, count: int) -> void:
+	var owner_id := get_multiplayer_authority()
+	if owner_id == multiplayer.get_unique_id() or owner_id in multiplayer.get_peers():
+		receive_dino_level_up.rpc_id(owner_id, species_key, level, count)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func receive_dino_level_up(species_key: String, level: int, count: int) -> void:
+	if multiplayer.get_remote_sender_id() not in [0, 1]:
+		return
+	if not species_key.begins_with("SPECIES_") or species_key.length() > 40:
+		return
+	if level < 1 or level > DinoGenes.MAX_LEVEL or count < 1 or count > TrainingRules.MAX_TRAINED:
+		return
+	dino_leveled_up.emit(species_key, level, count)
 
 
 @rpc("any_peer", "call_local", "reliable")

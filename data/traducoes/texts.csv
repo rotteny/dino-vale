@@ -343,3 +343,8 @@ UI_QUALITY_2,Regular,Fair
 UI_QUALITY_3,Bom,Good
 UI_QUALITY_4,Ótimo,Great
 UI_QUALITY_5,Excepcional,Exceptional
+UI_DINO_TRAINING,Treino {done}/{max},Training {done}/{max}
+UI_DINO_TRAINING_XP,{xp}/{need} XP,{xp}/{need} XP
+UI_DINO_TRAINING_DONE,Treino completo,Training complete
+NOTICE_DINO_LEVEL_UP,{dino} subiu para o nível {level}!,{dino} reached level {level}!
+NOTICE_DINO_LEVELS_UP,{dino} subiu {count} níveis!,{dino} gained {count} levels!

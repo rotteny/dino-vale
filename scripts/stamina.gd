@@ -37,6 +37,14 @@ func reset(maximum: float) -> void:
 	stamina_changed.emit(_stamina, max_stamina)
 
 
+## Sobe o máximo e soma ao Vigor atual só o ganho: subir de nível não recupera Vigor.
+func raise_max(maximum: float) -> void:
+	var gain := maxf(maximum - max_stamina, 0.0)
+	max_stamina = maximum
+	_stamina = minf(_stamina + gain, max_stamina)
+	stamina_changed.emit(_stamina, max_stamina)
+
+
 func get_fraction() -> float:
 	return _stamina / max_stamina
 

@@ -8,6 +8,10 @@ extends Resource
 ## Cada nível rende um ganho sorteado entre 40% e 100% do cheio (docs/specs/niveis-unicos.md).
 ## `values` soma esses ganhos por atributo, em centésimos: 100 = um ponto cheio.
 ## Sem sorteio (save antigo, mutação), cada ponto vale 100.
+##
+## O potencial (host e save apenas, nunca na rede) é um viés escondido por atributo, de 0 a 100,
+## fixo desde o nascimento selvagem: ele desloca a faixa onde cai o ganho de cada nível daquele
+## atributo, sempre dentro de 40 a 100. Potencial vazio (dino de save antigo) sorteia uniforme.
 
 enum Sex { FEMALE, MALE }
 enum Attribute { HEALTH, STAMINA, STRENGTH, CARRY, APTITUDE }
@@ -18,6 +22,13 @@ const MAX_LEVEL: int = 90
 ## Ganho de um nível, em centésimos do ganho cheio: sorteado de MIN_GAIN a FULL_GAIN.
 const MIN_GAIN: int = 40
 const FULL_GAIN: int = 100
+## Potencial por atributo: de 0 a 100. A faixa do ganho tem GAIN_WINDOW + 1 valores e sobe
+## com o potencial, de 40..49 (potencial 0) até 91..100 (potencial 100); a média de um
+## potencial sorteado uniforme continua 70.
+const MAX_POTENTIAL: int = 100
+const GAIN_WINDOW: int = 9
+## Quanto o filho desvia do potencial do pai escolhido, para mais ou para menos.
+const POTENTIAL_DRIFT: int = 5
 
 @export var sex: Sex = Sex.FEMALE
 ## Uma posição por Attribute, na mesma ordem.
@@ -25,6 +36,13 @@ const FULL_GAIN: int = 100
 ## Soma dos ganhos sorteados dos níveis de cada atributo, em centésimos, na mesma
 ## ordem. Sempre entre MIN_GAIN x pontos e FULL_GAIN x pontos (ver sanitize_values).
 @export var values: PackedInt32Array = [0, 0, 0, 0, 0]
+## Viés de cada atributo, na mesma ordem, de 0 a MAX_POTENTIAL; vazio = sem potencial
+## (sorteio uniforme). Só o host e o save conhecem: não replica.
+var potential: PackedInt32Array = PackedInt32Array()
+## Treino por uso (TrainingRules): XP acumulado para o próximo nível e níveis de treino já
+## ganhos (0 a MAX_TRAINED). Só o host calcula; o dono recebe por RPC. Não vão no spawn.
+var xp: int = 0
+var trained: int = 0
 ## Quantas mutações a linhagem já acumulou (contador herdado, ver breed).
 @export var mutations: int = 0
 ## Atributo que mutou neste dino, ou -1 se ele não é um mutante.
@@ -39,17 +57,37 @@ const MUTATION_POINTS: int = 2
 const MAX_MUTATIONS: int = 10
 
 
-## Sorteia o sexo e distribui ao acaso os pontos de um nível. Ordem dos sorteios
-## (fixa, para o teste com semente): sexo; depois, por nível, atributo e ganho.
-## Sem rng, usa um gerador novo e aleatório.
+## Sorteia o sexo, o potencial e distribui ao acaso os pontos de um nível. Ordem dos
+## sorteios (fixa, para o teste com semente): sexo; 5 potenciais; depois, por nível,
+## atributo e ganho. Sem rng, usa um gerador novo e aleatório.
 static func roll(level: int, rng: RandomNumberGenerator = null) -> DinoGenes:
 	if rng == null:
 		rng = RandomNumberGenerator.new()
 		rng.randomize()
 	var genes := DinoGenes.new()
 	genes.sex = Sex.MALE if rng.randf() < 0.5 else Sex.FEMALE
+	for i in genes.points.size():
+		genes.potential.append(rng.randi_range(0, MAX_POTENTIAL))
 	genes.add_random_points(level - 1, rng)
 	return genes
+
+
+func has_potential() -> bool:
+	return potential.size() == points.size()
+
+
+## Ganho de um nível no atributo, de MIN_GAIN a FULL_GAIN: na faixa do potencial dele ou,
+## sem potencial, uniforme em toda a faixa.
+func roll_gain(attribute: int, rng: RandomNumberGenerator) -> int:
+	if not has_potential():
+		return rng.randi_range(MIN_GAIN, FULL_GAIN)
+	return get_gain_floor(potential[attribute]) + rng.randi_range(0, GAIN_WINDOW)
+
+
+## Piso da faixa de ganho de um potencial (0 a 100): de 40 a 91.
+static func get_gain_floor(potential_value: int) -> int:
+	var span := FULL_GAIN - MIN_GAIN - GAIN_WINDOW
+	return MIN_GAIN + roundi(float(span * clampi(potential_value, 0, MAX_POTENTIAL)) / float(MAX_POTENTIAL))
 
 
 func get_level() -> int:
@@ -88,12 +126,14 @@ func add_random_points(amount: int, rng: RandomNumberGenerator = null) -> void:
 	for i in mini(amount, MAX_LEVEL - get_level()):
 		var attribute := rng.randi() % points.size()
 		points[attribute] += 1
-		values[attribute] += rng.randi_range(MIN_GAIN, FULL_GAIN)
+		values[attribute] += roll_gain(attribute, rng)
 
 
 ## Cruza mãe e pai e devolve os genes do filho. Ordem dos sorteios (fixa, para o
 ## teste com semente repetir o mesmo resultado): sexo, um por atributo para a
-## herança e, se a linhagem ainda pode mutar, um por atributo para a mutação.
+## herança e, se a linhagem ainda pode mutar, um por atributo para a mutação; por último,
+## o desvio do potencial de cada atributo (e, só se o pai escolhido não tem potencial, o
+## sorteio uniforme que o substitui).
 ## Sem rng, usa um gerador novo e aleatório.
 static func breed(mother: DinoGenes, father: DinoGenes, rng: RandomNumberGenerator = null) -> DinoGenes:
 	if rng == null:
@@ -101,11 +141,13 @@ static func breed(mother: DinoGenes, father: DinoGenes, rng: RandomNumberGenerat
 		rng.randomize()
 	var child := DinoGenes.new()
 	child.sex = Sex.MALE if rng.randf() < 0.5 else Sex.FEMALE
+	var sources: Array[DinoGenes] = []
 	for i in child.points.size():
 		var father_best := _is_father_better(mother, father, i)
 		var best := father if father_best else mother
 		var worst := mother if father_best else father
 		var source := best if rng.randf() < INHERIT_BEST_CHANCE else worst
+		sources.append(source)
 		# O filho recebe o par (pontos, qualidade) de um dos pais, nunca uma mistura.
 		child.points[i] = source.points[i]
 		child.values[i] = source.values[i]
@@ -124,7 +166,18 @@ static func breed(mother: DinoGenes, father: DinoGenes, rng: RandomNumberGenerat
 				# A mutação dá o ganho cheio, sem sorteio.
 				child.values[i] += FULL_GAIN * added
 				break
+	child._inherit_potential(sources, rng)
 	return child
+
+
+## O potencial de cada atributo vem do pai que deu o atributo, com um desvio pequeno.
+## Pai sem potencial (save antigo) dá um potencial sorteado uniforme.
+func _inherit_potential(sources: Array[DinoGenes], rng: RandomNumberGenerator) -> void:
+	potential = PackedInt32Array()
+	for i in points.size():
+		var drift := rng.randi_range(-POTENTIAL_DRIFT, POTENTIAL_DRIFT)
+		var base := sources[i].potential[i] if sources[i].has_potential() else rng.randi_range(0, MAX_POTENTIAL)
+		potential.append(clampi(base + drift, 0, MAX_POTENTIAL))
 
 
 ## O pai é o "melhor" no atributo se tem maior qualidade somada (values); empate,
@@ -183,6 +236,27 @@ static func sanitize_values(raw: Variant, sanitized_points: PackedInt32Array) ->
 	return result
 
 
+## Potencial vindo de fora (só save): vazio se ausente ou de tamanho errado; cada posição
+## vira número entre 0 e 100 (tipo errado ou não finito vira 50).
+static func sanitize_potential(raw: Variant) -> PackedInt32Array:
+	var result := PackedInt32Array()
+	if not ((raw is Array or raw is PackedInt32Array) and raw.size() == 5):
+		return result
+	for i in 5:
+		result.append(clampi(to_int(raw[i], MAX_POTENTIAL / 2), 0, MAX_POTENTIAL))
+	return result
+
+
+## Níveis de treino vindos de fora (save, rede): inteiro entre 0 e o máximo; o resto vira 0.
+static func sanitize_trained(raw: Variant) -> int:
+	return clampi(to_int(raw, 0), 0, TrainingRules.MAX_TRAINED)
+
+
+## XP vindo de fora: entre 0 e o que falta para o próximo nível (treino completo, 0).
+static func sanitize_xp(raw: Variant, trained_levels: int) -> int:
+	return clampi(to_int(raw, 0), 0, maxi(TrainingRules.xp_for_next(trained_levels) - 1, 0))
+
+
 ## Valores que chegam do host pela rede: só confere tamanho e faixa possível. Não cruza
 ## com os pontos porque a ordem de chegada entre os dois não é garantida.
 static func sanitize_net_values(raw: Variant) -> PackedInt32Array:
@@ -210,6 +284,9 @@ func to_dict() -> Dictionary:
 		"sex": sex_to_name(sex),
 		"points": Array(points),
 		"values": Array(values),
+		"potential": Array(potential),
+		"xp": xp,
+		"trained": trained,
 		"mutations": mutations,
 		"mutated_attr": mutated_attr,
 	}
@@ -221,6 +298,9 @@ static func from_dict(data: Dictionary) -> DinoGenes:
 	genes.sex = sex_from_name(data.get("sex"))
 	genes.points = sanitize_points(data.get("points"))
 	genes.values = sanitize_values(data.get("values"), genes.points)
+	genes.potential = sanitize_potential(data.get("potential"))
+	genes.trained = sanitize_trained(data.get("trained"))
+	genes.xp = sanitize_xp(data.get("xp"), genes.trained)
 	genes.mutations = clampi(to_int(data.get("mutations"), 0), 0, MAX_MUTATIONS)
 	var attr := to_int(data.get("mutated_attr"), -1)
 	genes.mutated_attr = attr if attr >= 0 and attr < genes.points.size() else -1

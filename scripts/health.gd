@@ -10,8 +10,8 @@ signal died
 
 @export var max_health: float = 100.0
 
-## Fator do dano de um golpe (de quem tem source), por causa da sela. Cada bônus
-## tem o próprio fator e os dois se multiplicam.
+## Fator do dano de um golpe (de quem tem source), por causa da sela. Cada fator
+## é multiplicado com o do casal, e o produto nunca fica abaixo de BonusRules.RECEIVE_FLOOR.
 var saddle_multiplier: float = 1.0
 ## Fator do dano de um golpe por causa do bônus de casal.
 var pair_multiplier: float = 1.0
@@ -20,6 +20,9 @@ var armor_multiplier: float = 1.0
 ## Pergunta ao escudo, a cada golpe com fonte: (dano, fator da roupa, fonte) -> fator do escudo
 ## (1.0 = não bloqueou). Sem ligação, ninguém bloqueia. Só quem hospeda liga.
 var guard: Callable = Callable()
+## Só o jogador liga: um golpe de dino nunca tira mais que BonusRules.PLAYER_MAX_HIT_FRACTION
+## da Vida máxima de uma vez (depois da roupa e do escudo). Não vale para dano contra dino.
+var caps_dino_hits: bool = false
 
 var _health: float = 0.0
 
@@ -54,6 +57,16 @@ func reset(maximum: float) -> void:
 	changed.emit(_health, max_health)
 
 
+## Sobe a vida máxima e soma à vida atual só o ganho: subir de nível não cura (quem já morreu
+## continua morto).
+func raise_max(maximum: float) -> void:
+	var gain := maxf(maximum - max_health, 0.0)
+	max_health = maximum
+	if not is_dead():
+		_health = minf(_health + gain, max_health)
+	changed.emit(_health, max_health)
+
+
 ## Põe a vida num valor, sem passar do máximo. Usado ao carregar o mundo.
 func set_health(value: float) -> void:
 	_health = clampf(value, 0.0, max_health)
@@ -71,8 +84,11 @@ func take_damage(amount: float, source: Node3D) -> bool:
 		return false
 	# Só golpe tem fonte: fome e outros danos sem fonte passam inteiros.
 	if source != null:
-		amount *= saddle_multiplier * pair_multiplier
+		amount *= BonusRules.receive_multiplier([saddle_multiplier, pair_multiplier])
 		amount *= _get_protection(amount, source)
+		# Trava contra jogador: depois da roupa e do escudo, sobre a Vida máxima.
+		if caps_dino_hits and source is Dino:
+			amount = BonusRules.cap_player_hit(amount, max_health)
 	_health = maxf(_health - amount, 0.0)
 	changed.emit(_health, max_health)
 	if is_dead():

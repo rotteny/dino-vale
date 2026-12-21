@@ -25,6 +25,8 @@ var _initial_pickups: Array[Dictionary] = []
 ## O que o save guarda de cada jogador, pelo nome, inclusive de quem saiu.
 var _player_saves: Dictionary = {}
 var _chat: ChatRelay
+## Só no host: potencial e treino que não podem ir pela rede (ver HostSecrets).
+var _secrets := HostSecrets.new()
 var _autosave_left: float = AUTOSAVE_SECONDS
 
 @onready var _player_hud: PlayerHud = $PlayerHud
@@ -227,6 +229,8 @@ func _create_player(data: Dictionary) -> Node:
 
 
 func _create_dino(data: Dictionary) -> Node:
+	if multiplayer.is_server():
+		data = _secrets.reveal(data)
 	var dino := DINO_SCENE.instantiate() as Dino
 	dino.name = data.get("name", "Dino")
 	dino.species = Catalog.get_species(data["species"])
@@ -244,6 +248,8 @@ func _create_dino(data: Dictionary) -> Node:
 
 ## O ovo é criado em todos os computadores, mas só quem hospeda o faz chocar.
 func _create_egg(data: Dictionary) -> Node:
+	if multiplayer.is_server():
+		data = _secrets.reveal(data)
 	var egg := EGG_SCENE.instantiate() as FertileEgg
 	var position: Variant = data.get("position")
 	egg.position = position if position is Vector3 else Vector3.ZERO
@@ -389,17 +395,17 @@ func _on_dino_tamed(dino: Dino) -> void:
 
 
 func _on_egg_laid(egg: Dictionary) -> void:
-	_egg_spawner.spawn(egg)
+	_egg_spawner.spawn(_secrets.hide(egg))
 
 
 ## O ovo chocou: o filhote nasce no lugar dele, já domado.
 func _on_egg_hatched(birth: Dictionary, egg: FertileEgg) -> void:
-	_dino_spawner.spawn({
+	_dino_spawner.spawn(_secrets.hide({
 		"species": StringName(birth["species"]),
 		"level": 1,
 		"transform": Transform3D(Basis.IDENTITY, egg.global_position),
 		"birth": birth,
-	})
+	}))
 
 
 func _on_player_ready(player: Player) -> void:
@@ -556,13 +562,13 @@ func _load_world(saved: Dictionary) -> void:
 	_player_saves = saved["players"]
 	for data: Dictionary in saved["dinos"]:
 		var at := Transform3D(Basis(Vector3.UP, data["yaw"]), SaveGame.to_vector(data["position"]))
-		_dino_spawner.spawn({
+		_dino_spawner.spawn(_secrets.hide({
 			"name": data["name"],
 			"species": StringName(data["species"]),
 			"level": 1,
 			"transform": at,
 			"save": data,
-		})
+		}))
 	_spawn_new_species(saved.get("map_species"))
 	for data: Dictionary in saved["pickups"]:
 		var at := Transform3D(Basis(Vector3.UP, data["yaw"]), SaveGame.to_vector(data["position"]))
@@ -582,7 +588,7 @@ func _load_world(saved: Dictionary) -> void:
 			continue
 		var entry: Dictionary = (data as Dictionary).duplicate()
 		entry["position"] = SaveGame.to_vector(data["position"])
-		_egg_spawner.spawn(entry)
+		_egg_spawner.spawn(_secrets.hide(entry))
 	_load_resources(saved.get("resources"))
 	for bush_name: String in saved["bushes"]:
 		var bush := $Bushes.get_node_or_null(bush_name) as Bush

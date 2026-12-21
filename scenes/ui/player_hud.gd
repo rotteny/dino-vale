@@ -294,6 +294,7 @@ func _bind_activity_log(player: Player) -> void:
 	player.bow_shooter.shoot_failed.connect(_log_warning)
 	player.activity.connect(_on_activity)
 	player.alerted.connect(_on_alerted)
+	player.dino_leveled_up.connect(_on_dino_leveled_up)
 	player.station_opened.connect(_inventory_panel.open_for_station)
 
 
@@ -309,6 +310,14 @@ func _on_craft_started(item: ItemData) -> void:
 func _on_activity(kind: StringName, text_key: String, arg: String) -> void:
 	var shown := tr(arg) if arg.begins_with("SPECIES_") else arg
 	_activity_log.push(tr(text_key).format({"name": shown}), kind)
+
+## Um dino do jogador subiu de nível pelo treino: aviso na tela e uma linha no registro.
+func _on_dino_leveled_up(species_key: String, level: int, count: int) -> void:
+	var key := "NOTICE_DINO_LEVEL_UP" if count == 1 else "NOTICE_DINO_LEVELS_UP"
+	var text := tr(key).format({"dino": tr(species_key), "level": level, "count": count})
+	_show_text(text)
+	_activity_log.push(text, &"gain")
+
 
 ## Aviso do vigia: o leve vai ao log com uma nota; o alarme, ao texto vermelho e à seta.
 ## O texto nunca traz espécie, sexo ou nível, só classe, direção e distância.

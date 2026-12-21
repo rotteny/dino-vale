@@ -9,6 +9,10 @@ const ACTION: StringName = &"open_dino_stats"
 const STAR_FULL: String = "★"
 const STAR_EMPTY: String = "☆"
 const COLUMN_COLOR: Color = Color(0.6, 0.62, 0.65)
+## Por quanto tempo a linha do atributo que ganhou ponto fica destacada, em ms, e a cor dela.
+const HIGHLIGHT_MSEC: int = 10000
+const HIGHLIGHT_COLOR: Color = Color(0.95, 0.8, 0.4)
+const HIGHLIGHT_MARK: String = "▲ "
 const QUALITY_COLORS: Array[Color] = [
 	Color(0.6, 0.62, 0.65),
 	Color(0.85, 0.5, 0.45),
@@ -20,9 +24,14 @@ const QUALITY_COLORS: Array[Color] = [
 
 var _player: Player
 var _dino: Dino
+## Pontos vistos na última atualização e, por atributo, até quando a linha fica destacada.
+var _seen_points: PackedInt32Array = PackedInt32Array()
+var _highlight_until: Dictionary = {}
 
 @onready var _title_label: Label = %TitleLabel
 @onready var _grid: GridContainer = %Grid
+@onready var _training_label: Label = %TrainingLabel
+@onready var _xp_bar: ProgressBar = %XpBar
 @onready var _hint_label: Label = %HintLabel
 
 
@@ -83,6 +92,10 @@ func open_for(dino: Dino) -> void:
 	if _player == null or visible or dino == null or not dino.taming.is_owned_by(_player):
 		return
 	_dino = dino
+	_seen_points = dino.genes.points.duplicate()
+	_highlight_until.clear()
+	# O XP e o treino só o host sabe: o dono pede o de agora (e recebe as mudanças depois).
+	dino.training.request_progress_from_host()
 	show()
 	_player.set_menu_open(true)
 	refresh()
@@ -99,20 +112,26 @@ func refresh() -> void:
 	if _dino == null or not visible:
 		return
 	_title_label.text = _dino.get_title()
+	_update_highlights()
 	for child in _grid.get_children():
 		_grid.remove_child(child)
 		child.queue_free()
 	for key in ["UI_DINO_COL_ATTRIBUTE", "UI_DINO_COL_VALUE", "UI_DINO_POINTS", "UI_DINO_COL_QUALITY"]:
 		_grid.add_child(_make_label(tr(key), COLUMN_COLOR))
+	var index := 0
 	for row in build_rows(_dino.species, _dino.genes):
 		var stars: int = row["stars"]
-		_grid.add_child(_make_label(tr(row["name"])))
-		_grid.add_child(_make_label(row["value"]))
-		_grid.add_child(_make_label(str(row["points"])))
+		var is_marked := _is_highlighted(index)
+		var tint: Color = HIGHLIGHT_COLOR if is_marked else Color(1, 1, 1)
+		_grid.add_child(_make_label((HIGHLIGHT_MARK if is_marked else "") + tr(row["name"]), tint))
+		_grid.add_child(_make_label(row["value"], tint))
+		_grid.add_child(_make_label(str(row["points"]), tint))
+		index += 1
 		var quality_text := "-"
 		if stars > 0:
 			quality_text = STAR_FULL.repeat(stars) + STAR_EMPTY.repeat(5 - stars) + "  " + tr(row["quality"])
 		_grid.add_child(_make_label(quality_text, QUALITY_COLORS[stars]))
+	_refresh_training()
 	_hint_label.visible = _dino.genes.get_level() < DinoStats.MIN_QUALITY_LEVEL
 	_hint_label.text = tr("UI_DINO_QUALITY_HINT").format({"level": DinoStats.MIN_QUALITY_LEVEL})
 
@@ -156,3 +175,39 @@ func _make_label(text: String, color: Color = Color(1, 1, 1)) -> Label:
 	label.text = text
 	label.add_theme_color_override("font_color", color)
 	return label
+
+
+## Texto da linha de treino: "Treino 7/20  312/960 XP", ou "Treino completo". Pura, para os testes.
+static func build_training_text(genes: DinoGenes) -> String:
+	if TrainingRules.is_complete(genes.trained, genes.get_level()):
+		return TranslationServer.translate("UI_DINO_TRAINING_DONE")
+	var head: String = TranslationServer.translate("UI_DINO_TRAINING").format({"done": genes.trained, "max": TrainingRules.MAX_TRAINED})
+	var tail: String = TranslationServer.translate("UI_DINO_TRAINING_XP").format({"xp": genes.xp, "need": TrainingRules.xp_for_next(genes.trained)})
+	return head + "   " + tail
+
+
+func _refresh_training() -> void:
+	var genes := _dino.genes
+	_training_label.text = build_training_text(genes)
+	var complete := TrainingRules.is_complete(genes.trained, genes.get_level())
+	_xp_bar.max_value = maxf(float(TrainingRules.xp_for_next(genes.trained)), 1.0)
+	_xp_bar.value = 0.0 if complete else float(genes.xp)
+
+
+## Marca por 10 s a linha de cada atributo cujo ponto subiu desde a última atualização.
+func _update_highlights() -> void:
+	var points := _dino.genes.points
+	if _seen_points.size() == points.size():
+		for i in points.size():
+			if points[i] > _seen_points[i]:
+				_highlight_until[i] = Time.get_ticks_msec() + HIGHLIGHT_MSEC
+	_seen_points = points.duplicate()
+
+
+func _is_highlighted(attribute: int) -> bool:
+	return Time.get_ticks_msec() < int(_highlight_until.get(attribute, 0))
+
+
+## A linha deste atributo está destacada agora (subiu de nível há menos de 10 s)? Para os testes.
+func is_row_highlighted(attribute: int) -> bool:
+	return _is_highlighted(attribute)
