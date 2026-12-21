@@ -78,7 +78,7 @@ Moinho de pedra girado por dino (Triceratops ou Brachiosaurus) faz `flour` antes
 ## 4. Cadeias de produção (dino indispensável em negrito)
 
 1. Madeira: jogador tira pouco com machado; **Stegosaurus** golpeando árvores tira 3x ou mais -> serraria -> tábua -> casa era 2.
-2. Ferro: **Ankylosaurus** golpeando o veio -> minério -> forja + carvão vegetal (da madeira do **Stegosaurus**) -> lingote -> mesa de ferreiro -> ferramenta de ferro.
+2. Ferro: **Ankylosaurus** golpeando o veio -> minério -> forja + carvão vegetal (da madeira do **Stegosaurus**) -> lingote -> mesa de ferreiro -> construção de metal, armas, armaduras, selas de nível 3 e ferramentas. O minério nunca entra direto numa receita de item.
 3. Roça: esterco de qualquer dino -> composteira -> adubo -> grão colhido por **Therizinosaurus** -> farinha no moinho (**Brachiosaurus** gira) -> ração.
 4. Couro: **Deinonychus** caça -> couro e gordura -> carpinteiro -> couro curtido -> sela e bolsa de carga.
 5. Mar e vidro: **Baryonyx** junta argila e areia -> forno -> tijolo e vidro -> lampião e estufa.
