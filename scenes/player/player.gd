@@ -122,6 +122,7 @@ func _ready() -> void:
 	add_to_group(PLAYERS_GROUP)
 	health.caps_dino_hits = true
 	health.changed.connect(_on_health_for_cursor)
+	health.damaged.connect(_report_hurt)
 	net_position = global_position
 	_name_label.text = player_name
 	_name_label.visible = not is_multiplayer_authority()
@@ -243,6 +244,11 @@ func is_dead() -> bool:
 func _update_cursor() -> void:
 	if is_multiplayer_authority():
 		_camera_rig.set_cursor_free(_menu_open or is_dead())
+
+
+## O jogador apanhou de um dino: os defensores dele por perto entram na briga (só no host).
+func _report_hurt(source: Node3D) -> void:
+	Defender.report_hurt(self, source)
 
 
 func _on_health_for_cursor(_current: float, _maximum: float) -> void:

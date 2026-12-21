@@ -23,6 +23,10 @@ const CARE_GAP: float = 22.0
 ## Cor do nome: verde para dino domado (de qualquer jogador), branco para selvagem.
 const TAMED_COLOR: Color = Color(0.45, 0.95, 0.4)
 const WILD_COLOR: Color = Color.WHITE
+## Escudo do modo defensor: pequeno, apagado, à direita do nome (nada aparece no passivo).
+const SHIELD_GAP: float = 24.0
+const SHIELD_COLOR: Color = Color(0.7, 0.8, 0.95, 0.75)
+const SHIELD_TEXTURE: Texture2D = preload("res://assets/ui/defender_shield.svg")
 
 var _is_near: bool = false
 
@@ -31,6 +35,8 @@ var _is_near: bool = false
 @onready var _sex_sprite: Sprite3D = $SexSprite
 @onready var _pair_sprite: Sprite3D = $PairSprite
 @onready var _care_label: Label3D = $CareLabel
+## Criado em código (a cena da placa não muda).
+var _shield_sprite: Sprite3D
 
 
 func _process(_delta: float) -> void:
@@ -54,8 +60,8 @@ func _get_player_distance() -> float:
 
 
 ## Com has_pair, mostra um coração pequeno ao lado do sexo (bônus de casal). Com is_tamed,
-## o nome fica verde.
-func show_identity(title: String, sex: DinoGenes.Sex, has_pair: bool = false, is_cared: bool = false, is_tamed: bool = false) -> void:
+## o nome fica verde; com is_defender, um escudo discreto aparece depois do nome.
+func show_identity(title: String, sex: DinoGenes.Sex, has_pair: bool = false, is_cared: bool = false, is_tamed: bool = false, is_defender: bool = false) -> void:
 	_title_label.text = title
 	_title_label.modulate = TAMED_COLOR if is_tamed else WILD_COLOR
 	_sex_sprite.texture = SexIcon.get_texture(sex)
@@ -71,3 +77,22 @@ func show_identity(title: String, sex: DinoGenes.Sex, has_pair: bool = false, is
 	# Sinal discreto de filhote cuidado: um "+" verde à direita do nome.
 	_care_label.visible = is_cared
 	_care_label.position.x = (title_width * 0.5 + CARE_GAP) * _care_label.pixel_size
+	_show_shield(is_defender, title_width)
+	if is_defender and is_cared:
+		_care_label.position.x += SHIELD_GAP * _care_label.pixel_size
+
+
+## Escudo pequeno e apagado do modo defensor, criado na primeira vez que é preciso.
+func _show_shield(shown: bool, title_width: float) -> void:
+	if _shield_sprite == null:
+		if not shown:
+			return
+		_shield_sprite = Sprite3D.new()
+		_shield_sprite.texture = SHIELD_TEXTURE
+		_shield_sprite.pixel_size = _pair_sprite.pixel_size
+		_shield_sprite.billboard = _pair_sprite.billboard
+		_shield_sprite.render_priority = _pair_sprite.render_priority
+		_shield_sprite.modulate = SHIELD_COLOR
+		add_child(_shield_sprite)
+	_shield_sprite.visible = shown
+	_shield_sprite.offset.x = title_width * 0.5 + SHIELD_GAP

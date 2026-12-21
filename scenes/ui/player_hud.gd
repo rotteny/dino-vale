@@ -12,6 +12,12 @@ const SAWMILL_PANEL_SCENE: PackedScene = preload("res://scenes/ui/sawmill_panel.
 const STATS_PANEL_SCENE: PackedScene = preload("res://scenes/ui/dino_stats_panel.tscn")
 ## Altura de uma linha do texto de interação, em pixels.
 const PROMPT_LINE_HEIGHT: float = 34.0
+## Linhas de detalhe (todas depois da primeira) saem pequenas e apagadas.
+const PROMPT_DETAIL_LINE_HEIGHT: float = 17.0
+## Chave de registro da coleta do dino (o texto é só o prefixo "{dino}: ").
+const GATHER_LOG_KEY: String = "LOG_DINO_GATHERED"
+## Distância da borda de baixo da tela até o texto de interação.
+const PROMPT_BOTTOM: float = -98.0
 
 ## Segundos que um aviso fica na tela antes de sumir.
 @export var notice_seconds: float = 2.0
@@ -50,6 +56,7 @@ var _dismantle_bar: ProgressBar
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _stamina_bar: ProgressBar = %StaminaBar
 @onready var _prompt_label: Label = %PromptLabel
+@onready var _prompt_detail_label: Label = %PromptDetailLabel
 @onready var _notice_label: Label = %NoticeLabel
 @onready var _inventory_panel: InventoryPanel = %InventoryPanel
 @onready var _crosshair: Crosshair = %Crosshair
@@ -245,11 +252,36 @@ func _on_target_changed(target: Interactable) -> void:
 
 
 func _refresh_prompt() -> void:
-	_prompt_label.text = _target.get_prompt() if is_instance_valid(_target) and not _is_dead() else ""
+	var full := _target.get_prompt() if is_instance_valid(_target) and not _is_dead() else ""
+	set_prompt_text(full)
 	# O texto da interação cresce para cima; o aviso passageiro fica sempre acima dele.
-	var lines := maxi(_prompt_label.text.count("\n") + 1, 1)
-	_notice_label.offset_bottom = _prompt_label.offset_bottom - lines * PROMPT_LINE_HEIGHT - 10.0
+	_notice_label.offset_bottom = _prompt_label.offset_bottom - PROMPT_LINE_HEIGHT - 10.0
 	_notice_label.offset_top = _notice_label.offset_bottom - PROMPT_LINE_HEIGHT
+
+
+## Separa o texto de interação: a primeira linha é a ação principal (tamanho normal) e as
+## outras são detalhes, pequenos e apagados, logo abaixo dela.
+func set_prompt_text(full: String) -> void:
+	var parts := full.split("\n", false, 1)
+	_prompt_label.text = parts[0] if parts.size() > 0 else ""
+	_prompt_detail_label.text = parts[1] if parts.size() > 1 else ""
+	var detail_lines := _prompt_detail_label.text.count("\n") + 1 if not _prompt_detail_label.text.is_empty() else 0
+	_prompt_detail_label.offset_bottom = PROMPT_BOTTOM
+	_prompt_detail_label.offset_top = PROMPT_BOTTOM - detail_lines * PROMPT_DETAIL_LINE_HEIGHT
+	_prompt_label.offset_bottom = _prompt_detail_label.offset_top
+	_prompt_label.offset_top = _prompt_label.offset_bottom - PROMPT_LINE_HEIGHT + 4.0
+
+
+## Texto da interação inteiro (título e detalhes), para os testes.
+func get_prompt_text() -> String:
+	if _prompt_detail_label.text.is_empty():
+		return _prompt_label.text
+	return _prompt_label.text + "\n" + _prompt_detail_label.text
+
+
+func _set_prompt_visible(shown: bool) -> void:
+	_prompt_label.visible = shown
+	_prompt_detail_label.visible = shown
 
 
 func _on_mounted(dino: Dino) -> void:
@@ -324,8 +356,22 @@ func _on_craft_started(item: ItemData) -> void:
 
 
 func _on_activity(kind: StringName, text_key: String, arg: String) -> void:
+	if text_key == GATHER_LOG_KEY:
+		_push_dino_gathered(kind, arg)
+		return
 	var shown := tr(arg) if arg.begins_with("SPECIES_") else arg
 	_activity_log.push(tr(text_key).format({"name": shown}), kind)
+
+## Coleta de um dino ("Stego: +3 Madeira"). `arg` vem do host como "espécie|item|quantidade";
+## entrada malformada é descartada. Golpes seguidos do mesmo dino e item viram uma linha.
+func _push_dino_gathered(kind: StringName, arg: String) -> void:
+	var parts := arg.split("|")
+	if parts.size() != 3 or not parts[0].begins_with("SPECIES_") or not parts[1].begins_with("ITEM_"):
+		return
+	var amount := clampi(int(parts[2]), 1, 999)
+	var prefix := tr(GATHER_LOG_KEY).format({"dino": tr(parts[0])})
+	_activity_log.push_amount(tr(parts[1]), amount, kind, prefix)
+
 
 ## Um dino do jogador subiu de nível pelo treino: aviso na tela e uma linha no registro.
 func _on_dino_leveled_up(species_key: String, level: int, count: int) -> void:
@@ -501,7 +547,7 @@ func _bind_dino_bag(player: Player) -> void:
 	bag_panel.notice.connect(_show_notice)
 	bag_panel.visibility_changed.connect(func() -> void:
 		_crosshair.visible = not bag_panel.visible
-		_prompt_label.visible = not bag_panel.visible)
+		_set_prompt_visible(not bag_panel.visible))
 
 
 ## Painel da serraria: abre com [E] na máquina (ela chama o painel pelo grupo). Esconde
@@ -513,7 +559,7 @@ func _bind_sawmill_panel(player: Player) -> void:
 	sawmill_panel.notice.connect(_show_notice)
 	sawmill_panel.visibility_changed.connect(func() -> void:
 		_crosshair.visible = not sawmill_panel.visible
-		_prompt_label.visible = not sawmill_panel.visible)
+		_set_prompt_visible(not sawmill_panel.visible))
 
 
 ## Painel de atributos do dino do jogador: [I] mirando no dino. Esconde a mira com o painel aberto.
@@ -524,7 +570,7 @@ func _bind_dino_stats(player: Player) -> void:
 	stats_panel.bind_player(player)
 	stats_panel.visibility_changed.connect(func() -> void:
 		_crosshair.visible = not stats_panel.visible
-		_prompt_label.visible = not stats_panel.visible)
+		_set_prompt_visible(not stats_panel.visible))
 
 
 ## Aviso do equipamento ("Camisa equipada", "Guarda quebrada"...). O nome do item entra em {item}.
@@ -550,7 +596,7 @@ func _on_death_opened() -> void:
 	_taming_panel.bind_taming(null)
 	_player.builder.cancel_placement()
 	_crosshair.visible = false
-	_prompt_label.text = ""
+	set_prompt_text("")
 	_death_screen.focus_first.call_deferred()
 
 

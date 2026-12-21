@@ -12,7 +12,7 @@ const ARROW_SECONDS: float = 6.0
 const ARROW_FADE_SECONDS: float = 1.0
 ## Altura do texto, como fração da tela de cima para baixo.
 const TEXT_TOP_FRACTION: float = 0.22
-const TEXT_SIZE: int = 30
+const TEXT_SIZE: int = 22
 const TEXT_COLOR: Color = Color(1.0, 0.16, 0.12)
 ## Margem da seta até a borda, e as faixas que ela não ocupa.
 const ARROW_MARGIN: float = 56.0
