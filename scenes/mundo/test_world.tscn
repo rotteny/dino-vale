@@ -23,22 +23,34 @@
 [ext_resource type="Resource" path="res://data/itens/red_berry.tres" id="red_berry"]
 [ext_resource type="Resource" path="res://data/itens/yellow_berry.tres" id="yellow_berry"]
 
+[ext_resource type="Shader" path="res://assets/shaders/sky_clouds.gdshader" id="sky_shader"]
+[ext_resource type="Shader" path="res://assets/shaders/ground_blend.gdshader" id="ground_shader"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/ground_grass.jpg" id="ground_grass"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/ground_dirt.jpg" id="ground_dirt"]
+[ext_resource type="Texture2D" path="res://assets/textures/ground/ground_gravel.jpg" id="ground_gravel"]
+[ext_resource type="Script" path="res://scripts/ground_splat.gd" id="ground_splat"]
 [ext_resource type="PackedScene" path="res://scenes/mundo/scale_model.tscn" id="scale_model"]
 [ext_resource type="PackedScene" path="res://assets/models/dinos/apatosaurus.fbx" id="apatosaurus_fbx"]
 [ext_resource type="PackedScene" path="res://assets/models/dinos/trex.fbx" id="trex_fbx"]
 
-[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial"]
+[sub_resource type="ShaderMaterial" id="SkyMaterial"]
+shader = ExtResource("sky_shader")
 
 [sub_resource type="Sky" id="Sky"]
 sky_material = SubResource("SkyMaterial")
+process_mode = 1
+radiance_size = 1
 
 [sub_resource type="Environment" id="Environment"]
 background_mode = 2
 sky = SubResource("Sky")
 tonemap_mode = 2
 
-[sub_resource type="StandardMaterial3D" id="GroundMaterial"]
-albedo_color = Color(0.42, 0.5, 0.36, 1)
+[sub_resource type="ShaderMaterial" id="GroundMaterial"]
+shader = ExtResource("ground_shader")
+shader_parameter/grass_tex = ExtResource("ground_grass")
+shader_parameter/dirt_tex = ExtResource("ground_dirt")
+shader_parameter/gravel_tex = ExtResource("ground_gravel")
 
 [sub_resource type="BoxMesh" id="GroundMesh"]
 material = SubResource("GroundMaterial")
@@ -71,6 +83,7 @@ shadow_enabled = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 
 [node name="Mesh" type="MeshInstance3D" parent="Ground" unique_id=1655240239]
+script = ExtResource("ground_splat")
 mesh = SubResource("GroundMesh")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Ground" unique_id=2093674481]

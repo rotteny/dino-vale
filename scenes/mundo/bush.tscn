@@ -4,19 +4,10 @@
 [ext_resource type="Resource" path="res://data/itens/fiber.tres" id="2"]
 [ext_resource type="Resource" path="res://data/itens/lilac_berry.tres" id="3"]
 [ext_resource type="Script" path="res://scripts/random_size.gd" id="4"]
+[ext_resource type="ArrayMesh" path="res://assets/models/world/natureza/bush_common.res" id="bushmesh"]
 
 [sub_resource type="SphereShape3D" id="AreaShape"]
 radius = 0.9
-
-[sub_resource type="StandardMaterial3D" id="LeavesMaterial"]
-albedo_color = Color(0.22, 0.4, 0.2, 1)
-
-[sub_resource type="SphereMesh" id="LeavesMesh"]
-material = SubResource("LeavesMaterial")
-radius = 0.75
-height = 1.1
-radial_segments = 7
-rings = 4
 
 [sub_resource type="SceneReplicationConfig" id="StateConfig"]
 properties/0/path = NodePath(".:fiber_left")
@@ -39,8 +30,8 @@ position = Vector3(0, 0.5, 0)
 shape = SubResource("AreaShape")
 
 [node name="Leaves" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.45, 0)
-mesh = SubResource("LeavesMesh")
+position = Vector3(0, 0, 0)
+mesh = ExtResource("bushmesh")
 
 [node name="Fruits" type="Node3D" parent="."]
 

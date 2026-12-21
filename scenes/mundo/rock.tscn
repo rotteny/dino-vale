@@ -1,20 +1,14 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/random_size.gd" id="rs"]
 [ext_resource type="Script" path="res://scenes/mundo/resource_node.gd" id="rn"]
+[ext_resource type="Script" path="res://scripts/mesh_variant.gd" id="mv"]
+[ext_resource type="ArrayMesh" path="res://assets/models/world/natureza/rock_medium_1.res" id="r1"]
+[ext_resource type="ArrayMesh" path="res://assets/models/world/natureza/rock_medium_2.res" id="r2"]
+[ext_resource type="ArrayMesh" path="res://assets/models/world/natureza/rock_medium_3.res" id="r3"]
 
 [sub_resource type="SphereShape3D" id="RockShape"]
 radius = 0.7
-
-[sub_resource type="StandardMaterial3D" id="RockMaterial"]
-albedo_color = Color(0.5, 0.5, 0.52, 1)
-
-[sub_resource type="SphereMesh" id="RockMesh"]
-material = SubResource("RockMaterial")
-radius = 0.7
-height = 1.4
-radial_segments = 7
-rings = 3
 
 [sub_resource type="SceneReplicationConfig" id="StateConfig"]
 properties/0/path = NodePath(".:state")
@@ -54,8 +48,13 @@ shape = SubResource("RockShape")
 [node name="Visual" type="Node3D" parent="."]
 
 [node name="Mesh" type="MeshInstance3D" parent="Visual"]
-position = Vector3(0, 0.3, 0)
-mesh = SubResource("RockMesh")
+position = Vector3(0, 0, 0)
+mesh = ExtResource("r1")
+
+[node name="MeshVariant" type="Node" parent="." node_paths=PackedStringArray("primary")]
+script = ExtResource("mv")
+primary = NodePath("../Visual/Mesh")
+primary_meshes = Array[Mesh]([ExtResource("r1"), ExtResource("r2"), ExtResource("r3")])
 
 [node name="RandomSize" type="Node" parent="."]
 script = ExtResource("rs")
