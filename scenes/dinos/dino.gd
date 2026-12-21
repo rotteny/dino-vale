@@ -163,6 +163,12 @@ var net_points: PackedInt32Array:
 		return genes.points.duplicate()
 	set(value):
 		genes.points = value
+## Qualidade sorteada de cada atributo. Viaja junto dos pontos; o cliente só recebe, nunca sorteia.
+var net_values: PackedInt32Array:
+	get:
+		return genes.values.duplicate()
+	set(value):
+		genes.values = DinoGenes.sanitize_net_values(value)
 
 ## Mutação e idade também viajam: só servem para a cor, a placa e o tamanho.
 var net_mutations: int:
@@ -710,8 +716,12 @@ func receive_torpor(torpor: float, thrower: Player) -> void:
 func _look_for_prey(delta: float) -> void:
 	_hunt_rest_left -= delta
 	_scan_left -= delta
-	if species.sight_range <= 0.0 or _hunt_rest_left > 0.0 or _scan_left > 0.0:
+	if species.sight_range <= 0.0 or _scan_left > 0.0:
 		return
+	# No começo do descanso ignora todos; depois, só quem chega bem perto o provoca.
+	if _hunt_rest_left > species.hunt_rest - species.hunt_rest_grace:
+		return
+	var hunt_range := species.rest_wake_range if _hunt_rest_left > 0.0 else species.sight_range
 	# Filhote não caça.
 	if get_growth_stage() == GrowthStage.BABY:
 		return
@@ -719,8 +729,9 @@ func _look_for_prey(delta: float) -> void:
 	# Zonzo demais para caçar.
 	if _is_groggy():
 		return
-	var prey := _find_prey()
+	var prey := _find_prey(null, hunt_range)
 	if prey:
+		_hunt_rest_left = 0.0
 		_target = prey
 		_enter(State.CHASE)
 
@@ -763,7 +774,7 @@ func _update_interest(delta: float) -> void:
 	_interest_left -= delta
 	if _interest_left > 0.0:
 		return
-	var other := _find_prey(_target)
+	var other := _find_prey(_target, species.sight_range)
 	if other:
 		_target = other
 	else:
@@ -780,10 +791,10 @@ func _give_up_chase() -> void:
 	_enter(State.IDLE)
 
 
-## O ser à vista mais perto que ele pode caçar, ignorando `ignored`.
-func _find_prey(ignored: Node3D = null) -> Node3D:
+## O ser mais perto que ele pode caçar até `max_distance`, ignorando `ignored`.
+func _find_prey(ignored: Node3D, max_distance: float) -> Node3D:
 	var nearest: Node3D = null
-	var nearest_distance := species.sight_range
+	var nearest_distance := max_distance
 	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
 		if being == ignored:
 			continue
@@ -837,6 +848,8 @@ func _process_chase(delta: float) -> void:
 		_play("Run")
 		_move_towards(to_target, species.run_speed, delta)
 		return
+	# Alcançou: a briga renova o interesse. Só se cansa de quem não consegue pegar.
+	_interest_target = null
 	_stop()
 	_play("Idle")
 	# Quem golpeia com a cauda vira as costas ao alvo em vez de encará-lo.
@@ -1363,19 +1376,11 @@ func _on_tamed() -> void:
 	_interaction.refresh()
 
 
-## Calcula Vida, Vigor e Força pelo nível e pelos pontos, e enche as barras.
+## Calcula Vida, Vigor e Força pelo nível e pelos pontos sorteados (DinoStats), e enche as barras.
 func _apply_genes() -> void:
-	var levels := genes.get_level() - 1
-	var health_points := genes.get_points(DinoGenes.Attribute.HEALTH)
-	var strength_points := genes.get_points(DinoGenes.Attribute.STRENGTH)
-	var stamina_points := genes.get_points(DinoGenes.Attribute.STAMINA)
-	_strength = species.strength * (
-		1.0 + species.strength_per_level * levels + species.strength_per_point * strength_points
-	)
-	stamina.reset(species.max_stamina * (1.0 + species.stamina_per_point * stamina_points))
-	health.reset(species.max_health * (
-		1.0 + species.health_per_level * levels + species.health_per_point * health_points
-	))
+	_strength = DinoStats.get_strength(species, genes)
+	stamina.reset(DinoStats.get_stamina(species, genes))
+	health.reset(DinoStats.get_health(species, genes))
 	_refresh_nameplate()
 
 
@@ -1453,6 +1458,7 @@ func get_save_data() -> Dictionary:
 		"home": SaveGame.from_vector(_home),
 		"sex": genes.sex,
 		"points": Array(genes.points),
+		"values": Array(genes.values),
 		"health_fraction": health.get_fraction(),
 		"stamina_fraction": stamina.get_fraction(),
 		"order": _order,
@@ -1471,7 +1477,9 @@ func get_save_data() -> Dictionary:
 ## _ready, que já sorteou genes novos: aqui eles são trocados pelos salvos.
 func load_save_data(data: Dictionary) -> void:
 	genes.sex = int(data["sex"]) as DinoGenes.Sex
-	genes.points = PackedInt32Array(data["points"])
+	genes.points = DinoGenes.sanitize_points(data["points"])
+	# Save antigo não tem a qualidade: cada ponto vale o cheio, e os atributos ficam como eram.
+	genes.values = DinoGenes.sanitize_values(data.get("values"), genes.points)
 	# Saves antigos não têm estes campos: sem mutação e adulto.
 	genes.mutations = clampi(DinoGenes.to_int(data.get("mutations"), 0), 0, DinoGenes.MAX_MUTATIONS)
 	var attribute := DinoGenes.to_int(data.get("mutated_attr"), -1)

@@ -93,6 +93,9 @@ properties/24/replication_mode = 2
 properties/25/path = NodePath(".:is_cared")
 properties/25/spawn = true
 properties/25/replication_mode = 2
+properties/26/path = NodePath(".:net_values")
+properties/26/spawn = true
+properties/26/replication_mode = 2
 
 [node name="Dino" type="CharacterBody3D"]
 collision_layer = 8

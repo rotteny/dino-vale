@@ -63,6 +63,10 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 @export var sight_range: float = 0.0
 ## Segundos sem caçar depois de matar uma presa.
 @export var hunt_rest: float = 60.0
+## Descansando, ainda ataca quem chega a esta distância, em metros. Só não vale nos
+## primeiros hunt_rest_grace segundos, a chance de quem fugiu se afastar.
+@export var rest_wake_range: float = 6.0
+@export var hunt_rest_grace: float = 10.0
 ## Quem caça perde o interesse no alvo depois de um tempo sorteado nesta
 ## faixa, em segundos, e procura outro. Sem outro à vista, volta ao mesmo.
 @export var interest_seconds_min: float = 12.0

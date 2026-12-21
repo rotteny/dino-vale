@@ -22,11 +22,11 @@ const APTITUDE_MAX_BONUS: float = 0.20
 
 
 ## Unidades que um golpe inteiro rende (antes de dividir entre os alvos).
-func get_units(strength: float, aptitude_points: int) -> float:
+func get_units(strength: float, aptitude_points: float) -> float:
 	if per_strength > 0.0:
 		return strength * per_strength * (1.0 + get_aptitude_bonus(aptitude_points))
 	return fixed_units
 
 
-static func get_aptitude_bonus(aptitude_points: int) -> float:
-	return clampf(float(aptitude_points) * APTITUDE_PER_POINT, 0.0, APTITUDE_MAX_BONUS)
+static func get_aptitude_bonus(aptitude_points: float) -> float:
+	return clampf(aptitude_points * APTITUDE_PER_POINT, 0.0, APTITUDE_MAX_BONUS)

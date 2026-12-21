@@ -7,6 +7,7 @@ signal quit_requested
 
 const PAUSE_SCENE: PackedScene = preload("res://scenes/ui/pause_menu.tscn")
 const BAG_PANEL_SCENE: PackedScene = preload("res://scenes/ui/dino_bag_panel.tscn")
+const STATS_PANEL_SCENE: PackedScene = preload("res://scenes/ui/dino_stats_panel.tscn")
 ## Altura de uma linha do texto de interação, em pixels.
 const PROMPT_LINE_HEIGHT: float = 34.0
 
@@ -144,6 +145,7 @@ func bind_player(player: Player) -> void:
 	player.hotbar.assign_failed.connect(_show_notice)
 	player.melee_attack.gathered.connect(_on_gathered)
 	_bind_dino_bag(player)
+	_bind_dino_stats(player)
 
 
 func _on_health_changed(current: float, maximum: float) -> void:
@@ -471,6 +473,16 @@ func _bind_dino_bag(player: Player) -> void:
 	bag_panel.visibility_changed.connect(func() -> void:
 		_crosshair.visible = not bag_panel.visible
 		_prompt_label.visible = not bag_panel.visible)
+
+
+## Painel de atributos do dino do jogador: [I] mirando no dino. Esconde a mira com o painel aberto.
+func _bind_dino_stats(player: Player) -> void:
+	var stats_panel := STATS_PANEL_SCENE.instantiate() as DinoStatsPanel
+	add_child(stats_panel)
+	stats_panel.bind_player(player)
+	stats_panel.visibility_changed.connect(func() -> void:
+		_crosshair.visible = not stats_panel.visible
+		_prompt_label.visible = not stats_panel.visible)
 
 
 ## Aviso do equipamento ("Camisa equipada", "Guarda quebrada"...). O nome do item entra em {item}.

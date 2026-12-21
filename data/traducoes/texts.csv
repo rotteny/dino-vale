@@ -334,3 +334,15 @@ DIR_BACK_LEFT,atrás e à esquerda,behind and to the left
 DIR_LEFT,à esquerda,to the left
 DIR_FRONT_LEFT,à frente e à esquerda,ahead and to the left
 PROMPT_ALERTS,"Alerta: avisa de animais selvagens a até {m} m","Alert: warns of wild animals within {m} m"
+PROMPT_STATS,[I] Atributos,[I] Attributes
+UI_DINO_STATS_CLOSE,I / Esc: fechar,I / Esc: close
+UI_DINO_COL_ATTRIBUTE,Atributo,Attribute
+UI_DINO_COL_VALUE,Valor,Value
+UI_DINO_POINTS,Pontos,Points
+UI_DINO_COL_QUALITY,Qualidade,Quality
+UI_DINO_QUALITY_HINT,A qualidade aparece a partir do nível {level},Quality shows from level {level}
+UI_QUALITY_1,Fraco,Weak
+UI_QUALITY_2,Regular,Fair
+UI_QUALITY_3,Bom,Good
+UI_QUALITY_4,Ótimo,Great
+UI_QUALITY_5,Excepcional,Exceptional

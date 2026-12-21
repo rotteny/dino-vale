@@ -137,8 +137,7 @@ func get_capacity() -> float:
 
 
 func _compute_capacity() -> float:
-	var points := clampi(dino.genes.get_points(DinoGenes.Attribute.CARRY), 0, DinoGenes.MAX_LEVEL)
-	return dino.species.bag_capacity * (1.0 + dino.species.bag_per_point * points)
+	return DinoStats.get_bag_capacity(dino.species, dino.genes)
 
 
 func is_allowed(item: ItemData) -> bool:
