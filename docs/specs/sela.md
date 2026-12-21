@@ -83,7 +83,7 @@ Conflito: E já faz três coisas (seguir, ficar, trabalhar); R monta; C acasala;
 - Regra "Montaria" (decisoes 2026-12-20, `Rider`): hoje R monta sem exigir nada; passa a exigir sela. Atualizar decisoes.md.
 - `docs/recursos.md` linha 4 da cadeia de couro cita "sela e bolsa de carga" na bancada de carpinteiro: consistente com nível 2; falta registrar nível 1 na bancada rústica.
 - Saves existentes com Trike domado ficam sem sela e não montam até criar uma: anunciar.
-- Bônus de casal (proximos-blocos, `Health.incoming_multiplier`): a sela usa o mesmo multiplicador; implementar como um segundo fator (`saddle_multiplier`) separado, não sobrescrever.
+- Bônus de casal (bloco 25, feito): é um segundo fator (`Health.pair_multiplier`), separado de `saddle_multiplier`; os dois se multiplicam.
 - Filhote não monta (já regra) e jovem: confirmar; a regra de montar hoje diz "adulto faz tudo" e jovem pode montar? Verificar no código antes de implementar a restrição de selar.
 
 ## Critérios de teste
@@ -115,7 +115,7 @@ Conflito: E já faz três coisas (seguir, ficar, trabalhar); R monta; C acasala;
 
 ## Resultado do bloco 24 (implementação, 2026-12-21)
 - Critério 2 (carga estourada ao criar): a sela (6 kg) pesa menos que os materiais (10,6 kg), então criar nunca estoura a carga a partir de uma mochila válida; a regra (`has_room_after_spending`) foi testada baixando o limite para 5 kg.
-- Critério 6 (parceiro de casal, 81%) e a combinação x0,81: o bônus de casal ainda não existe; só o fator da sela (0,9) foi testado, em campo separado.
+- Critério 6 (parceiro de casal, 81%): testado no bloco 25, com o bônus de casal pronto. Trike selado nível 1 com parceira a 4 m, golpe de 100: recebeu 81 (0,90 x 0,90); só sela: 90; só casal: 90; fome (sem fonte): 100. Verificado em headless (`Health.saddle_multiplier` x `Health.pair_multiplier`).
 - Critério 9 (posto): testado forçando o estado `WORK` do dino, não com uma serraria de verdade.
 - Critério 16 (co-op) e 13 foram testados em processos separados (host + cliente; servidor dedicado + dois clientes).
-- Fora do escopo agora: níveis 2 e 3 (sem item, receita nem ação de melhoria), bônus de casal, couro, quitina, metal, novas espécies.
+- Fora do escopo agora: níveis 2 e 3 (sem item, receita nem ação de melhoria), couro, quitina, metal, novas espécies.

@@ -78,6 +78,11 @@ const BEINGS_GROUP: StringName = &"beings"
 const SCAN_INTERVAL: float = 0.5
 ## Abertura do golpe: 0.5 pega quem está até 60 graus para cada lado da frente.
 const STRIKE_ARC: float = 0.5
+## Segundos entre uma checagem do bônus de casal e outra (cada dino começa em
+## um ponto sorteado, para não checar todos no mesmo quadro).
+const PAIR_CHECK_SECONDS: float = 1.0
+## Raio mínimo, em metros, em que o parceiro conta como "por perto".
+const PAIR_MIN_RADIUS: float = 8.0
 ## Diferença de altura que o golpe ainda alcança, em metros.
 const STRIKE_HEIGHT: float = 2.0
 ## Ganho de velocidade montado, em metros por segundo ao quadrado.
@@ -115,6 +120,9 @@ var saddle_level: int = 0:
 			return
 		saddle_level = clamped
 		_refresh_saddle()
+## Bônus de casal ativo. Só quem hospeda decide (_refresh_mate, a cada segundo);
+## o bool viaja só para a placa mostrar o coração. Não vai para o save: é recalculado.
+var has_mate: bool = false
 ## O que a rede envia. Um Resource não viaja, então os genes vão em partes.
 var net_position: Vector3
 var net_yaw: float = 0.0
@@ -173,6 +181,7 @@ var _since_hit: float = 1000000.0
 var _saddle: Node3D
 var _saddle_bones: Vector2i = Vector2i(-1, -1)
 var _feed_check_left: float = 0.0
+var _pair_check_left: float = 0.0
 var _work_station: WorkStation
 var _work_tree: Node3D
 var _work_left: float = 0.0
@@ -224,6 +233,7 @@ func _ready() -> void:
 			growth_age = 0.0
 		_publish_motion()
 	_meat_left = species.meat_amount
+	_pair_check_left = randf() * PAIR_CHECK_SECONDS
 	taming.setup(species, genes)
 	_setup_body()
 	_setup_model()
@@ -264,6 +274,7 @@ func _physics_process(delta: float) -> void:
 	if taming.is_tamed() and not health.is_dead():
 		_process_hunger(delta)
 		_process_growth(delta)
+	_process_pair(delta)
 	_state_time += delta
 	_since_hit += delta
 	_cooldown_left -= delta
@@ -841,6 +852,8 @@ func _strike_area() -> void:
 	var damage := _strength * get_damage_multiplier()
 	if damage <= 0.0:
 		return
+	if has_mate:
+		damage *= species.pair_damage_dealt
 	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
 		if not _can_hurt(being):
 			continue
@@ -1040,7 +1053,7 @@ func _on_state_received() -> void:
 
 
 func _refresh_nameplate() -> void:
-	_nameplate.show_identity(get_title(), genes.sex)
+	_nameplate.show_identity(get_title(), genes.sex, has_mate)
 
 
 func _is_groggy() -> bool:
@@ -1062,6 +1075,44 @@ func _react_to(attacker: Node3D, alert_herd: bool = true) -> void:
 		_enter(State.FLEE)
 	elif _state != State.ATTACK:
 		_enter(State.CHASE)
+
+
+## Só no host. Uma vez por segundo, reavalia o bônus de casal. O dino perde o bônus
+## em até 1 s depois que o parceiro sai do raio, morre ou é nocauteado.
+func _process_pair(delta: float) -> void:
+	_pair_check_left -= delta
+	if _pair_check_left > 0.0:
+		return
+	_pair_check_left += PAIR_CHECK_SECONDS
+	_refresh_mate()
+
+
+func _refresh_mate() -> void:
+	var value := _find_mate() != null
+	health.pair_multiplier = species.pair_damage_taken if value else 1.0
+	if value == has_mate:
+		return
+	has_mate = value
+	_refresh_nameplate()
+
+
+## Parceiro: mesma espécie, sexo oposto, vivo, acordado, jovem ou adulto, dentro do
+## raio. Os dois precisam estar aptos (filhote não dá nem recebe o bônus).
+func _find_mate() -> Dino:
+	if not _can_pair():
+		return null
+	var radius := maxf(PAIR_MIN_RADIUS, species.body_length * species.pair_radius_mult)
+	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
+		var other := being as Dino
+		if other == null or other == self or other.species != species or other.genes.sex == genes.sex:
+			continue
+		if other._can_pair() and other.global_position.distance_to(global_position) <= radius:
+			return other
+	return null
+
+
+func _can_pair() -> bool:
+	return not health.is_dead() and not taming.is_asleep() and get_growth_stage() != GrowthStage.BABY
 
 
 ## Chama os da mesma espécie que estão por perto e tranquilos.

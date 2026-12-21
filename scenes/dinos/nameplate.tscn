@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scenes/dinos/nameplate.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/ui/sex_male.svg" id="2"]
+[ext_resource type="Texture2D" path="res://assets/ui/pair_heart.svg" id="3"]
 
 [node name="Nameplate" type="Node3D"]
 script = ExtResource("1")
@@ -19,3 +20,10 @@ pixel_size = 0.008
 billboard = 1
 render_priority = 3
 texture = ExtResource("2")
+
+[node name="PairSprite" type="Sprite3D" parent="."]
+visible = false
+pixel_size = 0.008
+billboard = 1
+render_priority = 3
+texture = ExtResource("3")

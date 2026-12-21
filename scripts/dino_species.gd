@@ -129,6 +129,15 @@ extends Resource
 @export var ride_speed: float = 4.5
 
 
+@export_group("Casal")
+## Bônus de casal: com um parceiro vivo, acordado e adulto ou jovem da mesma
+## espécie e do sexo oposto por perto, o dino causa e recebe dano diferente.
+## O recebido vale só para golpes (fome e torpor não mudam).
+@export_range(1.0, 1.2) var pair_damage_dealt: float = 1.1
+@export_range(0.8, 1.0) var pair_damage_taken: float = 0.9
+## "Por perto" é o maior entre Dino.PAIR_MIN_RADIUS e body_length * este valor, em metros.
+@export var pair_radius_mult: float = 3.0
+
 @export_group("Criação")
 ## Distância máxima entre a fêmea e o macho para acasalar, em metros.
 @export var mate_radius: float = 12.0
