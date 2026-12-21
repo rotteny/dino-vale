@@ -468,7 +468,29 @@ func get_order() -> State:
 ## Passa o dino domado para a próxima ordem: seguir, ficar e, perto de um
 ## posto da função dele, trabalhar.
 func change_order() -> void:
-	_order = get_next_order()
+	_apply_order(get_next_order())
+
+
+## Ordem pedida pelo dono na tela do dino (só em quem hospeda). Seguir, ficar ou trabalhar
+## (este só com posto perto). Devolve true se aplicou; dono e distância o chamador confere.
+func set_owner_order(order: State) -> bool:
+	if not order in [State.FOLLOW, State.STAY, State.WORK]:
+		return false
+	if health.is_dead() or not taming.is_tamed() or get_state() in [State.MOUNTED, State.UNCONSCIOUS, State.DEAD]:
+		return false
+	if order == State.WORK and find_work_station() == null:
+		return false
+	_apply_order(order)
+	return true
+
+
+## O dono pede uma ordem pela tela do dino: no host aplica, no cliente o host confere e aplica.
+func request_owner_order(order: State) -> void:
+	_interaction.request_order(order)
+
+
+func _apply_order(order: State) -> void:
+	_order = order
 	_work_station = find_work_station() if _order == State.WORK else null
 	# Uma ordem também interrompe uma luta.
 	_target = null

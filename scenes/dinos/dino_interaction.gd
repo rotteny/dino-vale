@@ -25,17 +25,10 @@ func get_prompt() -> String:
 	if dino.taming.is_tamed():
 		var key := "PROMPT_OWNED"
 		var is_mine := dino.taming.is_owned_by(Player.get_local(get_tree()))
-		var station_name := ""
+		# O dono abre a tela do dino com o [E]: carga, atributos e ordens ficam nela.
 		if is_mine:
-			match dino.get_next_order():
-				Dino.State.STAY:
-					key = "PROMPT_STAY"
-				Dino.State.WORK:
-					key = "PROMPT_WORK"
-					station_name = tr(dino.find_work_station().name_key)
-				_:
-					key = "PROMPT_FOLLOW"
-		var prompt := tr(key).format({"dino": dino_name, "owner": dino.taming.get_owner_name(), "station": station_name})
+			key = "PROMPT_OPEN"
+		var prompt := tr(key).format({"dino": dino_name, "owner": dino.taming.get_owner_name()})
 		# Filhote e jovem mostram o estágio para todos.
 		var stage_key := dino.get_growth_stage_key()
 		if not stage_key.is_empty():
@@ -50,10 +43,7 @@ func get_prompt() -> String:
 		# O dono vê quanto o dino ainda tem na barriga.
 		if is_mine:
 			prompt += "\n" + tr("PROMPT_FOOD").format({"percent": roundi(dino.get_food_fraction() * 100.0)})
-			prompt += "\n" + tr("PROMPT_STATS")
 			prompt += _get_breeding_line()
-			if dino.bag != null and dino.is_adult():
-				prompt += "\n" + tr("PROMPT_BAG")
 			if dino.get_growth_stage() == Dino.GrowthStage.BABY:
 				prompt += "\n" + tr("PROMPT_FEED_BABY")
 		return prompt + _get_mount_lines(is_mine)
@@ -71,8 +61,40 @@ func interact(player: Player) -> void:
 		dino.harvest(player)
 	elif dino.taming.is_asleep():
 		dino.taming.feed(player)
-	elif dino.taming.is_owned_by(player):
-		dino.change_order()
+	# Dono: o [E] abre a tela do dino no jogador local (opens_local_ui); nada a fazer no host.
+
+
+## O [E] no próprio dino (vivo e acordado) abre a tela do dino, só no jogador local.
+func opens_local_ui(player: Player) -> bool:
+	return not dino.health.is_dead() and not dino.taming.is_asleep() and dino.taming.is_owned_by(player)
+
+
+## Pedido do dono (botões da tela do dino) para dar uma ordem. No host aplica direto; no
+## cliente pede ao host, que confere tudo de novo.
+func request_order(order: Dino.State) -> void:
+	if multiplayer.is_server():
+		apply_order_request(multiplayer.get_unique_id(), order)
+	else:
+		_request_order.rpc_id(1, order)
+
+
+## Só no host: aplica a ordem de `sender` se ele é o dono, está perto e o valor é válido.
+## Dado de rede não é confiável: tipo, faixa e dono são conferidos. Devolve true se aplicou.
+func apply_order_request(sender: int, value: Variant) -> bool:
+	if typeof(value) != TYPE_INT or not multiplayer.is_server() or not is_instance_valid(dino):
+		return false
+	var owner_player := dino.taming.get_tamer()
+	if owner_player == null or owner_player.get_multiplayer_authority() != sender:
+		return false
+	if owner_player.is_dead() or not owner_player.is_near(dino):
+		return false
+	return dino.set_owner_order(value as Dino.State)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_order(value: int) -> void:
+	if multiplayer.is_server():
+		apply_order_request(multiplayer.get_remote_sender_id(), value)
 
 
 ## [E] no corpo: o que dá para pegar agora (carne, couro, sela). O couro só sai com o machado

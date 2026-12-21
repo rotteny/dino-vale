@@ -10,6 +10,8 @@ signal mate_failed(reason_key: String)
 signal feed_failed(reason_key: String)
 ## Resposta ao pedido de colocar ou tirar a sela (sucesso ou motivo da recusa).
 signal saddle_notice(notice_key: String)
+## O [E] foi num alvo que abre uma tela local (a do dino): o HUD abre e nada vai ao host.
+signal local_ui_requested(target: Interactable)
 
 @export var player: Player
 
@@ -32,7 +34,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if player.is_ui_busy():
 		return
 	if event.is_action_pressed("interact") and is_instance_valid(_target):
-		_request_interact.rpc_id(1, _target.get_path())
+		if _target.opens_local_ui(player):
+			local_ui_requested.emit(_target)
+		else:
+			_request_interact.rpc_id(1, _target.get_path())
 		_update_target()
 	if event.is_action_pressed("mate") and is_instance_valid(_target) and _target is DinoInteraction:
 		_request_mate.rpc_id(1, _target.get_path())

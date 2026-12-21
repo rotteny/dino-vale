@@ -22,6 +22,8 @@ signal station_opened(station_id: StringName)
 signal alerted(kind: int, bearing: int, distance: int)
 ## Um dino do jogador subiu de nível pelo treino (só no computador do dono).
 signal dino_leveled_up(species_key: String, level: int, count: int)
+## Um menu (inventário, tela do dino, serraria...) abriu ou fechou.
+signal menu_toggled(open: bool)
 
 const PLAYERS_GROUP: StringName = &"players"
 ## Distância máxima aceita por quem hospeda para interagir, em metros. Folgada,
@@ -229,6 +231,7 @@ func place_at(to: Vector3) -> void:
 func set_menu_open(open: bool) -> void:
 	_menu_open = open
 	_update_cursor()
+	menu_toggled.emit(open)
 
 
 func is_menu_open() -> bool:
