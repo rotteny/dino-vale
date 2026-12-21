@@ -21,7 +21,7 @@ Existem 8 (`fiber`, `herb`, 3 frutas, `meat`, `compy_egg`, `stone`, `wood`); 16 
 | id | Nome | Fonte | Dino em escala | Era | Usos |
 |---|---|---|---|---|---|
 | `fiber` | Fibra | Mão, arbustos [existe] | Therizinosaurus | 1 | Corda, kits, rações |
-| `thatch` | Palha | Mão, grama alta da planície [novo] | Therizinosaurus (futuro); Triceratops solta um pouco na serraria | 1 | Construção rústica, cama, isolar ovo |
+| `thatch` | Palha | Picareta em árvore, 1 a cada 3 golpes (P) [novo] | Therizinosaurus (futuro); Triceratops solta um pouco na serraria | 1 | Construção rústica, cama, isolar ovo |
 | `wood` | Madeira | Galho do chão na mão, machado em árvore (1 a cada 10 golpes) [existe] | Triceratops | 1 | Ferramentas, kits, lenha, tábua, construção, carvão vegetal |
 | `stone` | Pedra | Mão em pedra solta; picareta em rocha, 1 a cada 10 golpes [existe] | Ankylosaurus | 3 | Construção, forno, panela |
 | `flint` | Pedra lascada | Raro da picareta em rocha [novo] | Ankylosaurus | 1 | Faca, ponta, faísca |
@@ -45,7 +45,7 @@ Existem 8 (`fiber`, `herb`, 3 frutas, `meat`, `compy_egg`, `stone`, `wood`); 16 
 | `coal` | Carvão mineral | Raro da picareta em veio fundo [novo] | Ankylosaurus | 5 | Forja e caldeira |
 | `gem` | Gema | Marisco à mão; raro da picareta em geodo [novo] | Baryonyx (mergulho) | 5 | Lente do lampião, conforto |
 
-Ferramenta por recurso: mão = madeira (galho do chão), fibra, palha, fruta, erva, pedra solta, mel, pena do chão. Machado = madeira (raro: seiva). Picareta = pedra (raro: lascada), minério e carvão no veio, gema no geodo.
+Ferramenta por recurso: mão = madeira (galho do chão), fibra, fruta, erva, pedra solta, mel, pena do chão. Machado = madeira (raro: seiva). Picareta = palha na árvore, pedra (raro: lascada), minério e carvão no veio, gema no geodo.
 
 ## 2. Refinados (14 ids) e estações
 
@@ -94,7 +94,7 @@ Espécies futuras anotadas: **Therizinosaurus** (palha e fibra em escala); **Phi
 | 15 | Instalar pelo inventário | Existe |
 | 16 | Bancada rústica, machado, picareta, rochas, barra 1 a 9 | Existe; coleta pequena do jogador já nasce aqui (1 a cada 10 golpes) |
 | 17 | Arco, flechas, flecha tranquilizante, saco de dormir | Decidido pelo autor |
-| 18 | Palha (grama alta) + construções rústicas | Decidido pelo autor |
+| 18 | Galho e madeira viram `wood`; palha (picareta na árvore), fogueira com palha e madeira, palha nas receitas | Decidido pelo autor |
 | 19 | Serraria com Triceratops (madeira em escala, palha de brinde) e `plank` | Fecha o 3x do dino sobre o jogador |
 | 20 | Carcaça (couro, osso, gordura) e `rope`, `tanned_hide`, bancada de carpinteiro | Dá uso ao Deinonychus |
 | 21 | Pedreira do Ankylosaurus: pedra, lascada, `spark`; forno e `brick` | Era 3 |
