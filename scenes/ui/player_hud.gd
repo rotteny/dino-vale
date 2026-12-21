@@ -8,6 +8,10 @@ extends CanvasLayer
 var _notice_tween: Tween
 var _target: Interactable
 var _player: Player
+## Vida na última leitura, para perceber que caiu.
+var _last_health: float = -1.0
+var _damage_flash: Panel
+var _flash_tween: Tween
 
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _stamina_bar: ProgressBar = %StaminaBar
@@ -17,6 +21,27 @@ var _player: Player
 @onready var _taming_panel: TamingPanel = %TamingPanel
 @onready var _mount_panel: MountPanel = %MountPanel
 @onready var _build_hint_label: Label = %BuildHintLabel
+
+
+func _ready() -> void:
+	_build_damage_flash()
+
+
+## Moldura vermelha que pisca na borda da tela quando o jogador leva dano com o
+## inventário aberto. Fica atrás de tudo e não recebe cliques.
+func _build_damage_flash() -> void:
+	_damage_flash = Panel.new()
+	_damage_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_damage_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	box.border_color = Color(0.85, 0.1, 0.08, 0.85)
+	box.set_border_width_all(36)
+	box.border_blend = true
+	_damage_flash.add_theme_stylebox_override("panel", box)
+	_damage_flash.modulate.a = 0.0
+	add_child(_damage_flash)
+	move_child(_damage_flash, 0)
 
 
 ## Aviso fixo, até o jogador aparecer no mundo.
@@ -32,6 +57,7 @@ func bind_player(player: Player) -> void:
 	player.stamina.stamina_changed.connect(_on_stamina_changed)
 	_on_stamina_changed(player.stamina.get_stamina(), player.stamina.max_stamina)
 	player.health.changed.connect(_on_health_changed)
+	_last_health = player.health.get_health()
 	player.died.connect(_show_notice.bind("NOTICE_DIED"))
 	_on_health_changed(player.health.get_health(), player.health.max_health)
 	player.interactor.target_changed.connect(_on_target_changed)
@@ -55,6 +81,34 @@ func bind_player(player: Player) -> void:
 func _on_health_changed(current: float, maximum: float) -> void:
 	_health_bar.max_value = maximum
 	_health_bar.value = current
+	var lost := current < _last_health
+	_last_health = current
+	# Com o inventário aberto o jogador não vê o mundo direito: avisa que está apanhando.
+	if lost and current > 0.0 and _inventory_panel.visible:
+		flash_damage()
+
+
+## Pisca a borda da tela e mostra o aviso de dano. Não mexe no painel aberto.
+func flash_damage() -> void:
+	if _flash_tween:
+		_flash_tween.kill()
+	_damage_flash.modulate.a = 1.0
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(_damage_flash, "modulate:a", 0.0, 0.6)
+	_show_notice("NOTICE_UNDER_ATTACK")
+
+
+## Intensidade atual do flash (0 a 1), para os testes.
+func get_damage_flash_alpha() -> float:
+	return _damage_flash.modulate.a
+
+
+func get_notice_text() -> String:
+	return _notice_label.text
+
+
+func get_inventory_panel() -> InventoryPanel:
+	return _inventory_panel
 
 
 func _on_stamina_changed(current: float, maximum: float) -> void:
@@ -83,6 +137,11 @@ func _on_mounted(dino: Dino) -> void:
 
 
 func _on_crafted(item: ItemData, amount: int) -> void:
+	if item.is_kit():
+		# Kit novo: já fica selecionado no painel, com o botão Instalar à vista.
+		_inventory_panel.select_new_item(item)
+		_show_text(tr("NOTICE_KIT_CRAFTED").format({"item": tr(item.name_key)}))
+		return
 	_show_text(tr("NOTICE_CRAFTED").format({"item": tr(item.name_key), "amount": amount}))
 
 

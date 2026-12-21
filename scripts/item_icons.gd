@@ -3,9 +3,11 @@ extends RefCounted
 ## Ícones dos itens, gerados em tempo de execução (o projeto não tem arte de ícone).
 ##
 ## Para cada item com `world_mesh`, um SubViewport pequeno desenha a malha com câmera
-## e luz fixas, uma única vez. O resultado vira uma textura guardada em cache e o
-## viewport é descartado. Item sem malha não tem ícone (devolve null): a interface
-## desenha um quadrado colorido com as iniciais (veja get_fallback_color/get_initials).
+## e luz fixas, uma única vez. Kit de construção (`placed_scene`) é desenhado como a
+## miniatura da construção pronta: só as malhas da cena, sem scripts nem colisão.
+## O resultado vira uma textura guardada em cache e o viewport é descartado. Item sem
+## nada para desenhar não tem ícone (devolve null): a interface desenha um quadrado
+## colorido com as iniciais (veja get_fallback_color/get_initials).
 
 ## Lado do ícone, em pixels.
 const ICON_SIZE: int = 96
@@ -14,19 +16,22 @@ const ICON_SIZE: int = 96
 static var _cache: Dictionary[ItemData, ImageTexture] = {}
 
 
-## O ícone do item, ou null se ele não tem malha. A mesma textura volta nas próximas vezes.
+## O ícone do item, ou null se ele não tem o que desenhar. A mesma textura volta nas próximas vezes.
 static func get_icon(item: ItemData) -> Texture2D:
-	if item == null or item.world_mesh == null:
+	if item == null:
 		return null
 	if _cache.has(item):
 		return _cache[item]
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return null
+	var content := _make_content(item)
+	if content == null:
+		return null
 	var blank := Image.create(ICON_SIZE, ICON_SIZE, false, Image.FORMAT_RGBA8)
 	var texture := ImageTexture.create_from_image(blank)
 	_cache[item] = texture
-	_bake(tree, item.world_mesh, texture)
+	_bake(tree, content, texture)
 	return texture
 
 
@@ -51,8 +56,8 @@ static func clear_cache() -> void:
 
 
 ## Desenha a malha num viewport e copia o resultado para a textura.
-static func _bake(tree: SceneTree, mesh: Mesh, texture: ImageTexture) -> void:
-	var viewport := _make_viewport(mesh)
+static func _bake(tree: SceneTree, content: Node3D, texture: ImageTexture) -> void:
+	var viewport := _make_viewport(content)
 	# Deferido: quem pediu o ícone pode estar no meio de um _ready, e a raiz ainda "ocupada".
 	tree.root.add_child.call_deferred(viewport)
 	# Dois quadros: um para o viewport entrar na árvore, outro para ser desenhado.
@@ -67,7 +72,60 @@ static func _bake(tree: SceneTree, mesh: Mesh, texture: ImageTexture) -> void:
 		viewport.queue_free()
 
 
-static func _make_viewport(mesh: Mesh) -> SubViewport:
+## O que será desenhado: a miniatura da construção (kit) ou a malha do item no mundo.
+## Devolve null se não há nada para desenhar. Quem chama é dono do nó.
+static func _make_content(item: ItemData) -> Node3D:
+	var content := Node3D.new()
+	if item.placed_scene != null:
+		var source := item.placed_scene.instantiate() as Node3D
+		if source != null:
+			_copy_meshes(source, source, content)
+			source.free()
+	elif item.world_mesh != null:
+		var mesh_node := MeshInstance3D.new()
+		mesh_node.mesh = item.world_mesh
+		content.add_child(mesh_node)
+	if content.get_child_count() == 0:
+		content.free()
+		return null
+	return content
+
+
+## Copia as malhas (com os materiais) para "target", na posição relativa à raiz da cena.
+static func _copy_meshes(node: Node, root: Node3D, target: Node3D) -> void:
+	for child in node.get_children():
+		var mesh_node := child as MeshInstance3D
+		if mesh_node and mesh_node.mesh:
+			var copy := MeshInstance3D.new()
+			copy.mesh = mesh_node.mesh
+			copy.material_override = mesh_node.material_override
+			copy.transform = _get_transform_in(mesh_node, root)
+			target.add_child(copy)
+		_copy_meshes(child, root, target)
+
+
+static func _get_transform_in(node: Node3D, root: Node3D) -> Transform3D:
+	var result := Transform3D.IDENTITY
+	var current := node
+	while current != root and current != null:
+		result = current.transform * result
+		current = current.get_parent() as Node3D
+	return result
+
+
+## A caixa que envolve todas as malhas do conteúdo.
+static func _get_bounds(content: Node3D) -> AABB:
+	var bounds := AABB()
+	var first := true
+	for child in content.get_children():
+		var mesh_node := child as MeshInstance3D
+		var box := mesh_node.transform * mesh_node.mesh.get_aabb()
+		bounds = box if first else bounds.merge(box)
+		first = false
+	return bounds
+
+
+static func _make_viewport(content: Node3D) -> SubViewport:
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(ICON_SIZE, ICON_SIZE)
 	viewport.transparent_bg = true
@@ -75,10 +133,9 @@ static func _make_viewport(mesh: Mesh) -> SubViewport:
 	viewport.msaa_3d = Viewport.MSAA_4X
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
-	var mesh_node := MeshInstance3D.new()
-	mesh_node.mesh = mesh
-	mesh_node.rotation_degrees = Vector3(0.0, 25.0, 0.0)
-	viewport.add_child(mesh_node)
+	var bounds := _get_bounds(content)
+	content.rotation_degrees = Vector3(0.0, 25.0, 0.0)
+	viewport.add_child(content)
 
 	# Luz ambiente (o mundo do viewport é só dele) e uma luz direcional fixa.
 	var environment := Environment.new()
@@ -93,8 +150,7 @@ static func _make_viewport(mesh: Mesh) -> SubViewport:
 	viewport.add_child(light)
 
 	# Câmera ortogonal olhando o centro da malha, com enquadramento pelo tamanho dela.
-	var bounds := mesh.get_aabb()
-	var center := bounds.get_center()
+	var center := content.basis * bounds.get_center()
 	var extent := maxf(bounds.size.length(), 0.01)
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL

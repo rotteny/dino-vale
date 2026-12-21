@@ -1,23 +1,25 @@
 class_name RecipeRow
 extends PanelContainer
 ## Uma receita na lista "Criar": ícone do resultado, nome, ingredientes com
-## tem/precisa (vermelho o que falta) e o botão "Criar".
+## tem/precisa (vermelho o que falta), o botão "Criar" e, se há kit no inventário, "Instalar (N)".
 ##
 ## Sem material o botão fica desabilitado. A linha só avisa (sinal) que o
 ## jogador pediu; quem fabrica é o Crafter.
 
 signal craft_pressed(recipe: RecipeData)
+## O jogador quer instalar um kit já criado desta receita.
+signal install_pressed(kit: ItemData)
 
 const COLOR_ENOUGH: Color = Color("d6d6d6")
 const COLOR_MISSING: Color = Color("ff6b5e")
 
 var recipe: RecipeData
 var craft_button: Button
+var install_button: Button
 
 ## Um rótulo "Galho 3/5" por ingrediente.
 var _chips: Dictionary[ItemData, Label] = {}
 var _name_label: Label
-var _shortcut_label: Label
 
 
 func _init() -> void:
@@ -68,19 +70,19 @@ func setup(new_recipe: RecipeData) -> void:
 		ingredients.add_child(chip)
 		_chips[item] = label
 
-	if result.is_kit():
-		_shortcut_label = Label.new()
-		_shortcut_label.add_theme_font_size_override("font_size", 13)
-		_shortcut_label.add_theme_color_override("font_color", Color("9aa0a6"))
-		var key := Builder.get_shortcut_key_name(result)
-		_shortcut_label.text = tr("INV_INSTALL_SHORTCUT").format({"key": key})
-		texts.add_child(_shortcut_label)
-
+	var buttons := VBoxContainer.new()
+	buttons.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	buttons.add_theme_constant_override("separation", 4)
+	row.add_child(buttons)
 	craft_button = Button.new()
 	craft_button.text = tr("INV_CRAFT_BUTTON")
-	craft_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	craft_button.pressed.connect(func() -> void: craft_pressed.emit(recipe))
-	row.add_child(craft_button)
+	buttons.add_child(craft_button)
+	# Só construções têm "Instalar (N)", e só aparece quando há kit no inventário.
+	install_button = Button.new()
+	install_button.visible = false
+	install_button.pressed.connect(func() -> void: install_pressed.emit(recipe.result_item))
+	buttons.add_child(install_button)
 
 
 ## Atualiza "tem/precisa" de cada ingrediente e liga ou desliga o botão.
@@ -92,6 +94,9 @@ func refresh(inventory: Inventory) -> void:
 		label.text = "%s %d/%d" % [tr(item.name_key), owned, needed]
 		label.add_theme_color_override("font_color", COLOR_ENOUGH if owned >= needed else COLOR_MISSING)
 	craft_button.disabled = not inventory.has_items(recipe.ingredients)
+	var kits := inventory.get_amount(recipe.result_item) if recipe.result_item.is_kit() else 0
+	install_button.visible = kits > 0
+	install_button.text = tr("INV_INSTALL_COUNT").format({"amount": kits})
 
 
 ## O texto de um ingrediente ("Galho 3/5").
@@ -103,6 +108,3 @@ func get_chip_text(item: ItemData) -> String:
 func is_chip_missing(item: ItemData) -> bool:
 	return _chips.has(item) and _chips[item].get_theme_color("font_color") == COLOR_MISSING
 
-
-func get_shortcut_text() -> String:
-	return _shortcut_label.text if _shortcut_label else ""

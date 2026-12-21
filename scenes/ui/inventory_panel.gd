@@ -3,9 +3,10 @@ extends PanelContainer
 ## Menu do Tab, no estilo RPG: grade de slots, detalhe do item e lista de receitas.
 ##
 ## - Esquerda: a mochila (grade de slots) e a barra de Carga.
-## - Meio: detalhe do item selecionado, com o botão "Instalar" quando é um kit.
+## - Meio: detalhe do item selecionado, com o botão "Instalar {nome}" (em destaque) quando é um kit.
 ## - Direita: "Criar", com filtros Construções e Itens. Criar uma construção só
-##   gera o kit; instalar é uma ação separada (botão ou duplo clique no kit).
+##   gera o kit; instalar é uma ação separada: botão do detalhe, "Instalar (N)" na receita,
+##   duplo clique, Y do controle ou clique direito no kit (menu "Instalar").
 ##
 ## O painel só avisa (sinais) o que o jogador escolheu; quem instala é o Builder
 ## e quem cria é o Crafter. Funciona com mouse, teclado e controle (foco de UI).
@@ -25,6 +26,10 @@ const KIND_KEYS: Dictionary[ItemData.Kind, String] = {
 	ItemData.Kind.BUILDING: "INV_KIND_BUILDING",
 }
 
+## Ids das entradas do menu de clique direito.
+const POPUP_INSTALL: int = 0
+const POPUP_CANCEL: int = 1
+
 var _inventory: Inventory
 var _slots: Array[InventorySlot] = []
 var _rows: Array[RecipeRow] = []
@@ -34,6 +39,12 @@ var _selected: ItemData
 var _show_buildings: bool = true
 var _slot_group := ButtonGroup.new()
 var _detail_icon: ItemIconView
+## Item que acabou de ser criado: continua selecionado mesmo antes de o inventário
+## (que chega pela rede) mostrar a quantidade.
+var _pending_select: ItemData
+var _popup: PopupMenu
+## O kit do menu de clique direito aberto agora.
+var _popup_kit: ItemData
 
 @onready var _slot_grid: GridContainer = %SlotGrid
 @onready var _carry_bar: ProgressBar = %CarryBar
@@ -61,6 +72,7 @@ func _ready() -> void:
 		slot.button_group = _slot_group
 		slot.pressed.connect(_on_slot_pressed.bind(slot))
 		slot.activated.connect(_on_slot_activated)
+		slot.context_requested.connect(_on_slot_context)
 		_slot_grid.add_child(slot)
 		_slots.append(slot)
 	var tabs := ButtonGroup.new()
@@ -69,6 +81,12 @@ func _ready() -> void:
 	_buildings_tab.pressed.connect(_set_filter.bind(true))
 	_items_tab.pressed.connect(_set_filter.bind(false))
 	_install_button.pressed.connect(_on_install_pressed)
+	_style_install_button()
+	_popup = PopupMenu.new()
+	_popup.add_item(tr("INV_MENU_INSTALL"), POPUP_INSTALL)
+	_popup.add_item(tr("INV_MENU_CANCEL"), POPUP_CANCEL)
+	_popup.id_pressed.connect(_on_popup_id)
+	add_child(_popup)
 	_set_filter(true)
 	_update_detail()
 
@@ -103,6 +121,7 @@ func bind_inventory(inventory: Inventory) -> void:
 		_recipe_list.add_child(row)
 		row.setup(recipe)
 		row.craft_pressed.connect(craft_requested.emit)
+		row.install_pressed.connect(install_requested.emit)
 		_rows.append(row)
 	if not _inventory.changed.is_connected(_refresh):
 		_inventory.changed.connect(_refresh)
@@ -200,7 +219,9 @@ func _refresh() -> void:
 	for row in _rows:
 		row.refresh(_inventory)
 	# O item selecionado pode ter acabado.
-	if _selected and _inventory.get_amount(_selected) <= 0:
+	if _selected != null and _inventory.get_amount(_selected) > 0:
+		_pending_select = null
+	if _selected and _inventory.get_amount(_selected) <= 0 and _selected != _pending_select:
 		_selected = null
 	_refresh_selection()
 	_update_detail()
@@ -216,6 +237,8 @@ func _update_detail() -> void:
 	_detail_empty.visible = item == null
 	_detail_content.visible = item != null
 	_install_button.visible = item != null and item.is_kit()
+	if item != null and item.is_kit():
+		_install_button.text = tr("INV_INSTALL_BUTTON").format({"name": tr(item.name_key)})
 	if item == null:
 		return
 	var amount := _inventory.get_amount(item) if _inventory else 0
@@ -233,7 +256,7 @@ func _update_detail() -> void:
 func _describe_effect(item: ItemData) -> String:
 	match item.get_kind():
 		ItemData.Kind.BUILDING:
-			return tr("INV_EFFECT_KIT").format({"key": Builder.get_shortcut_key_name(item)})
+			return tr("INV_EFFECT_KIT")
 		ItemData.Kind.RATION:
 			return tr("INV_EFFECT_RATION").format({
 				"diet": tr("DIET_" + String(item.ration_diet).to_upper()),
@@ -267,3 +290,55 @@ func _focus_start() -> void:
 			slot.grab_focus()
 			return
 	_slots[0].grab_focus()
+
+
+## Seleciona o item que acabou de ser criado. A seleção sobrevive até o inventário
+## mostrar o item (no co-op, a resposta do host pode chegar em ordem diferente).
+func select_new_item(item: ItemData) -> void:
+	_pending_select = item
+	select_item(item)
+
+
+## O menu do clique direito (para os testes).
+func get_popup() -> PopupMenu:
+	return _popup
+
+
+## Abre o menu "Instalar / Cancelar" de um slot de kit, na posição pedida.
+## Slot sem kit não tem menu (devolve false).
+func open_slot_menu(slot: InventorySlot, at: Vector2) -> bool:
+	if slot.item == null or not slot.item.is_kit():
+		return false
+	select_item(slot.item)
+	_popup_kit = slot.item
+	_popup.popup(Rect2i(Vector2i(at), Vector2i.ZERO))
+	return true
+
+
+func _on_slot_context(item: ItemData, at: Vector2) -> void:
+	var slot := get_slot_for(item)
+	if slot:
+		open_slot_menu(slot, at)
+
+
+func _on_popup_id(id: int) -> void:
+	if id == POPUP_INSTALL and _popup_kit != null and _inventory.get_amount(_popup_kit) > 0:
+		install_requested.emit(_popup_kit)
+	_popup_kit = null
+
+
+## Dá ao "Instalar" a cor de destaque do tema (dourado do título) e tamanho maior.
+func _style_install_button() -> void:
+	_install_button.custom_minimum_size = Vector2(0, 52)
+	_install_button.add_theme_font_size_override("font_size", 20)
+	_install_button.add_theme_color_override("font_color", Color(0.1, 0.08, 0.04))
+	_install_button.add_theme_color_override("font_hover_color", Color(0.1, 0.08, 0.04))
+	_install_button.add_theme_color_override("font_pressed_color", Color(0.1, 0.08, 0.04))
+	_install_button.add_theme_color_override("font_focus_color", Color(0.1, 0.08, 0.04))
+	var fills := {"normal": Color(0.95, 0.8, 0.4), "hover": Color(1.0, 0.88, 0.55), "pressed": Color(0.8, 0.65, 0.3)}
+	for state in fills:
+		var box := StyleBoxFlat.new()
+		box.bg_color = fills[state]
+		box.set_corner_radius_all(6)
+		box.set_content_margin_all(8)
+		_install_button.add_theme_stylebox_override(state, box)

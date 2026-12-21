@@ -109,13 +109,16 @@ INV_KIND_BUILDING,Construção,Building
 INV_EFFECT_RESOURCE,Material de criação.,Crafting material.
 INV_EFFECT_FOOD,Alimento: mata {value} de fome de um dino.,Food: restores {value} hunger of a dino.
 INV_EFFECT_RATION,Ração {diet}: doma {speed}x mais rápido que a comida comum.,Ration for {diet} diet: taming {speed}x faster than plain food.
-INV_EFFECT_KIT,Kit de construção. Instale no mundo: botão abaixo ou tecla {key}.,Building kit. Install it in the world: button below or key {key}.
+INV_EFFECT_KIT,Kit de construção. Clique em Instalar para colocar no mundo.,Building kit. Click Install to place it in the world.
 DIET_HERBIVORE,herbívora,herbivore
 DIET_CARNIVORE,carnívora,carnivore
-INV_INSTALL_BUTTON,Instalar,Install
-INV_INSTALL_SHORTCUT,Instalar com a tecla {key},Install with key {key}
+INV_INSTALL_BUTTON,Instalar {name},Install {name}
+INV_INSTALL_COUNT,Instalar ({amount}),Install ({amount})
+INV_MENU_INSTALL,Instalar,Install
+INV_MENU_CANCEL,Cancelar,Cancel
+NOTICE_KIT_CRAFTED,{item} criado(a): clique em Instalar,{item} created: click Install
+NOTICE_UNDER_ATTACK,Você está levando dano!,You are taking damage!
 INV_CRAFT_BUTTON,Criar,Craft
 INV_TAB_BUILDINGS,Construções,Buildings
 INV_TAB_ITEMS,Itens,Items
-NOTICE_CRAFT_FIRST,Crie no inventário (Tab),Craft it in the inventory (Tab)
 NOTICE_NO_KIT,Você não tem este kit,You don't have this kit

@@ -10,23 +10,11 @@ signal crafted(item: ItemData, amount: int)
 signal craft_failed(reason_key: String)
 
 @export var player: Player
-## Receita do atalho de dardos (a mesma que está em Catalog.get_recipes()).
+## Receita dos dardos (a mesma que está em Catalog.get_recipes()).
 @export var darts_recipe: RecipeData
 
 
-func _ready() -> void:
-	if not is_multiplayer_authority():
-		set_process_unhandled_input(false)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if player.is_ui_busy():
-		return
-	if event.is_action_pressed("craft_darts"):
-		craft_darts()
-
-
-## Atalho dos dardos (tecla de criar dardos).
+## Cria dardos (receita fixa; sem tecla própria).
 func craft_darts() -> void:
 	craft(darts_recipe)
 

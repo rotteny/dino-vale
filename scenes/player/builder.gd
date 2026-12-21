@@ -3,7 +3,7 @@ extends Node3D
 ## Instala construções a partir de kits: fogueira, comedouro, serraria, galinheiro e panela.
 ##
 ## Fluxo: criar e instalar são coisas separadas. A receita (menu do Tab) só gera um
-## kit no inventário. Para instalar, o jogador escolhe o kit (botão do Tab ou atalho), entra no
+## kit no inventário. Para instalar, o jogador escolhe o kit (botão do Tab, clique direito no slot ou, em breve, a barra rápida), entra no
 ## "modo de posicionamento" e vê uma prévia translúcida que segue a mira:
 ## verde onde cabe, vermelha onde não cabe. Roda do mouse, Q e E giram a prévia;
 ## clique confirma; botão direito ou Esc cancela.
@@ -34,15 +34,6 @@ const AFTERGLOW_MSEC: int = 200
 
 const GHOST_OK_COLOR := Color(0.2, 0.9, 0.3, 0.45)
 const GHOST_BLOCKED_COLOR := Color(0.95, 0.2, 0.15, 0.45)
-
-## Atalho de teclado de cada kit (ação do Input Map), pelo id do item.
-const SHORTCUTS: Dictionary[StringName, StringName] = {
-	&"kit_campfire": &"build_campfire",
-	&"kit_feeder": &"build_feeder",
-	&"kit_sawmill": &"build_sawmill",
-	&"kit_henhouse": &"build_henhouse",
-	&"kit_cooking_pot": &"build_cooking_pot",
-}
 
 @export var player: Player
 ## Distância mínima e máxima do jogador até a prévia, em metros.
@@ -77,43 +68,6 @@ func _physics_process(_delta: float) -> void:
 
 func _exit_tree() -> void:
 	_clear_ghost()
-
-
-## Atalhos F, G, H, J e K: instalam o kit correspondente. Sem o kit, só avisam:
-## criar é no inventário (Tab), nunca escondido dentro do atalho.
-func _unhandled_input(event: InputEvent) -> void:
-	if is_placing() or player.is_menu_open():
-		return
-	for kit_id in SHORTCUTS:
-		if event.is_action_pressed(SHORTCUTS[kit_id]):
-			use_shortcut(Catalog.get_item(kit_id))
-			return
-
-
-## O que o atalho de um kit faz: instala se tem o kit; senão manda criar.
-func use_shortcut(kit: ItemData) -> void:
-	if player.inventory.get_amount(kit) > 0:
-		start_placement(kit)
-	else:
-		var recipe := Catalog.find_recipe_for(kit)
-		var has_materials := recipe != null and player.inventory.has_items(recipe.ingredients)
-		build_failed.emit("NOTICE_CRAFT_FIRST" if has_materials else "NOTICE_NO_KIT")
-
-
-## Nome da ação de atalho do kit, ou vazio se não tiver.
-static func get_shortcut_action(kit: ItemData) -> StringName:
-	return SHORTCUTS.get(kit.id, &"")
-
-
-## Nome da tecla do atalho do kit (lido do Input Map), ou "?" se não tiver.
-static func get_shortcut_key_name(kit: ItemData) -> String:
-	var action := get_shortcut_action(kit)
-	if action == &"" or not InputMap.has_action(action):
-		return "?"
-	for event in InputMap.action_get_events(action):
-		if event is InputEventKey:
-			return OS.get_keycode_string((event as InputEventKey).physical_keycode)
-	return "?"
 
 
 ## Durante o posicionamento, ele usa _input (que roda antes de tudo) para
