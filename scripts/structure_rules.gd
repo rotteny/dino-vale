@@ -18,6 +18,9 @@ const WALL: StringName = &"wall"
 const DOOR: StringName = &"door"
 const ROOF: StringName = &"roof"
 const KINDS: Array[StringName] = [&"floor", &"wall", &"door", &"roof"]
+## Material da peça (`Structure.tier`). Só se sobe de material: palha para madeira.
+const TIER_THATCH: int = 0
+const TIER_WOOD: int = 1
 
 ## Lado da célula, em metros.
 const CELL: float = 2.0
@@ -74,6 +77,9 @@ class Placement extends RefCounted:
 	var edge: Vector3i = Vector3i.ZERO
 	## Só o piso: quanto o corpo desce abaixo do topo.
 	var depth: float = 0.0
+	## A peça de material pior que esta instalação substitui no lugar (null = peça nova).
+	## Com ela, posição, giro e profundidade são os da peça velha (a herança).
+	var replaces: Structure = null
 
 	func is_ok() -> bool:
 		return reason.is_empty()
@@ -181,7 +187,8 @@ static func build_index(tree: SceneTree, ignored: Structure = null) -> Index:
 ## encaixado, mesmo recusado, para a prévia poder mostrar onde a peça ficaria.
 static func check(
 	context: Node3D, kind: StringName, spot: Vector3, yaw: float,
-	from_position: Vector3, max_distance: float, rise: float = RISE_DEFAULT
+	from_position: Vector3, max_distance: float, rise: float = RISE_DEFAULT,
+	tier: int = TIER_THATCH
 ) -> Placement:
 	var result := Placement.new()
 	result.kind = kind
@@ -191,19 +198,37 @@ static func check(
 	var index := build_index(context.get_tree())
 	var steps := yaw_steps(kind, yaw)
 	result.yaw = steps_to_yaw(steps)
+	var spot_cell := cell_of(spot)
+	var spot_edge := edge_near(spot, steps % 2)
+	var existing: Structure = null
 	match kind:
 		FLOOR:
-			_check_floor(context, index, result, spot, from_position, rise)
-		WALL, DOOR:
-			_check_edge_piece(context, index, result, spot, steps, from_position)
+			existing = index.floors.get(spot_cell)
 		ROOF:
-			_check_roof(index, result, spot, from_position)
+			existing = index.roofs.get(spot_cell)
+		WALL, DOOR:
+			existing = index.edges.get(spot_edge)
+	if existing != null and existing.kind == kind:
+		# Lugar ocupado pela mesma peça: ou é melhoria (material melhor) ou é recusa.
+		_check_replacement(result, existing, tier)
+	else:
+		match kind:
+			FLOOR:
+				_check_floor(context, index, result, spot, from_position, rise)
+			WALL, DOOR:
+				_check_edge_piece(context, index, result, spot, steps, from_position)
+			ROOF:
+				_check_roof(index, result, spot, from_position)
 	if not result.is_ok():
 		return result
 	var offset := result.position - from_position
 	offset.y = 0.0
 	if offset.length() > max_distance:
 		result.reason = "NOTICE_STRUCT_FAR"
+	elif result.replaces != null:
+		# A peça nova ocupa o mesmo corpo da velha: não conta no limite do mundo nem
+		# há corpo "no lugar" (quem está sobre o piso ou no vão da porta continua lá).
+		return result
 	elif index.count >= max_pieces:
 		result.reason = "NOTICE_STRUCT_LIMIT"
 	else:
@@ -211,6 +236,26 @@ static func check(
 		if result.is_ok() and kind == FLOOR:
 			result.reason = _find_buried_reason(context, result.position, result.depth)
 	return result
+
+
+## O lugar já tem esta peça. Material melhor: melhora no lugar, herdando posição, giro e
+## profundidade da peça velha (a roda do mouse e o giro do jogador não valem aqui).
+## Igual ou pior: recusa, com o texto certo.
+static func _check_replacement(result: Placement, existing: Structure, tier: int) -> void:
+	result.cell = existing.cell
+	result.edge = existing.edge
+	result.position = existing.position
+	result.yaw = existing.rotation.y
+	if existing is ThatchFloor:
+		result.depth = (existing as ThatchFloor).depth
+	if tier > existing.tier:
+		result.replaces = existing
+	elif tier < existing.tier:
+		result.reason = "NOTICE_STRUCT_NO_DOWNGRADE"
+	elif tier >= TIER_WOOD:
+		result.reason = "NOTICE_STRUCT_ALREADY_WOOD"
+	else:
+		result.reason = "NOTICE_STRUCT_TAKEN"
 
 
 static func _check_floor(

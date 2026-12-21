@@ -261,6 +261,8 @@ var _shown_speed: float = 0.0
 @onready var _visual: Node3D = $Visual
 @onready var _shape: CollisionShape3D = $CollisionShape3D
 @onready var _nameplate: Nameplate = $Nameplate
+## Se a placa está mostrando o nome de domado (verde).
+var _nameplate_tamed: bool = false
 @onready var _wounds: Wounds = $Wounds
 @onready var carcass: Carcass = $Carcass
 @onready var _state_sync: MultiplayerSynchronizer = $StateSync
@@ -301,6 +303,7 @@ func _ready() -> void:
 	taming.knocked_out.connect(_on_knocked_out)
 	taming.woke_up.connect(_calm_down)
 	taming.tamed.connect(_on_tamed)
+	taming.changed.connect(_on_taming_changed)
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 	carcass.rotted.connect(_on_carcass_rotted)
@@ -1322,8 +1325,16 @@ func _on_state_received() -> void:
 	taming.changed.emit()
 
 
+## Só no host: a doma mudou. Ser adotado (filhote, mundo de teste) não passa por `tamed`,
+## então a placa confere aqui se o dono mudou e pinta o nome de novo.
+func _on_taming_changed() -> void:
+	if taming.is_tamed() != _nameplate_tamed:
+		_refresh_nameplate()
+
+
 func _refresh_nameplate() -> void:
-	_nameplate.show_identity(get_title(), genes.sex, has_mate, is_cared)
+	_nameplate_tamed = taming.is_tamed()
+	_nameplate.show_identity(get_title(), genes.sex, has_mate, is_cared, taming.is_tamed())
 
 
 func _is_groggy() -> bool:

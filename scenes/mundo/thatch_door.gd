@@ -1,6 +1,6 @@
 class_name ThatchDoor
 extends Structure
-## Porta de palha. Aberta, o vão de 1,2 m fica livre; fechada, a folha bloqueia.
+## Porta de palha ou de madeira (a cena escolhe). Aberta, o vão de 1,2 m fica livre; fechada, a folha bloqueia.
 ##
 ## Qualquer jogador abre e fecha. Quem hospeda decide e `open` é replicado e salvo.
 ## Dino não abre porta: para ele é parede, a menos que alguém a deixe aberta.
@@ -11,6 +11,9 @@ const GAP_SIZE: Vector3 = Vector3(1.2, 2.0, 0.5)
 const BODY_MASK: int = 10
 ## Quanto a folha gira ao abrir, em graus.
 const OPEN_DEGREES: float = 100.0
+
+## Cor da rampa de fora (a da palha por padrão; a porta de madeira põe a dela).
+@export var ramp_color: Color = Color(0.74, 0.62, 0.34)
 
 ## Aberta ou fechada. Replicado pela rede; o setter liga ou desliga a colisão.
 var open: bool = false:
@@ -36,6 +39,12 @@ func load_save_data(data: Dictionary) -> void:
 	super.load_save_data(data)
 	if data.get("open", false) is bool:
 		open = data["open"]
+
+
+func get_inherited_state() -> Dictionary:
+	var data := super.get_inherited_state()
+	data["open"] = open
+	return data
 
 
 func get_prompt() -> String:
@@ -190,7 +199,7 @@ func _set_ramp(dir_marker: Variant, length: float, drop: float, dir: Vector3) ->
 		var mesh_node := MeshInstance3D.new()
 		mesh_node.name = "Mesh"
 		var material := StandardMaterial3D.new()
-		material.albedo_color = Color(0.74, 0.62, 0.34)
+		material.albedo_color = ramp_color
 		material.roughness = 1.0
 		mesh_node.material_override = material
 		_ramp.add_child(mesh_node)

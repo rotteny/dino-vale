@@ -1,6 +1,6 @@
 class_name Dismantler
 extends Node
-## Desmonta peças da grade de palha: segurar [X] por 1 s olhando para a peça.
+## Desmonta peças da grade (palha ou madeira): segurar [X] por 1 s olhando para a peça.
 ##
 ## O dono do jogador mira e conta o tempo; quem hospeda confere de novo (distância,
 ## o que a peça sustenta e se o kit cabe na carga) e devolve o kit inteiro. Qualquer
@@ -50,7 +50,7 @@ func _physics_process(delta: float) -> void:
 	progress_changed.emit(clampf(_held / HOLD_SECONDS, 0.0, 1.0))
 	if _held >= HOLD_SECONDS:
 		_spent = true
-		_request_dismantle.rpc_id(1, _target.get_path())
+		_request_dismantle.rpc_id(1, _target.get_path(), _target.tier)
 		_reset_hold()
 
 
@@ -60,7 +60,7 @@ func get_target() -> Structure:
 
 ## Quem hospeda confere tudo de novo: o pedido veio da rede e não é confiável.
 @rpc("authority", "call_local", "reliable")
-func _request_dismantle(piece_path: NodePath) -> void:
+func _request_dismantle(piece_path: NodePath, expected_tier: int = -1) -> void:
 	if not multiplayer.is_server() or player.is_dead():
 		return
 	var piece := get_node_or_null(piece_path) as Structure
@@ -68,11 +68,17 @@ func _request_dismantle(piece_path: NodePath) -> void:
 		return
 	if player.global_position.distance_to(piece.global_position) > MAX_REQUEST_DISTANCE:
 		return
-	var kit := piece.get_kit()
-	if kit == null:
+	# A peça melhorada fica com o MESMO nome (e caminho) da velha: quem mirou a de palha e
+	# chega depois da melhoria não pode desmontar, sem querer, a de madeira que acabou de nascer.
+	if expected_tier >= 0 and piece.tier != expected_tier:
+		_report.rpc_id(get_multiplayer_authority(), "NOTICE_STRUCT_CHANGED")
+		return
+	# Vida cheia devolve o kit; peça ferida, 40% dos ingredientes (a mesma conta da melhoria).
+	var refund := piece.get_refund()
+	if refund.is_empty():
 		return
 	var reason := StructureRules.check_dismantle(get_tree(), piece)
-	if reason.is_empty() and not player.inventory.has_room_for(kit, 1):
+	if reason.is_empty() and not player.inventory.has_room_after_exchange({}, refund):
 		reason = "NOTICE_STRUCT_FULL"
 	if not reason.is_empty():
 		_report.rpc_id(get_multiplayer_authority(), reason)
@@ -81,8 +87,10 @@ func _request_dismantle(piece_path: NodePath) -> void:
 	var world := get_tree().get_first_node_in_group(Network.WORLD_GROUP)
 	if world != null and world.has_method("break_items_on"):
 		world.break_items_on(piece)
-	player.inventory.add_item(kit, 1)
-	piece.queue_free()
+	for item in refund:
+		player.inventory.add_item(item, refund[item])
+	# Sai já: outro pedido para a mesma peça (desmontar ou melhorar) não a encontra mais.
+	piece.release()
 	_report.rpc_id(get_multiplayer_authority(), "NOTICE_STRUCT_DISMANTLED")
 
 

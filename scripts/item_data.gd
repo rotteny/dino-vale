@@ -38,6 +38,9 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 ## "roof"): ele se encaixa em células de 2 m e gira de 90 em 90 graus (veja StructureRules).
 ## Vazio = construção de mira livre.
 @export var grid_piece: StringName = &""
+## Material da peça da grade (o `tier` da Structure): 0 = palha, 1 = madeira. Serve para saber, sem
+## instanciar a cena, se o kit melhora uma peça já instalada. Deve combinar com o `tier` da cena.
+@export var grid_tier: int = 0
 ## O kit instala algo com fogo: não pode ficar sobre piso de palha.
 @export var has_fire: bool = false
 ## O kit só pode ser instalado sobre uma fundação (o piso de palha, hoje). Vale para

@@ -1,0 +1,147 @@
+class_name WoodPieceMesh
+extends PieceMeshBase
+## Malha das peças de construção de madeira, montada no código: tábuas serradas
+## em pé (parede), deitadas (piso e teto), travadas por vigas escuras. Sem textura:
+## a cor fica em cada vértice, igual à palha, mas com tábuas retas e vãos finos
+## entre elas, para não ser confundida com as hastes de palha.
+##
+## As peças vizinhas se encontram em vigas (postes) idênticas, então as junções não
+## brigam em profundidade (z-fighting). Medidas em metros, na célula de 2 m.
+
+enum Part { FLOOR, WALL, DOOR_FRAME, DOOR_LEAF, ROOF }
+
+const PLANKS: Array[Color] = [
+	Color(0.50, 0.33, 0.18), Color(0.44, 0.29, 0.16), Color(0.56, 0.38, 0.22),
+]
+## Vigas e travessas: mais escuras que as tábuas.
+const BEAM: Color = Color(0.25, 0.16, 0.09)
+## O que se vê no vão entre tábuas.
+const GAP: Color = Color(0.15, 0.09, 0.05)
+## Lado da célula e altura da parede (iguais aos de StructureRules, repetidos
+## para o recurso não depender de outro script ao carregar).
+const SIDE: float = 2.0
+const HEIGHT: float = 2.4
+const POST: float = 0.2
+## Largura de cada tábua (a parede de 1,8 m entre os postes leva 9).
+const PLANK_WIDTH: float = 0.2
+## Espessura da tábua na parede (a peça tem 0,2 m; a tábua deixa uma folga).
+const WALL_PLANK_DEPTH: float = 0.15
+
+@export var part: Part = Part.FLOOR:
+	set(value):
+		part = value
+		_build()
+
+## Só o piso: quanto o corpo desce abaixo do topo (a base enterrada).
+@export var depth: float = 0.5:
+	set(value):
+		depth = value
+		_build()
+
+
+func _build() -> void:
+	clear_surfaces()
+	_st = SurfaceTool.new()
+	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	match part:
+		Part.FLOOR:
+			_build_floor()
+		Part.WALL:
+			_build_wall()
+		Part.DOOR_FRAME:
+			_build_door_frame()
+		Part.DOOR_LEAF:
+			_build_door_leaf()
+		Part.ROOF:
+			_build_roof()
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 0.9
+	_st.set_material(material)
+	_st.commit(self)
+	_st = null
+
+
+func _build_floor() -> void:
+	# Convés de tábuas deitadas (topo em 0,1 m, a altura da colisão) sobre um casco
+	# escuro enterrado, com vigas em volta e esteios nos cantos.
+	var body := maxf(depth - 0.06, 0.2)
+	var bottom := 0.04 - body
+	_box(Vector3(0.0, 0.04 - body / 2.0, 0.0), Vector3(SIDE, body, SIDE), GAP)
+	var band_y := -0.25
+	while band_y > bottom + 0.1:
+		_box(Vector3(0.0, band_y, 0.0), Vector3(SIDE + 0.05, 0.1, SIDE + 0.05), BEAM)
+		band_y -= 0.5
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			_box(Vector3(sx * SIDE / 2.0, 0.04 - body / 2.0 + 0.05, sz * SIDE / 2.0), Vector3(0.2, body + 0.1, 0.2), BEAM)
+	# Viga do topo, rente ao convés.
+	_box(Vector3(0.0, 0.0, 0.0), Vector3(SIDE + 0.05, 0.1, SIDE + 0.05), BEAM)
+	var count := roundi(SIDE / PLANK_WIDTH)
+	for i in count:
+		var z := -SIDE / 2.0 + PLANK_WIDTH * (i + 0.5)
+		_box(Vector3(0.0, 0.07, z), Vector3(SIDE, 0.06, PLANK_WIDTH - 0.015), PLANKS[i % 3])
+
+
+func _build_wall() -> void:
+	_add_posts(HEIGHT)
+	_add_planks(-0.9, 0.9, 0.0, 2.3)
+	_add_frame_beams(-0.9, 0.9, 2.3, [0.45, 1.85])
+
+
+func _build_door_frame() -> void:
+	_add_posts(HEIGHT)
+	# Uma tábua de cada lado do vão (entre o poste e a ombreira) e a verga em cima dele.
+	_add_planks(0.7, 0.9, 0.0, 2.3)
+	_add_planks(-0.9, -0.7, 0.0, 2.3)
+	_add_planks(-0.6, 0.6, 2.05, 2.3)
+	for x in [-0.65, 0.65]:
+		_box(Vector3(x, 1.0, 0.0), Vector3(0.1, 2.0, 0.17), BEAM)
+	_box(Vector3(0.0, 2.02, 0.0), Vector3(1.4, 0.1, 0.17), BEAM)
+	_box(Vector3(0.0, 2.35, 0.0), Vector3(1.8, 0.1, 0.19), BEAM)
+
+
+func _build_door_leaf() -> void:
+	# A folha parte da dobradiça (x = 0) e vai até x = 1,2.
+	_box(Vector3(0.04, 0.975, 0.0), Vector3(0.08, 1.95, 0.1), BEAM)
+	_box(Vector3(1.16, 0.975, 0.0), Vector3(0.08, 1.95, 0.1), BEAM)
+	for i in 5:
+		var x := 0.1 + 0.2 * i + 0.1
+		_box(Vector3(x, 0.95, 0.0), Vector3(0.185, 1.9, 0.07), PLANKS[(i + 1) % 3])
+	for y in [0.35, 1.55]:
+		for side in [-1.0, 1.0]:
+			_box(Vector3(0.6, y, 0.055 * side), Vector3(1.1, 0.12, 0.03), BEAM)
+	_box(Vector3(1.04, 0.95, 0.07), Vector3(0.05, 0.16, 0.05), BEAM)
+
+
+func _build_roof() -> void:
+	# Vigas por baixo e tábuas deitadas por cima (sentido contrário ao do piso).
+	for x in [-0.7, 0.0, 0.7]:
+		_box(Vector3(x, HEIGHT - 0.06, 0.0), Vector3(0.14, 0.12, SIDE), BEAM)
+	var count := roundi(SIDE / PLANK_WIDTH)
+	for i in count:
+		var x := -SIDE / 2.0 + PLANK_WIDTH * (i + 0.5)
+		_box(Vector3(x, HEIGHT + 0.07, 0.0), Vector3(PLANK_WIDTH - 0.015, 0.07, SIDE), PLANKS[(i + 1) % 3])
+
+
+## Os dois postes de madeira dos cantos: iguais nas peças vizinhas.
+func _add_posts(height: float) -> void:
+	for x in [-1.0, 1.0]:
+		_box(Vector3(x, height / 2.0, 0.0), Vector3(POST, height, POST), BEAM)
+
+
+## Tábuas em pé entre x0 e x1, de y0 a y1, com um vão fino entre elas.
+func _add_planks(x0: float, x1: float, y0: float, y1: float) -> void:
+	var count := maxi(1, roundi((x1 - x0) / PLANK_WIDTH))
+	var step := (x1 - x0) / count
+	for i in count:
+		var height := y1 - y0
+		_box(Vector3(x0 + step * (i + 0.5), y0 + height / 2.0, 0.0), Vector3(step - 0.015, height, WALL_PLANK_DEPTH), PLANKS[i % 3])
+
+
+## Travessas que prendem as tábuas, uma de cada lado, e a viga do topo.
+func _add_frame_beams(x0: float, x1: float, top_y: float, heights: Array) -> void:
+	_box(Vector3((x0 + x1) / 2.0, top_y + 0.05, 0.0), Vector3(x1 - x0, 0.1, 0.19), BEAM)
+	for y: float in heights:
+		for side in [-1.0, 1.0]:
+			_box(Vector3((x0 + x1) / 2.0, y, 0.09 * side), Vector3(x1 - x0, 0.12, 0.04), BEAM)

@@ -1,13 +1,16 @@
 class_name Structure
 extends StaticBody3D
-## Peça da grade de construção (piso, parede, porta ou teto de palha).
+## Peça da grade de construção (piso, parede, porta ou teto, de palha ou de madeira).
 ##
-## É só dado e lugar na grade: vida e `tier` (o material: 0 = palha) ficam prontos para a etapa B
+## É só dado e lugar na grade: vida e `tier` (o material: 0 = palha, 1 = madeira) ficam prontos para a etapa B
 ## (dano e reparo), mas nada causa dano ainda. Quem hospeda decide tudo; os outros
 ## computadores recebem a vida e o dono pela sincronização.
 ##
 ## A posição e o giro vêm do spawn (o mundo põe antes de a peça entrar na árvore).
 ## Ao entrar, a peça descobre a própria célula ou borda e entra no grupo da grade.
+
+## Parte da vida que a peça ferida devolve em ingredientes ao sair do lugar.
+const REFUND_RATIO: float = 0.4
 
 ## Qual peça é: "floor", "wall", "door" ou "roof".
 @export var kind: StringName = &"floor"
@@ -15,7 +18,8 @@ extends StaticBody3D
 ## porque o kit aponta para esta cena e a referência dupla não carregaria.
 @export var kit_id: StringName = &""
 @export var max_health: float = 40.0
-## Material da construção (0 = palha; madeira, pedra e metal virão depois). Dado para a etapa B.
+## Material da construção (0 = palha, 1 = madeira; pedra e metal virão depois). É dado da cena.
+## Só se sobe de material (veja StructureRules.check) e a etapa B lerá o valor para o dano.
 @export var tier: int = 0
 
 ## Vida atual. Replicada pela rede.
@@ -53,6 +57,43 @@ func is_foundation() -> bool:
 ## Verdadeiro para a peça que bloqueia o passo (parede e porta).
 func is_barrier() -> bool:
 	return kind == StringName("wall") or kind == StringName("door")
+
+
+## Quanto da peça volta ao jogador quando ela sai do lugar (desmonte ou melhoria):
+## vida cheia devolve o kit inteiro; peça ferida devolve 40% dos ingredientes, por peça,
+## arredondado (senão desmontar e reinstalar seria reparo grátis).
+func get_refund() -> Dictionary[ItemData, int]:
+	var refund: Dictionary[ItemData, int] = {}
+	var kit := get_kit()
+	if kit == null:
+		return refund
+	if health >= max_health - 0.001:
+		refund[kit] = 1
+		return refund
+	var recipe := Catalog.find_recipe_for(kit)
+	if recipe == null:
+		return refund
+	for ingredient in recipe.ingredients:
+		var amount := roundi(recipe.ingredients[ingredient] * REFUND_RATIO / maxi(recipe.result_amount, 1))
+		if amount > 0:
+			refund[ingredient] = amount
+	return refund
+
+
+## O que a peça nova herda quando esta é melhorada no lugar (no formato do save):
+## o dono. Quem tem estado próprio (a porta aberta, a profundidade do piso) soma ao dicionário.
+func get_inherited_state() -> Dictionary:
+	return {"built_by": built_by}
+
+
+## Tira a peça do mundo AGORA (e não no fim do quadro) e a libera. O nome da peça é
+## único por lugar da grade: se ela só ficasse "na fila para sair", uma peça nova no
+## mesmo lugar, no mesmo quadro, nasceria com o nome trocado e as telas divergiriam.
+func release() -> void:
+	var parent := get_parent()
+	if parent != null:
+		parent.remove_child(self)
+	queue_free()
 
 
 func get_save_data() -> Dictionary:

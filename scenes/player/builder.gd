@@ -14,6 +14,9 @@ extends Node3D
 
 ## `depth`: só o piso (quanto o corpo desce abaixo do topo); 0 nas outras construções.
 signal structure_built(scene: PackedScene, at: Vector3, yaw: float, depth: float)
+## Quem hospeda melhorou uma peça no lugar: o mundo tira a velha e põe a nova com a mesma
+## posição, giro, dono e estado. Tudo no mesmo passo.
+signal structure_replaced(scene: PackedScene, previous: Structure)
 ## A altura da fundação mudou na roda do mouse (metros acima do ponto mais alto do chão).
 signal rise_changed(rise: float)
 ## Emitido quando não deu para construir, com a chave do texto do motivo.
@@ -41,6 +44,10 @@ const AFTERGLOW_MSEC: int = 200
 
 const GHOST_OK_COLOR := Color(0.2, 0.9, 0.3, 0.45)
 const GHOST_BLOCKED_COLOR := Color(0.95, 0.2, 0.15, 0.45)
+## Prévia de melhoria: a peça nova vai substituir a que já está lá.
+const GHOST_REPLACE_COLOR := Color(1.0, 0.55, 0.0, 0.55)
+## A prévia de melhoria fica um pouco maior que a peça velha, para não brigar com ela na tela.
+const GHOST_REPLACE_SCALE: float = 1.04
 
 @export var player: Player
 ## Distância mínima e máxima do jogador até a prévia, em metros.
@@ -68,6 +75,10 @@ var _ghost_depth: float = -1.0
 var _ghost_floor_mesh: MeshInstance3D
 var _ghost: Node3D
 var _ghost_material: StandardMaterial3D
+## Rótulo 3D sobre a prévia: "Substituir por madeira" ou o motivo de não poder.
+var _ghost_label: Label3D
+## A prévia está sobre uma peça que será melhorada?
+var _placement_replaces: bool = false
 var _ended_msec: int = -AFTERGLOW_MSEC
 
 
@@ -210,9 +221,11 @@ func set_placement_spot(spot: Vector3) -> void:
 		return
 	if _is_grid_kit(_placing):
 		var fit := StructureRules.check(
-			self, _placing.grid_piece, spot, deg_to_rad(_yaw_degrees), player.global_position, MAX_REQUEST_DISTANCE, _rise
+			self, _placing.grid_piece, spot, deg_to_rad(_yaw_degrees), player.global_position,
+			MAX_REQUEST_DISTANCE, _rise, _placing.grid_tier
 		)
 		_placement_ok = fit.is_ok()
+		_placement_replaces = fit.replaces != null
 		_placement_depth = fit.depth
 		_update_ghost_floor(fit.depth)
 		_placement_reason = fit.reason
@@ -221,7 +234,11 @@ func set_placement_spot(spot: Vector3) -> void:
 		# A peça da grade sempre mostra onde ficaria, mesmo vermelha.
 		_ghost.global_position = fit.position
 		_ghost.rotation.y = fit.yaw
+		_ghost.scale = Vector3.ONE * (GHOST_REPLACE_SCALE if _placement_replaces else 1.0)
 		_ghost_material.albedo_color = GHOST_OK_COLOR if _placement_ok else GHOST_BLOCKED_COLOR
+		if _placement_replaces:
+			_ghost_material.albedo_color = GHOST_REPLACE_COLOR
+		_update_ghost_label(fit)
 		return
 	var ground := _check_free_ground(spot, _placing)
 	_placement_reason = ground.reason
@@ -249,14 +266,14 @@ func confirm_placement() -> void:
 		build_failed.emit(_placement_reason if not _placement_reason.is_empty() else "NOTICE_NO_SPACE")
 		return
 	var yaw := _placement_yaw if _is_grid_kit(kit) else deg_to_rad(_yaw_degrees)
-	_request_build.rpc_id(1, kit.id, _placement_ground, yaw, _rise)
+	_request_build.rpc_id(1, kit.id, _placement_ground, yaw, _rise, _placement_replaces)
 	cancel_placement()
 
 
 ## Quem hospeda confere tudo de novo: o pedido veio da rede e não é confiável.
 ## O kit é identificado pelo id do item (curto e estável), nunca por caminho.
 @rpc("authority", "call_local", "reliable")
-func _request_build(kit_id: StringName, spot: Vector3, yaw: float, rise: float) -> void:
+func _request_build(kit_id: StringName, spot: Vector3, yaw: float, rise: float, expects_replace: bool = false) -> void:
 	if not multiplayer.is_server() or player.is_dead() or not spot.is_finite() or not is_finite(yaw):
 		return
 	var kit := Catalog.find_item(kit_id)
@@ -269,7 +286,7 @@ func _request_build(kit_id: StringName, spot: Vector3, yaw: float, rise: float) 
 		return
 	var cost: Dictionary[ItemData, int] = {kit: 1}
 	if _is_grid_kit(kit):
-		_build_grid_piece(kit, spot, yaw, cost, rise)
+		_build_grid_piece(kit, spot, yaw, cost, rise, expects_replace)
 		return
 	var ground := _check_free_ground(spot, kit)
 	if not ground.reason.is_empty():
@@ -287,15 +304,40 @@ func _is_grid_kit(kit: ItemData) -> bool:
 ## Só quem hospeda: confere a peça da grade com a mesma função da prévia, gasta o kit
 ## e avisa o mundo. Dois pedidos para o mesmo lugar: o primeiro vence (a peça do
 ## primeiro já existe quando o segundo é conferido) e o segundo não perde o kit.
-func _build_grid_piece(kit: ItemData, spot: Vector3, yaw: float, cost: Dictionary[ItemData, int], rise: float) -> void:
+func _build_grid_piece(kit: ItemData, spot: Vector3, yaw: float, cost: Dictionary[ItemData, int], rise: float, expects_replace: bool = false) -> void:
 	var fit := StructureRules.check(
-		self, kit.grid_piece, spot, yaw, player.global_position, MAX_REQUEST_DISTANCE, rise
+		self, kit.grid_piece, spot, yaw, player.global_position, MAX_REQUEST_DISTANCE, rise, kit.grid_tier
 	)
 	if not fit.is_ok():
 		_report_build_failed.rpc_id(get_multiplayer_authority(), fit.reason)
 		return
+	# O jogador viu "Substituir" (ou viu uma peça nova) e clicou. Se, no meio do caminho, outro
+	# jogador mudou o lugar, a intenção não vale mais: recusa sem gastar nada.
+	if (fit.replaces != null) != expects_replace:
+		_report_build_failed.rpc_id(get_multiplayer_authority(), "NOTICE_STRUCT_CHANGED")
+		return
+	if fit.replaces != null:
+		_replace_piece(kit, fit.replaces, cost)
+		return
 	if player.inventory.spend(cost):
 		structure_built.emit(kit.placed_scene, fit.position, fit.yaw, fit.depth)
+
+
+## Só quem hospeda: melhora uma peça no lugar, tudo num passo. Confere que o que a peça
+## velha devolve cabe na carga DEPOIS de gastar o kit novo (senão recusa, sem gastar nada),
+## cobra o kit, devolve o kit (ou os ingredientes) e avisa o mundo para trocar a peça.
+## Como tudo roda sem esperar quadro, outro pedido para a mesma peça já a encontra trocada
+## ("Já é de madeira") e nada é cobrado nem devolvido duas vezes.
+func _replace_piece(kit: ItemData, previous: Structure, cost: Dictionary[ItemData, int]) -> void:
+	var refund := previous.get_refund()
+	if not player.inventory.has_room_after_exchange(cost, refund):
+		_report_build_failed.rpc_id(get_multiplayer_authority(), "NOTICE_STRUCT_FULL")
+		return
+	if not player.inventory.spend(cost):
+		return
+	for item in refund:
+		player.inventory.add_item(item, refund[item])
+	structure_replaced.emit(kit.placed_scene, previous)
 
 
 ## Quem hospeda avisa quem pediu por que a construção não foi aceita.
@@ -382,7 +424,26 @@ func _make_ghost(scene: PackedScene) -> void:
 		for child in _ghost.get_children():
 			if child is MeshInstance3D:
 				_ghost_floor_mesh = child
+	if _placing != null and _is_grid_kit(_placing):
+		_ghost_label = _make_ghost_label()
+		_ghost.add_child(_ghost_label)
 	add_child(_ghost)
+
+
+## O texto flutuante da prévia: sempre virado para a câmera e visível através das paredes.
+func _make_ghost_label() -> Label3D:
+	var label := Label3D.new()
+	label.name = "ReplaceLabel"
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.fixed_size = true
+	label.pixel_size = 0.0014
+	label.font_size = 32
+	label.outline_size = 10
+	label.modulate = Color(1.0, 0.85, 0.3)
+	label.position = Vector3(0.0, 3.0, 0.0)
+	label.visible = false
+	return label
 
 
 ## Copia as malhas de "node" (e dos filhos) para "target", mantendo a posição
@@ -415,16 +476,29 @@ func _update_ghost_floor(depth: float) -> void:
 	if _ghost_floor_mesh == null or is_equal_approx(depth, _ghost_depth):
 		return
 	_ghost_depth = depth
-	var mesh := ThatchPieceMesh.new()
-	mesh.depth = depth
-	mesh.part = ThatchPieceMesh.Part.FLOOR
-	_ghost_floor_mesh.mesh = mesh
+	_ghost_floor_mesh.mesh = ThatchFloor.make_mesh(_placing.grid_tier, depth)
+
+
+## O rótulo sobre a prévia diz o que vai acontecer quando é uma melhoria ("Substituir por
+## madeira") e por que não dá quando o lugar já tem peça igual ou melhor.
+func _update_ghost_label(fit: StructureRules.Placement) -> void:
+	if _ghost_label == null:
+		return
+	var text := ""
+	if fit.replaces != null:
+		text = tr("BUILD_REPLACE_WOOD" if _placing.grid_tier >= StructureRules.TIER_WOOD else "NOTICE_STRUCT_TAKEN")
+	elif fit.reason in ["NOTICE_STRUCT_ALREADY_WOOD", "NOTICE_STRUCT_NO_DOWNGRADE"]:
+		text = tr(fit.reason)
+	_ghost_label.text = text
+	_ghost_label.visible = not text.is_empty()
 
 
 func _clear_ghost() -> void:
 	if is_instance_valid(_ghost):
 		_ghost.queue_free()
 	_ghost = null
+	_ghost_label = null
+	_placement_replaces = false
 
 
 ## A roda do mouse só ajusta a altura ao instalar uma fundação. Nas outras peças ela passa

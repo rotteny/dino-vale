@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/mundo/structure.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/wood_piece_mesh.gd" id="2"]
+
+[sub_resource type="ArrayMesh" id="RoofMesh"]
+script = ExtResource("2")
+part = 4
+
+[sub_resource type="BoxShape3D" id="RoofShape"]
+size = Vector3(2, 0.2, 2)
+
+[sub_resource type="SceneReplicationConfig" id="StateConfig"]
+properties/0/path = NodePath(".:health")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+properties/1/path = NodePath(".:built_by")
+properties/1/spawn = true
+properties/1/replication_mode = 2
+
+[node name="WoodRoof" type="StaticBody3D"]
+collision_layer = 64
+collision_mask = 0
+script = ExtResource("1")
+kind = &"roof"
+kit_id = &"kit_wood_roof"
+max_health = 120.0
+tier = 1
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("RoofMesh")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 2.5, 0)
+shape = SubResource("RoofShape")
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("StateConfig")
