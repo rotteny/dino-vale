@@ -110,13 +110,13 @@ Vão do portão = largura do maior dino + 0,2 m de folga, com margem para o tama
 
 Não há cálculo estrutural. Há **3 regras de grade**:
 
-1. **Dois andares no máximo (P).** Altura de andar = 2,6 m (parede 2,4 + teto 0,2). Nível 0 = térreo; nível 1 = andar de cima. Nada acima. Cota máxima: 1,8 (fundação) + 2,6 + 2,4 = 6,8 m.
-2. **Andar de cima = o teto do térreo é o piso dele (P).** O teto de madeira passa a ser caminhável. No nível 1 valem as mesmas peças (parede, porta, cerca, teto) e as mesmas regras de encaixe, onde "piso" passa a ser "teto do nível 0 na célula". Não há peça nova de piso de andar. Bancada, cama, fogueira e panela **só no nível 0**: o andar de cima é mirante, depósito e passagem (função: de lá o jogador atira com arco sobre o curral, e o dino grande não sobe, regra 3 abaixo).
+1. **Sem limite de andares (autor, 2026-12-21).** Altura de andar = 2,6 m (parede 2,4 + teto 0,2). Nível 0 = térreo, 1, 2... sem teto de altura. Quem segura a torre é a regra 3 (apoio): sem parede, porta ou coluna embaixo, o teto não instala. `level` no save é um inteiro >= 0 com um limite só de sanidade (P: 64) contra dado forjado.
+2. **Andar de cima = o teto do térreo é o piso dele (P).** O teto de madeira passa a ser caminhável. No nível 1 valem as mesmas peças (parede, porta, cerca, teto) e as mesmas regras de encaixe, onde "piso" passa a ser "teto do nível 0 na célula". Não há peça nova de piso de andar. Leitura nossa (P, confirmar jogando): bancada, cama, fogueira e panela valem em qualquer andar, sobre o teto que serve de piso, e quebram com ele (regra da fundação). Pisos suspensos servem a dinos (autor): plataformas altas, rampas e mirantes.
 3. **Apoio do teto por distância (P).** O teto, de qualquer material, só instala se a célula está a no máximo **1 célula de um apoio**. Apoio direto: a célula tem parede ou porta numa das 4 bordas, ou coluna num dos 4 cantos. A célula vizinha de uma célula com parede ou porta também serve (1 passo); **a coluna só sustenta as 4 células que toca** (não propaga). Contas: sala de 4 x 4 células só com paredes no perímetro fecha (as 4 centrais ficam a 1 passo); 5 x 5 pede uma coluna no meio (o centro ficaria a 2 passos). Uma coluna sozinha cobre um pavilhão de 2 x 2 células. Isto corta o teto flutuante gigante que a regra da palha ("1 teto vizinho já apoiado") permite, sem simular nada. **Vale só para peças novas e para o desmonte: nada já instalado é revalidado** (save antigo intacto).
 
 - **Coluna:** no canto da grade (coordenadas pares); exige fundação em pelo menos 1 das 4 células do canto (cota do piso mais alto; se os pisos tocados diferem de cota, recusa "Os pisos precisam estar no mesmo nível"). É alvo de golpe (bloqueia o passo).
 - **Escada e escadaria:** um só tipo de peça "rampa em degraus", com 1 ou 2 células de percurso. O pé fica no chão (ou sobre fundação ou teto); o topo encosta numa fundação ou teto cuja cota esteja de 0,6 a 1,8 m (escada) ou de 1,8 a 2,8 m (escadaria) acima do pé. A inclinação sai da conta altura / percurso: 17 a 42 graus na escada, 24 a 35 na escadaria (a de 1 andar, 2,6 m em 4 m = 33 graus; sobe andando, como a rampa da porta). A colisão é uma rampa lisa com degraus só na malha (como a rampa da porta que já existe).
-- **Dino não usa escada (P):** como o dino sobe até ~46 graus (`PROFILE_MAX_RISE`), a escada ficaria livre para Trike e Rex. A colisão da escada vai numa **camada que só o jogador enxerga** (e dino e montaria não). Sem isso, um Trike montado subiria ao andar de cima (2 m de teto, 7,3 m de bicho). Pergunta 1.
+- **Dino sobe escada (autor, 2026-12-21):** é essencial para os dinos chegarem a lugares altos e a pisos suspensos. A colisão da escada é normal (sem camada só do jogador), e o dino sobe até ~46 graus (`PROFILE_MAX_RISE`), então 33 graus servem. Consequências a medir no bloco 7: (a) largura: Trike, Stego e Parasauro precisam de escada larga o bastante para o corpo (P: escadaria de 2 células de largura para os grandes; a de 1 célula serve jogador e dino pequeno); (b) altura: com andar de 2,6 m, dino grande (Trike 3,1 m, Stego 3,2 m, Parasauro 3,7 m) não cabe sob um teto; ele usa plataformas abertas, sem teto acima, ou paredes mais altas (pergunta futura ao autor); (c) não há peso: o teto aguenta qualquer dino.
 - Queda: sem dano de queda no código, pular do andar de cima é grátis. Aceito; a cerca no nível 1 serve de guarda-corpo (função).
 - Desmonte e destruição: não se desmonta um teto de nível 0 que tem peça de nível 1 em cima, nem parede ou coluna que deixaria um teto a mais de 1 passo ("Retire o teto antes"). Destruição por dino **não faz cascata** (decisão do autor): o andar de cima fica flutuando. Dívida conhecida; mais visível aqui que na palha.
 - Cutaway: o teto some (corte) quando o jogador está **abaixo** dele, não quando pisa em cima. `RoofCutaway` precisa distinguir.
@@ -139,7 +139,7 @@ Não há cálculo estrutural. Há **3 regras de grade**:
 | Arco, flecha, machado, picareta | madeira bruta | **não mudam** | são o primeiro tier, antes da bancada e da serraria; mover para tábua prenderia o 1o passo atrás da serraria |
 
 - Tábua entra onde há "armação": sela grande e escudo. Nenhuma arma nova nesta spec; a armadilha de doma dos grandes (flecha e dardo tranquilizante no Rex) é o próximo cliente natural da tábua e do portão.
-- Custo bruto neutro: nenhum balanceamento de sela muda. A mudança é de **ordem**: sela de Trike e Stego passam a exigir bancada, depois serraria (kit: 12 madeira, 6 pedra, 4 fibra, +~3 min). Pergunta 2.
+- Custo bruto neutro: nenhum balanceamento de sela muda. A mudança é de **ordem**: sela de Trike e Stego passam a exigir bancada, depois serraria (kit: 12 madeira, 6 pedra, 4 fibra, +~3 min)..
 - **Itens e receitas atuais:** `plank` e todos os itens existentes continuam válidos; receita antiga de sela de Trike, Stego e do escudo é substituída (o item no inventário e o dino já selado não mudam). Receitas e kits de palha seguem como estão. `saddle_triceratops` e `shield_wood` continuam os mesmos ids; só o `.tres` da receita muda.
 
 ## 10. Co-op, save antigo e desmonte (devolução)
@@ -156,7 +156,7 @@ Pedido à etapa B (que ainda não existe): `Structure.take_damage` lendo `tier` 
 Riscos lidos no código:
 1. `StructureRules.KINDS` e `Index` só sabem piso, teto (por célula) e parede e porta (por borda). Portão (2 bordas), coluna (canto), escadas (2 células) e `level` pedem estruturas novas no índice; é o maior bloco de código.
 2. A camada "roof" (64) tem máscara 0 e o jogador não a enxerga: andar de cima exige o jogador andar em cima do teto. Mexe em `player.gd`, `RoofCutaway` e `_is_clear` do dino.
-3. `Dino._can_walk_over` deixa dino subir ~46 graus: sem a camada só-jogador, escada vira caminho para Trike.
+3. `Dino._can_walk_over` deixa dino subir ~46 graus: é o que permite ao dino usar a escada (decisão do autor). Medir largura e altura dos grandes.
 4. `Builder` mira no terreno; cerca e portão sem fundação reusam a lógica de `rise` e `BURY`, mas em borda.
 5. `is_foundation()` é `kind == floor`: a cama e a bancada passam a exigir `level == 0`.
 6. `SleepingBag` guarda 1 nome; a cama de 2 vagas muda o save (compatível, seção 8).
@@ -181,7 +181,7 @@ Riscos lidos no código:
 13. Teto a 2 passos de qualquer apoio: recusa "Falta apoio"; a 1 passo: instala; coluna a 1 canto: as 4 células tocadas aceitam teto, a quinta não.
 14. Teto antigo de palha instalado a 3 passos de um apoio continua no lugar ao carregar o save.
 15. Nível 1: parede sobre teto do nível 0 instala; nível 2: recusa. Bancada e cama no nível 1: recusa.
-16. Escadaria de 4 m com topo a 2,6 m: jogador sobe andando; Trike montado e Trike livre não sobem (camada só-jogador); altura fora da faixa (0,5 m na escada, 3,2 m na escadaria): recusa.
+16. Escadaria de 4 m com topo a 2,6 m: jogador sobe andando; Trike livre e montado sobem uma escadaria larga até uma plataforma aberta; altura fora da faixa (0,5 m na escada, 3,2 m na escadaria): recusa.
 17. Desmontar fundação com parede em cima, parede com teto dependente ou teto com peça em cima: recusa, sem gastar nada.
 18. Cama sobre fundação: 2 jogadores vinculam; o terceiro recebe "Cama cheia"; vincular a cama solta o saco antigo do mesmo jogador; desmontar a fundação quebra a cama e o jogador renasce no fallback.
 19. Save antigo (palha, serraria, dino selado, jogador vinculado a saco) carrega igual; tetos e portas não mudam.
@@ -200,7 +200,7 @@ Riscos lidos no código:
 | 4 | Selas de Trike e Stego e escudo com tábua | cadeia serraria, sela |
 | 5 | Cerca e portão (2 bordas, no terreno; alturas dos dinos já medidas) | curral |
 | 6 | Coluna + regra de apoio por distância + checagem no desmonte | salões grandes sem teto flutuante |
-| 7 | Escada, escadaria, andar de cima (teto caminhável, `level`, camada só-jogador, cutaway) | segundo andar |
+| 7 | Escada, escadaria (também para dinos), andares sem limite (teto caminhável, `level`, cutaway) | pisos suspensos e torres |
 | 8 | Dano e reparo de madeira (depende da etapa B da palha) | invasão de bicho contra madeira |
 
 Ordem: 1 a 4 não dependem da etapa B; 5 e 6 pedem o `Index` ampliado; 7 é o mais arriscado (física do jogador e do teto) e fica por último antes do dano.
@@ -210,8 +210,8 @@ Ordem: 1 a 4 não dependem da etapa B; 5 e 6 pedem o `Index` ampliado; 7 é o ma
 **Calculado:** custos, pesos, tempos de coleta (7,5 tábuas/min por Stego, serraria 15/min), vida e tempos de quebra, tamanhos de portão, inclinação das escadas, regra de apoio por distância, devolução de 40%.
 **Precisa jogar:** (a) se ~12 min com 1 Stego e 2 viagens de peso cansam ou dão decisão; (b) se 17 a 20 s de madeira contra Deino é "ganhar tempo" ou parece fraco; (c) se o portão de 4,2 m não parece alto demais ao lado da parede; (d) se 20 dinos engarrafam no portão sem pathfinding; (e) se fibra (17 por base e curral) trava o jogador; (f) conforto de mirar fundação, borda, canto e 2 bordas com o mesmo giro; (g) se o teto caminhável e o cutaway ficam legíveis; (h) 600 a 1.000 peças no host.
 
-## 15. Perguntas ao autor (máximo 3)
+## 15. Respostas do autor (2026-12-21)
 
-1. **Dino pode subir escada?** Recomendo **não**: camada só do jogador. Sem isso o Trike sobe ao andar de cima e o mirante deixa de ser refúgio.
-2. **Selas de Trike e Stego exigirem serraria antes da primeira sela** (+~3 min na cadeia, custo bruto igual)? Recomendo **sim** para as duas e **não** para a do Parasauro (leve), que segue sem serraria.
-3. **Andar de cima é o teto caminhável, no máximo 2 níveis, sem bancada e cama lá?** Recomendo **sim**: é a regra mais simples que evita torre e teto flutuante, sem peça nova de piso.
+1. **Dinos sobem escadas.** É essencial para acessarem locais altos e pisos suspensos (seção 7).
+2. **Sim:** selas de Trike e Stego usam tábua e exigem a serraria; a do Parasauro segue sem tábua.
+3. **Sem limite de altura.** O que impede torre absurda é só a regra de apoio (seção 7, regra 3).
