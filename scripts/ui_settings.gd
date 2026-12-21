@@ -1,6 +1,6 @@
 class_name UiSettings
 extends RefCounted
-## Preferências do jogador (settings.cfg): nome, endereço, introdução vista,
+## Preferências do jogador (settings.cfg): nome, modelo do boneco, endereço, introdução vista,
 ## volumes e tela cheia. Nunca vão para o save do mundo.
 ##
 ## A variável de ambiente troca o arquivo, para os testes não mexerem nas
@@ -30,6 +30,15 @@ static func set_value(section: String, key: String, value: Variant) -> void:
 	var settings := load_file()
 	settings.set_value(section, key, value)
 	settings.save(get_file_path())
+
+
+## Modelo do boneco escolhido no menu. Arquivo editado à mão com valor estranho cai no padrão.
+static func get_gender() -> StringName:
+	return PlayerAppearance.sanitize(load_file().get_value("player", "gender", PlayerAppearance.DEFAULT))
+
+
+static func set_gender(value: StringName) -> void:
+	set_value("player", "gender", String(PlayerAppearance.sanitize(value)))
 
 
 static func is_intro_seen() -> bool:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/stamina.gd" id="2"]
@@ -16,6 +16,7 @@
 
 [ext_resource type="Script" path="res://scenes/player/rider.gd" id="15"]
 [ext_resource type="Script" path="res://scenes/player/hotbar.gd" id="16"]
+[ext_resource type="PackedScene" path="res://scenes/player/player_avatar.tscn" id="17"]
 
 [sub_resource type="SceneReplicationConfig" id="MovementConfig"]
 properties/0/path = NodePath(".:net_position")
@@ -27,6 +28,9 @@ properties/1/replication_mode = 1
 properties/2/path = NodePath(".:net_teleports")
 properties/2/spawn = false
 properties/2/replication_mode = 1
+properties/3/path = NodePath(".:net_grounded")
+properties/3/spawn = false
+properties/3/replication_mode = 1
 
 [sub_resource type="SceneReplicationConfig" id="StateConfig"]
 properties/0/path = NodePath(".:player_name")
@@ -55,21 +59,6 @@ radius = 1.5
 radius = 0.35
 height = 1.8
 
-[sub_resource type="StandardMaterial3D" id="BodyMaterial"]
-albedo_color = Color(0.8, 0.45, 0.2, 1)
-
-[sub_resource type="CapsuleMesh" id="BodyMesh"]
-material = SubResource("BodyMaterial")
-radius = 0.35
-height = 1.8
-
-[sub_resource type="StandardMaterial3D" id="FaceMaterial"]
-albedo_color = Color(0.15, 0.15, 0.18, 1)
-
-[sub_resource type="BoxMesh" id="FaceMesh"]
-material = SubResource("FaceMaterial")
-size = Vector3(0.4, 0.15, 0.2)
-
 [node name="Player" type="CharacterBody3D"]
 collision_layer = 2
 collision_mask = 11
@@ -80,18 +69,8 @@ position = Vector3(0, 0.9, 0)
 shape = SubResource("BodyShape")
 
 [node name="Visual" type="Node3D" parent="."]
-
-[node name="Body" type="MeshInstance3D" parent="Visual"]
-position = Vector3(0, 0.9, 0)
-mesh = SubResource("BodyMesh")
-
-[node name="Face" type="MeshInstance3D" parent="Visual"]
-position = Vector3(0, 1.5, -0.28)
-mesh = SubResource("FaceMesh")
-
-[node name="HeldTool" type="MeshInstance3D" parent="Visual"]
-visible = false
-transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 0.5, 1.0, -0.35)
+[node name="Avatar" parent="Visual" node_paths=PackedStringArray("player") instance=ExtResource("17")]
+player = NodePath("../..")
 
 [node name="Stamina" type="Node" parent="."]
 script = ExtResource("2")

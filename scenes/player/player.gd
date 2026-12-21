@@ -38,9 +38,18 @@ const MAX_INTERACT_DISTANCE: float = 6.0
 
 ## Nome escolhido pelo jogador. Marca de quem é cada dino.
 var player_name: String = ""
+## Falso no servidor dedicado: ninguém vê o boneco ali, então ele não é carregado nem animado.
+var show_avatar: bool = true
+## Modelo do boneco (masculino ou feminino). Vem de quem hospeda no spawn; valor
+## desconhecido vira o padrão.
+var gender: StringName = PlayerAppearance.DEFAULT:
+	set(value):
+		gender = PlayerAppearance.sanitize(value)
 ## Posição e direção enviadas pelo dono deste personagem aos outros.
 var net_position: Vector3
 var net_yaw: float = 0.0
+## Se o corpo está no chão. Serve só para animar o boneco nos outros computadores.
+var net_grounded: bool = true
 ## Quantos teleportes o dono já recebeu. Posições enviadas antes do último
 ## teleporte chegam atrasadas e são ignoradas, senão puxariam o corpo de volta.
 var net_teleports: int = 0
@@ -58,9 +67,9 @@ var _menu_open: bool = false
 @onready var rider: Rider = $Rider
 @onready var melee_attack: MeleeAttack = $MeleeAttack
 @onready var hotbar: Hotbar = $Hotbar
-@onready var _held_tool: MeshInstance3D = $Visual/HeldTool
 @onready var _camera_rig: CameraRig = $CameraRig
 @onready var _visual: Node3D = $Visual
+@onready var _avatar: PlayerAvatar = $Visual/Avatar
 @onready var _name_label: Label3D = $NameLabel
 @onready var _state_sync: MultiplayerSynchronizer = $StateSync
 
@@ -95,12 +104,23 @@ func _ready() -> void:
 	_name_label.text = player_name
 	_name_label.visible = not is_multiplayer_authority()
 	_state_sync.delta_synchronized.connect(health.notify_changed)
-	melee_attack.swung.connect(_on_melee_attack_swung)
+	melee_attack.swung.connect(_avatar.play_swing)
+	# O boneco guarda a vida de agora como base: só uma queda a partir daqui é um golpe sofrido.
+	_avatar.on_health_changed(health.get_health(), health.max_health)
+	health.changed.connect(_avatar.on_health_changed)
 	hotbar.equipped_changed.connect(_refresh_held_tool)
+	_avatar.set_enabled(show_avatar)
+	_avatar.set_gender(gender)
 	_refresh_held_tool()
 
 
 func _physics_process(delta: float) -> void:
+	_simulate(delta)
+	_avatar.tick(delta)
+
+
+## Move o corpo: o dono lê os comandos, os outros seguem a posição que chega pela rede.
+func _simulate(delta: float) -> void:
 	rider.catch_up()
 	if rider.is_mounted():
 		rider.follow_mount()
@@ -122,6 +142,7 @@ func _physics_process(delta: float) -> void:
 	net_position = global_position
 	net_yaw = _visual.rotation.y
 	net_teleports = _teleports
+	net_grounded = is_on_floor()
 
 
 func _process_on_foot(direction: Vector3, delta: float) -> void:
@@ -274,13 +295,6 @@ func _face_direction(direction: Vector3, delta: float) -> void:
 	_visual.rotation.y = lerp_angle(_visual.rotation.y, target_angle, 1.0 - exp(-turn_speed * delta))
 
 
-## Pequeno avanço do corpo, no lugar de uma animação de golpe.
-func _on_melee_attack_swung() -> void:
-	var tween := create_tween()
-	tween.tween_property(_visual, "position", get_facing() * 0.35, 0.08)
-	tween.tween_property(_visual, "position", Vector3.ZERO, 0.15)
-
-
 ## O que o save guarda de um jogador, pelo nome dele.
 func get_save_data() -> Dictionary:
 	return {
@@ -291,9 +305,8 @@ func get_save_data() -> Dictionary:
 	}
 
 
-## Mostra na mão a ferramenta equipada (a malha do item); sem ferramenta, a mão fica livre.
+## Põe na mão do boneco a ferramenta equipada; sem ferramenta, a mão fica livre.
 ## Roda em todos os computadores, então os outros jogadores também veem.
 func _refresh_held_tool() -> void:
 	var item := Catalog.find_item(hotbar.equipped_id) if hotbar.equipped_id != &"" else null
-	_held_tool.mesh = item.world_mesh if item else null
-	_held_tool.visible = item != null
+	_avatar.set_held_item(item)

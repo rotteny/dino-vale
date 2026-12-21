@@ -8,7 +8,7 @@ extends Node
 ##
 ## Opções da linha de comando, depois de "--":
 ##   --server | --host | --join=ENDEREÇO   --port=N   --name=NOME
-##   --max-connections=N   --bind=IP
+##   --max-connections=N   --bind=IP   --gender=male|female
 
 ## Grupo do nó do mundo, para salvar antes de sair.
 const WORLD_GROUP: StringName = &"world"
@@ -22,6 +22,8 @@ const MENU_SCENE: String = "res://scenes/ui/main_menu.tscn"
 
 ## Nome pedido ao entrar. Quem hospeda pode mudar, se já estiver em uso.
 var player_name: String = ""
+## Modelo do boneco escolhido no menu (veja PlayerAppearance).
+var player_gender: StringName = PlayerAppearance.DEFAULT
 var is_dedicated: bool = false
 ## Chave do texto que explica por que a partida acabou, para o menu mostrar.
 var last_error_key: String = ""
@@ -54,6 +56,7 @@ func run_command_line() -> bool:
 	var port := int(options.get("port", str(DEFAULT_PORT)))
 	var max_connections := int(options.get("max-connections", str(MAX_CONNECTIONS)))
 	player_name = options.get("name", player_name)
+	player_gender = PlayerAppearance.sanitize(options.get("gender", player_gender))
 	if options.has("new-world"):
 		SaveGame.start_new()
 	if options.has("join"):

@@ -34,12 +34,15 @@ NOTICE_MOUNTED,[R] Desmontar,[R] Dismount
 PROMPT_OWNED,{dino} de {owner},{owner}'s {dino}
 DEFAULT_PLAYER_NAME,Jogador,Player
 MENU_NAME,Seu nome,Your name
+MENU_GENDER_MALE,Personagem masculino,Male character
+MENU_GENDER_FEMALE,Personagem feminino,Female character
 MENU_ALONE,Jogar sozinho,Play alone
 MENU_HOST,Hospedar partida,Host game
 MENU_ADDRESS,Endereço de quem hospeda,Host address
 MENU_JOIN,Entrar na partida,Join game
 NET_CONNECTING,Conectando...,Connecting...
 NET_FAILED,Não foi possível entrar na partida,Could not join the game
+NET_REFUSED,A partida recusou o personagem escolhido,The game refused the chosen character
 NET_CLOSED,A partida foi encerrada por quem hospedava,The host closed the game
 NET_PORT_BUSY,Já existe uma partida hospedada neste computador,This computer is already hosting a game
 ITEM_FIBER,Fibra,Fiber

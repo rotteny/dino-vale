@@ -12,6 +12,8 @@ const DINO_SCENE: PackedScene = preload("res://scenes/dinos/dino.tscn")
 const PICKUP_SCENE: PackedScene = preload("res://scenes/mundo/pickup.tscn")
 const EGG_SCENE: PackedScene = preload("res://scenes/mundo/fertile_egg.tscn")
 const MAX_NAME_LENGTH: int = 20
+## Segundos que quem teve a entrada recusada tem para sair antes de a conexão ser fechada.
+const REFUSED_GRACE: float = 3.0
 ## Segundos entre um salvamento automático e outro.
 const AUTOSAVE_SECONDS: float = 300.0
 
@@ -70,7 +72,7 @@ func _ready() -> void:
 	if Network.is_dedicated:
 		_player_hud.queue_free()
 	else:
-		_add_player(1, Network.player_name)
+		_add_player(1, Network.player_name, Network.player_gender)
 
 
 func _physics_process(delta: float) -> void:
@@ -111,13 +113,14 @@ func _take_initial_nodes() -> void:
 			child.free()
 
 
-func _add_player(peer_id: int, wanted_name: String) -> void:
+func _add_player(peer_id: int, wanted_name: String, gender: StringName) -> void:
 	if _players.has_node(str(peer_id)):
 		return
 	var player_name := _make_free_name(wanted_name)
 	var data := {
 		"peer_id": peer_id,
 		"name": player_name,
+		"gender": String(gender),
 		"position": _get_spawn_position(_players.get_child_count()),
 	}
 	# Quem já jogou neste mundo volta onde estava, com os mesmos itens.
@@ -172,6 +175,8 @@ func _create_player(data: Dictionary) -> Node:
 	var player := PLAYER_SCENE.instantiate() as Player
 	player.name = str(data["peer_id"])
 	player.player_name = data["name"]
+	player.gender = StringName(data["gender"])
+	player.show_avatar = not Network.is_dedicated
 	player.position = data["position"]
 	player.ready.connect(_on_player_ready.bind(player), CONNECT_ONE_SHOT)
 	if data.has("save"):
@@ -308,13 +313,35 @@ func _on_player_died(player: Player) -> void:
 
 
 func _on_connected_to_server() -> void:
-	_request_join.rpc_id(1, Network.player_name)
+	_request_join.rpc_id(1, Network.player_name, String(Network.player_gender))
 
 
 @rpc("any_peer", "reliable")
-func _request_join(wanted_name: String) -> void:
-	if multiplayer.is_server():
-		_add_player(multiplayer.get_remote_sender_id(), wanted_name)
+func _request_join(wanted_name: String, gender: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var peer_id := multiplayer.get_remote_sender_id()
+	# Dado de rede não é confiável: só os modelos conhecidos entram. Quem manda outra
+	# coisa recebe o motivo e sai; se não sair sozinho, a conexão é fechada.
+	if not PlayerAppearance.is_valid(gender):
+		push_warning("Aparência recusada de %d: '%s'." % [peer_id, gender.left(30)])
+		_refuse_join.rpc_id(peer_id, "NET_REFUSED")
+		get_tree().create_timer(REFUSED_GRACE).timeout.connect(_drop_peer.bind(peer_id))
+		return
+	_add_player(peer_id, wanted_name, StringName(gender))
+
+
+## Só quem hospeda manda: a entrada foi recusada. Quem recebe volta ao menu com o motivo.
+@rpc("authority", "call_remote", "reliable")
+func _refuse_join(reason_key: String) -> void:
+	if multiplayer.get_remote_sender_id() == 1 and reason_key.begins_with("NET_"):
+		Network.leave(reason_key)
+
+
+## Fecha a conexão de quem foi recusado e não saiu a tempo.
+func _drop_peer(peer_id: int) -> void:
+	if peer_id in multiplayer.get_peers():
+		multiplayer.multiplayer_peer.disconnect_peer(peer_id)
 
 
 ## Os dinos de quem sai continuam no mundo e voltam a obedecer se ele voltar

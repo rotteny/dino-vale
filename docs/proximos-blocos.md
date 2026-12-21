@@ -2,11 +2,7 @@
 
 Registro de 2026-12-20: o que já foi decidido e falta implementar, em ordem.
 
-## 1. Boneco humano do jogador
-
-Hoje o jogador é uma cápsula; o autor quer aparência humana (sobrevivente em couro e fibra, como na arte-chave). Candidato: pacote CC0 da Quaternius (ex.: "Universal Animation Library", Standard, 15 MB). Baixar só com autorização do autor e registrar no CREDITS.md.
-
-## 2. Bônus de casal
+## 1. Bônus de casal
 
 ```
 Spec bônus de casal (SHIRO, 2026-12-20)
@@ -24,6 +20,6 @@ decisoes.md: bônus de casal x1,10 causado / x0,90 recebido no HP, adultos/joven
 TESTES: (1) M+F Deinonychus a 5 m: has_mate, golpe 13,2, -10% recebido; (2) dois machos: sem; (3) a 9 m Deinonychus sem, Triceratops (raio 15) com; (4) fêmea nocauteada: macho perde em ≤1 s; (5) BABY sem, JUVENILE com; (6) dois pares = x1,10; (7) fome sem redução; (8) torpor igual; (9) domado+selvagem: com; (10) cliente: ícone sincroniza; (11) espécies diferentes: sem.
 ```
 
-## 3. Construções de palha
+## 2. Construções de palha
 
 Piso, parede, porta e teto de palha em grade de 2 m com giro de 90°; classe `Structure` com vida, `tier` e `hardness` (palha 0, madeira 15); só golpe corpo a corpo de dino selvagem que persegue e fica bloqueado 1 s fere; projétil não; domado nunca; reparo com [E] gastando 1 palha = 15% da vida; destruída devolve 40% dos ingredientes; parede e porta exigem piso vizinho; cascata de apoio fica para depois.

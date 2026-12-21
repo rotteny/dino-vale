@@ -16,6 +16,11 @@ Referência: https://docs.godotengine.org/en/stable/tutorials/legal/complying_wi
 | Asset | Autor | Origem | Licença | Uso no jogo | Status |
 | --- | --- | --- | --- | --- | --- |
 | Animated LowPoly Dinosaurs | Quaternius | https://quaternius.itch.io/animated-lowpoly-dinosaurs | CC0 | Dinos provisórios do protótipo: `triceratops.fbx` (Triceratops) e `velociraptor.fbx` (Deinonychus e também o Compsognathus provisório, em escala menor), em `assets/models/dinos/`. Também `apatosaurus.fbx` e `trex.fbx`, usados como modelos de escala no mapa de teste (o Apatosaurus representa o Brontosaurus) | Importado em 2026-12-20 |
+| Universal Base Characters (versão Standard, gratuita) | Quaternius | https://quaternius.itch.io/universal-base-characters | CC0 1.0 | Cabeça e cabelo do boneco do jogador, em `assets/models/characters/survivor_male.glb` e `survivor_female.glb` | Baixado e importado em 2026-12-21 |
+| Modular Character Outfits - Fantasy (versão Standard, gratuita; variante Legacy) | Quaternius | https://quaternius.itch.io/modular-character-outfits-fantasy | CC0 1.0 | Roupa Peasant do boneco do jogador, nos mesmos dois arquivos `survivor_male.glb` e `survivor_female.glb` | Baixado e importado em 2026-12-21 |
+| Universal Animation Library (versão Standard, gratuita) | Quaternius | https://quaternius.itch.io/universal-animation-library | CC0 1.0 | 43 animações do boneco (usadas: parado, andar, correr, correr forte, pulo, aterrissagem, golpe de espada, socos, dano, sentado, mira de pistola), em `assets/models/characters/universal_animation_library.glb` | Baixado e importado em 2026-12-21 |
+
+**Modificações nos pacotes de personagem (2026-12-21):** o corpo por baixo da roupa foi removido; as malhas (roupa, cabeça e cabelo) foram juntas num esqueleto só de 65 ossos (um arquivo por sexo); cabelo e sobrancelha foram tingidos; as texturas foram reduzidas. A Universal Animation Library não foi modificada; o manequim que vem nela não entra no jogo, só as animações. Os três pacotes são CC0 1.0 (domínio público): o crédito não é obrigatório, mas fica registrado.
 
 Modelos gerados no **Meshy** (plano gratuito) são licenciados em CC BY 4.0 e exigem crédito: "Modelos criados com Meshy – CC BY 4.0". Registrar cada um nesta tabela.
 
