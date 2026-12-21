@@ -2,6 +2,11 @@ class_name PlayerHud
 extends CanvasLayer
 ## Interface do jogador. Só mostra o que os nós do Player informam.
 
+## O jogador pediu para sair para o menu (o mundo salva e sai).
+signal quit_requested
+
+const PAUSE_SCENE: PackedScene = preload("res://scenes/ui/pause_menu.tscn")
+
 ## Segundos que um aviso fica na tela antes de sumir.
 @export var notice_seconds: float = 2.0
 
@@ -14,6 +19,7 @@ var _damage_flash: Panel
 var _flash_tween: Tween
 var _ammo_label: AmmoLabel
 var _activity_log: ActivityLog
+var _pause_menu: PauseMenu
 ## Inventário na última leitura, para o log perceber o que entrou e saiu.
 var _known_amounts: Dictionary[ItemData, int] = {}
 var _log_resync: bool = false
@@ -42,6 +48,11 @@ func _ready() -> void:
 	add_child(_ammo_label)
 	_activity_log = ActivityLog.new()
 	add_child(_activity_log)
+	_pause_menu = PAUSE_SCENE.instantiate() as PauseMenu
+	add_child(_pause_menu)
+	_pause_menu.opened.connect(_on_pause_toggled.bind(true))
+	_pause_menu.closed.connect(_on_pause_toggled.bind(false))
+	_pause_menu.quit_requested.connect(quit_requested.emit)
 
 
 ## Moldura vermelha que pisca na borda da tela quando o jogador leva dano com o
@@ -142,6 +153,22 @@ func get_activity_log() -> ActivityLog:
 ## O indicador de munição do arco (para os testes).
 func get_ammo_label() -> AmmoLabel:
 	return _ammo_label
+
+
+## O jogador local já está ligado à interface.
+func has_player() -> bool:
+	return _player != null
+
+
+func get_pause_menu() -> PauseMenu:
+	return _pause_menu
+
+
+## A pausa não pausa a árvore: só deixa o jogador local parado e com o mouse livre.
+func _on_pause_toggled(open: bool) -> void:
+	_crosshair.visible = not open
+	if _player:
+		_player.set_menu_open(open)
 
 
 func get_inventory_panel() -> InventoryPanel:

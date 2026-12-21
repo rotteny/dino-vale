@@ -158,3 +158,37 @@ LOG_TAMED,{name} foi domado,{name} was tamed
 PROMPT_USE_STATION,[E] Usar {station},[E] Use {station}
 SCALE_BRONTOSAURUS,Brontossauro — ~22 m,Brontosaurus — ~22 m
 SCALE_TREX,T-Rex — ~12 m,T-Rex — ~12 m
+MENU_PLAY,Jogar,Play
+MENU_HOST_BUTTON,Hospedar,Host
+MENU_JOIN_BUTTON,Entrar,Join
+MENU_OPTIONS,Opções,Options
+MENU_QUIT,Sair,Quit
+MENU_VERSION,Protótipo,Prototype
+OPT_TITLE,Opções,Options
+OPT_MUSIC,Volume da música,Music volume
+OPT_SFX,Volume dos efeitos,Effects volume
+OPT_SFX_HINT,Ainda não há efeitos sonoros no jogo,There are no sound effects in the game yet
+OPT_FULLSCREEN,Tela cheia,Fullscreen
+OPT_REPLAY_INTRO,Rever a introdução,Watch the intro again
+OPT_CLOSE,Fechar,Close
+PAUSE_TITLE,Pausa,Pause
+PAUSE_RUNNING,O mundo continua rodando,The world keeps running
+PAUSE_CONTINUE,Continuar,Resume
+PAUSE_QUIT,Sair para o menu,Exit to menu
+LOAD_TITLE,Carregando o vale...,Loading the valley...
+LOAD_TIP_1,Dino faminto perde vida: leve comida.,A hungry dino loses health: bring food.
+LOAD_TIP_2,A morte de um dino é para sempre: cuide bem deles.,A dino's death is permanent: take good care of them.
+LOAD_TIP_3,Aperte Tab para abrir a mochila e criar ferramentas.,Press Tab to open your backpack and craft tools.
+LOAD_TIP_4,Para domar um dino: arco e flecha de sono.,To tame a dino: a bow and sleep arrows.
+LOAD_TIP_5,O saco de dormir define onde você renasce.,Your sleeping bag sets where you respawn.
+LOAD_TIP_6,Ninguém sobrevive sozinho: chame seus amigos para a base.,No one survives alone: call your friends to the base.
+INTRO_SKIP,Qualquer tecla: próxima tela  |  Esc: pular tudo,Any key: next screen  |  Esc: skip all
+INTRO_1_1,Existe um continente que o mundo esqueceu.,There is a continent the world forgot.
+INTRO_1_2,"Ali, os gigantes de outros tempos ainda caminham.","There, the giants of ages past still walk."
+INTRO_1_3,Você acaba de chegar.,You have just arrived.
+INTRO_2_1,Aqui os dinossauros fazem tudo.,Here the dinosaurs do everything.
+INTRO_2_2,"Carregam, colhem, guardam a base e enfrentam os chefes.","They carry, harvest, guard the base and face the bosses."
+INTRO_2_3,"Cuide deles, porque cada perda é para sempre.","Take care of them, because every loss is forever."
+INTRO_3_1,"Uma fogueira, um machado e um bom companheiro.","A campfire, an axe and a good companion."
+INTRO_3_2,Ninguém sobrevive sozinho neste vale.,No one survives alone in this valley.
+INTRO_3_3,Chame seus amigos e construam a base juntos.,Call your friends and build the base together.

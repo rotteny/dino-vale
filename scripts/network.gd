@@ -106,6 +106,7 @@ func leave(reason_key: String = "") -> void:
 	var peer := multiplayer.multiplayer_peer
 	if peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED and multiplayer.is_server():
 		get_tree().call_group(WORLD_GROUP, "save_world")
+	LoadingScreen.dismiss(get_tree())
 	last_error_key = reason_key
 	multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -116,7 +117,11 @@ func _open_world() -> void:
 	last_error_key = ""
 	# Depois de uma partida, as opções da linha de comando já foram usadas.
 	_has_read_command_line = true
-	get_tree().change_scene_to_file(WORLD_SCENE)
+	# Servidor dedicado não tem tela. Os outros veem o carregamento por cima do mundo.
+	if is_dedicated:
+		get_tree().change_scene_to_file(WORLD_SCENE)
+	else:
+		LoadingScreen.begin(get_tree(), WORLD_SCENE)
 
 
 ## Transforma ["--port=1", "--host"] em {"port": "1", "host": ""}.

@@ -45,6 +45,8 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	# Sair para o menu pela pausa: Network.leave salva (quem hospeda) e fecha a partida.
+	_player_hud.quit_requested.connect(Network.leave)
 	if not multiplayer.is_server():
 		_player_hud.show_connecting()
 		multiplayer.connected_to_server.connect(_on_connected_to_server)
@@ -308,6 +310,11 @@ func _on_peer_disconnected(peer_id: int) -> void:
 		player.rider.dismount()
 		_player_saves[player.player_name] = player.get_save_data()
 		player.queue_free()
+
+
+## O mundo está pronto para quem joga (a tela de carregamento espera por isto).
+func is_play_ready() -> bool:
+	return Network.is_dedicated or not is_instance_valid(_player_hud) or _player_hud.has_player()
 
 
 func _notification(what: int) -> void:
