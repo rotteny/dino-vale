@@ -6,8 +6,8 @@ extends Node3D
 ## O SpringArm3D é um braço que encurta quando bate em algo, para a câmera
 ## não atravessar paredes.
 
-## Camadas "world" e "dino": o que a mira acerta.
-const AIM_MASK: int = 9
+## Camadas "world", "dino" e "structure": o que a mira acerta.
+const AIM_MASK: int = 41
 
 ## Graus de giro por pixel de movimento do mouse.
 @export var mouse_sensitivity: float = 0.15
@@ -16,8 +16,16 @@ const AIM_MASK: int = 9
 @export var min_pitch: float = -70.0
 @export var max_pitch: float = 30.0
 
+## O braço da câmera encurtou tanto que a câmera está quase na cabeça do jogador
+## (dentro de um abrigo, por exemplo). Só vale no dono do jogador.
+signal arm_close_changed(is_close: bool)
+
+## Abaixo desta distância, em metros, a câmera conta como colada no jogador.
+const CLOSE_LENGTH: float = 1.0
+
 ## Com um menu aberto o mouse fica livre e a câmera não gira.
 var _cursor_free: bool = false
+var _is_close: bool = false
 
 @onready var _spring_arm: SpringArm3D = $SpringArm3D
 @onready var _camera: Camera3D = $SpringArm3D/Camera3D
@@ -34,6 +42,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var is_close := _spring_arm.get_hit_length() < CLOSE_LENGTH
+	if is_close != _is_close:
+		_is_close = is_close
+		arm_close_changed.emit(is_close)
 	if _cursor_free:
 		return
 	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
@@ -79,6 +91,15 @@ func get_aim_point(max_distance: float = 60.0) -> Vector3:
 	var query := PhysicsRayQueryParameters3D.create(start, end, AIM_MASK)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	return end if hit.is_empty() else hit.position
+
+
+## O primeiro corpo que a mira acerta nas camadas pedidas (vazio se nenhum): um raio
+## que sai do jogador, na direção da câmera, e vai até max_distance metros.
+func get_aim_hit(mask: int, max_distance: float) -> Dictionary:
+	var forward := get_forward()
+	var start := _camera.global_position + forward * _spring_arm.get_hit_length()
+	var query := PhysicsRayQueryParameters3D.create(start, start + forward * max_distance, mask)
+	return get_world_3d().direct_space_state.intersect_ray(query)
 
 
 func get_forward() -> Vector3:

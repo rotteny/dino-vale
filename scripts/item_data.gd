@@ -29,6 +29,15 @@ enum Kind { RESOURCE, FOOD, RATION, BUILDING, TOOL, SADDLE }
 ## Se preenchida, o item é um kit de construção: instalá-lo no mundo gasta 1
 ## kit e coloca esta cena. Vazia = item comum.
 @export var placed_scene: PackedScene
+## Se preenchido, o kit é uma peça da grade de construção ("floor", "wall", "door" ou
+## "roof"): ele se encaixa em células de 2 m e gira de 90 em 90 graus (veja StructureRules).
+## Vazio = construção de mira livre.
+@export var grid_piece: StringName = &""
+## O kit instala algo com fogo: não pode ficar sobre piso de palha.
+@export var has_fire: bool = false
+## O kit só pode ser instalado sobre uma fundação (o piso de palha, hoje). Vale para
+## bancadas e, no futuro, camas.
+@export var requires_foundation: bool = false
 
 @export_group("Sela")
 ## Se preenchido, o item é a sela desta espécie (id da DinoSpecies). Cada nível de

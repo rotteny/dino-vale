@@ -16,6 +16,8 @@ const MAX_NAME_LENGTH: int = 20
 const REFUSED_GRACE: float = 3.0
 ## Segundos entre um salvamento automático e outro.
 const AUTOSAVE_SECONDS: float = 300.0
+## Espécies que já existiam no mapa quando o save ainda não anotava "map_species".
+const LEGACY_MAP_SPECIES: Array[String] = ["triceratops", "deinonychus", "compsognathus"]
 
 ## Dinos e itens colocados no editor, guardados até o mundo ficar pronto.
 var _initial_dinos: Array[Dictionary] = []
@@ -51,7 +53,45 @@ func _enter_tree() -> void:
 	_take_initial_nodes()
 
 
+## Área de terreno irregular, longe do resto, para testar fundações: rampas suaves e
+## ressaltos de 0,5 e 1,0 m. Feita em código para não mexer na cena do mapa.
+const ROUGH_AREA_CENTER: Vector3 = Vector3(-30.0, 0.0, -30.0)
+
+
+func _build_rough_terrain() -> void:
+	var root := Node3D.new()
+	root.name = "RoughTerrain"
+	root.position = ROUGH_AREA_CENTER
+	add_child(root)
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.5, 0.44, 0.34)
+	# [posição local, tamanho, giro em X (graus)]: topos a 0,5 m, a 1,0 m e duas rampas.
+	for block: Array in [
+		[Vector3(0.0, 0.25, 0.0), Vector3(6.0, 0.5, 6.0), 0.0],
+		[Vector3(6.0, 0.5, 0.0), Vector3(6.0, 1.0, 6.0), 0.0],
+		[Vector3(-4.0, 0.0, 7.0), Vector3(8.0, 1.0, 5.0), 0.0],
+		[Vector3(3.0, 0.0, 9.0), Vector3(10.0, 0.4, 5.0), 10.0],
+		[Vector3(-3.0, -0.2, -6.0), Vector3(6.0, 0.6, 6.0), -12.0],
+	]:
+		var body := StaticBody3D.new()
+		body.position = block[0]
+		body.rotation_degrees.x = block[2]
+		var mesh_node := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = block[1]
+		mesh_node.mesh = mesh
+		mesh_node.material_override = material
+		body.add_child(mesh_node)
+		var shape_node := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = block[1]
+		shape_node.shape = shape
+		body.add_child(shape_node)
+		root.add_child(body)
+
+
 func _ready() -> void:
+	_build_rough_terrain()
 	if not Network.is_dedicated:
 		_player_hud.bind_chat(_chat)
 	# Sair para o menu pela pausa: Network.leave salva (quem hospeda) e fecha a partida.
@@ -228,12 +268,49 @@ func _create_structure(data: Dictionary) -> Node:
 	# Construções antigas (e pedidos sem giro) não têm "yaw": ficam sem girar.
 	structure.rotation.y = SaveGame.get_yaw(data)
 	structure.add_to_group(Bush.STRUCTURES_GROUP)
+	if structure is Structure:
+		_name_piece(structure as Structure, data)
 	if data.has("save") and multiplayer.is_server():
 		structure.ready.connect(structure.load_save_data.bind(data["save"]), CONNECT_ONE_SHOT)
 	# A construção ocupa o lugar: os arbustos ali somem e não renascem.
 	if multiplayer.is_server():
 		Bush.clear_around.call_deferred(get_tree(), structure.position)
+		if structure is ThatchFloor and not data.has("save"):
+			_lift_items_onto.call_deferred(structure as ThatchFloor)
 	return structure
+
+
+## Quem estava no chão dentro da célula (pickup, saco de dormir) ficaria enterrado na base
+## alta: sobe para o topo do piso novo.
+func _lift_items_onto(floor_piece: ThatchFloor) -> void:
+	if not is_instance_valid(floor_piece) or not floor_piece.is_inside_tree():
+		return
+	var top := floor_piece.global_position.y + StructureRules.FLOOR_HEIGHT
+	var candidates: Array[Node] = get_tree().get_nodes_in_group(Bush.STRUCTURES_GROUP)
+	candidates.append_array(get_node("Pickups").get_children())
+	for item in candidates:
+		var node := item as Node3D
+		if node == null or node is Structure or node.is_queued_for_deletion():
+			continue
+		var offset := node.global_position - floor_piece.global_position
+		if absf(offset.x) <= StructureRules.CELL / 2.0 and absf(offset.z) <= StructureRules.CELL / 2.0 and node.global_position.y < top - 0.02:
+			node.global_position.y = top
+
+
+## Peça da grade: nome fixo (igual em todos os computadores) e o dono que a instalou.
+func _name_piece(piece: Structure, data: Dictionary) -> void:
+	piece.locate_on_grid()
+	piece.name = StructureRules.piece_name(piece.kind, piece.cell, piece.edge)
+	var builder_name: Variant = data.get("built_by", "")
+	if builder_name is String:
+		piece.built_by = (builder_name as String).left(MAX_NAME_LENGTH)
+	# A profundidade do piso vem no pedido (novo) ou no save (carregado); vale em todos os computadores.
+	if piece is ThatchFloor:
+		var depth: Variant = data.get("depth")
+		if depth == null and data.get("save") is Dictionary:
+			depth = (data["save"] as Dictionary).get("depth")
+		if (depth is float or depth is int) and is_finite(float(depth)):
+			(piece as ThatchFloor).depth = float(depth)
 
 
 func _create_arrow(data: Dictionary) -> Node:
@@ -247,6 +324,53 @@ func _create_arrow(data: Dictionary) -> Node:
 	if multiplayer.is_server():
 		arrow.missed.connect(_on_arrow_missed)
 	return arrow
+
+
+## Só quem hospeda: a fundação (piso) sumiu ou vai sumir, e tudo o que estava instalado
+## sobre ela quebra junto: some com um efeito simples, sem devolver o kit. O que estava
+## guardado dentro (comida do comedouro, produto do posto) cai como item no chão.
+## Função única: o desmonte usa agora e a destruição da etapa B usará a mesma.
+## Devolve quantas construções quebraram.
+func break_items_on(foundation: Structure) -> int:
+	var broken := 0
+	for item in StructureRules.get_items_on(get_tree(), foundation):
+		var at := item.global_position
+		if item.has_method("get_drop_contents"):
+			var contents: Dictionary = item.get_drop_contents()
+			for id: String in contents:
+				var drop := Catalog.find_item(StringName(id))
+				var amount := clampi(int(contents[id]), 0, 9999)
+				if drop != null and amount > 0:
+					spawn_pickup(drop, amount, Transform3D(Basis.IDENTITY, at + Vector3(0.0, 0.3, 0.0)))
+		_show_break.rpc(at)
+		item.queue_free()
+		broken += 1
+	return broken
+
+
+## O efeito do quebrar: um punhado de farpas que sobe e cai. Só visual.
+@rpc("authority", "call_local", "unreliable")
+func _show_break(at: Vector3) -> void:
+	if DisplayServer.get_name() == "headless" or not at.is_finite():
+		return
+	var burst := CPUParticles3D.new()
+	burst.one_shot = true
+	burst.emitting = true
+	burst.amount = 16
+	burst.lifetime = 0.8
+	burst.explosiveness = 1.0
+	burst.direction = Vector3.UP
+	burst.spread = 60.0
+	burst.initial_velocity_min = 2.0
+	burst.initial_velocity_max = 4.0
+	burst.gravity = Vector3(0.0, -9.0, 0.0)
+	burst.color = Color(0.7, 0.55, 0.3)
+	var bit := BoxMesh.new()
+	bit.size = Vector3(0.08, 0.08, 0.08)
+	burst.mesh = bit
+	add_child(burst)
+	burst.global_position = at
+	get_tree().create_timer(1.5).timeout.connect(burst.queue_free)
 
 
 ## Só quem hospeda: uma fêmea que botou um ovo cria o ovo no mundo.
@@ -280,13 +404,19 @@ func _on_player_ready(player: Player) -> void:
 	if player.is_multiplayer_authority():
 		_player_hud.bind_player(player)
 	if multiplayer.is_server():
-		player.builder.structure_built.connect(_on_structure_built)
+		player.builder.structure_built.connect(_on_structure_built.bind(player))
 		player.bow_shooter.arrow_shot.connect(_on_arrow_shot.bind(player))
 		player.health.died.connect(_on_player_died.bind(player))
 
 
-func _on_structure_built(scene: PackedScene, at: Vector3, yaw: float) -> void:
-	_structure_spawner.spawn({"scene": scene.resource_path, "position": at, "yaw": yaw})
+func _on_structure_built(scene: PackedScene, at: Vector3, yaw: float, depth: float, player: Player) -> void:
+	_structure_spawner.spawn({
+		"scene": scene.resource_path,
+		"position": at,
+		"yaw": yaw,
+		"built_by": player.player_name,
+		"depth": depth,
+	})
 
 
 func _on_arrow_shot(scene: PackedScene, ammo: ItemData, from: Vector3, direction: Vector3, player: Player) -> void:
@@ -410,6 +540,7 @@ func save_world() -> void:
 		"saved_at": Time.get_datetime_string_from_system(),
 		"players": _player_saves,
 		"dinos": dinos,
+		"map_species": _get_map_species(),
 		"pickups": pickups,
 		"structures": structures,
 		"bushes": bushes,
@@ -429,6 +560,7 @@ func _load_world(saved: Dictionary) -> void:
 			"transform": at,
 			"save": data,
 		})
+	_spawn_new_species(saved.get("map_species"))
 	for data: Dictionary in saved["pickups"]:
 		var at := Transform3D(Basis(Vector3.UP, data["yaw"]), SaveGame.to_vector(data["position"]))
 		spawn_pickup(Catalog.get_item(StringName(data["item"])), int(data["amount"]), at)
@@ -452,6 +584,25 @@ func _load_world(saved: Dictionary) -> void:
 		var bush := $Bushes.get_node_or_null(bush_name) as Bush
 		if bush:
 			bush.load_save_data(saved["bushes"][bush_name])
+
+
+## Espécies que o mapa tem de fábrica, para o save saber quais este mundo já recebeu.
+func _get_map_species() -> Array[String]:
+	var result: Array[String] = []
+	for data in _initial_dinos:
+		var id := String(data["species"])
+		if not result.has(id):
+			result.append(id)
+	return result
+
+
+## Um mundo salvo antes de uma espécie existir recebe os selvagens dela. As que ele
+## já conhecia não voltam, mesmo que não reste nenhum: podem ter sido caçadas.
+func _spawn_new_species(known: Variant) -> void:
+	var known_ids: Array = known if known is Array else LEGACY_MAP_SPECIES
+	for data in _initial_dinos:
+		if not known_ids.has(String(data["species"])):
+			_dino_spawner.spawn(data)
 
 
 ## Devolve itens, barra rápida e vida de quem já jogou neste mundo.

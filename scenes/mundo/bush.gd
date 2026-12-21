@@ -1,16 +1,23 @@
 class_name Bush
 extends Interactable
 ## Arbusto: dá fibra e uma fruta. Colhido por inteiro, ele some e renasce cheio
-## no mesmo lugar depois de um tempo. Se uma construção ocupar o lugar, não
-## renasce mais.
+## no mesmo lugar depois de um tempo. Instalar uma construção em cima faz o arbusto
+## sumir, mas só uma fundação (piso) impede que ele renasça; se algo estiver
+## fisicamente no lugar, ele só espera. Fogueira, saco de dormir etc. não interferem.
 
 ## Camada de física "interactable".
 const INTERACTABLE_LAYER: int = 4
 const BUSHES_GROUP: StringName = &"bushes"
 ## Grupo das construções, posto pelo mundo ao criá-las.
 const STRUCTURES_GROUP: StringName = &"structures"
-## Distância em que uma construção ocupa o lugar do arbusto, em metros.
+## Distância em que uma construção nova faz o arbusto sumir, em metros.
 const BLOCK_RADIUS: float = 1.5
+## Quanto a fundação pode passar da borda e ainda cobrir o arbusto, em metros.
+const FOUNDATION_MARGIN: float = 0.5
+## Segundos entre uma tentativa de renascer e outra enquanto o lugar está ocupado.
+const RETRY_SECONDS: float = 1.0
+## Camadas "world", "player", "dino" e "structure": o que ocupa o lugar do arbusto.
+const OCCUPIED_MASK: int = 43
 
 @export var fiber_item: ItemData
 ## Vermelhona, lilosa ou amarola: cada arbusto dá uma só.
@@ -32,7 +39,7 @@ var _regrow_time: float = 0.0
 static func clear_around(tree: SceneTree, spot: Vector3) -> void:
 	for bush: Bush in tree.get_nodes_in_group(BUSHES_GROUP):
 		if bush.global_position.distance_to(spot) <= BLOCK_RADIUS:
-			bush._remove_for_good()
+			bush._vanish()
 
 
 func _ready() -> void:
@@ -53,9 +60,10 @@ func _physics_process(delta: float) -> void:
 	_regrow_time += delta
 	if _regrow_time < regrow_seconds:
 		return
-	set_physics_process(false)
-	if _is_built_over():
+	if _is_blocked():
+		_regrow_time = regrow_seconds - RETRY_SECONDS
 		return
+	set_physics_process(false)
 	fiber_left = max_fiber
 	fruit_left = max_fruit
 	_refresh()
@@ -84,17 +92,31 @@ func is_harvested() -> bool:
 	return fiber_left + fruit_left == 0
 
 
-func _is_built_over() -> bool:
-	for structure: Node3D in get_tree().get_nodes_in_group(STRUCTURES_GROUP):
-		if structure.global_position.distance_to(global_position) <= BLOCK_RADIUS:
+## Não pode renascer agora: tem fundação por cima ou algo ocupa o lugar.
+func _is_blocked() -> bool:
+	var half := StructureRules.CELL / 2.0 + FOUNDATION_MARGIN
+	for node: Node in get_tree().get_nodes_in_group(STRUCTURES_GROUP):
+		var piece := node as Structure
+		if piece == null or not piece.is_foundation() or piece.is_queued_for_deletion():
+			continue
+		var offset := piece.global_position - global_position
+		if absf(offset.x) <= half and absf(offset.z) <= half:
 			return true
-	return false
+	var shape := SphereShape3D.new()
+	shape.radius = 0.4
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.transform.origin = global_position + Vector3.UP * 0.6
+	query.collision_mask = OCCUPIED_MASK
+	return not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
-func _remove_for_good() -> void:
+## Uma construção nova ocupou o lugar: o arbusto some e começa a esperar para renascer.
+func _vanish() -> void:
 	fiber_left = 0
 	fruit_left = 0
-	set_physics_process(false)
+	_regrow_time = 0.0
+	set_physics_process(true)
 	_refresh()
 
 
@@ -120,5 +142,6 @@ func load_save_data(data: Dictionary) -> void:
 	fiber_left = data["fiber"]
 	fruit_left = data["fruit"]
 	_regrow_time = data["regrow_time"]
-	set_physics_process(data["regrowing"])
+	# Arbusto que um save antigo deixou vazio e parado volta a esperar para renascer.
+	set_physics_process(data["regrowing"] or is_harvested())
 	_refresh()

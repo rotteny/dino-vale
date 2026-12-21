@@ -17,3 +17,4 @@ name_key = "ITEM_KIT_RUSTIC_WORKBENCH"
 weight = 6.0
 world_mesh = SubResource("BoxMesh_kit")
 placed_scene = ExtResource("2_kit")
+requires_foundation = true
