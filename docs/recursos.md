@@ -35,10 +35,12 @@ Existem 9 (`branch`, `fiber`, `herb`, 3 frutas, `meat`, `compy_egg`, `stone`, `w
 | `grain` | Grão | Roça adubada [novo] | Therizinosaurus | 2 | Farinha, ração |
 | `honey` | Mel | Colmeia silvestre, mão com fumaça [novo] | Compsognathus (acha colmeias) | 2 | Doma (catalisador), conservante |
 | `meat` | Carne | Caça [existe] | Deinonychus | 1 | Ração, assado, isca |
-| `hide` | Couro | Carcaça [novo] (provisório, ver seção 6) | Deinonychus | 2 | Corda grossa, mochila, cela |
+| `hide` | Couro (sem pelo) | Carcaça de dino e réptil [novo] (provisório, ver seção 6) | Deinonychus | 2 | Corda grossa, mochila, sela, roupa (camada externa) |
+| `fur` | Pelagem | Carcaça de mamífero de clima frio (mamute-lanoso, rinoceronte-lanoso, Megaloceros) [novo] | Deinonychus | 4 | Roupa de frio |
+| `shell` | Casco e quitina | Insetos, animais com exoesqueleto e tartarugas [novo] | Baryonyx (margem) | 3 | Armadura, argamassa |
 | `bone` | Osso | Carcaça [novo] (provisório) | Deinonychus | 3 | Reforço da era 4, farinha |
 | `fat` | Gordura | Carcaça [novo] (provisório) | Deinonychus | 2 | Lampião, sabão, curtir |
-| `feather` | Pena | Muda de dino emplumado, passiva [novo] | Parasaurolophus, Pteranodon | 2 | Flecha, cama, isolamento |
+| `feather` | Pena | Muda de dino emplumado, passiva [novo] | Parasaurolophus, Pteranodon | 2 | Flecha, cama, roupa de frio leve |
 | `compy_egg` | Ovo | Posto de ovos [existe] | Compsognathus | 1 | Ração, chocar |
 | `manure` | Esterco | Todo dino, inclusive selvagem [novo] | Qualquer; Phiomia dedicado (futuro) | 2 | Composteira, adubo |
 | `coal` | Carvão mineral | Raro da picareta em veio fundo [novo] | Ankylosaurus | 5 | Forja e caldeira |
@@ -67,6 +69,7 @@ Moinho de pedra girado por dino (Triceratops ou Brachiosaurus) faz `flour` antes
 
 - **Esterco:** todo dino domado e alimentado solta 1 esterco a cada ~10 min (P); selvagem solta a cada ~20 min (P), cai no chão, qualquer um recolhe. Phiomia (mamífero pré-histórico real, futuro) é o produtor dedicado: 1 a cada 3 min (P). Sem besouro. Esterco -> composteira -> adubo -> roça -> grão -> ração -> dino -> esterco: laço fechado, limitado pela comida do dino (o esterco só existe se o dino comeu).
 - **Pena:** dino emplumado domado muda a cada ~15 min (P); a pena fica no chão. Sem matar, sem tesoura.
+- **Roupa de frio (decidido pelo autor):** básica = pelagem + couro (aquece bem, exige ir ao bioma frio); leve = penas + couro (aquece menos, disponível cedo).
 - **Mel:** colmeia selvagem renasce em ~15 min (P); Compsognathus acha, mão com fumaça colhe. Estraga rápido (conserva).
 - **Estrago como sistema (decisão em aberto, ver pendências):** carne, mel e fruta estragam; sal e a caixa de conserva (construção) estendem; `preserved_meat` não estraga e é ração de viagem.
 - **Peso:** dinos de carga reduzem o peso de uma categoria na carga deles (ex.: Brachiosaurus -50% em madeira e pedra, (P)). É boa função secundária de carga sem criar dino novo.
@@ -108,7 +111,7 @@ Verificação por bloco: cada recurso novo precisa de fonte, ralo e dino; sem os
 
 - **Carcaça: couro/osso/gordura genéricos ou por espécie?** Adiado pelo autor. Enquanto isso, `hide`, `bone` e `fat` são provisórios e genéricos; trocar depois só muda a tabela de dados, não as cadeias.
 - Cortado (fora do GDD ou sem ralo): pólvora, enxofre, obsidiana, polímero, gasolina, eletrônicos, veneno como recurso (sonífero é erva), flor e cogumelo raros, partes de chefe (entram com o desenho dos chefes), lã e tosa (a pena cobre a produção passiva), refinaria industrial.
-- Fundidos: cristal e pérola em `gem`; cimento e pasta em `mortar`; quitina e queratina em `bone`; pelagem em `hide`; calcário, sal e areia em `sand_salt`.
+- Fundidos: cristal e pérola em `gem`; cimento e pasta em `mortar`; quitina, queratina e casco de tartaruga em `shell` (só de insetos, exoesqueleto e tartaruga, nunca de dino ou mamífero); pelagem separada do couro (`fur`, mamíferos de frio); calcário, sal e areia em `sand_salt`.
 
 ## Pendências de decisão do autor
 
