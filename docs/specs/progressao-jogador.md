@@ -181,7 +181,7 @@ Convenção: se o save antigo já tiver dino domado/construção, não retrocede
 | P4 | XP passivo dos dinos (25%/75%, teto 300/h, distância 80 m) | dino coletando dá 25%; longe ou offline 0; teto respeitado |
 | P5 | Carga: peso total, linha 5, faixas 80/100%, sem correr e pular a partir de 80%, parado a partir de 100% | 85% anda sem correr nem pular; 100% não anda; largar item destrava; montado ignora |
 | P6 | Fome (já especificada) + linha 6 + barra HUD | segue o critério A6 da spec de fogueira |
-| P7 | Sede + cantil + poço rústico + linha 7 | sede cai em 40 min (teste acelerado `--fixed-fps 60`); cantil enche no poço; 0 de sede tira vida até o piso de 20% |
+| P7 | Sede + cantil + poço rústico + linha 7 | sede cai em 40 min (teste acelerado `--fixed-fps 60`); cantil enche no poço; 0 de sede tira vida até a morte |
 | P8 | Morte mantém nível; save/load; teste de rede com 2 instâncias | morrer não muda nível/XP; salvar e carregar mantém pontos gastos; save antigo abre |
 
 Ordem sugerida: P1, P2, P3, P5, P6, P7, P4, P8. A coluna aparece cedo (pedido do autor) e a Carga/fome/sede entram antes do XP passivo.
