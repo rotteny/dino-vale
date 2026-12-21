@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scenes/dinos/wounds.gd" id="7"]
 
 [ext_resource type="Script" path="res://scenes/dinos/breeding.gd" id="8"]
+[ext_resource type="Script" path="res://scenes/dinos/carcass.gd" id="9"]
 
 [sub_resource type="SceneReplicationConfig" id="StateConfig"]
 properties/0/path = NodePath(".:net_position")
@@ -96,6 +97,15 @@ properties/25/replication_mode = 2
 properties/26/path = NodePath(".:net_values")
 properties/26/spawn = true
 properties/26/replication_mode = 2
+properties/27/path = NodePath("Carcass:meat_left")
+properties/27/spawn = true
+properties/27/replication_mode = 2
+properties/28/path = NodePath("Carcass:hide_left")
+properties/28/spawn = true
+properties/28/replication_mode = 2
+properties/29/path = NodePath("Carcass:chitin_left")
+properties/29/spawn = true
+properties/29/replication_mode = 2
 
 [node name="Dino" type="CharacterBody3D"]
 collision_layer = 8
@@ -137,6 +147,10 @@ stamina_regen = 12.0
 
 [node name="Wounds" type="Node" parent="."]
 script = ExtResource("7")
+
+[node name="Carcass" type="Node" parent="." node_paths=PackedStringArray("dino")]
+script = ExtResource("9")
+dino = NodePath("..")
 
 [node name="StateSync" type="MultiplayerSynchronizer" parent="."]
 replication_interval = 0.05

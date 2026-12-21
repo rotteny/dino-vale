@@ -18,6 +18,13 @@ const REFUSED_GRACE: float = 3.0
 const AUTOSAVE_SECONDS: float = 300.0
 ## Espécies que já existiam no mapa quando o save ainda não anotava "map_species".
 const LEGACY_MAP_SPECIES: Array[String] = ["triceratops", "deinonychus", "compsognathus"]
+## Selvagem morto: se há jogador a menos que isto do lugar dele, a reposição espera.
+const RESPAWN_PLAYER_CLEARANCE: float = 20.0
+## Segundos de espera quando o lugar está ocupado por um jogador.
+const RESPAWN_RETRY_SECONDS: float = 30.0
+## Limites do que um save de fora pode trazer de reposições.
+const MAX_RESPAWNS: int = 256
+const MAX_RESPAWN_SECONDS: float = 86400.0
 
 ## Raio, em metros, do sorteio de "lugar aleatório" ao renascer, ao redor do ponto de início.
 @export var random_respawn_radius: float = 25.0
@@ -35,6 +42,9 @@ var _deaths: DeathManager
 ## Só no host: potencial e treino que não podem ir pela rede (ver HostSecrets).
 var _secrets := HostSecrets.new()
 var _autosave_left: float = AUTOSAVE_SECONDS
+## Reposições de selvagens que morreram: {species, position, left}. Só quem hospeda usa. Vão no
+## save, senão a vaga se perderia ao fechar o mundo (espécie já conhecida não renasce sozinha).
+var pending_respawns: Array[Dictionary] = []
 
 @onready var _player_hud: PlayerHud = $PlayerHud
 @onready var _spawn_point: Marker3D = $SpawnPoint
@@ -140,9 +150,34 @@ func _physics_process(delta: float) -> void:
 	_autosave_left -= delta
 	if _autosave_left <= 0.0:
 		save_world()
+	tick_respawns(delta)
 	for player: Player in _players.get_children():
 		if player.global_position.y < FALL_LIMIT_Y:
 			_respawn_player(player)
+
+
+## Anda o relógio das reposições e traz de volta o selvagem cuja vez chegou. Público para os testes.
+func tick_respawns(delta: float) -> void:
+	for entry in pending_respawns.duplicate():
+		entry["left"] = float(entry["left"]) - delta
+		if float(entry["left"]) > 0.0:
+			continue
+		if _is_player_near(entry["position"] as Vector3):
+			entry["left"] = RESPAWN_RETRY_SECONDS
+			continue
+		pending_respawns.erase(entry)
+		_dino_spawner.spawn({
+			"species": StringName(entry["species"]),
+			"level": 0,
+			"transform": Transform3D(Basis(Vector3.UP, randf() * TAU), entry["position"] as Vector3),
+		})
+
+
+func _is_player_near(point: Vector3) -> bool:
+	for player: Player in _players.get_children():
+		if player.global_position.distance_to(point) < RESPAWN_PLAYER_CLEARANCE:
+			return true
+	return false
 
 
 func spawn_dino(species: DinoSpecies, level: int, at: Transform3D) -> Dino:
@@ -292,6 +327,9 @@ func _create_structure(data: Dictionary) -> Node:
 	if structure is Structure:
 		_name_piece(structure as Structure, data)
 	if data.has("save") and multiplayer.is_server():
+		# Save antigo de serraria: o que não cabe na entrada cai ao lado (nada se perde).
+		if structure is Sawmill:
+			(structure as Sawmill).overflowed.connect(_drop_beside.bind(structure))
 		structure.ready.connect(structure.load_save_data.bind(data["save"]), CONNECT_ONE_SHOT)
 	# A construção ocupa o lugar: os arbustos ali somem e não renascem.
 	if multiplayer.is_server():
@@ -299,6 +337,27 @@ func _create_structure(data: Dictionary) -> Node:
 		if structure is ThatchFloor and not data.has("save"):
 			_lift_items_onto.call_deferred(structure as ThatchFloor)
 	return structure
+
+
+## Só quem hospeda: solta `contents` ({id: quantidade}) em volta da construção, um item
+## para cada lado. Item desconhecido ou fora da faixa é ignorado.
+func _drop_beside(contents: Dictionary, structure: Node3D) -> void:
+	if not is_instance_valid(structure):
+		return
+	var at := structure.position
+	var index := 0
+	for id: Variant in contents:
+		var item := Catalog.find_item(StringName(str(id)))
+		var amount := clampi(int(contents[id]), 0, 100000)
+		if item == null or amount <= 0:
+			continue
+		var offset := Vector3(1.8, 0.3, -1.0 + 1.0 * index).rotated(Vector3.UP, structure.rotation.y)
+		_spawn_pickup_later.call_deferred(item, amount, at + offset)
+		index += 1
+
+
+func _spawn_pickup_later(item: ItemData, amount: int, at: Vector3) -> void:
+	spawn_pickup(item, amount, Transform3D(Basis.IDENTITY, at))
 
 
 ## Quem estava no chão dentro da célula (pickup, saco de dormir) ficaria enterrado na base
@@ -396,8 +455,17 @@ func _show_break(at: Vector3) -> void:
 
 ## Só quem hospeda: uma fêmea que botou um ovo cria o ovo no mundo.
 func _watch_dino(dino: Dino) -> void:
+	dino.wild_corpse_cleared.connect(_on_wild_corpse_cleared)
 	dino.breeding.egg_laid.connect(_on_egg_laid)
 	dino.taming.tamed.connect(_on_dino_tamed.bind(dino))
+
+
+## O corpo de um selvagem sumiu (acabou o saque ou apodreceu): a vaga volta depois do tempo da
+## espécie, contado daqui e uma vez só (o Dino avisa uma única vez por corpo).
+func _on_wild_corpse_cleared(species: DinoSpecies, home: Vector3) -> void:
+	if species.respawn_seconds <= 0.0:
+		return
+	pending_respawns.append({"species": String(species.id), "position": home, "left": species.respawn_seconds})
 
 
 ## Avisa o dono (no log de atividades dele) que o dino foi domado.
@@ -519,8 +587,8 @@ func save_world() -> void:
 		_player_saves[player.player_name] = player.get_save_data()
 	var dinos: Array = []
 	for dino: Dino in $Dinos.get_children():
-		# Corpos não são salvos: somem ao recarregar o mundo.
-		if not dino.health.is_dead() and not dino.is_queued_for_deletion():
+		# Corpos entram no save: a sela, a carga e o relógio de apodrecer não podem se perder.
+		if not dino.is_queued_for_deletion():
 			dinos.append(dino.get_save_data())
 	var pickups: Array = []
 	for pickup: Pickup in $Pickups.get_children():
@@ -561,6 +629,7 @@ func save_world() -> void:
 		"resources": _collect_resources(),
 		"eggs": eggs,
 		"loot_bags": _deaths.get_save_data(),
+		"respawns": _get_respawn_saves(),
 	})
 
 
@@ -599,10 +668,45 @@ func _load_world(saved: Dictionary) -> void:
 	# Saves antigos não têm sacolinhas de pertences.
 	_deaths.load_save_data(saved.get("loot_bags"))
 	_load_resources(saved.get("resources"))
+	_load_respawns(saved.get("respawns"))
 	for bush_name: String in saved["bushes"]:
 		var bush := $Bushes.get_node_or_null(bush_name) as Bush
 		if bush:
 			bush.load_save_data(saved["bushes"][bush_name])
+
+
+## As reposições pendentes, no formato do save.
+func _get_respawn_saves() -> Array:
+	var result: Array = []
+	for entry in pending_respawns:
+		result.append({
+			"species": entry["species"],
+			"position": SaveGame.from_vector(entry["position"] as Vector3),
+			"left": entry["left"],
+		})
+	return result
+
+
+## Devolve as reposições do save. Save antigo não tem a chave. Dado malformado é ignorado
+## e o resto vale; só entra espécie que existe, com tempo finito e posição válida.
+func _load_respawns(saved: Variant) -> void:
+	pending_respawns.clear()
+	if not saved is Array:
+		return
+	for data: Variant in saved:
+		if not data is Dictionary or not _is_valid_position(data.get("position")):
+			continue
+		var species_id := StringName(str(data.get("species", "")))
+		var left: Variant = data.get("left")
+		if not Catalog.has_species(species_id) or not (left is float or left is int) or not is_finite(float(left)):
+			continue
+		if pending_respawns.size() >= MAX_RESPAWNS:
+			break
+		pending_respawns.append({
+			"species": String(species_id),
+			"position": SaveGame.to_vector(data["position"]),
+			"left": clampf(float(left), 0.0, MAX_RESPAWN_SECONDS),
+		})
 
 
 ## Os grupos de nós do mapa que guardam fontes com reserva (árvores, rochas e grama).

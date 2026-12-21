@@ -5,6 +5,11 @@
 [ext_resource type="PackedScene" path="res://assets/models/dinos/velociraptor.fbx" id="2_frb2l"]
 [ext_resource type="Script" path="res://scripts/dino_species.gd" id="3_wofnp"]
 
+[ext_resource type="Resource" path="res://data/itens/hide.tres" id="9_hide"]
+
+[ext_resource type="Script" path="res://scripts/gather_rule.gd" id="10_rule"]
+[ext_resource type="Resource" path="res://data/coleta/carcass.tres" id="11_carcass"]
+
 [resource]
 script = ExtResource("3_wofnp")
 id = &"deinonychus"
@@ -36,3 +41,9 @@ meat_item = ExtResource("1_a5mwh")
 meat_amount = 2
 egg_color = Color(0.55, 0.65, 0.5, 1)
 alert_level = 2
+hide_item = ExtResource("9_hide")
+hide_amount = 2
+respawn_seconds = 600
+bag_capacity = 10.0
+bag_items = Array[ExtResource("1_frb2l")]([ExtResource("1_a5mwh"), ExtResource("9_hide")])
+gather_rules = Array[ExtResource("10_rule")]([ExtResource("11_carcass")])

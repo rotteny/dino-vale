@@ -14,6 +14,9 @@ extends CharacterBody3D
 
 ## A sela foi colocada, tirada ou melhorada (em todos os computadores).
 signal saddle_changed
+## Só quem hospeda: o corpo de um selvagem sumiu (saque acabou ou apodreceu). O mundo repõe a vaga
+## depois de `species.respawn_seconds`, contados daqui, uma vez só por corpo.
+signal wild_corpse_cleared(species: DinoSpecies, home: Vector3)
 ## Os genes mudaram (nível, pontos, treino): a interface refaz o que mostra do dino.
 signal genes_changed
 
@@ -55,12 +58,8 @@ const ATTRIBUTE_KEYS: Array[String] = [
 
 ## Distância até um posto para o dono poder mandar o dino trabalhar nele.
 const WORK_ASSIGN_RANGE: float = 30.0
-## Raio em volta do posto onde o dino procura árvores.
-const WORK_RADIUS: float = 20.0
-## Segundos entre uma busca de fonte e outra quando não há nenhuma no alcance.
-const WORK_SEARCH_SECONDS: float = 1.0
 const TREES_GROUP: StringName = &"trees"
-## Anel em volta de um posto sem árvore onde o dino circula, em metros.
+## Anel em volta do posto onde o dino circula, em metros.
 const WORK_RING_MIN: float = 1.2
 const WORK_RING_MAX: float = 1.9
 const WORK_SPOT_MIN_SECONDS: float = 6.0
@@ -216,7 +215,6 @@ var _scan_left: float = 0.0
 var _interest_target: Node3D
 var _interest_left: float = 0.0
 var _hunt_rest_left: float = 0.0
-var _meat_left: int = 0
 ## Segundos desde o último golpe de quem ele persegue.
 var _since_provoked: float = 0.0
 ## Segundos desde o último golpe recebido (de alguém, não de fome).
@@ -226,8 +224,8 @@ var _saddle_bones: Vector2i = Vector2i(-1, -1)
 var _feed_check_left: float = 0.0
 var _pair_check_left: float = 0.0
 var _work_station: WorkStation
-var _work_tree: Node3D
-var _work_search_left: float = 0.0
+## Só no host: o load liberou o dino de um posto e o dono ainda não foi avisado.
+var _freed_notice_pending: bool = false
 var _work_left: float = 0.0
 var _work_spot: Vector3
 ## Segundos até trocar de ponto no anel do posto.
@@ -264,6 +262,7 @@ var _shown_speed: float = 0.0
 @onready var _shape: CollisionShape3D = $CollisionShape3D
 @onready var _nameplate: Nameplate = $Nameplate
 @onready var _wounds: Wounds = $Wounds
+@onready var carcass: Carcass = $Carcass
 @onready var _state_sync: MultiplayerSynchronizer = $StateSync
 
 
@@ -277,12 +276,12 @@ func _ready() -> void:
 			genes = DinoGenes.from_dict(birth_data["genes"])
 			growth_age = 0.0
 		_publish_motion()
-	_meat_left = species.meat_amount
 	_pair_check_left = randf() * PAIR_CHECK_SECONDS
 	taming.setup(species, genes)
 	_setup_body()
 	_setup_model()
 	health.changed.connect(_on_health_changed)
+	carcass.changed.connect(_interaction.refresh)
 	if species.bag_capacity > 0.0:
 		bag = DinoBag.new()
 		bag.name = "Bag"
@@ -304,6 +303,7 @@ func _ready() -> void:
 	taming.tamed.connect(_on_tamed)
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
+	carcass.rotted.connect(_on_carcass_rotted)
 	health.damaged.connect(breeding.on_damaged)
 	breeding.status_changed.connect(_interaction.refresh)
 	if species.cares_for_young:
@@ -398,7 +398,6 @@ func get_order() -> State:
 func change_order() -> void:
 	_order = get_next_order()
 	_work_station = find_work_station() if _order == State.WORK else null
-	_work_tree = null
 	# Uma ordem também interrompe uma luta.
 	_target = null
 	_enter(_order)
@@ -699,16 +698,44 @@ func strike() -> void:
 	_play("Attack", species.attack_speed)
 
 
-## Entrega a carne do corpo, que some quando acaba.
+## [E] no corpo: a carne vai toda para a mochila; com o machado na mão, o couro e a quitina
+## também. A sela e a carga saem junto. O corpo só some quando não resta nada de nada.
 func harvest(player: Player) -> void:
-	_meat_left -= player.inventory.add_item(species.meat_item, _meat_left)
+	if is_queued_for_deletion() or not health.is_dead():
+		return
+	var tool := player.hotbar.get_equipped_tool()
+	carcass.give_to_player(player, tool != null and tool.tool_kind == &"axe")
 	_take_saddle_loot(player)
 	if bag != null:
 		bag.drain_to(player.inventory)
-	# O corpo só some quando não sobra nada: nem carne, nem sela, nem o que estava na bolsa.
-	if _meat_left == 0 and saddle_level == 0 and (bag == null or bag.is_empty()):
-		_interaction.queue_free()
-		queue_free()
+	clear_corpse_if_empty()
+
+
+## Só quem hospeda. Tira o corpo do mundo se não tem mais nada a oferecer: nem carne, couro ou
+## quitina, nem sela, nem o que estava na carga.
+func clear_corpse_if_empty() -> void:
+	if not carcass.has_stock() and saddle_level == 0 and (bag == null or bag.is_empty()):
+		_remove_corpse()
+
+
+## O tempo da carne e do couro acabou. O selvagem some inteiro; o domado perde só a carne e o
+## couro e fica enquanto houver sela ou carga (só o loot do corpo pode ser recuperado).
+func _on_carcass_rotted() -> void:
+	if taming.is_tamed():
+		clear_corpse_if_empty()
+	else:
+		_remove_corpse()
+
+
+## Só quem hospeda. Tira o corpo do mundo uma única vez e, se era de selvagem, avisa o mundo.
+func _remove_corpse() -> void:
+	if is_queued_for_deletion():
+		return
+	var was_wild := not taming.is_tamed()
+	_interaction.queue_free()
+	queue_free()
+	if was_wild:
+		wild_corpse_cleared.emit(species, _home)
 
 
 ## Quanto o corpo se estende do centro até a borda, numa direção.
@@ -1107,8 +1134,6 @@ func _calm_down() -> void:
 
 
 func _enter(state: State) -> void:
-	if _state == State.WORK and state != State.WORK and is_instance_valid(_work_station):
-		_work_station.report_source(self, true)
 	var previous := _state
 	_state = state
 	_state_time = 0.0
@@ -1326,6 +1351,18 @@ func _process_pair(delta: float) -> void:
 		return
 	_pair_check_left += PAIR_CHECK_SECONDS
 	_refresh_mate()
+	_tell_owner_freed()
+
+
+## Só no host: o dono do dino que o load liberou de um posto avisa-se uma vez, assim que
+## ele estiver na partida (o dino carrega antes de os jogadores entrarem).
+func _tell_owner_freed() -> void:
+	if not _freed_notice_pending:
+		return
+	var owner_player := taming.get_tamer()
+	if owner_player != null:
+		_freed_notice_pending = false
+		owner_player.send_activity(&"info", "LOG_TRIKE_FREED")
 
 
 func _refresh_mate() -> void:
@@ -1459,6 +1496,7 @@ func _get_saved_fraction(value: Variant, fallback: float) -> float:
 func _on_died() -> void:
 	_target = null
 	_enter(State.DEAD)
+	carcass.start_rotting()
 	taming.set_physics_process(false)
 	_interaction.refresh()
 	_become_corpse()
@@ -1499,7 +1537,7 @@ func _fit_shape_to_body() -> void:
 
 ## O que o save guarda de um dino vivo.
 func get_save_data() -> Dictionary:
-	return {
+	var data := {
 		"species": String(species.id),
 		"name": String(name),
 		"position": SaveGame.from_vector(global_position),
@@ -1523,6 +1561,10 @@ func get_save_data() -> Dictionary:
 		"saddle_level": saddle_level,
 		"bag": bag.get_save_data() if bag != null else {},
 	}
+	if health.is_dead():
+		data["dead"] = true
+		data.merge(carcass.get_save_data())
+	return data
 
 
 ## Devolve o dino ao estado salvo. Roda só em quem hospeda, logo depois do
@@ -1559,18 +1601,37 @@ func load_save_data(data: Dictionary) -> void:
 	# Save antigo não tem bolsa: ela volta vazia. Depois dos genes, que dão a capacidade.
 	if bag != null:
 		bag.load_save_data(data.get("bag"))
-	if taming.is_tamed():
+	if data.get("dead") == true or health.is_dead():
+		_restore_corpse(data)
+	elif taming.is_tamed():
 		# Só estas ordens existem: um save adulterado não pode pôr o dino em outro estado.
 		var saved_order := DinoGenes.to_int(data["order"], State.FOLLOW)
 		# Colher sozinho acabou: quem estava colhendo (FORAGE) fica no posto de "ficar".
 		if saved_order == State.FORAGE:
 			saved_order = State.STAY
+		# Quem trabalhava numa função que a espécie não tem mais (Trike na serraria, que agora
+		# é do jogador) é liberado e volta a seguir o dono. Checagem explícita, com aviso.
+		if saved_order == State.WORK and species.work_kind.is_empty():
+			saved_order = State.FOLLOW
+			_freed_notice_pending = true
+			print("[dino] %s liberado do posto: a espécie não trabalha mais em posto" % species.id)
 		_order = saved_order as State if saved_order in [State.FOLLOW, State.STAY, State.WORK] else State.FOLLOW
 		_enter(_order)
 	elif taming.is_asleep():
 		_on_knocked_out()
 	_interaction.refresh()
 	_publish_motion()
+
+
+## Corpo salvo: volta deitado, com o estoque e o relógio de apodrecer que o save guardou.
+## Não dispara `died`: a vida já está em zero e ninguém reage a uma morte que já aconteceu.
+func _restore_corpse(data: Dictionary) -> void:
+	health.set_health(0.0)
+	_target = null
+	_enter(State.DEAD)
+	taming.set_physics_process(false)
+	carcass.load_save_data(data, true)
+	_become_corpse()
 
 
 ## Filhote que acabou de nascer: já é do dono, com a barriga cheia, e o segue.
@@ -1665,9 +1726,8 @@ func _eat_from_feeders() -> void:
 			food = minf(food + item.food_value, species.max_food)
 
 
-## Trabalhando: com posto que precisa de árvore, vai até a árvore mais perto e
-## golpeia; senão, circula em volta do posto. Em ambos, a cada work_seconds
-## guarda uma unidade no posto. Com o posto cheio, espera.
+## Trabalhando: circula em volta do posto (ninhal) e, a cada work_seconds, guarda
+## uma unidade nele. Com o posto cheio, espera.
 func _process_work(delta: float) -> void:
 	if not is_instance_valid(_work_station):
 		# Depois de carregar o mundo, procura o posto de novo.
@@ -1676,47 +1736,7 @@ func _process_work(delta: float) -> void:
 			_order = State.STAY
 			_enter(_order)
 			return
-	if _work_station.needs_tree:
-		_work_at_tree(delta)
-	else:
-		_work_at_station(delta)
-
-
-func _work_at_tree(delta: float) -> void:
-	if not _has_work_source():
-		# Sem fonte colhível no alcance, espera e varre de novo a cada segundo.
-		_work_search_left -= delta
-		if _work_search_left > 0.0:
-			_stop()
-			_play("Idle")
-			return
-		_work_tree = _find_work_tree()
-		_work_search_left = 0.0 if _work_tree != null else WORK_SEARCH_SECONDS
-		_work_station.report_source(self, _work_tree != null)
-		if _work_tree == null:
-			_stop()
-			_play("Idle")
-			return
-	var to_tree := _flat(_work_tree.global_position - global_position)
-	if to_tree.length() > species.attack_range:
-		_work_left = species.work_seconds
-		_play("Walk")
-		_move_towards(to_tree, species.walk_speed, delta)
-		return
-	_stop()
-	_turn_to(to_tree, delta)
-	if _work_station.is_full():
-		_play("Idle")
-		return
-	_work_left -= delta
-	if _work_left <= 0.0:
-		_work_left = species.work_seconds
-		if not _take_from_source():
-			return
-		_play("Attack")
-		_work_station.add_product(1)
-	elif _action == "Attack" and not _animation.is_playing():
-		_play("Idle")
+	_work_at_station(delta)
 
 
 ## Anda até um ponto do anel em volta do posto, fica ali um tempo e troca de
@@ -1740,37 +1760,3 @@ func _work_at_station(delta: float) -> void:
 	if _work_left <= 0.0:
 		_work_left = species.work_seconds
 		_work_station.add_product(1)
-
-
-## O alvo atual ainda existe e tem reserva (árvore que outro derrubou não serve).
-func _has_work_source() -> bool:
-	if not is_instance_valid(_work_tree):
-		return false
-	return not (_work_tree is ResourceNode) or (_work_tree as ResourceNode).is_harvestable()
-
-
-## Tira da reserva da fonte o custo do que o posto produz. Falso se ela acabou entre
-## dois ciclos: o dino descarta o alvo e procura outro, sem produzir.
-func _take_from_source() -> bool:
-	var source := _work_tree as ResourceNode
-	if source == null:
-		return true
-	if source.consume(_work_station.product, global_position, self):
-		return true
-	_work_tree = null
-	return false
-
-
-func _find_work_tree() -> Node3D:
-	var nearest: Node3D = null
-	var best := INF
-	for tree: Node3D in get_tree().get_nodes_in_group(TREES_GROUP):
-		if tree is ResourceNode and not (tree as ResourceNode).is_harvestable():
-			continue
-		if tree.global_position.distance_to(_work_station.global_position) > WORK_RADIUS:
-			continue
-		var distance := tree.global_position.distance_to(global_position)
-		if distance < best:
-			nearest = tree
-			best = distance
-	return nearest

@@ -93,8 +93,8 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 @export var diet: StringName
 
 @export_group("Trabalho")
-## Posto em que a espécie trabalha ("sawmill" = serraria, "henhouse" =
-## ninhal). Vazio: não trabalha.
+## Posto em que a espécie trabalha ("henhouse" = ninhal; a serraria é do jogador, nenhum dino
+## trabalha nela). Vazio: não trabalha.
 @export var work_kind: StringName
 ## Segundos entre uma unidade produzida e outra.
 @export var work_seconds: float = 4.0
@@ -124,6 +124,14 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 ## Carne que o corpo rende.
 @export var meat_item: ItemData
 @export var meat_amount: int = 5
+## Couro e quitina do corpo (0 = não tem). O couro é tirado à mão com o machado ou pelo golpe
+## do carnívoro domado. Quitina: só o campo, o item vem com a primeira espécie de casco.
+@export var hide_item: ItemData
+@export var hide_amount: int = 0
+@export var chitin_item: ItemData
+@export var chitin_amount: int = 0
+## Segundos até o selvagem morto ser reposto, contados de quando o corpo some. 0 = não repõe.
+@export var respawn_seconds: float = 0.0
 
 @export_group("Montaria")
 @export var is_rideable: bool = false

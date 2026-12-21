@@ -12,6 +12,8 @@
 [ext_resource type="Resource" path="res://data/coleta/wood_tree.tres" id="7_wood"]
 [ext_resource type="Resource" path="res://data/coleta/fruit_bush.tres" id="8_fruit"]
 
+[ext_resource type="Resource" path="res://data/itens/hide.tres" id="9_hide"]
+
 [resource]
 script = ExtResource("2_species")
 id = &"stegosaurus"
@@ -52,3 +54,6 @@ alert_level = 1
 bag_capacity = 80.0
 bag_items = Array[ExtResource("1_item")]([ExtResource("3_red"), ExtResource("4_lilac"), ExtResource("4_yellow")])
 gather_rules = Array[ExtResource("6_rule")]([ExtResource("7_wood"), ExtResource("8_fruit")])
+hide_item = ExtResource("9_hide")
+hide_amount = 4
+respawn_seconds = 900

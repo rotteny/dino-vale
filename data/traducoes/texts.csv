@@ -61,7 +61,6 @@ PROMPT_PICK_GRASS,[E] Colher palha,[E] Gather thatch
 RECIPE_SAWMILL,Serraria,Sawmill
 PROMPT_WORK,[E] {dino}: trabalhar: {station},[E] {dino}: work: {station}
 PROMPT_TAKE_PRODUCT,[E] {station}: pegar {item} ({count}/{capacity}),[E] {station}: take {item} ({count}/{capacity})
-PROMPT_WORK_NO_SOURCE,{station}: nada para colher por perto; esperando renascer,{station}: nothing to gather nearby; waiting for regrowth
 ITEM_COMPY_EGG,Ovo de Comp,Comp egg
 RECIPE_HENHOUSE,Ninhal,Nesting ground
 SPECIES_COMPSOGNATHUS,Comp,Comp
@@ -346,6 +345,13 @@ UI_QUALITY_2,Regular,Fair
 UI_QUALITY_3,Bom,Good
 UI_QUALITY_4,Ótimo,Great
 UI_QUALITY_5,Excepcional,Exceptional
+ITEM_HIDE,Couro,Hide
+PROMPT_CARCASS,[E] Pegar da carcaça ({items}),[E] Take from carcass ({items})
+PROMPT_CARCASS_LOOT,[E] Recolher o que sobrou de {dino},[E] Collect what is left of {dino}
+PROMPT_CARCASS_HIDE_AXE,Couro: só com o machado na mão,Hide: only with the axe in hand
+CARCASS_SADDLE,sela,saddle
+LOG_CARCASS_ROTTEN,A carcaça apodreceu,The carcass has rotted
+INV_TARGET_CARCASSES,carcaça,carcass
 UI_DINO_TRAINING,Treino {done}/{max},Training {done}/{max}
 UI_DINO_TRAINING_XP,{xp}/{need} XP,{xp}/{need} XP
 UI_DINO_TRAINING_DONE,Treino completo,Training complete
@@ -363,3 +369,15 @@ DEATH_REFUSED,Esse ponto não está mais disponível,That spot is no longer avai
 PROMPT_LOOT_BAG,[E] Pegar pertences de {name},[E] Pick up {name}'s belongings
 LOG_LOOT_ALL,Você pegou os pertences de {name},You picked up {name}'s belongings
 LOG_LOOT_PARTIAL,Parte dos pertences de {name} ficou na sacola (peso),Some of {name}'s belongings stayed in the bag (weight)
+ITEM_PLANK,Tábua,Plank
+PROMPT_SAWMILL,"[E] Serraria ({wood} madeira, {planks} tábuas)","[E] Sawmill ({wood} wood, {planks} planks)"
+SAWMILL_TITLE,Serraria,Sawmill
+SAWMILL_CLOSE_HINT,E / Esc: fechar,E / Esc: close
+SAWMILL_INPUT_TITLE,Entrada: madeira {current}/{max},Input: wood {current}/{max}
+SAWMILL_OUTPUT_TITLE,Saída: tábuas {current}/{max},Output: planks {current}/{max}
+SAWMILL_STATE_WORKING,Serrando: próxima tábua em {seconds} s,Sawing: next plank in {seconds} s
+SAWMILL_STATE_IDLE,Parada: precisa de {wood} madeiras,Idle: needs {wood} wood
+SAWMILL_STATE_FULL,Parada: saída cheia; recolha as tábuas,Idle: output full; collect the planks
+NOTICE_SAWMILL_FULL,A serraria está cheia,The sawmill is full
+NOTICE_SAWMILL_NOT_NOW,A serraria não pode ser usada agora,The sawmill can't be used right now
+LOG_TRIKE_FREED,Triceratops liberado da serraria: agora colhe palha ao golpe,Triceratops freed from the sawmill: it now gathers thatch by striking

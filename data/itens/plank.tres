@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+
+[sub_resource type="StandardMaterial3D" id="PlankMaterial"]
+albedo_color = Color(0.72, 0.55, 0.34, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="PlankMesh"]
+material = SubResource("PlankMaterial")
+size = Vector3(0.8, 0.05, 0.22)
+
+[resource]
+script = ExtResource("1_item")
+id = &"plank"
+name_key = "ITEM_PLANK"
+weight = 0.6
+world_mesh = SubResource("PlankMesh")

@@ -6,7 +6,8 @@ extends Resource
 
 ## De onde sai o material. Arbusto dá fruta e fibra por regras separadas; o item vem
 ## do próprio arbusto (cada um tem a sua fruta).
-enum Source { TREE, BUSH_FRUIT, BUSH_FIBER }
+## Carcaça: o item vem do corpo (carne, couro e quitina, o que tiver mais sobrando primeiro).
+enum Source { TREE, BUSH_FRUIT, BUSH_FIBER, CARCASS }
 
 ## Cada ponto de Aptidão rende este bônus, até o teto (10 pontos).
 const APTITUDE_PER_POINT: float = 0.02

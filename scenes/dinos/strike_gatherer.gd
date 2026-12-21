@@ -42,8 +42,22 @@ static func scan(from: Dino) -> Array[Dictionary]:
 			var bush := node as Bush
 			if bush != null and _bush_has_material(bush, species):
 				_add_if_reached(found, from, bush, Bush.HIT_RADIUS)
+	if species.has_gather_source(GatherRule.Source.CARCASS):
+		_scan_carcasses(found, from)
 	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["distance"] < b["distance"])
 	return found
+
+
+## Carcaças ao alcance: dinos mortos com o relógio andando e algo a tirar (carne, couro ou
+## quitina). O raio é o tamanho do corpo deitado na direção do golpe.
+static func _scan_carcasses(found: Array[Dictionary], from: Dino) -> void:
+	for node: Node in from.get_tree().get_nodes_in_group(Carcass.GROUP):
+		var body := node as Dino
+		if body == null or body == from or body.is_queued_for_deletion() or not body.carcass.has_stock():
+			continue
+		var flat := body.global_position - from.global_position
+		flat.y = 0.0
+		_add_if_reached(found, from, body, body.get_extent(flat))
 
 
 static func _add_if_reached(found: Array[Dictionary], from: Dino, node: Node3D, radius: float) -> void:
@@ -93,6 +107,8 @@ func gather() -> Dictionary:
 		if target is Bush:
 			touched_bush = true
 			_gather_bush(target as Bush, share, gained)
+		elif target is Dino:
+			_gather_carcass(target as Dino, share, gained)
 		else:
 			_gather_tree(target as ResourceNode, share, gained)
 	if touched_bush:
@@ -168,3 +184,37 @@ func _find_rule(source: GatherRule.Source) -> GatherRule:
 		if rule != null and rule.source == source:
 			return rule
 	return null
+
+
+## Carnívoro domado golpeando uma carcaça (do selvagem, do domado ou do que ele mesmo matou):
+## tira carne, couro e quitina, sempre o tipo que tem mais sobrando que a carga aceita e que
+## cabe. O corpo pode acabar no meio do golpe (outro dino ou jogador levou o resto): cada
+## unidade confere antes. Sela e carga do corpo nunca saem por aqui, só pelo [E] (Dino.harvest).
+func _gather_carcass(body: Dino, share: float, gained: Dictionary) -> void:
+	var rule := _find_rule(GatherRule.Source.CARCASS)
+	if rule == null:
+		return
+	var bag := dino.bag
+	var units := rule.get_units(dino.get_strike_power(), dino.genes.get_effective_points(DinoGenes.Attribute.APTITUDE)) * share
+	var key := "%d:carcass" % body.get_instance_id()
+	if _remainders.size() > MAX_REMAINDERS:
+		_remainders.clear()
+	var total: float = _remainders.get(key, 0.0) + units
+	var whole := floori(total + UNIT_EPSILON)
+	_remainders[key] = maxf(total - float(whole), 0.0)
+	for i in whole:
+		if body.is_queued_for_deletion() or not body.carcass.has_stock():
+			break
+		var kind := body.carcass.pick_for(bag)
+		if kind < 0:
+			bag.notify_full()
+			break
+		var item := body.carcass.get_item(kind as Carcass.Kind)
+		if bag.add(item, 1) == 0:
+			bag.notify_full()
+			break
+		body.carcass.take_one(kind as Carcass.Kind)
+		gained[item] = int(gained.get(item, 0)) + 1
+	# Acabou a carcaça de um selvagem (ou de um domado sem sela nem carga): o corpo some.
+	if not body.is_queued_for_deletion() and not body.carcass.has_stock():
+		body.clear_corpse_if_empty()

@@ -9,7 +9,7 @@ extends Node3D
 ## e rochas (grupo `rocks`) no alcance. O host conta os golpes certos no alvo
 ## atual e, a cada `hits` do ToolYield da ferramenta para aquele tipo de alvo, entrega
 ## 1 unidade ao inventário (machado na árvore = madeira, machado na rocha = sílex,
-## picareta na rocha = pedra).
+## picareta na rocha = pedra). O machado também esfola carcaças: 1 couro a cada 3 golpes.
 ## A unidade só sai se a fonte (ResourceNode) ainda tem reserva; o custo cai da reserva
 ## depois que o item entrou no inventário, e nunca no golpe.
 
@@ -24,6 +24,8 @@ const DINO_MASK: int = 8
 const RESOURCE_MASK: int = 16
 const TREES_GROUP: StringName = &"trees"
 const ROCKS_GROUP: StringName = &"rocks"
+## Diferença de altura que o golpe ainda alcança numa carcaça, em metros.
+const CARCASS_HEIGHT: float = 1.5
 
 @export var player: Player
 ## Golpe sem ferramenta (o soco). Com ferramenta valem os números dela.
@@ -109,6 +111,8 @@ func _request_hit(facing: Vector3) -> void:
 		if not dino.taming.is_tamed():
 			dino.health.take_damage(tool.tool_damage if tool else damage, player)
 		return
+	if tool and _strike_carcass(direction, tool):
+		return
 	if tool:
 		var target := _find_resource(direction)
 		if target:
@@ -145,8 +149,42 @@ func _strike_resource(target: Node3D, tool: ItemData, direction: Vector3) -> voi
 		_confirm_gain.rpc_id(get_multiplayer_authority(), gain.item.id, 1)
 
 
+## Golpe de ferramenta numa carcaça (esfolar): o machado rende 1 couro a cada `hits` golpes
+## certos no mesmo corpo. Devolve true se havia carcaça ao alcance e a ferramenta esfola;
+## senão o golpe segue para árvores e rochas. O host decide tudo e tira do estoque do corpo.
+func _strike_carcass(direction: Vector3, tool: ItemData) -> bool:
+	var gain := tool.get_tool_yield(Carcass.GROUP)
+	var target := _find_carcass(direction)
+	if gain == null or target == null:
+		return false
+	if target != _hit_target:
+		_hit_target = target
+		_hit_count = 0
+	if gain != _hit_yield:
+		_hit_yield = gain
+		_hit_count = 0
+	_hit_count = mini(_hit_count + 1, gain.hits)
+	if _hit_count < gain.hits:
+		return true
+	# Sem espaço no inventário a conta fica no máximo e o próximo golpe tenta de novo.
+	var item := target.carcass.get_item(Carcass.Kind.HIDE)
+	if target.carcass.skin_for(player):
+		_hit_count = 0
+		_confirm_gain.rpc_id(get_multiplayer_authority(), item.id, 1)
+		target.clear_corpse_if_empty()
+	return true
+
+
 ## Esquece o alvo que acabou: quando ele voltar, a contagem recomeça do zero.
 func _forget_spent_target() -> void:
+	if _hit_target != null and not is_instance_valid(_hit_target):
+		_hit_target = null
+		_hit_count = 0
+		return
+	if _hit_target is Dino and (_hit_target as Dino).carcass.hide_left <= 0:
+		_hit_target = null
+		_hit_count = 0
+		return
 	if _hit_target is ResourceNode and not (_hit_target as ResourceNode).is_harvestable():
 		_hit_target = null
 		_hit_count = 0
@@ -187,6 +225,27 @@ func _find_resource(facing: Vector3) -> Node3D:
 		if body and (body.is_in_group(TREES_GROUP) or body.is_in_group(ROCKS_GROUP)):
 			return body
 	return null
+
+
+## A carcaça com couro mais perto do centro do golpe, ou null. Não usa física: o corpo
+## deitado não está na camada dos dinos, e quem procura é o grupo das carcaças.
+func _find_carcass(facing: Vector3) -> Dino:
+	var center := global_position + facing * reach
+	var best: Dino = null
+	var best_distance := INF
+	for node: Node in get_tree().get_nodes_in_group(Carcass.GROUP):
+		var body := node as Dino
+		if body == null or body.is_queued_for_deletion() or body.carcass.hide_left <= 0:
+			continue
+		var offset := body.global_position - center
+		if absf(offset.y) > CARCASS_HEIGHT:
+			continue
+		offset.y = 0.0
+		var distance := offset.length()
+		if distance <= radius + body.get_extent(offset) and distance < best_distance:
+			best = body
+			best_distance = distance
+	return best
 
 
 func _query_sphere(facing: Vector3, mask: int) -> Array[Dictionary]:
