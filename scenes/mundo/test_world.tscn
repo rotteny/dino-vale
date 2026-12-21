@@ -16,6 +16,7 @@
 [ext_resource type="Resource" path="res://data/especies/deinonychus.tres" id="13"]
 [ext_resource type="Resource" path="res://data/especies/compsognathus.tres" id="compsognathus"]
 [ext_resource type="Resource" path="res://data/especies/stegosaurus.tres" id="stegosaurus"]
+[ext_resource type="Resource" path="res://data/especies/parasaurolophus.tres" id="parasaurolophus"]
 
 [ext_resource type="PackedScene" path="res://scenes/mundo/bush.tscn" id="bush"]
 [ext_resource type="Resource" path="res://data/itens/red_berry.tres" id="red_berry"]
@@ -428,6 +429,26 @@ species = ExtResource("stegosaurus")
 position = Vector3(-31, 0.1, -20)
 rotation = Vector3(0, 2.2, 0)
 species = ExtResource("stegosaurus")
+
+[node name="Parasaurolophus1" parent="Dinos" instance=ExtResource("10")]
+position = Vector3(30, 0.1, 30)
+rotation = Vector3(0, 0.4, 0)
+species = ExtResource("parasaurolophus")
+
+[node name="Parasaurolophus2" parent="Dinos" instance=ExtResource("10")]
+position = Vector3(34, 0.1, 26)
+rotation = Vector3(0, -0.8, 0)
+species = ExtResource("parasaurolophus")
+
+[node name="Parasaurolophus3" parent="Dinos" instance=ExtResource("10")]
+position = Vector3(27, 0.1, 34)
+rotation = Vector3(0, 2, 0)
+species = ExtResource("parasaurolophus")
+
+[node name="Parasaurolophus4" parent="Dinos" instance=ExtResource("10")]
+position = Vector3(35, 0.1, 34)
+rotation = Vector3(0, 1.2, 0)
+species = ExtResource("parasaurolophus")
 
 [node name="Players" type="Node3D" parent="."]
 

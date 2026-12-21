@@ -37,6 +37,7 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/kit_sleeping_bag.tres",
 	"res://data/itens/saddle_triceratops.tres",
 	"res://data/itens/saddle_stegosaurus.tres",
+	"res://data/itens/saddle_parasaurolophus.tres",
 ]
 ## Receitas feitas à mão. A posição na lista é o número que viaja pela rede no pedido.
 const RECIPE_PATHS: PackedStringArray = [
@@ -54,6 +55,7 @@ const RECIPE_PATHS: PackedStringArray = [
 	"res://data/receitas/rustic_workbench.tres",
 	"res://data/receitas/saddle_triceratops.tres",
 	"res://data/receitas/saddle_stegosaurus.tres",
+	"res://data/receitas/saddle_parasaurolophus.tres",
 ]
 ## Itens que saíram do jogo e o que os substitui. Saves antigos ainda citam o id velho;
 ## quem lê id de save passa por find_item, que já devolve o substituto (1 para 1).
@@ -66,6 +68,7 @@ const SPECIES: Array[DinoSpecies] = [
 	preload("res://data/especies/deinonychus.tres"),
 	preload("res://data/especies/compsognathus.tres"),
 	preload("res://data/especies/stegosaurus.tres"),
+	preload("res://data/especies/parasaurolophus.tres"),
 ]
 
 static var _items: Array[ItemData] = []

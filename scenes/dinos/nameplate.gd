@@ -18,6 +18,8 @@ const HIDE_MARGIN: float = 0.5
 ## Distância do coração do casal até o ícone do sexo, em pixels.
 const PAIR_GAP: float = 36.0
 const PAIR_COLOR: Color = Color(1.0, 0.3, 0.4)
+## Distância do "+" de cuidado até o fim do nome, em pixels.
+const CARE_GAP: float = 22.0
 
 var _is_near: bool = false
 
@@ -25,6 +27,7 @@ var _is_near: bool = false
 @onready var _title_label: Label3D = $TitleLabel
 @onready var _sex_sprite: Sprite3D = $SexSprite
 @onready var _pair_sprite: Sprite3D = $PairSprite
+@onready var _care_label: Label3D = $CareLabel
 
 
 func _process(_delta: float) -> void:
@@ -48,7 +51,7 @@ func _get_player_distance() -> float:
 
 
 ## Com has_pair, mostra um coração pequeno ao lado do sexo (bônus de casal).
-func show_identity(title: String, sex: DinoGenes.Sex, has_pair: bool = false) -> void:
+func show_identity(title: String, sex: DinoGenes.Sex, has_pair: bool = false, is_cared: bool = false) -> void:
 	_title_label.text = title
 	_sex_sprite.texture = SexIcon.get_texture(sex)
 	_sex_sprite.modulate = SexIcon.get_color(sex)
@@ -60,3 +63,6 @@ func show_identity(title: String, sex: DinoGenes.Sex, has_pair: bool = false) ->
 	_pair_sprite.visible = has_pair
 	_pair_sprite.modulate = PAIR_COLOR
 	_pair_sprite.offset.x = _sex_sprite.offset.x - PAIR_GAP
+	# Sinal discreto de filhote cuidado: um "+" verde à direita do nome.
+	_care_label.visible = is_cared
+	_care_label.position.x = (title_width * 0.5 + CARE_GAP) * _care_label.pixel_size

@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="DinoSpecies" format=3]
+
+[ext_resource type="Resource" path="res://data/itens/meat.tres" id="1_meat"]
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="PackedScene" path="res://assets/models/dinos/parasaurolophus.fbx" id="1_model"]
+[ext_resource type="Script" path="res://scripts/dino_species.gd" id="2_species"]
+[ext_resource type="Resource" path="res://data/itens/red_berry.tres" id="3_red"]
+[ext_resource type="Resource" path="res://data/itens/lilac_berry.tres" id="4_lilac"]
+[ext_resource type="Resource" path="res://data/itens/yellow_berry.tres" id="4_yellow"]
+[ext_resource type="Resource" path="res://data/selas/parasaurolophus.tres" id="5_saddle"]
+
+[resource]
+script = ExtResource("2_species")
+id = &"parasaurolophus"
+name_key = "SPECIES_PARASAUROLOPHUS"
+model = ExtResource("1_model")
+model_scale = 0.75
+animation_prefix = "Armature|Parasaurolophus_"
+body_radius = 0.85
+body_length = 5.5
+max_health = 110.0
+health_per_level = 0.0175
+health_per_point = 0.045
+max_stamina = 180.0
+stamina_per_point = 0.12
+walk_speed = 1.6
+run_speed = 8.5
+attack_range = 3.5
+attack_hit_time = 0.4
+attack_cooldown = 1.8
+herd_radius = 20.0
+max_torpor = 70.0
+taming_food = ExtResource("4_lilac")
+diet = &"herbivore"
+diet_foods = Array[ExtResource("1_item")]([ExtResource("4_lilac"), ExtResource("3_red"), ExtResource("4_yellow")])
+taming_food_amount = 4
+meat_item = ExtResource("1_meat")
+meat_amount = 5
+egg_color = Color(0.55, 0.68, 0.62, 1)
+is_rideable = true
+saddle = ExtResource("5_saddle")
+seat_offset = Vector3(0, 2.4, -0.2)
+saddle_offset = Vector3(0, 0.55, 0.45)
+saddle_rear_bone = &"Hips"
+saddle_front_bone = &"Shoulders"
+ride_speed = 5.0
+cares_for_young = true

@@ -16,6 +16,7 @@ NOTICE_MISSING_ITEMS,Faltam materiais,Not enough materials
 NOTICE_NO_SPACE,Não cabe aqui,No room here
 SPECIES_TRICERATOPS,Trike,Trike
 SPECIES_STEGOSAURUS,Stego,Stego
+SPECIES_PARASAUROLOPHUS,Parasauro,Parasaur
 NOTICE_DIED,Você morreu,You died
 ITEM_HERB,Erva sonífera,Sleeping herb
 PROMPT_FEED,[E] Alimentar {dino} ({item}),[E] Feed {dino} ({item})
@@ -202,8 +203,10 @@ CHAT_JOINED,{name} entrou na partida,{name} joined the game
 CHAT_LEFT,{name} saiu da partida,{name} left the game
 ITEM_SADDLE_TRICERATOPS,Sela de Trike,Trike Saddle
 ITEM_SADDLE_STEGOSAURUS,Sela de Stego,Stego Saddle
+ITEM_SADDLE_PARASAUROLOPHUS,Sela de Parasauro,Parasaur Saddle
 RECIPE_SADDLE_TRICERATOPS,Sela de Trike,Trike Saddle
 RECIPE_SADDLE_STEGOSAURUS,Sela de Stego,Stego Saddle
+RECIPE_SADDLE_PARASAUROLOPHUS,Sela de Parasauro,Parasaur Saddle
 SADDLE_LEVEL_1,Sela rústica,Rustic saddle
 INV_KIND_SADDLE,Sela,Saddle
 INV_EFFECT_SADDLE,"Assento e armadura do {dino}: reduz em {percent}% o dano que ele sofre. Fique perto do dino domado e aperte G para colocar.","Seat and armor for the {dino}: cuts the damage it takes by {percent}%. Stand near the tamed dino and press G to put it on."
@@ -224,3 +227,5 @@ NOTICE_SADDLE_DISMOUNT_FIRST,Desmonte primeiro,Dismount first
 NOTICE_SADDLE_STOP_WORK,Mande parar o trabalho,Stop its work first
 NOTICE_SADDLE_COMBAT,Em combate,In combat
 NOTICE_SADDLE_FULL,Carga cheia,Inventory full
+PROMPT_CARED,Sendo cuidado: cresce mais rápido,Being looked after: grows faster
+PROMPT_CARES,Cuida de filhotes por perto: crescem mais rápido,Looks after young nearby: they grow faster

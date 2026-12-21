@@ -40,6 +40,10 @@ func get_prompt() -> String:
 		var stage_key := dino.get_growth_stage_key()
 		if not stage_key.is_empty():
 			prompt += "\n" + tr(stage_key)
+		if dino.is_cared:
+			prompt += "\n" + tr("PROMPT_CARED")
+		if dino.species.cares_for_young and dino.is_adult():
+			prompt += "\n" + tr("PROMPT_CARES")
 		# O dono vê quanto o dino ainda tem na barriga.
 		if is_mine:
 			prompt += "\n" + tr("PROMPT_FOOD").format({"percent": roundi(dino.get_food_fraction() * 100.0)})
