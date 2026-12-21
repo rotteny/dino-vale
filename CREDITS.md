@@ -30,3 +30,4 @@ Músicas geradas na **Suno**: anotar o plano usado em cada faixa. Faixas do plan
 
 | Asset | Autor | Origem | Licença | Uso no jogo | Status |
 | --- | --- | --- | --- | --- | --- |
+| Arte-chave "Dino Vale" (`assets/ui/menu/key_art.png`, 1672x941) | Rotteny, gerada no ChatGPT (OpenAI) | Criada pelo autor no ChatGPT, modelo 6.2 Sol | Termos da OpenAI: o conteúdo gerado pertence ao usuário, uso comercial permitido | Fundo do menu principal e referência de estilo das telas de menu e introdução | Importada em 2026-12-20 |
