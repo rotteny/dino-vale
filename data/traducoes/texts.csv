@@ -252,7 +252,7 @@ NOTICE_STRUCT_ROOF_SUPPORT,O teto precisa de uma parede ou de outro teto ao lado
 NOTICE_STRUCT_BODY,Tem alguém no lugar,Someone is in the way
 NOTICE_STRUCT_FAR,Longe demais,Too far
 NOTICE_STRUCT_LIMIT,Limite de construções do mundo,World building limit reached
-NOTICE_STRUCT_FIRE,Fogo não pode ficar sobre palha,Fire can't sit on thatch
+NOTICE_STRUCT_FIRE,Fogo não pode ficar sobre a fundação,Fire can't sit on a foundation
 NOTICE_STRUCT_REMOVE_ABOVE,Retire o que está sobre o piso,Remove what is on the floor first
 NOTICE_STRUCT_REMOVE_ROOF,Retire o teto antes,Remove the roof first
 NOTICE_STRUCT_FULL,Carga cheia,Inventory full
@@ -369,3 +369,15 @@ SAWMILL_STATE_FULL,Parada: saída cheia; recolha as tábuas,Idle: output full; c
 NOTICE_SAWMILL_FULL,A serraria está cheia,The sawmill is full
 NOTICE_SAWMILL_NOT_NOW,A serraria não pode ser usada agora,The sawmill can't be used right now
 LOG_TRIKE_FREED,Triceratops liberado da serraria: agora colhe palha ao golpe,Triceratops freed from the sawmill: it now gathers thatch by striking
+ITEM_KIT_WOOD_FLOOR,Fundação de madeira,Wooden foundation
+ITEM_KIT_WOOD_WALL,Parede de madeira,Wooden wall
+ITEM_KIT_WOOD_DOOR,Porta de madeira,Wooden door
+ITEM_KIT_WOOD_ROOF,Teto de madeira,Wooden roof
+RECIPE_WOOD_FLOOR,Fundação de madeira,Wooden foundation
+RECIPE_WOOD_WALL,Parede de madeira,Wooden wall
+RECIPE_WOOD_DOOR,Porta de madeira,Wooden door
+RECIPE_WOOD_ROOF,Teto de madeira,Wooden roof
+BUILD_REPLACE_WOOD,Substituir por madeira,Replace with wood
+NOTICE_STRUCT_ALREADY_WOOD,Já é de madeira,Already made of wood
+NOTICE_STRUCT_NO_DOWNGRADE,Não dá para piorar a peça,You can't downgrade a piece
+NOTICE_STRUCT_CHANGED,A peça mudou. Tente de novo,The piece changed. Try again

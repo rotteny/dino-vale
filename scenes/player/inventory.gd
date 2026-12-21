@@ -76,6 +76,18 @@ func has_room_after_spending(cost: Dictionary[ItemData, int], item: ItemData, am
 	return weight_after <= max_weight + 0.001
 
 
+## Cabem os ganhos depois de gastar o custo? É a conta da troca (melhorar uma peça no
+## lugar): paga o kit novo e recebe o que a peça velha devolve, num passo só. Se não
+## coubesse, o material da peça velha sumiria.
+func has_room_after_exchange(cost: Dictionary[ItemData, int], gains: Dictionary[ItemData, int]) -> bool:
+	var weight_after := get_weight()
+	for ingredient in cost:
+		weight_after -= ingredient.weight * cost[ingredient]
+	for gain in gains:
+		weight_after += gain.weight * gains[gain]
+	return weight_after <= max_weight + 0.001
+
+
 ## Cabem estas unidades na carga agora?
 func has_room_for(item: ItemData, amount: int) -> bool:
 	return _get_room_for(item) >= amount

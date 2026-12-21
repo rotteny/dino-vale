@@ -1,6 +1,6 @@
 class_name ThatchFloor
 extends Structure
-## Fundação de palha. Tem altura: o topo fica acima do chão e o corpo desce até
+## Fundação de palha ou de madeira (o `tier` da cena escolhe a malha). Tem altura: o topo fica acima do chão e o corpo desce até
 ## enterrar no ponto mais baixo da célula, então cobre o terreno desnivelado.
 ##
 ## `depth` é quanto o corpo desce abaixo do topo. Vem do pedido validado pelo host,
@@ -32,6 +32,26 @@ func load_save_data(data: Dictionary) -> void:
 		depth = float(saved)
 
 
+func get_inherited_state() -> Dictionary:
+	var data := super.get_inherited_state()
+	data["depth"] = depth
+	return data
+
+
+## A malha da fundação do material pedido (palha ou madeira), com o corpo na profundidade dada.
+## Estática: a prévia de instalação do Builder usa a mesma função.
+static func make_mesh(material_tier: int, body_depth: float) -> ArrayMesh:
+	if material_tier >= StructureRules.TIER_WOOD:
+		var wood := WoodPieceMesh.new()
+		wood.depth = body_depth
+		wood.part = WoodPieceMesh.Part.FLOOR
+		return wood
+	var thatch := ThatchPieceMesh.new()
+	thatch.depth = body_depth
+	thatch.part = ThatchPieceMesh.Part.FLOOR
+	return thatch
+
+
 ## Casco da colisão: a célula exata (2 x 2 m), do topo até o fundo enterrado. Sem saia
 ## para fora: a rampa da porta encosta rente na borda e os vizinhos fecham sem fresta.
 static func make_shape(body_depth: float) -> ConvexPolygonShape3D:
@@ -49,8 +69,5 @@ static func make_shape(body_depth: float) -> ConvexPolygonShape3D:
 func _apply_depth() -> void:
 	if not is_node_ready():
 		return
-	var mesh := ThatchPieceMesh.new()
-	mesh.depth = depth
-	mesh.part = ThatchPieceMesh.Part.FLOOR
-	($Mesh as MeshInstance3D).mesh = mesh
+	($Mesh as MeshInstance3D).mesh = make_mesh(tier, depth)
 	($CollisionShape3D as CollisionShape3D).shape = make_shape(depth)

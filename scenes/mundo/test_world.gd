@@ -479,6 +479,7 @@ func _on_player_ready(player: Player) -> void:
 		_player_hud.bind_player(player)
 	if multiplayer.is_server():
 		player.builder.structure_built.connect(_on_structure_built.bind(player))
+		player.builder.structure_replaced.connect(_on_structure_replaced)
 		player.bow_shooter.arrow_shot.connect(_on_arrow_shot.bind(player))
 		player.health.died.connect(_on_player_died.bind(player))
 
@@ -491,6 +492,27 @@ func _on_structure_built(scene: PackedScene, at: Vector3, yaw: float, depth: flo
 		"built_by": player.player_name,
 		"depth": depth,
 	})
+
+
+## Só quem hospeda: troca uma peça por outra de material melhor, no mesmo lugar. A nova herda
+## posição, giro, dono, profundidade e porta aberta ou fechada (`get_inherited_state`). Nada
+## sobre a peça velha quebra nem se move: não passa por `break_items_on`, e a peça nova
+## leva um "save" para o `_create_structure` não erguer itens do chão (eles já estão no topo).
+func _on_structure_replaced(scene: PackedScene, previous: Structure) -> void:
+	if not is_instance_valid(previous) or previous.is_queued_for_deletion():
+		return
+	var state := previous.get_inherited_state()
+	var data := {
+		"scene": scene.resource_path,
+		"position": previous.position,
+		"yaw": previous.rotation.y,
+		"built_by": previous.built_by,
+		"save": state,
+	}
+	if state.has("depth"):
+		data["depth"] = state["depth"]
+	previous.release()
+	_structure_spawner.spawn(data)
 
 
 func _on_arrow_shot(scene: PackedScene, ammo: ItemData, from: Vector3, direction: Vector3, player: Player) -> void:
