@@ -45,7 +45,7 @@ Antes de propor mecânica, espécie, item, máquina ou chefe, confira o GDD (ou 
 
 - Só animais pré-históricos que existiram; nada de criaturas fictícias ou versões monstruosas. Penas são livres, pela estética.
 - Todo dino tem uma função principal única. Os dinos fazem tudo; máquinas nunca substituem um animal.
-- Tecnologia vai até um steampunk leve (vapor, geradores, lampiões, refrigerador, chocadeira, forja), fixo na base. Nada de tek, armas de fogo, eletrônicos, robôs ou veículos (carros, motos, trens, barcos a motor, planadores).
+- Tecnologia vai até um steampunk leve (vapor, geradores, lampiões, refrigerador, chocadeira, forja), fixo na base. Armas de fogo só rústicas (rifle, pistola, revólver e canhão), de fim de jogo. Nada de tek, armas modernas, eletrônicos, robôs ou veículos (carros, motos, trens, barcos a motor, planadores).
 - Morte de dino é permanente e sem compensação; só o loot do corpo pode ser recuperado.
 - Atributos do jogador que sobem de nível: Vida, Vigor, Carga. Fome/sede existem, mas não sobem de nível; fôlego e velocidade são fixos (bônus só por conforto ou receitas, um efeito de cada tipo por vez).
 - Atributos dos dinos: Vida, Vigor, Força, Carga, Aptidão. Velocidade fixa por espécie. Dinos comem; sem comida perdem vida até morrer.

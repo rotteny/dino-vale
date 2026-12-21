@@ -65,7 +65,7 @@ Geral: `ESC`, clique ou espaço pula tudo (dica "Pular" 15 px no canto inferior 
 | 2 | 8 s | vale com rio, Brachiosaurus e dino de carga, x 300-1300, y 280-800 | pan da esquerda para a direita | "Aqui os dinossauros fazem tudo." / "Carregam, colhem, guardam a base e enfrentam os chefes." / "Cuide deles, porque cada perda é para sempre." |
 | 3 | 7 s | sobreviventes e Triceratops, x 1050-1672, y 400-941 | zoom lento, termina com a arte inteira e o logo em 1.5 s | "Uma fogueira, um machado e um bom companheiro." / "Ninguém sobrevive sozinho neste vale." / "Chame seus amigos e construam a base juntos." |
 
-Termina na arte inteira do menu (a última tela volta ao enquadramento completo e vira o menu, sem corte). O texto respeita o GDD: sem tek, armas de fogo nem criaturas fictícias; só base de madeira e vapor (não citado).
+Termina na arte inteira do menu (a última tela volta ao enquadramento completo e vira o menu, sem corte). O texto respeita o GDD: sem tek, armas modernas nem criaturas fictícias; só base de madeira e vapor (não citado).
 
 ## 6. Carregamento e pausa
 
