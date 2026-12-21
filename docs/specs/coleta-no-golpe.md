@@ -26,7 +26,7 @@
 
 ### 3.1 Regra (frases testáveis)
 1. Quando o golpe de um dino **domado** vivo acerta um recurso que a espécie coleta, cada acerto rende `unidades = Força x k x (1 + Aptidão)`, com resto fracionário guardado no dino por recurso (não vai ao save; perde-se menos de 1 unidade ao recarregar).
-2. `Força` é a Força atual (`_strength`), sem bônus de casal nem multiplicador de ferimento. `k` vem do dado da regra (tabela 3.2). `Aptidão` = 2% por ponto, teto +20% (10 pontos). É o primeiro uso de Aptidão; o efeito antigo em `work_seconds` (atributos-por-especie 10.4) vale só para o galinheiro e o Therizino.
+2. `Força` é o dano real do golpe: `_strength` com **todos os bônus do dino** (casal hoje; vínculo e outros quando existirem), o mesmo valor usado no combate (decisão do autor, 2026-12-21). `k` vem do dado da regra (tabela 3.2). `Aptidão` = 2% por ponto, teto +20% (10 pontos). É o primeiro uso de Aptidão; o efeito antigo em `work_seconds` (atributos-por-especie 10.4) vale só para o galinheiro e o Therizino.
 3. O item entra na **carga do dino** (seção 4) e só depois cai da reserva do recurso (`ResourceNode.consume`, mesma ordem do jogador). Carga sem espaço: o recurso **não** gasta reserva.
 4. Recurso que a espécie não coleta é ignorado (Stego na rocha: nada acontece, sem gasto, sem som de coleta).
 5. Alcance: centro do dino até o centro do recurso `<= attack_range + raio do recurso` (árvore 0,6 x escala, rocha 1,0, grama 0,5, arbusto 0,5, carcaça `get_extent`), dentro do arco da espécie e a até 2 m de altura. Dado novo `ResourceNode.hit_radius`.
@@ -39,6 +39,7 @@
 | Fator | Efeito |
 |---|---|
 | Dano do dino (Força: base da espécie, nível, pontos) | mais unidades por golpe |
+| Bônus do dino (casal; vínculo no futuro) | multiplicam o dano, na luta **e** na coleta |
 | Aptidão | +2% por ponto, até +20% |
 | Espécie e recurso (`k`) | quanto aquele dino rende naquele recurso |
 | Bônus de espécie (`yield_mult`, padrão 1,0; Carnotauro 1,25 em carne e couro) | mais unidades da **mesma** reserva |
