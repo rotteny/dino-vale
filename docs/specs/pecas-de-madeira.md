@@ -160,7 +160,7 @@ Riscos lidos no código:
 4. `Builder` mira no terreno; cerca e portão sem fundação reusam a lógica de `rise` e `BURY`, mas em borda.
 5. `is_foundation()` é `kind == floor`: a cama e a bancada passam a exigir `level == 0`.
 6. `SleepingBag` guarda 1 nome; a cama de 2 vagas muda o save (compatível, seção 8).
-7. 600 peças de limite e o custo do `MultiplayerSpawner` por peça: medir antes de subir o padrão.
+7. Escala do autor (2026-12-21): bases gigantescas com centenas de dinos, como no ARK. O teto de 600 peças (`StructureRules.max_pieces`) não serve: medir o host com milhares de peças e centenas de dinos e subir o padrão até o hardware ser o limite; custo do `MultiplayerSpawner` por peça entra na medição.
 8. `Bush.clear_around` é chamado ao instalar (arbusto some); cerca e portão não podem apagar arbusto nem impedir o renascer (só fundação).
 9. Altura do modelo dos dinos: não está no dado; define o portão e o piso do teto de 2,4 m.
 
@@ -188,7 +188,7 @@ Riscos lidos no código:
 20. Co-op (host + cliente): cliente instala portão e escadaria, host valida; pedido forjado (altura de rampa ou `level` absurdo, NaN) recusado sem gastar kit; entrar no meio da partida vê tudo igual.
 21. Selas de Trike e Stego: pedem tábua e bancada; sela do Parasauro e o arco seguem iguais; sela já criada e dino selado intactos.
 22. Escudo de 4 tábuas mantém 50% de bloqueio e peso de 3,0 kg.
-23. 600 peças e depois 1.000: sem queda de FPS perceptível no host (medir).
+23. Host com 5.000 peças e 200 dinos (100 seguindo, 100 parados na base): medir FPS, física, rede e tempo de save e de entrada de um cliente; nenhum teto baixo de peças.
 
 ## 13. Blocos de implementação (cada um jogável)
 
