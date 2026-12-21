@@ -54,3 +54,8 @@ mouse_filter = 2
 theme_override_styles/background = SubResource("BarBackground")
 theme_override_styles/fill = SubResource("StaminaFill")
 show_percentage = false
+
+[node name="CargoLabel" type="Label" parent="Margin/Rows"]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2

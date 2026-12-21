@@ -51,6 +51,9 @@ const MAX_RESERVE_LIMIT: int = 1000
 @export var log_key: String = "LOG_TREE_FELLED"
 ## Cobre a copa: de 100% a esta fração do tamanho conforme a reserva acaba (1 = não encolhe).
 @export var crown_min: float = 0.6
+## Raio da fonte para o golpe de dino alcançá-la, em metros no tamanho 1 (cresce com o
+## tamanho sorteado quando margin_follows_size). Árvore 0,6; rocha 1,0.
+@export var hit_radius: float = 0.6
 
 ## Estado, reserva (pontos) e progresso do crescimento (0 a 1). Quem hospeda altera; os outros recebem.
 var state: State = State.STANDING
@@ -116,6 +119,11 @@ func tick(delta: float) -> void:
 ## A fonte está de pé e ainda tem reserva: dá para golpear, colher e escolher como alvo.
 func is_harvestable() -> bool:
 	return state == State.STANDING and reserve > 0
+
+
+## Raio que o golpe de dino soma ao alcance para pegar esta fonte (hit_radius no tamanho dela).
+func get_hit_radius() -> float:
+	return hit_radius * (_base_scale.x if margin_follows_size else 1.0)
 
 
 ## Pontos que uma unidade deste item custa.

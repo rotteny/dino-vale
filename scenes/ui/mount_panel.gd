@@ -1,6 +1,9 @@
 class_name MountPanel
 extends PanelContainer
-## Vida e Vigor do dino montado.
+## Vida, Vigor e carga do dino montado.
+
+## O golpe não coletou porque a carga está cheia (o host espaça o aviso).
+signal cargo_full(dino_title: String)
 
 var _mount: Dino
 
@@ -8,6 +11,7 @@ var _mount: Dino
 @onready var _name_label: Label = %NameLabel
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _stamina_bar: ProgressBar = %StaminaBar
+@onready var _cargo_label: Label = %CargoLabel
 
 
 ## Mostra um dino. Com null, esconde o painel.
@@ -15,8 +19,12 @@ func bind_mount(dino: Dino) -> void:
 	if is_instance_valid(_mount):
 		_mount.health.changed.disconnect(_on_health_changed)
 		_mount.stamina.stamina_changed.disconnect(_on_stamina_changed)
+		if _mount.bag != null:
+			_mount.bag.cargo_status.disconnect(_on_cargo_status)
+			_mount.bag.cargo_full.disconnect(_on_cargo_full)
 	_mount = dino
 	visible = _mount != null
+	_cargo_label.visible = false
 	if not visible:
 		return
 	_name_label.text = _mount.get_title()
@@ -24,8 +32,17 @@ func bind_mount(dino: Dino) -> void:
 	_sex_icon.modulate = SexIcon.get_color(_mount.genes.sex)
 	_mount.health.changed.connect(_on_health_changed)
 	_mount.stamina.stamina_changed.connect(_on_stamina_changed)
+	if _mount.bag != null:
+		# A linha só aparece quando o host manda o primeiro peso.
+		_mount.bag.cargo_status.connect(_on_cargo_status)
+		_mount.bag.cargo_full.connect(_on_cargo_full)
 	_on_health_changed(_mount.health.get_health(), _mount.health.max_health)
 	_on_stamina_changed(_mount.stamina.get_stamina(), _mount.stamina.max_stamina)
+
+
+## Texto da linha de carga (para os testes). Vazio se o dino não carrega.
+func get_cargo_text() -> String:
+	return _cargo_label.text if _cargo_label.visible else ""
 
 
 func _on_health_changed(current: float, maximum: float) -> void:
@@ -36,3 +53,13 @@ func _on_health_changed(current: float, maximum: float) -> void:
 func _on_stamina_changed(current: float, maximum: float) -> void:
 	_stamina_bar.max_value = maximum
 	_stamina_bar.value = current
+
+
+func _on_cargo_status(weight: float, capacity: float) -> void:
+	_cargo_label.visible = true
+	_cargo_label.text = tr("HUD_CARGO").format({"current": "%.1f" % weight, "max": "%.1f" % capacity})
+
+
+func _on_cargo_full() -> void:
+	if is_instance_valid(_mount):
+		cargo_full.emit(_mount.get_title())

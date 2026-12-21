@@ -144,9 +144,11 @@ var has_mate: bool = false
 ## só para a placa e o aviso). O efeito é recalculado a cada quadro de crescimento.
 var caretaker: Caretaker
 var is_cared: bool = false
-## Bolsa de carga (espécies com bag_capacity) e colheita de frutas (gathers_fruit, só no host).
+## Carga (espécies com bag_capacity), colheita de frutas (gathers_fruit) e coleta no golpe
+## (gather_rules). Os dois últimos só existem no host.
 var bag: DinoBag
 var forager: Forager
+var gatherer: StrikeGatherer
 ## O que a rede envia. Um Resource não viaja, então os genes vão em partes.
 var net_position: Vector3
 var net_yaw: float = 0.0
@@ -291,6 +293,10 @@ func _ready() -> void:
 		forager = Forager.new()
 		forager.dino = self
 		add_child(forager)
+	if not species.gather_rules.is_empty() and bag != null:
+		gatherer = StrikeGatherer.new()
+		gatherer.dino = self
+		add_child(gatherer)
 	_apply_genes()
 	if birth_data.is_empty():
 		_enter(State.IDLE)
@@ -823,6 +829,9 @@ func _process_chase(delta: float) -> void:
 		_calm_down()
 		return
 	_update_interest(delta)
+	# O interesse esgotado pode ter largado a perseguição (alvo nulo, estado IDLE).
+	if _state != State.CHASE or _target == null:
+		return
 	var to_target := _flat(_target.global_position - global_position)
 	if to_target.length() > _get_reach(_target, to_target):
 		_play("Run")
@@ -960,11 +969,12 @@ func _process_strike() -> void:
 ## Quem apanha por tabela também revida, então um golpe pode abrir outra briga.
 ## Dá para esquivar saindo da frente a tempo.
 func _strike_area() -> void:
-	var damage := _strength * get_damage_multiplier()
+	# O mesmo golpe pode coletar de uma fonte e ferir quem está no arco.
+	if gatherer != null:
+		gatherer.gather()
+	var damage := get_strike_power()
 	if damage <= 0.0:
 		return
-	if has_mate:
-		damage *= species.pair_damage_dealt
 	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
 		if not _can_hurt(being):
 			continue
@@ -976,6 +986,21 @@ func _strike_area() -> void:
 			continue
 		if Health.of(being).take_damage(damage, self) and being == _target:
 			_has_killed_target = true
+
+
+## Poder real do golpe: Força x estágio de crescimento x bônus de casal. É o único ponto
+## que diz quanto o golpe vale: o dano em combate e a coleta (StrikeGatherer) usam este
+## valor, então um bônus novo (vínculo, no futuro) entra aqui e vale nos dois.
+func get_strike_power() -> float:
+	var power := _strength * get_damage_multiplier()
+	if has_mate:
+		power *= species.pair_damage_dealt
+	return power
+
+
+## O golpe desta espécie pega esta direção (plana, do dino até o alvo)?
+func is_in_strike_arc(to_target: Vector3) -> bool:
+	return _is_in_strike_arc(to_target)
 
 
 ## A direção está dentro do que o golpe pega? Mordida e chifrada pegam a frente;
@@ -1265,7 +1290,8 @@ func _refresh_mate() -> void:
 
 
 ## Parceiro: mesma espécie, sexo oposto, vivo, acordado, jovem ou adulto, dentro do
-## raio. Os dois precisam estar aptos (filhote não dá nem recebe o bônus).
+## raio, e do mesmo lado da doma (domado com domado, selvagem com selvagem). Os dois
+## precisam estar aptos (filhote não dá nem recebe o bônus).
 func _find_mate() -> Dino:
 	if not _can_pair():
 		return null
@@ -1273,6 +1299,9 @@ func _find_mate() -> Dino:
 	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
 		var other := being as Dino
 		if other == null or other == self or other.species != species or other.genes.sex == genes.sex:
+			continue
+		# Casal domado com selvagem não existe: os dois têm de estar do mesmo lado da doma.
+		if other.taming.is_tamed() != taming.is_tamed():
 			continue
 		if other._can_pair() and other.global_position.distance_to(global_position) <= radius:
 			return other
@@ -1468,6 +1497,9 @@ func load_save_data(data: Dictionary) -> void:
 	if taming.is_tamed():
 		# Só estas ordens existem: um save adulterado não pode pôr o dino em outro estado.
 		var saved_order := DinoGenes.to_int(data["order"], State.FOLLOW)
+		# Colher sozinho acabou: quem estava colhendo (FORAGE) fica no posto de "ficar".
+		if saved_order == State.FORAGE:
+			saved_order = State.STAY
 		_order = saved_order as State if saved_order in [State.FOLLOW, State.STAY, State.WORK] else State.FOLLOW
 		_enter(_order)
 	elif taming.is_asleep():
