@@ -96,7 +96,7 @@ Espécies futuras anotadas: **Therizinosaurus** (palha e fibra em escala); **Phi
 | 15 | Instalar pelo inventário | Existe |
 | 16 | Bancada rústica, machado, picareta, rochas, barra 1 a 9 | Existe; coleta pequena do jogador já nasce aqui (1 a cada 10 golpes) |
 | 17 | Arco, flechas, flecha tranquilizante, saco de dormir | Decidido pelo autor |
-| 18 | Galho e madeira viram `wood`; palha (picareta na árvore), fogueira com palha e madeira, palha nas receitas | Decidido pelo autor |
+| 18 | Galho e madeira viram `wood`; palha (grama alta à mão desde o bloco 35; antes, picareta na árvore), fogueira com palha e madeira, palha nas receitas | Decidido pelo autor |
 | 19 | Coleta no golpe (Stegosaurus na madeira, Triceratops na palha) e serraria que faz `plank` | Fecha o 3x do dino sobre o jogador |
 | 20 | Carcaça (couro, osso, gordura) e `rope`, `tanned_hide`, bancada de carpinteiro | Dá uso ao Deinonychus |
 | 21 | Ankylosaurus (metal, sílex) e Doedicurus (pedra), fósforo; forno e `brick` | Era 3 |

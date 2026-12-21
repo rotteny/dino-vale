@@ -18,6 +18,7 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/yellow_berry.tres",
 	"res://data/itens/fiber.tres",
 	"res://data/itens/thatch.tres",
+	"res://data/itens/flint.tres",
 	"res://data/itens/compy_egg.tres",
 	"res://data/itens/herb.tres",
 	"res://data/itens/arrow.tres",

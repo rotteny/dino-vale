@@ -19,6 +19,7 @@
 [ext_resource type="Resource" path="res://data/especies/parasaurolophus.tres" id="parasaurolophus"]
 
 [ext_resource type="PackedScene" path="res://scenes/mundo/bush.tscn" id="bush"]
+[ext_resource type="PackedScene" path="res://scenes/mundo/grass.tscn" id="grass"]
 [ext_resource type="Resource" path="res://data/itens/red_berry.tres" id="red_berry"]
 [ext_resource type="Resource" path="res://data/itens/yellow_berry.tres" id="yellow_berry"]
 
@@ -246,6 +247,36 @@ amount = 2
 
 [node name="Branch12" parent="Pickups" unique_id=1676180020 instance=ExtResource("6")]
 transform = Transform3D(-0.9982948, 0, -0.058374193, 0, 1, 0, 0.058374193, 0, -0.9982948, 18, 0, 9)
+item = ExtResource("7")
+amount = 2
+
+[node name="Branch13" parent="Pickups" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -4)
+item = ExtResource("7")
+amount = 2
+
+[node name="Branch14" parent="Pickups" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 8)
+item = ExtResource("7")
+amount = 2
+
+[node name="Branch15" parent="Pickups" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, 3)
+item = ExtResource("7")
+amount = 2
+
+[node name="Branch16" parent="Pickups" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, 3)
+item = ExtResource("7")
+amount = 2
+
+[node name="Branch17" parent="Pickups" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 17)
+item = ExtResource("7")
+amount = 2
+
+[node name="Branch18" parent="Pickups" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -10)
 item = ExtResource("7")
 amount = 2
 
@@ -520,6 +551,104 @@ position = Vector3(-26, 0, -15)
 position = Vector3(2, 0, -30)
 fruit_item = ExtResource("yellow_berry")
 
+
+[node name="Grass" type="Node3D" parent="."]
+
+[node name="Grass1" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(7.5, 0, 11.5)
+
+[node name="Grass2" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(4.5, 0, 12.0)
+
+[node name="Grass3" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(4.0, 0, 8.5)
+
+[node name="Grass4" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(7.5, 0, 9.5)
+
+[node name="Grass5" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(-7.0, 0, 3.0)
+
+[node name="Grass6" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(-9.5, 0, 1.0)
+
+[node name="Grass7" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(-7.0, 0, -0.5)
+
+[node name="Grass8" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(-5.0, 0, 1.0)
+
+[node name="Grass9" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(-21.5, 0, 2.0)
+
+[node name="Grass10" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(-21.5, 0, -1.0)
+
+[node name="Grass11" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(-18.5, 0, -2.0)
+
+[node name="Grass12" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(-18.0, 0, 1.5)
+
+[node name="Grass13" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(4.5, 0, 30.5)
+
+[node name="Grass14" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(5.5, 0, 28.0)
+
+[node name="Grass15" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(8.5, 0, 29.5)
+
+[node name="Grass16" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(6.5, 0, 31.5)
+
+[node name="Grass17" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(-14.0, 0, 27.0)
+
+[node name="Grass18" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(-11.0, 0, 25.5)
+
+[node name="Grass19" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(-10.5, 0, 28.5)
+
+[node name="Grass20" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(-13.0, 0, 30.0)
+
+[node name="Grass21" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(30.0, 0, -16.5)
+
+[node name="Grass22" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(32.5, 0, -14.5)
+
+[node name="Grass23" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(32.0, 0, -12.0)
+
+[node name="Grass24" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(28.5, 0, -13.0)
+
+[node name="Grass25" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(-29.5, 0, 18.5)
+
+[node name="Grass26" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(-28.0, 0, 20.5)
+
+[node name="Grass27" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(-30.5, 0, 22.5)
+
+[node name="Grass28" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(-31.5, 0, 19.5)
+
+[node name="Grass29" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(30.0, 0, 7.0)
+
+[node name="Grass30" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(29.5, 0, 10.0)
+
+[node name="Grass31" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(26.5, 0, 9.0)
+
+[node name="Grass32" parent="Grass" instance=ExtResource("grass")]
+position = Vector3(27.0, 0, 6.0)
 
 [node name="ScaleModels" type="Node3D" parent="."]
 

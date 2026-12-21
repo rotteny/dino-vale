@@ -56,6 +56,8 @@ PROMPT_FILL_FEEDER,[E] Abastecer comedouro ({count}/{capacity}),[E] Fill feeder 
 PROMPT_FOOD,Comida: {percent}%,Food: {percent}%
 ITEM_WOOD,Madeira,Wood
 ITEM_THATCH,Palha,Thatch
+ITEM_FLINT,Sílex,Flint
+PROMPT_PICK_GRASS,[E] Colher palha,[E] Gather thatch
 RECIPE_SAWMILL,Serraria,Sawmill
 PROMPT_WORK,[E] {dino}: trabalhar: {station},[E] {dino}: work: {station}
 PROMPT_TAKE_PRODUCT,[E] {station}: pegar {item} ({count}/{capacity}),[E] {station}: take {item} ({count}/{capacity})
@@ -193,6 +195,7 @@ LOAD_TIP_3,Aperte Tab para abrir a mochila e criar ferramentas.,Press Tab to ope
 LOAD_TIP_4,Para domar um dino: arco e flecha de sono.,To tame a dino: a bow and sleep arrows.
 LOAD_TIP_5,O saco de dormir define onde você renasce.,Your sleeping bag sets where you respawn.
 LOAD_TIP_6,Ninguém sobrevive sozinho: chame seus amigos para a base.,No one survives alone: call your friends to the base.
+LOAD_TIP_7,Palha vem da grama alta: aperte E perto do tufo.,Thatch comes from tall grass: press E near a tuft.
 INTRO_SKIP,Qualquer tecla: próxima tela  |  Esc: pular tudo,Any key: next screen  |  Esc: skip all
 INTRO_1_1,Existe um continente que o mundo esqueceu.,There is a continent the world forgot.
 INTRO_1_2,"Ali, os gigantes de outros tempos ainda caminham.","There, the giants of ages past still walk."

@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
 [ext_resource type="Script" path="res://scripts/tool_mesh.gd" id="2_mesh"]
 [ext_resource type="Resource" path="res://data/itens/wood.tres" id="3_prod"]
+[ext_resource type="Resource" path="res://data/itens/flint.tres" id="5_flint"]
 [ext_resource type="Script" path="res://scripts/tool_yield.gd" id="4_yield"]
 
 [sub_resource type="ArrayMesh" id="ToolMesh_1"]
@@ -15,6 +16,12 @@ target_group = &"trees"
 item = ExtResource("3_prod")
 hits = 10
 
+[sub_resource type="Resource" id="Yield_rocks"]
+script = ExtResource("4_yield")
+target_group = &"rocks"
+item = ExtResource("5_flint")
+hits = 10
+
 [resource]
 script = ExtResource("1_item")
 id = &"axe"
@@ -25,4 +32,4 @@ tool_kind = &"axe"
 tool_damage = 14
 tool_cooldown = 0.8
 tool_stamina = 8.0
-tool_yields = Array[ExtResource("4_yield")]([SubResource("Yield_trees")])
+tool_yields = Array[ExtResource("4_yield")]([SubResource("Yield_trees"), SubResource("Yield_rocks")])

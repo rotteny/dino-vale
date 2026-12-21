@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+
+[sub_resource type="StandardMaterial3D" id="FlintMaterial"]
+albedo_color = Color(0.24, 0.27, 0.33, 1)
+roughness = 0.35
+
+[sub_resource type="PrismMesh" id="FlintMesh"]
+material = SubResource("FlintMaterial")
+left_to_right = 0.3
+size = Vector3(0.34, 0.3, 0.12)
+
+[resource]
+script = ExtResource("1_item")
+id = &"flint"
+name_key = "ITEM_FLINT"
+weight = 0.4
+world_mesh = SubResource("FlintMesh")

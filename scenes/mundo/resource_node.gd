@@ -1,6 +1,6 @@
 class_name ResourceNode
 extends StaticBody3D
-## Fonte de recurso com reserva: árvore e rocha. Cada unidade colhida gasta pontos da
+## Fonte de recurso com reserva: árvore, rocha e grama alta. Cada unidade colhida gasta pontos da
 ## reserva; quando ela chega a zero a fonte tomba (árvore) ou quebra (rocha), some e
 ## volta depois de um tempo, crescendo. Só uma fundação (piso) impede a volta; jogador,
 ## dino ou construção no lugar apenas adiam.
@@ -13,8 +13,9 @@ extends StaticBody3D
 signal exhausted(by: Node)
 
 enum State { STANDING, FALLING, GONE, GROWING }
-## Como a fonte acaba: a árvore tomba inteira, a rocha treme e estoura em pedaços.
-enum Style { TOPPLE, SHATTER }
+## Como a fonte acaba: a árvore tomba inteira, a rocha treme e estoura em pedaços e o tufo
+## de grama achata.
+enum Style { TOPPLE, SHATTER, FLATTEN }
 
 ## Camadas de física: "world" bloqueia a passagem; "resource" deixa o golpe achar a fonte.
 const WORLD_LAYER: int = 1
@@ -27,6 +28,8 @@ const RETRY_SECONDS: float = 1.0
 const OCCUPANT_RADIUS: float = 0.6
 ## Tamanho máximo da reserva que um save pode pedir (limite para dado adulterado).
 const MAX_RESERVE_LIMIT: int = 1000
+## Altura, em fração, a que o tufo de grama achata ao acabar antes de sumir.
+const FLAT_SQUASH: float = 0.12
 
 @export var style: Style = Style.TOPPLE
 ## Reserva cheia, em pontos.
@@ -54,6 +57,11 @@ const MAX_RESERVE_LIMIT: int = 1000
 ## Raio da fonte para o golpe de dino alcançá-la, em metros no tamanho 1 (cresce com o
 ## tamanho sorteado quando margin_follows_size). Árvore 0,6; rocha 1,0.
 @export var hit_radius: float = 0.6
+## Com colisão (árvore, rocha) a fonte bloqueia a passagem e o golpe a acha; sem ela (grama
+## alta) dá para atravessar, e só uma fundação a impede de voltar (jogador, dino e caixa não).
+@export var solid: bool = true
+## Ponto de colheita à mão, se a fonte tem um (a grama). Fica ativo só com a fonte colhível.
+@export var picker: GrassPicker
 
 ## Estado, reserva (pontos) e progresso do crescimento (0 a 1). Quem hospeda altera; os outros recebem.
 var state: State = State.STANDING
@@ -74,6 +82,7 @@ var _crown_half: float = 0.0
 var _pose_angle: float = 0.0
 var _pose_scale: float = 1.0
 var _pose_shake: float = 0.0
+var _pose_squash: float = 1.0
 
 @onready var _visual: Node3D = $Visual
 @onready var _crown: MeshInstance3D = get_node_or_null("Visual/Leaves")
@@ -146,7 +155,7 @@ func consume(item: ItemData, from: Vector3, by: Node = null) -> bool:
 	growth = 0.0
 	_set_state(State.FALLING)
 	set_physics_process(true)
-	if by is Player:
+	if by is Player and not log_key.is_empty():
 		(by as Player).send_activity(&"info", log_key)
 	exhausted.emit(by)
 	return true
@@ -204,7 +213,7 @@ func _read_number(value: Variant, fallback: float) -> float:
 
 
 func _animation_seconds() -> float:
-	if style == Style.SHATTER:
+	if style != Style.TOPPLE:
 		return fall_seconds
 	return fall_seconds + rest_seconds + shrink_seconds
 
@@ -245,9 +254,10 @@ func _stand_again() -> void:
 	_apply_now()
 
 
-## Algo impede a fonte de voltar agora: fundação cobrindo o lugar ou alguém em cima.
+## Algo impede a fonte de voltar agora: fundação cobrindo o lugar ou, nas fontes com
+## colisão, alguém em cima.
 func _is_blocked() -> bool:
-	return _is_under_foundation() or _is_occupied()
+	return _is_under_foundation() or (solid and _is_occupied())
 
 
 func _is_under_foundation() -> bool:
@@ -293,6 +303,11 @@ func _on_synced() -> void:
 
 
 func _apply_collision() -> void:
+	if picker != null:
+		picker.set_active(is_harvestable())
+	if not solid:
+		collision_layer = 0
+		return
 	match state:
 		State.STANDING:
 			collision_layer = STANDING_LAYER
@@ -308,6 +323,7 @@ func _apply_now() -> void:
 	_apply_collision()
 	_pose_angle = 0.0
 	_pose_shake = 0.0
+	_pose_squash = 1.0
 	match state:
 		State.STANDING:
 			_visual.visible = true
@@ -328,7 +344,7 @@ func _apply_now() -> void:
 
 func _update_pose() -> void:
 	var axis := _fall_axis()
-	_visual.basis = Basis(axis, _pose_angle) * Basis.from_scale(_base_scale * maxf(_pose_scale, 0.0001))
+	_visual.basis = Basis(axis, _pose_angle) * Basis.from_scale(_base_scale * maxf(_pose_scale, 0.0001) * Vector3(1.0, _pose_squash, 1.0))
 	_visual.position = Vector3(_pose_shake, 0.0, 0.0)
 
 
@@ -364,15 +380,24 @@ func _play_exhaust() -> void:
 	_visual.visible = true
 	_pose_scale = 1.0
 	_pose_angle = 0.0
+	_pose_squash = 1.0
 	_update_pose()
 	_tween = create_tween()
-	if style == Style.TOPPLE:
+	if style == Style.FLATTEN:
+		_tween.tween_method(_set_squash, 1.0, FLAT_SQUASH, fall_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_tween.tween_callback(func() -> void: _visual.visible = false)
+	elif style == Style.TOPPLE:
 		_tween.tween_method(_set_angle, 0.0, PI / 2.0, fall_seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		_tween.tween_interval(rest_seconds)
 		_tween.tween_method(_set_scale, 1.0, 0.0, shrink_seconds)
 	else:
 		_tween.tween_method(_set_shake, 0.0, 1.0, 0.4)
 		_tween.tween_callback(_burst)
+
+
+func _set_squash(value: float) -> void:
+	_pose_squash = value
+	_update_pose()
 
 
 func _set_angle(value: float) -> void:
