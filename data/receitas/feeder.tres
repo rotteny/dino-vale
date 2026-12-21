@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/item_data.gd" id="1_g0ej0"]
 [ext_resource type="Resource" path="res://data/itens/branch.tres" id="2_mu1de"]
 [ext_resource type="Resource" path="res://data/itens/fiber.tres" id="3_dfiw7"]
-[ext_resource type="PackedScene" path="res://scenes/mundo/feeder.tscn" id="4_b8ieh"]
+[ext_resource type="Resource" path="res://data/itens/kit_feeder.tres" id="4_b8ieh"]
 [ext_resource type="Script" path="res://scripts/recipe_data.gd" id="5_x70jf"]
 
 [resource]
@@ -13,4 +13,4 @@ ingredients = Dictionary[ExtResource("1_g0ej0"), int]({
 ExtResource("2_mu1de"): 8,
 ExtResource("3_dfiw7"): 4
 })
-result_scene = ExtResource("4_b8ieh")
+result_item = ExtResource("4_b8ieh")

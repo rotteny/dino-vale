@@ -4,7 +4,7 @@
 [ext_resource type="Resource" path="res://data/itens/stone.tres" id="2_cp001"]
 [ext_resource type="Resource" path="res://data/itens/branch.tres" id="3_cp001"]
 [ext_resource type="Resource" path="res://data/itens/fiber.tres" id="4_cp001"]
-[ext_resource type="PackedScene" path="res://scenes/mundo/cooking_pot.tscn" id="5_cp001"]
+[ext_resource type="Resource" path="res://data/itens/kit_cooking_pot.tres" id="5_cp001"]
 [ext_resource type="Script" path="res://scripts/recipe_data.gd" id="6_cp001"]
 
 [resource]
@@ -15,4 +15,4 @@ ExtResource("2_cp001"): 8,
 ExtResource("3_cp001"): 6,
 ExtResource("4_cp001"): 4
 })
-result_scene = ExtResource("5_cp001")
+result_item = ExtResource("5_cp001")

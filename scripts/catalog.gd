@@ -1,23 +1,43 @@
 class_name Catalog
 extends RefCounted
-## Encontra itens e espécies pelo id.
+## Encontra itens, receitas e espécies pelo id.
 ##
-## Pela rede só viaja o id, que é curto; cada computador já tem a ficha completa.
+## Pela rede só viaja o id (ou o número da receita), que é curto; cada computador
+## já tem a ficha completa.
+##
+## Itens e receitas são carregados na primeira vez que alguém pergunta (load), e
+## não com preload: o kit de uma construção aponta para a cena dela, e a cena tem
+## scripts que usam o Catalog. Com preload isso viraria uma referência circular
+## na hora de compilar.
 
-const ITEMS: Array[ItemData] = [
-	preload("res://data/itens/branch.tres"),
-	preload("res://data/itens/stone.tres"),
-	preload("res://data/itens/red_berry.tres"),
-	preload("res://data/itens/lilac_berry.tres"),
-	preload("res://data/itens/yellow_berry.tres"),
-	preload("res://data/itens/fiber.tres"),
-	preload("res://data/itens/wood.tres"),
-	preload("res://data/itens/compy_egg.tres"),
-	preload("res://data/itens/herb.tres"),
-	preload("res://data/itens/dart.tres"),
-	preload("res://data/itens/meat.tres"),
-	preload("res://data/itens/ration_herbivore.tres"),
-	preload("res://data/itens/ration_carnivore.tres"),
+const ITEM_PATHS: PackedStringArray = [
+	"res://data/itens/branch.tres",
+	"res://data/itens/stone.tres",
+	"res://data/itens/red_berry.tres",
+	"res://data/itens/lilac_berry.tres",
+	"res://data/itens/yellow_berry.tres",
+	"res://data/itens/fiber.tres",
+	"res://data/itens/wood.tres",
+	"res://data/itens/compy_egg.tres",
+	"res://data/itens/herb.tres",
+	"res://data/itens/dart.tres",
+	"res://data/itens/meat.tres",
+	"res://data/itens/ration_herbivore.tres",
+	"res://data/itens/ration_carnivore.tres",
+	"res://data/itens/kit_campfire.tres",
+	"res://data/itens/kit_feeder.tres",
+	"res://data/itens/kit_sawmill.tres",
+	"res://data/itens/kit_henhouse.tres",
+	"res://data/itens/kit_cooking_pot.tres",
+]
+## Receitas feitas à mão. A posição na lista é o número que viaja pela rede no pedido.
+const RECIPE_PATHS: PackedStringArray = [
+	"res://data/receitas/darts.tres",
+	"res://data/receitas/campfire.tres",
+	"res://data/receitas/feeder.tres",
+	"res://data/receitas/sawmill.tres",
+	"res://data/receitas/henhouse.tres",
+	"res://data/receitas/cooking_pot.tres",
 ]
 const SPECIES: Array[DinoSpecies] = [
 	preload("res://data/especies/triceratops.tres"),
@@ -25,12 +45,46 @@ const SPECIES: Array[DinoSpecies] = [
 	preload("res://data/especies/compsognathus.tres"),
 ]
 
+static var _items: Array[ItemData] = []
+static var _recipes: Array[RecipeData] = []
+
+
+## Todos os itens, na ordem fixa da lista acima.
+static func get_items() -> Array[ItemData]:
+	if _items.is_empty():
+		for path in ITEM_PATHS:
+			_items.append(load(path) as ItemData)
+	return _items
+
+
+## Todas as receitas feitas à mão, na ordem fixa (o índice viaja pela rede).
+static func get_recipes() -> Array[RecipeData]:
+	if _recipes.is_empty():
+		for path in RECIPE_PATHS:
+			_recipes.append(load(path) as RecipeData)
+	return _recipes
+
 
 static func get_item(id: StringName) -> ItemData:
-	for item in ITEMS:
+	var item := find_item(id)
+	if item == null:
+		push_error("Item fora do Catalog: %s" % id)
+	return item
+
+
+## Como get_item, mas sem erro quando o id não existe. Para dado que veio da rede.
+static func find_item(id: StringName) -> ItemData:
+	for item in get_items():
 		if item.id == id:
 			return item
-	push_error("Item fora do Catalog: %s" % id)
+	return null
+
+
+## A receita que fabrica este item, ou null (item sem receita).
+static func find_recipe_for(item: ItemData) -> RecipeData:
+	for recipe in get_recipes():
+		if recipe.result_item == item:
+			return recipe
 	return null
 
 

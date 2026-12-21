@@ -91,3 +91,31 @@ NOTICE_FEED_NOT_NEEDED,Só filhotes são alimentados na mão,Only babies are han
 NOTICE_FEED_TOO_FAR,Chegue mais perto,Move closer
 NOTICE_FEED_FULL,Barriga cheia,Belly full
 NOTICE_FEED_NO_FOOD,Sem comida da dieta no inventário,No diet food in inventory
+ITEM_KIT_CAMPFIRE,Fogueira,Campfire
+ITEM_KIT_FEEDER,Comedouro,Feeder
+ITEM_KIT_SAWMILL,Serraria,Sawmill
+ITEM_KIT_HENHOUSE,Galinheiro,Henhouse
+ITEM_KIT_COOKING_POT,Panela,Cooking pot
+INV_CLOSE_HINT,Tab / Esc: fechar,Tab / Esc: close
+INV_BAG_TITLE,Mochila,Backpack
+INV_DETAIL_TITLE,Detalhe,Details
+INV_DETAIL_EMPTY,Selecione um item da mochila,Select an item from the backpack
+INV_DETAIL_AMOUNT,Quantidade: {amount},Amount: {amount}
+INV_DETAIL_WEIGHT,Peso: {weight} kg cada ({total} kg no total),Weight: {weight} kg each ({total} kg total)
+INV_KIND_RESOURCE,Recurso,Resource
+INV_KIND_FOOD,Comida,Food
+INV_KIND_RATION,Ração,Ration
+INV_KIND_BUILDING,Construção,Building
+INV_EFFECT_RESOURCE,Material de criação.,Crafting material.
+INV_EFFECT_FOOD,Alimento: mata {value} de fome de um dino.,Food: restores {value} hunger of a dino.
+INV_EFFECT_RATION,Ração {diet}: doma {speed}x mais rápido que a comida comum.,Ration for {diet} diet: taming {speed}x faster than plain food.
+INV_EFFECT_KIT,Kit de construção. Instale no mundo: botão abaixo ou tecla {key}.,Building kit. Install it in the world: button below or key {key}.
+DIET_HERBIVORE,herbívora,herbivore
+DIET_CARNIVORE,carnívora,carnivore
+INV_INSTALL_BUTTON,Instalar,Install
+INV_INSTALL_SHORTCUT,Instalar com a tecla {key},Install with key {key}
+INV_CRAFT_BUTTON,Criar,Craft
+INV_TAB_BUILDINGS,Construções,Buildings
+INV_TAB_ITEMS,Itens,Items
+NOTICE_CRAFT_FIRST,Crie no inventário (Tab),Craft it in the inventory (Tab)
+NOTICE_NO_KIT,Você não tem este kit,You don't have this kit

@@ -1,21 +1,22 @@
 class_name Builder
 extends Node3D
-## Constrói receitas: fogueira, comedouro, serraria, galinheiro e panela.
+## Instala construções a partir de kits: fogueira, comedouro, serraria, galinheiro e panela.
 ##
-## Fluxo: o jogador escolhe uma construção (menu do Tab ou atalho), entra no
+## Fluxo: criar e instalar são coisas separadas. A receita (menu do Tab) só gera um
+## kit no inventário. Para instalar, o jogador escolhe o kit (botão do Tab ou atalho), entra no
 ## "modo de posicionamento" e vê uma prévia translúcida que segue a mira:
 ## verde onde cabe, vermelha onde não cabe. Roda do mouse, Q e E giram a prévia;
 ## clique confirma; botão direito ou Esc cancela.
 ##
 ## O dono do jogador confere antes, para avisar na hora, e pede. Quem hospeda
-## confere de novo (espaço, distância e custo), gasta os itens e avisa o mundo,
+## confere de novo (espaço, distância e se há o kit), gasta 1 kit e avisa o mundo,
 ## que coloca a construção.
 
 signal structure_built(scene: PackedScene, at: Vector3, yaw: float)
 ## Emitido quando não deu para construir, com a chave do texto do motivo.
 signal build_failed(reason_key: String)
 ## O modo de posicionamento começou ou terminou (confirmou, cancelou ou faltou material).
-signal placement_started(recipe: RecipeData)
+signal placement_started(kit: ItemData)
 signal placement_ended
 
 ## Camada de física "world".
@@ -34,20 +35,24 @@ const AFTERGLOW_MSEC: int = 200
 const GHOST_OK_COLOR := Color(0.2, 0.9, 0.3, 0.45)
 const GHOST_BLOCKED_COLOR := Color(0.95, 0.2, 0.15, 0.45)
 
+## Atalho de teclado de cada kit (ação do Input Map), pelo id do item.
+const SHORTCUTS: Dictionary[StringName, StringName] = {
+	&"kit_campfire": &"build_campfire",
+	&"kit_feeder": &"build_feeder",
+	&"kit_sawmill": &"build_sawmill",
+	&"kit_henhouse": &"build_henhouse",
+	&"kit_cooking_pot": &"build_cooking_pot",
+}
+
 @export var player: Player
-@export var campfire_recipe: RecipeData
-@export var feeder_recipe: RecipeData
-@export var sawmill_recipe: RecipeData
-@export var henhouse_recipe: RecipeData
-@export var cooking_pot_recipe: RecipeData
 ## Distância mínima e máxima do jogador até a prévia, em metros.
 @export var placement_min_distance: float = 1.2
 @export var placement_max_distance: float = 4.0
 ## Raio livre necessário em volta da construção.
 @export var clearance: float = 0.5
 
-## Receita que está sendo posicionada, ou null fora do modo.
-var _placing: RecipeData
+## Kit que está sendo posicionado, ou null fora do modo.
+var _placing: ItemData
 ## Giro da prévia em graus, de 0 a 360.
 var _yaw_degrees: float = 0.0
 ## Estado da última conferência: se cabe e onde fica o chão.
@@ -74,20 +79,41 @@ func _exit_tree() -> void:
 	_clear_ghost()
 
 
-## Atalhos F, G, H, J e K: abrem o modo de posicionamento da receita.
+## Atalhos F, G, H, J e K: instalam o kit correspondente. Sem o kit, só avisam:
+## criar é no inventário (Tab), nunca escondido dentro do atalho.
 func _unhandled_input(event: InputEvent) -> void:
 	if is_placing() or player.is_menu_open():
 		return
-	if event.is_action_pressed("build_campfire"):
-		start_placement(campfire_recipe)
-	elif event.is_action_pressed("build_feeder"):
-		start_placement(feeder_recipe)
-	elif event.is_action_pressed("build_sawmill"):
-		start_placement(sawmill_recipe)
-	elif event.is_action_pressed("build_henhouse"):
-		start_placement(henhouse_recipe)
-	elif event.is_action_pressed("build_cooking_pot"):
-		start_placement(cooking_pot_recipe)
+	for kit_id in SHORTCUTS:
+		if event.is_action_pressed(SHORTCUTS[kit_id]):
+			use_shortcut(Catalog.get_item(kit_id))
+			return
+
+
+## O que o atalho de um kit faz: instala se tem o kit; senão manda criar.
+func use_shortcut(kit: ItemData) -> void:
+	if player.inventory.get_amount(kit) > 0:
+		start_placement(kit)
+	else:
+		var recipe := Catalog.find_recipe_for(kit)
+		var has_materials := recipe != null and player.inventory.has_items(recipe.ingredients)
+		build_failed.emit("NOTICE_CRAFT_FIRST" if has_materials else "NOTICE_NO_KIT")
+
+
+## Nome da ação de atalho do kit, ou vazio se não tiver.
+static func get_shortcut_action(kit: ItemData) -> StringName:
+	return SHORTCUTS.get(kit.id, &"")
+
+
+## Nome da tecla do atalho do kit (lido do Input Map), ou "?" se não tiver.
+static func get_shortcut_key_name(kit: ItemData) -> String:
+	var action := get_shortcut_action(kit)
+	if action == &"" or not InputMap.has_action(action):
+		return "?"
+	for event in InputMap.action_get_events(action):
+		if event is InputEventKey:
+			return OS.get_keycode_string((event as InputEventKey).physical_keycode)
+	return "?"
 
 
 ## Durante o posicionamento, ele usa _input (que roda antes de tudo) para
@@ -118,7 +144,8 @@ func is_input_locked() -> bool:
 	return is_placing() or Time.get_ticks_msec() - _ended_msec < AFTERGLOW_MSEC
 
 
-func get_placing_recipe() -> RecipeData:
+## O kit que está sendo posicionado (null fora do modo).
+func get_placing_kit() -> ItemData:
 	return _placing
 
 
@@ -136,23 +163,23 @@ func get_ghost() -> Node3D:
 	return _ghost
 
 
-## Entra no modo de posicionamento da receita.
-func start_placement(recipe: RecipeData) -> void:
-	if recipe == null or recipe.result_scene == null:
+## Entra no modo de posicionamento de um kit que o jogador tem no inventário.
+func start_placement(kit: ItemData) -> void:
+	if kit == null or kit.placed_scene == null:
 		return
-	if not player.inventory.has_items(recipe.ingredients):
-		build_failed.emit("NOTICE_MISSING_ITEMS")
+	if player.inventory.get_amount(kit) < 1:
+		build_failed.emit("NOTICE_NO_KIT")
 		return
 	cancel_placement()
 	# Fecha qualquer menu e prende o mouse de novo: a mira volta a mandar.
 	player.set_menu_open(false)
-	_placing = recipe
+	_placing = kit
 	_yaw_degrees = 0.0
 	_placement_ok = false
-	_make_ghost(recipe.result_scene)
+	_make_ghost(kit.placed_scene)
 	set_physics_process(true)
 	update_placement()
-	placement_started.emit(recipe)
+	placement_started.emit(kit)
 
 
 ## Sai do modo sem construir nada.
@@ -195,45 +222,42 @@ func set_placement_spot(spot: Vector3) -> void:
 	_ghost_material.albedo_color = GHOST_OK_COLOR if _placement_ok else GHOST_BLOCKED_COLOR
 
 
-## Confirma o ponto atual: pede a construção ao host e sai do modo.
+## Confirma o ponto atual: pede a instalação ao host e sai do modo.
+## Cancelar (ou não confirmar) nunca gasta o kit.
 func confirm_placement() -> void:
 	if not is_placing():
 		return
-	var recipe := _placing
-	if not player.inventory.has_items(recipe.ingredients):
-		build_failed.emit("NOTICE_MISSING_ITEMS")
+	var kit := _placing
+	if player.inventory.get_amount(kit) < 1:
+		build_failed.emit("NOTICE_NO_KIT")
 		cancel_placement()
 		return
 	if not _placement_ok:
 		# Continua no modo: o jogador só precisa mover a prévia para um lugar livre.
 		build_failed.emit("NOTICE_NO_SPACE")
 		return
-	_request_build.rpc_id(1, _get_recipes().find(recipe), _placement_ground, deg_to_rad(_yaw_degrees))
+	_request_build.rpc_id(1, kit.id, _placement_ground, deg_to_rad(_yaw_degrees))
 	cancel_placement()
 
 
 ## Quem hospeda confere tudo de novo: o pedido veio da rede e não é confiável.
+## O kit é identificado pelo id do item (curto e estável), nunca por caminho.
 @rpc("authority", "call_local", "reliable")
-func _request_build(index: int, spot: Vector3, yaw: float) -> void:
-	var recipes := _get_recipes()
+func _request_build(kit_id: StringName, spot: Vector3, yaw: float) -> void:
 	if not multiplayer.is_server() or not spot.is_finite() or not is_finite(yaw):
 		return
-	if index < 0 or index >= recipes.size() or recipes[index] == null:
+	var kit := Catalog.find_item(kit_id)
+	if kit == null or kit.placed_scene == null:
 		return
 	# Não aceita construir longe do jogador (só na horizontal; altura é do chão).
 	var offset := spot - player.global_position
 	offset.y = 0.0
 	if offset.length() > MAX_REQUEST_DISTANCE:
 		return
-	var recipe := recipes[index]
 	var ground := _find_free_ground_at(spot)
-	if not ground.is_empty() and player.inventory.spend(recipe.ingredients):
-		structure_built.emit(recipe.result_scene, ground.position, wrapf(yaw, -PI, PI))
-
-
-## A ordem desta lista é o número que viaja pela rede no pedido.
-func _get_recipes() -> Array[RecipeData]:
-	return [campfire_recipe, feeder_recipe, sawmill_recipe, henhouse_recipe, cooking_pot_recipe]
+	var cost: Dictionary[ItemData, int] = {kit: 1}
+	if not ground.is_empty() and player.inventory.spend(cost):
+		structure_built.emit(kit.placed_scene, ground.position, wrapf(yaw, -PI, PI))
 
 
 ## O ponto do chão onde a mira aponta, a no mínimo e no máximo tantos metros do jogador.

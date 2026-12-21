@@ -4,7 +4,7 @@
 [ext_resource type="Resource" path="res://data/itens/branch.tres" id="2_hh001"]
 [ext_resource type="Resource" path="res://data/itens/fiber.tres" id="3_hh001"]
 [ext_resource type="Resource" path="res://data/itens/wood.tres" id="4_hh001"]
-[ext_resource type="PackedScene" path="res://scenes/mundo/henhouse.tscn" id="5_hh001"]
+[ext_resource type="Resource" path="res://data/itens/kit_henhouse.tres" id="5_hh001"]
 [ext_resource type="Script" path="res://scripts/recipe_data.gd" id="6_hh001"]
 
 [resource]
@@ -15,4 +15,4 @@ ExtResource("2_hh001"): 10,
 ExtResource("3_hh001"): 8,
 ExtResource("4_hh001"): 2
 })
-result_scene = ExtResource("5_hh001")
+result_item = ExtResource("5_hh001")

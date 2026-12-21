@@ -64,6 +64,16 @@ func get_weight() -> float:
 	return total
 
 
+## Cabem estas unidades depois de gastar o custo? Serve para não gastar os
+## ingredientes de uma receita cujo resultado não caberia na carga.
+func has_room_after_spending(cost: Dictionary[ItemData, int], item: ItemData, amount: int) -> bool:
+	var weight_after := get_weight()
+	for ingredient in cost:
+		weight_after -= ingredient.weight * cost[ingredient]
+	weight_after += item.weight * amount
+	return weight_after <= max_weight + 0.001
+
+
 func _get_room_for(item: ItemData) -> int:
 	if item.weight <= 0.0:
 		return 9999

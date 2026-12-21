@@ -1,46 +1,176 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scenes/ui/inventory_panel.gd" id="1"]
+[ext_resource type="Theme" path="res://assets/ui/rpg_theme.tres" id="2"]
 
 [node name="InventoryPanel" type="PanelContainer"]
-custom_minimum_size = Vector2(400, 0)
-mouse_filter = 2
+custom_minimum_size = Vector2(1100, 590)
+mouse_filter = 0
+theme = ExtResource("2")
 script = ExtResource("1")
 
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="Rows" type="VBoxContainer" parent="."]
 mouse_filter = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 12
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 12
+theme_override_constants/separation = 8
 
-[node name="Rows" type="VBoxContainer" parent="Margin"]
+[node name="Header" type="HBoxContainer" parent="Rows"]
 mouse_filter = 2
 
-[node name="TitleLabel" type="Label" parent="Margin/Rows"]
-theme_override_font_sizes/font_size = 20
+[node name="TitleLabel" type="Label" parent="Rows/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.8, 0.4, 1)
+theme_override_font_sizes/font_size = 26
 text = "INVENTORY_TITLE"
 
-[node name="ItemsLabel" type="Label" parent="Margin/Rows"]
-unique_name_in_owner = true
+[node name="CloseHint" type="Label" parent="Rows/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.62, 0.65, 1)
+text = "INV_CLOSE_HINT"
 
-[node name="WeightLabel" type="Label" parent="Margin/Rows"]
-unique_name_in_owner = true
+[node name="TitleSeparator" type="HSeparator" parent="Rows"]
 
-[node name="Separator" type="HSeparator" parent="Margin/Rows"]
+[node name="Columns" type="HBoxContainer" parent="Rows"]
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/separation = 14
 
-[node name="BuildTitle" type="Label" parent="Margin/Rows"]
+[node name="BagColumn" type="VBoxContainer" parent="Rows/Columns"]
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="BagTitle" type="Label" parent="Rows/Columns/BagColumn"]
 theme_override_font_sizes/font_size = 20
-text = "BUILD_MENU_TITLE"
+text = "INV_BAG_TITLE"
 
-[node name="BuildList" type="VBoxContainer" parent="Margin/Rows"]
+[node name="SlotGrid" type="GridContainer" parent="Rows/Columns/BagColumn"]
 unique_name_in_owner = true
 mouse_filter = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 6
 
-[node name="CraftTitle" type="Label" parent="Margin/Rows"]
+[node name="CarryBar" type="ProgressBar" parent="Rows/Columns/BagColumn"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 26)
+mouse_filter = 2
+show_percentage = false
+
+[node name="CarryLabel" type="Label" parent="Rows/Columns/BagColumn/CarryBar"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 14
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Separator1" type="VSeparator" parent="Rows/Columns"]
+
+[node name="DetailColumn" type="VBoxContainer" parent="Rows/Columns"]
+custom_minimum_size = Vector2(240, 0)
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="DetailTitle" type="Label" parent="Rows/Columns/DetailColumn"]
+theme_override_font_sizes/font_size = 20
+text = "INV_DETAIL_TITLE"
+
+[node name="DetailPanel" type="PanelContainer" parent="Rows/Columns/DetailColumn"]
+size_flags_vertical = 3
+mouse_filter = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="DetailEmpty" type="Label" parent="Rows/Columns/DetailColumn/DetailPanel"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 0)
+size_flags_vertical = 1
+theme_override_colors/font_color = Color(0.6, 0.62, 0.65, 1)
+text = "INV_DETAIL_EMPTY"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="DetailContent" type="VBoxContainer" parent="Rows/Columns/DetailColumn/DetailPanel"]
+unique_name_in_owner = true
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="DetailIconHolder" type="Control" parent="Rows/Columns/DetailColumn/DetailPanel/DetailContent"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(96, 96)
+size_flags_horizontal = 4
+mouse_filter = 2
+
+[node name="DetailName" type="Label" parent="Rows/Columns/DetailColumn/DetailPanel/DetailContent"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 0)
+theme_override_colors/font_color = Color(0.95, 0.8, 0.4, 1)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="DetailKind" type="Label" parent="Rows/Columns/DetailColumn/DetailPanel/DetailContent"]
+unique_name_in_owner = true
+theme_override_colors/font_color = Color(0.6, 0.78, 0.95, 1)
+horizontal_alignment = 1
+
+[node name="DetailAmount" type="Label" parent="Rows/Columns/DetailColumn/DetailPanel/DetailContent"]
+unique_name_in_owner = true
+
+[node name="DetailWeight" type="Label" parent="Rows/Columns/DetailColumn/DetailPanel/DetailContent"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 0)
+autowrap_mode = 3
+
+[node name="DetailEffect" type="Label" parent="Rows/Columns/DetailColumn/DetailPanel/DetailContent"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 0)
+size_flags_vertical = 3
+autowrap_mode = 3
+
+[node name="InstallButton" type="Button" parent="Rows/Columns/DetailColumn/DetailPanel/DetailContent"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+text = "INV_INSTALL_BUTTON"
+
+[node name="Separator2" type="VSeparator" parent="Rows/Columns"]
+
+[node name="CraftColumn" type="VBoxContainer" parent="Rows/Columns"]
+custom_minimum_size = Vector2(360, 0)
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="CraftTitle" type="Label" parent="Rows/Columns/CraftColumn"]
 theme_override_font_sizes/font_size = 20
 text = "CRAFT_MENU_TITLE"
 
-[node name="CraftList" type="VBoxContainer" parent="Margin/Rows"]
-unique_name_in_owner = true
+[node name="Tabs" type="HBoxContainer" parent="Rows/Columns/CraftColumn"]
 mouse_filter = 2
+
+[node name="BuildingsTab" type="Button" parent="Rows/Columns/CraftColumn/Tabs"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+toggle_mode = true
+button_pressed = true
+text = "INV_TAB_BUILDINGS"
+
+[node name="ItemsTab" type="Button" parent="Rows/Columns/CraftColumn/Tabs"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+toggle_mode = true
+text = "INV_TAB_ITEMS"
+
+[node name="Scroll" type="ScrollContainer" parent="Rows/Columns/CraftColumn"]
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="RecipeList" type="VBoxContainer" parent="Rows/Columns/CraftColumn/Scroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 6

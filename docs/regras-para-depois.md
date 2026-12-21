@@ -110,3 +110,12 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 - Cuidador automático: um Maiasaura domado e em ordem de trabalho alimentaria os filhotes por perto, no lugar do dono (o filhote ainda não come do comedouro).
 - Ração de criação: uma ração especial que acelera o crescimento do filhote (por exemplo, o tempo corre 1,5x enquanto ele está alimentado com ela).
 - Berçário e conforto: um posto ou área de conforto que reduza a fome do filhote ou acelere o crescimento.
+
+## Inventário: ficou para depois (kits e layout RPG feitos em 2026-12-20)
+
+- **Barra rápida (hotbar 1 a 9):** atalhos numerados para kits, dardos e comida, em vez de depender das teclas F/G/H/J/K.
+- **Desmontar construção:** pegar a construção de volta devolvendo o kit (e talvez uma perda de material).
+- **Arrastar e soltar entre slots:** reorganizar a grade e, no co-op, passar um kit para outro jogador. Hoje a ordem dos slots segue o catálogo.
+- **Ações "Comer" e "Largar":** entram no detalhe do item quando o jogador ganhar essas ações.
+- **Ícones com arte própria:** os ícones atuais são a malha do item renderizada; trocar por arte desenhada quando a `YATORA` fizer.
+- **Pesos dos kits:** os valores (3/4/5/6/8 kg) são provisórios, para balancear.

@@ -46,17 +46,10 @@ func bind_player(player: Player) -> void:
 	player.interactor.feed_failed.connect(_show_notice)
 	player.crafter.crafted.connect(_on_crafted)
 	player.dart_thrower.throw_failed.connect(_show_notice)
-	_inventory_panel.build_requested.connect(player.builder.start_placement)
-	_inventory_panel.craft_requested.connect(_on_craft_requested)
+	_inventory_panel.install_requested.connect(player.builder.start_placement)
+	_inventory_panel.craft_requested.connect(player.crafter.craft)
 	_inventory_panel.visibility_changed.connect(_on_inventory_visibility_changed)
-	_inventory_panel.bind_inventory(player.inventory, {
-		&"build_campfire": player.builder.campfire_recipe,
-		&"build_feeder": player.builder.feeder_recipe,
-		&"build_sawmill": player.builder.sawmill_recipe,
-		&"build_henhouse": player.builder.henhouse_recipe,
-		&"build_cooking_pot": player.builder.cooking_pot_recipe,
-		&"craft_darts": player.crafter.darts_recipe,
-	})
+	_inventory_panel.bind_inventory(player.inventory)
 
 
 func _on_health_changed(current: float, maximum: float) -> void:
@@ -120,7 +113,7 @@ func _on_inventory_visibility_changed() -> void:
 
 
 ## Entrou no modo de posicionamento: fecha o painel e mostra a dica de comandos.
-func _on_placement_started(_recipe: RecipeData) -> void:
+func _on_placement_started(_kit: ItemData) -> void:
 	_inventory_panel.set_open(false)
 	var hint := tr("BUILD_HINT")
 	if not Input.get_connected_joypads().is_empty():
@@ -128,7 +121,3 @@ func _on_placement_started(_recipe: RecipeData) -> void:
 	_build_hint_label.text = hint
 	_build_hint_label.show()
 
-
-## As receitas de item (hoje só os dardos) são criadas na hora.
-func _on_craft_requested(_recipe: RecipeData) -> void:
-	_player.crafter.craft_darts()
