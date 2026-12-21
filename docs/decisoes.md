@@ -240,3 +240,4 @@ Cada decisão importante entra aqui com data e motivo, para não ser rediscutida
 | 2026-12-21 | Nível selvagem máximo continua 30. Domar um Rex de nível máximo pode levar até 1 h, e a estratégia é prendê-lo em armadilha e usar flechas e dardos tranquilizantes | Decisão do autor |
 | 2026-12-21 | Carnotauro: carnívoro montável entre o Nychus e o Rex, tira 25% mais carne e couro da mesma carcaça. O Nychus é escolta | Decisão do autor; spec em `docs/specs/carnotauro.md` |
 | 2026-12-21 | Todos os bônus de um dino (casal, afinidade) valem no combate e na coleta | Decisão do autor |
+| 2026-12-21 | Níveis, blocos 3 a 5 aprovados: potencial escondido por atributo; bônus de causar somam até +30%, de receber com piso 0,55, e golpe de dino tira no máximo 90% da Vida cheia de um jogador; treino por uso da função, até 20 níveis em cerca de 10 h | Decisão do autor; números em `docs/specs/niveis-unicos.md` |
