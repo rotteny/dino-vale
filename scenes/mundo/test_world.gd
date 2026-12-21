@@ -377,9 +377,13 @@ func _load_world(saved: Dictionary) -> void:
 			bush.load_save_data(saved["bushes"][bush_name])
 
 
-## Devolve itens e vida de quem já jogou neste mundo.
+## Devolve itens, barra rápida e vida de quem já jogou neste mundo.
 func _restore_player(player: Player, saved: Dictionary) -> void:
 	player.inventory.load_save_data(saved["inventory"])
+	# Saves antigos não têm barra rápida: ela começa vazia. Vem depois do inventário,
+	# porque a ferramenta equipada só vale se o item ainda estiver nele.
+	var hotbar_data: Variant = saved.get("hotbar", {})
+	player.hotbar.load_save_data(hotbar_data if hotbar_data is Dictionary else {})
 	if multiplayer.is_server():
 		player.health.set_health(saved["health"])
 

@@ -172,6 +172,15 @@ transform = Transform3D(0.9950042, 0, 0.09983342, 0, 1, 0, -0.09983342, 0, 0.995
 [node name="Rock8" parent="Rocks" unique_id=320042120 instance=ExtResource("5")]
 transform = Transform3D(0.16996716, 0, 0.98544973, 0, 1, 0, -0.98544973, 0, 0.16996716, 15, 0, 24)
 
+[node name="Rock9" parent="Rocks" instance=ExtResource("5")]
+transform = Transform3D(0.8, 0, 0.6, 0, 1, 0, -0.6, 0, 0.8, -10, 0, 16)
+
+[node name="Rock10" parent="Rocks" instance=ExtResource("5")]
+transform = Transform3D(0.6, 0, -0.8, 0, 1, 0, 0.8, 0, 0.6, 22, 0, 10)
+
+[node name="Rock11" parent="Rocks" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, -16)
+
 [node name="Pickups" type="Node3D" parent="." unique_id=1539934306]
 
 [node name="Branch1" parent="Pickups" unique_id=1392976512 instance=ExtResource("6")]
@@ -264,6 +273,46 @@ item = ExtResource("8")
 
 [node name="Stone8" parent="Pickups" unique_id=347862111 instance=ExtResource("6")]
 transform = Transform3D(0.3623577, 0, 0.9320391, 0, 1, 0, -0.9320391, 0, 0.3623577, 14, 0, 22)
+item = ExtResource("8")
+
+[node name="Stone9" parent="Pickups" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -6.5)
+item = ExtResource("8")
+
+[node name="Stone10" parent="Pickups" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, -5.5)
+item = ExtResource("8")
+
+[node name="Stone11" parent="Pickups" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0, -6.5)
+item = ExtResource("8")
+
+[node name="Stone12" parent="Pickups" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 0, -3.5)
+item = ExtResource("8")
+
+[node name="Stone13" parent="Pickups" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 0, 0.5)
+item = ExtResource("8")
+
+[node name="Stone14" parent="Pickups" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.5, 0, 0.5)
+item = ExtResource("8")
+
+[node name="Stone15" parent="Pickups" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 0, 7.5)
+item = ExtResource("8")
+
+[node name="Stone16" parent="Pickups" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0, 4.5)
+item = ExtResource("8")
+
+[node name="Stone17" parent="Pickups" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, 11.5)
+item = ExtResource("8")
+
+[node name="Stone18" parent="Pickups" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 0, 0.5)
 item = ExtResource("8")
 
 [node name="Herb1" parent="Pickups" instance=ExtResource("6")]

@@ -12,6 +12,8 @@ signal install_pressed(kit: ItemData)
 
 const COLOR_ENOUGH: Color = Color("d6d6d6")
 const COLOR_MISSING: Color = Color("ff6b5e")
+## Tom que acinzenta a linha da receita cuja estação está longe.
+const COLOR_FAR: Color = Color(0.55, 0.55, 0.58, 1.0)
 
 var recipe: RecipeData
 var craft_button: Button
@@ -20,6 +22,7 @@ var install_button: Button
 ## Um rótulo "Galho 3/5" por ingrediente.
 var _chips: Dictionary[ItemData, Label] = {}
 var _name_label: Label
+var _station_label: Label
 
 
 func _init() -> void:
@@ -54,6 +57,12 @@ func setup(new_recipe: RecipeData) -> void:
 	_name_label.add_theme_font_size_override("font_size", 17)
 	texts.add_child(_name_label)
 
+	_station_label = Label.new()
+	_station_label.text = tr(Crafter.get_station_key(recipe.requires_station)) if recipe.requires_station != &"" else ""
+	_station_label.add_theme_font_size_override("font_size", 14)
+	_station_label.visible = false
+	texts.add_child(_station_label)
+
 	var ingredients := HFlowContainer.new()
 	ingredients.add_theme_constant_override("h_separation", 10)
 	texts.add_child(ingredients)
@@ -86,14 +95,19 @@ func setup(new_recipe: RecipeData) -> void:
 
 
 ## Atualiza "tem/precisa" de cada ingrediente e liga ou desliga o botão.
-func refresh(inventory: Inventory) -> void:
+## Receita de estação fora do alcance (station_in_reach falso) fica cinza, com o
+## aviso "Precisa de ...", e o botão Criar desabilitado.
+func refresh(inventory: Inventory, station_in_reach: bool = true) -> void:
 	for item in _chips:
 		var needed := recipe.ingredients[item]
 		var owned := inventory.get_amount(item)
 		var label := _chips[item]
 		label.text = "%s %d/%d" % [tr(item.name_key), owned, needed]
 		label.add_theme_color_override("font_color", COLOR_ENOUGH if owned >= needed else COLOR_MISSING)
-	craft_button.disabled = not inventory.has_items(recipe.ingredients)
+	var station_missing := recipe.requires_station != &"" and not station_in_reach
+	_station_label.visible = station_missing
+	modulate = COLOR_FAR if station_missing else Color.WHITE
+	craft_button.disabled = station_missing or not inventory.has_items(recipe.ingredients)
 	var kits := inventory.get_amount(recipe.result_item) if recipe.result_item.is_kit() else 0
 	install_button.visible = kits > 0
 	install_button.text = tr("INV_INSTALL_COUNT").format({"amount": kits})
@@ -108,3 +122,13 @@ func get_chip_text(item: ItemData) -> String:
 func is_chip_missing(item: ItemData) -> bool:
 	return _chips.has(item) and _chips[item].get_theme_color("font_color") == COLOR_MISSING
 
+
+
+## O aviso "Precisa de bancada rústica" está aparecendo?
+func is_station_warning_shown() -> bool:
+	return _station_label.visible
+
+
+## O texto do aviso de estação.
+func get_station_text() -> String:
+	return _station_label.text

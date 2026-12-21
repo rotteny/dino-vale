@@ -3,7 +3,7 @@ extends Node3D
 ## Instala construções a partir de kits: fogueira, comedouro, serraria, galinheiro e panela.
 ##
 ## Fluxo: criar e instalar são coisas separadas. A receita (menu do Tab) só gera um
-## kit no inventário. Para instalar, o jogador escolhe o kit (botão do Tab, clique direito no slot ou, em breve, a barra rápida), entra no
+## kit no inventário. Para instalar, o jogador escolhe o kit (botão do Tab, clique direito no slot ou a barra rápida 1 a 9), entra no
 ## "modo de posicionamento" e vê uma prévia translúcida que segue a mira:
 ## verde onde cabe, vermelha onde não cabe. Roda do mouse, Q e E giram a prévia;
 ## clique confirma; botão direito ou Esc cancela.

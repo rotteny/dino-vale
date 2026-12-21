@@ -122,3 +122,15 @@ INV_CRAFT_BUTTON,Criar,Craft
 INV_TAB_BUILDINGS,Construções,Buildings
 INV_TAB_ITEMS,Itens,Items
 NOTICE_NO_KIT,Você não tem este kit,You don't have this kit
+ITEM_AXE,Machado,Axe
+ITEM_PICKAXE,Picareta,Pickaxe
+ITEM_KIT_RUSTIC_WORKBENCH,Bancada rústica,Rustic workbench
+RECIPE_AXE,Machado,Axe
+RECIPE_PICKAXE,Picareta,Pickaxe
+RECIPE_RUSTIC_WORKBENCH,Bancada rústica,Rustic workbench
+STATION_RUSTIC_WORKBENCH,Precisa de bancada rústica,Requires a rustic workbench
+INV_TAB_TOOLS,Ferramentas,Tools
+INV_KIND_TOOL,Ferramenta,Tool
+INV_EFFECT_TOOL,"Equipe pela barra rápida. Rende 1 {product} a cada {hits} golpes no alvo certo. Dano: {damage}.","Equip it from the hotbar. Yields 1 {product} per {hits} hits on the right target. Damage: {damage}."
+INV_MENU_TO_BAR,Pôr na barra,Add to hotbar
+NOTICE_HOTBAR_FULL,Barra rápida cheia,Hotbar is full

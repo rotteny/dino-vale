@@ -3,12 +3,13 @@ extends Button
 ## Um quadrado da grade do inventário: ícone e quantidade no canto inferior direito.
 ##
 ## Slot vazio continua visível (e focável). Clique seleciona; duplo clique (ou Y do controle) pede
-## a ação principal do item (instalar, se for um kit); clique direito num kit pede o menu.
-## Kit ganha um selo de martelo no canto superior esquerdo.
+## a ação principal do item (instalar, se for um kit); clique direito pede o menu do item.
+## Kit ganha um selo de martelo no canto superior esquerdo; item na barra rápida mostra
+## o número dela no canto superior direito. Dá para arrastar o item para a barra.
 
 ## Duplo clique num slot com item.
 signal activated(item: ItemData)
-## Clique direito num kit: onde abrir o menu (posição global do mouse).
+## Clique direito num item: onde abrir o menu (posição global do mouse).
 signal context_requested(item: ItemData, at: Vector2)
 
 const SLOT_SIZE: Vector2 = Vector2(64, 64)
@@ -20,6 +21,7 @@ var amount: int = 0
 var _icon: ItemIconView
 var _amount_label: Label
 var _badge: KitBadge
+var _hotbar_label: Label
 
 
 func _init() -> void:
@@ -42,6 +44,15 @@ func _init() -> void:
 	_badge.position = Vector2(3, 3)
 	_badge.visible = false
 	add_child(_badge)
+	_hotbar_label = Label.new()
+	_hotbar_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hotbar_label.add_theme_font_size_override("font_size", 13)
+	_hotbar_label.add_theme_color_override("font_color", Color(0.95, 0.8, 0.4))
+	_hotbar_label.add_theme_constant_override("outline_size", 5)
+	_hotbar_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+	_hotbar_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_hotbar_label.visible = false
+	add_child(_hotbar_label)
 
 
 ## Põe um item no slot (null esvazia). A dica ao passar o mouse mostra o nome.
@@ -62,7 +73,7 @@ func _gui_input(event: InputEvent) -> void:
 	if item == null:
 		return
 	var click := event as InputEventMouseButton
-	if click and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT and item.is_kit():
+	if click and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT:
 		context_requested.emit(item, get_global_mouse_position())
 		accept_event()
 	elif click and click.double_click and click.button_index == MOUSE_BUTTON_LEFT:
@@ -72,6 +83,32 @@ func _gui_input(event: InputEvent) -> void:
 	if pad and pad.pressed and pad.button_index == JOY_BUTTON_Y and item.is_kit():
 		activated.emit(item)
 		accept_event()
+
+
+## Mostra no canto superior direito o número da barra rápida em que o item está (0 = nenhum).
+func set_hotbar_number(number: int) -> void:
+	_hotbar_label.visible = number > 0 and item != null
+	_hotbar_label.text = str(number) if number > 0 else ""
+
+
+## O número da barra rápida escrito no slot (vazio se não há).
+func get_hotbar_text() -> String:
+	return _hotbar_label.text if _hotbar_label.visible else ""
+
+
+## Começar a arrastar o item (para soltar na barra rápida).
+func _get_drag_data(_at_position: Vector2) -> Variant:
+	if item == null:
+		return null
+	var preview := ItemIconView.new()
+	preview.custom_minimum_size = Vector2(48, 48)
+	preview.size = Vector2(48, 48)
+	preview.set_item(item)
+	var holder := Control.new()
+	holder.add_child(preview)
+	preview.position = -preview.size / 2.0
+	set_drag_preview(holder)
+	return {"item": item}
 
 
 ## O selo de construção está aparecendo?

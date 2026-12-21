@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/mundo/crafting_station.gd" id="1"]
+
+[sub_resource type="BoxShape3D" id="TopShape"]
+size = Vector3(1.8, 0.12, 0.9)
+
+[sub_resource type="BoxShape3D" id="BaseShape"]
+size = Vector3(1.6, 0.7, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="PlankMaterial"]
+albedo_color = Color(0.55, 0.4, 0.24, 1)
+
+[sub_resource type="BoxMesh" id="TopMesh"]
+material = SubResource("PlankMaterial")
+size = Vector3(1.8, 0.12, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="LogMaterial"]
+albedo_color = Color(0.36, 0.24, 0.14, 1)
+
+[sub_resource type="CylinderMesh" id="LogMesh"]
+material = SubResource("LogMaterial")
+top_radius = 0.14
+bottom_radius = 0.14
+height = 0.8
+radial_segments = 8
+
+[node name="RusticWorkbench" type="StaticBody3D"]
+script = ExtResource("1")
+station_id = &"rustic_workbench"
+
+[node name="TopShape" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.86, 0)
+shape = SubResource("TopShape")
+
+[node name="BaseShape" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.35, 0)
+shape = SubResource("BaseShape")
+
+[node name="Top" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.86, 0)
+mesh = SubResource("TopMesh")
+
+[node name="LogLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 0.4, 0)
+mesh = SubResource("LogMesh")
+
+[node name="LogRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 0.4, 0)
+mesh = SubResource("LogMesh")
+
+[node name="LogBack" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -0.25)
+mesh = SubResource("LogMesh")
+
+[node name="LogFront" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0.25)
+mesh = SubResource("LogMesh")

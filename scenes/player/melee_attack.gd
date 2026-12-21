@@ -1,16 +1,27 @@
 class_name MeleeAttack
 extends Node3D
-## Golpe corpo a corpo do jogador. Por enquanto, só com as mãos.
+## Golpe corpo a corpo do jogador: soco com as mãos ou golpe com a ferramenta equipada.
 ##
 ## O dono do jogador gasta o Vigor e pede; quem hospeda decide se acertou.
+##
+## Com machado ou picareta equipados, o golpe também acha árvores (grupo `trees`)
+## e rochas (grupo `rocks`) no alcance. O host conta os golpes certos no alvo
+## atual e, a cada `tool_hits_per_unit`, entrega 1 unidade ao inventário.
 
 ## Emitido a cada golpe dado, tenha acertado ou não.
 signal swung
+## Emitido no dono do jogador quando um golpe rendeu material.
+signal gathered(item: ItemData, amount: int)
 
 ## Camada de física "dino".
 const DINO_MASK: int = 8
+## Camada de física "resource": árvores e rochas (também ficam na "world", para bloquear).
+const RESOURCE_MASK: int = 16
+const TREES_GROUP: StringName = &"trees"
+const ROCKS_GROUP: StringName = &"rocks"
 
 @export var player: Player
+## Golpe sem ferramenta (o soco). Com ferramenta valem os números dela.
 @export var damage: float = 10.0
 ## Vigor gasto por golpe.
 @export var stamina_cost: float = 8.0
@@ -21,6 +32,10 @@ const DINO_MASK: int = 8
 
 var _cooldown_left: float = 0.0
 var _server_cooldown_left: float = 0.0
+## O que o host contabiliza deste jogador: o último alvo de ferramenta atingido e
+## quantos golpes certos ele já recebeu.
+var _hit_target: Node3D
+var _hit_count: int = 0
 
 
 func _ready() -> void:
@@ -45,9 +60,11 @@ func attack() -> void:
 	if player.rider.is_mounted():
 		_request_strike.rpc_id(1)
 		return
-	if _cooldown_left > 0.0 or not player.stamina.spend_stamina(stamina_cost):
+	var tool := player.hotbar.get_equipped_tool()
+	var stamina := tool.tool_stamina if tool else stamina_cost
+	if _cooldown_left > 0.0 or not player.stamina.spend_stamina(stamina):
 		return
-	_cooldown_left = cooldown
+	_cooldown_left = tool.tool_cooldown if tool else cooldown
 	_show_swing.rpc()
 	_request_hit.rpc_id(1, player.get_facing())
 
@@ -67,22 +84,85 @@ func _request_strike() -> void:
 func _request_hit(facing: Vector3) -> void:
 	if not multiplayer.is_server() or _server_cooldown_left > 0.0 or not facing.is_finite():
 		return
+	# Quem hospeda decide a ferramenta pelo que ele mesmo sabe, não pelo pedido.
+	var tool := player.hotbar.get_equipped_tool()
 	# A folga evita recusar um pedido legítimo que a rede entregou adiantado.
-	_server_cooldown_left = cooldown * 0.8
-	var dino := _find_dino(facing.normalized())
-	# Ninguém machuca dino domado por engano.
-	if dino and not dino.taming.is_tamed():
-		dino.health.take_damage(damage, player)
+	_server_cooldown_left = (tool.tool_cooldown if tool else cooldown) * 0.8
+	var direction := facing.normalized()
+	var dino := _find_dino(direction)
+	if dino:
+		# Ninguém machuca dino domado por engano.
+		if not dino.taming.is_tamed():
+			dino.health.take_damage(tool.tool_damage if tool else damage, player)
+		return
+	if tool:
+		var target := _find_resource(direction)
+		if target:
+			_strike_resource(target, tool, direction)
+
+
+## Golpe de ferramenta num alvo de recurso. Só conta se a ferramenta combina com
+## o alvo; o alvo atingido passa a ser o atual (trocar de alvo zera a conta).
+func _strike_resource(target: Node3D, tool: ItemData, direction: Vector3) -> void:
+	if target != _hit_target:
+		_hit_target = target
+		_hit_count = 0
+	var wanted_group := TREES_GROUP if tool.tool_kind == &"axe" else ROCKS_GROUP
+	if not target.is_in_group(wanted_group) or tool.tool_product == null:
+		return
+	_show_hit.rpc(target.get_path(), direction)
+	_hit_count = mini(_hit_count + 1, tool.tool_hits_per_unit)
+	if _hit_count < tool.tool_hits_per_unit:
+		return
+	# Sem espaço na carga o inventário avisa o peso e a conta fica no máximo:
+	# o próximo golpe tenta entregar de novo.
+	if player.inventory.add_item(tool.tool_product, 1) > 0:
+		_hit_count = 0
+		_confirm_gain.rpc_id(get_multiplayer_authority(), tool.tool_product.id, 1)
+
+
+## Quantos golpes certos o alvo atual já recebeu (para a interface e os testes).
+func get_hit_count() -> int:
+	return _hit_count
+
+
+@rpc("any_peer", "call_local", "unreliable")
+func _show_hit(target_path: NodePath, direction: Vector3) -> void:
+	if multiplayer.get_remote_sender_id() not in [0, 1] or not direction.is_finite():
+		return
+	var target := get_node_or_null(target_path) as Node3D
+	if target and (target.is_in_group(TREES_GROUP) or target.is_in_group(ROCKS_GROUP)):
+		HitShake.play(target, direction)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _confirm_gain(item_id: StringName, amount: int) -> void:
+	var item := Catalog.find_item(item_id)
+	if multiplayer.get_remote_sender_id() in [0, 1] and item != null:
+		gathered.emit(item, amount)
 
 
 func _find_dino(facing: Vector3) -> Dino:
+	for hit in _query_sphere(facing, DINO_MASK):
+		if hit.collider is Dino:
+			return hit.collider
+	return null
+
+
+## A árvore ou rocha dentro do alcance do golpe (a primeira achada), ou null.
+func _find_resource(facing: Vector3) -> Node3D:
+	for hit in _query_sphere(facing, RESOURCE_MASK):
+		var body := hit.collider as Node3D
+		if body and (body.is_in_group(TREES_GROUP) or body.is_in_group(ROCKS_GROUP)):
+			return body
+	return null
+
+
+func _query_sphere(facing: Vector3, mask: int) -> Array[Dictionary]:
 	var shape := SphereShape3D.new()
 	shape.radius = radius
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = shape
 	query.transform.origin = global_position + facing * reach
-	query.collision_mask = DINO_MASK
-	for hit in get_world_3d().direct_space_state.intersect_shape(query):
-		if hit.collider is Dino:
-			return hit.collider
-	return null
+	query.collision_mask = mask
+	return get_world_3d().direct_space_state.intersect_shape(query)

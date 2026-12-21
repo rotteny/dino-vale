@@ -159,6 +159,12 @@ toggle_mode = true
 button_pressed = true
 text = "INV_TAB_BUILDINGS"
 
+[node name="ToolsTab" type="Button" parent="Rows/Columns/CraftColumn/Tabs"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+toggle_mode = true
+text = "INV_TAB_TOOLS"
+
 [node name="ItemsTab" type="Button" parent="Rows/Columns/CraftColumn/Tabs"]
 unique_name_in_owner = true
 size_flags_horizontal = 3

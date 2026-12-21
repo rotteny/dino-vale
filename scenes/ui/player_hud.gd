@@ -21,6 +21,7 @@ var _flash_tween: Tween
 @onready var _taming_panel: TamingPanel = %TamingPanel
 @onready var _mount_panel: MountPanel = %MountPanel
 @onready var _build_hint_label: Label = %BuildHintLabel
+@onready var _hotbar_bar: HotbarBar = %HotbarBar
 
 
 func _ready() -> void:
@@ -76,6 +77,14 @@ func bind_player(player: Player) -> void:
 	_inventory_panel.craft_requested.connect(player.crafter.craft)
 	_inventory_panel.visibility_changed.connect(_on_inventory_visibility_changed)
 	_inventory_panel.bind_inventory(player.inventory)
+	_inventory_panel.set_station_check(player.is_near_station)
+	_inventory_panel.bind_hotbar(player.hotbar)
+	_inventory_panel.hotbar_assign_requested.connect(player.hotbar.assign)
+	_hotbar_bar.bind_hotbar(player.hotbar)
+	_hotbar_bar.assign_requested.connect(player.hotbar.assign)
+	_hotbar_bar.clear_requested.connect(player.hotbar.clear_slot)
+	player.hotbar.assign_failed.connect(_show_notice)
+	player.melee_attack.gathered.connect(_on_gathered)
 
 
 func _on_health_changed(current: float, maximum: float) -> void:
@@ -142,6 +151,11 @@ func _on_crafted(item: ItemData, amount: int) -> void:
 		_inventory_panel.select_new_item(item)
 		_show_text(tr("NOTICE_KIT_CRAFTED").format({"item": tr(item.name_key)}))
 		return
+	_show_text(tr("NOTICE_CRAFTED").format({"item": tr(item.name_key), "amount": amount}))
+
+
+## O golpe de ferramenta rendeu material: "+1 Madeira".
+func _on_gathered(item: ItemData, amount: int) -> void:
 	_show_text(tr("NOTICE_CRAFTED").format({"item": tr(item.name_key), "amount": amount}))
 
 

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="Resource" path="res://data/itens/branch.tres" id="2_branch"]
+[ext_resource type="Resource" path="res://data/itens/stone.tres" id="3_stone"]
+[ext_resource type="Resource" path="res://data/itens/fiber.tres" id="4_fiber"]
+[ext_resource type="Resource" path="res://data/itens/pickaxe.tres" id="5_result"]
+[ext_resource type="Script" path="res://scripts/recipe_data.gd" id="6_recipe"]
+
+[resource]
+script = ExtResource("6_recipe")
+name_key = "RECIPE_PICKAXE"
+ingredients = Dictionary[ExtResource("1_item"), int]({
+ExtResource("2_branch"): 3,
+ExtResource("3_stone"): 2,
+ExtResource("4_fiber"): 2
+})
+result_item = ExtResource("5_result")
+requires_station = &"rustic_workbench"

@@ -14,3 +14,4 @@ ExtResource("2_mu1de"): 8,
 ExtResource("3_dfiw7"): 4
 })
 result_item = ExtResource("4_b8ieh")
+requires_station = &"rustic_workbench"

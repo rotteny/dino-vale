@@ -27,6 +27,7 @@ height = 3.0
 radial_segments = 8
 
 [node name="Tree" type="StaticBody3D" groups=["trees"]]
+collision_layer = 17
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 1, 0)

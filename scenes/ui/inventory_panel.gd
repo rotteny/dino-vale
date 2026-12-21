@@ -4,7 +4,8 @@ extends PanelContainer
 ##
 ## - Esquerda: a mochila (grade de slots) e a barra de Carga.
 ## - Meio: detalhe do item selecionado, com o botão "Instalar {nome}" (em destaque) quando é um kit.
-## - Direita: "Criar", com filtros Construções e Itens. Criar uma construção só
+## - Direita: "Criar", com abas Construções, Ferramentas e Itens. Receita de estação
+##   (bancada rústica) fica cinza longe da estação. Criar uma construção só
 ##   gera o kit; instalar é uma ação separada: botão do detalhe, "Instalar (N)" na receita,
 ##   duplo clique, Y do controle ou clique direito no kit (menu "Instalar").
 ##
@@ -15,6 +16,8 @@ extends PanelContainer
 signal install_requested(kit: ItemData)
 ## O jogador quer criar esta receita (a criação é imediata).
 signal craft_requested(recipe: RecipeData)
+## O jogador quer pôr o item na barra rápida (index -1 = no primeiro slot livre).
+signal hotbar_assign_requested(index: int, item: ItemData)
 
 ## Quantos slots a grade tem (6 colunas x 5 linhas).
 const SLOT_COUNT: int = 30
@@ -24,27 +27,40 @@ const KIND_KEYS: Dictionary[ItemData.Kind, String] = {
 	ItemData.Kind.FOOD: "INV_KIND_FOOD",
 	ItemData.Kind.RATION: "INV_KIND_RATION",
 	ItemData.Kind.BUILDING: "INV_KIND_BUILDING",
+	ItemData.Kind.TOOL: "INV_KIND_TOOL",
 }
 
 ## Ids das entradas do menu de clique direito.
 const POPUP_INSTALL: int = 0
 const POPUP_CANCEL: int = 1
+const POPUP_TO_BAR: int = 2
+
+## Abas da lista "Criar".
+enum Tab { BUILDINGS, TOOLS, ITEMS }
+## A cada quantos segundos as receitas reavaliam a bancada enquanto o painel está aberto.
+const STATION_CHECK_SECONDS: float = 0.3
 
 var _inventory: Inventory
 var _slots: Array[InventorySlot] = []
 var _rows: Array[RecipeRow] = []
 ## O item selecionado na grade (null = nenhum).
 var _selected: ItemData
-## Verdadeiro mostra as receitas de construção; falso, as de item.
-var _show_buildings: bool = true
+## A aba aberta da lista "Criar".
+var _tab: Tab = Tab.BUILDINGS
 var _slot_group := ButtonGroup.new()
 var _detail_icon: ItemIconView
 ## Item que acabou de ser criado: continua selecionado mesmo antes de o inventário
 ## (que chega pela rede) mostrar a quantidade.
 var _pending_select: ItemData
 var _popup: PopupMenu
-## O kit do menu de clique direito aberto agora.
-var _popup_kit: ItemData
+## O item do menu de clique direito aberto agora.
+var _popup_item: ItemData
+## O slot sob o mouse (para a tecla 1 a 9 atribuir).
+var _hovered_slot: InventorySlot
+var _hotbar: Hotbar
+## Diz se há uma estação deste id ao alcance do jogador. Sem ligação, nunca há.
+var _station_check: Callable = func(_id: StringName) -> bool: return false
+var _station_timer: float = 0.0
 
 @onready var _slot_grid: GridContainer = %SlotGrid
 @onready var _carry_bar: ProgressBar = %CarryBar
@@ -60,6 +76,7 @@ var _popup_kit: ItemData
 @onready var _install_button: Button = %InstallButton
 @onready var _recipe_list: VBoxContainer = %RecipeList
 @onready var _buildings_tab: Button = %BuildingsTab
+@onready var _tools_tab: Button = %ToolsTab
 @onready var _items_tab: Button = %ItemsTab
 
 
@@ -73,21 +90,23 @@ func _ready() -> void:
 		slot.pressed.connect(_on_slot_pressed.bind(slot))
 		slot.activated.connect(_on_slot_activated)
 		slot.context_requested.connect(_on_slot_context)
+		slot.mouse_entered.connect(func() -> void: _hovered_slot = slot)
+		slot.mouse_exited.connect(func() -> void: _hovered_slot = null if _hovered_slot == slot else _hovered_slot)
 		_slot_grid.add_child(slot)
 		_slots.append(slot)
 	var tabs := ButtonGroup.new()
 	_buildings_tab.button_group = tabs
+	_tools_tab.button_group = tabs
 	_items_tab.button_group = tabs
-	_buildings_tab.pressed.connect(_set_filter.bind(true))
-	_items_tab.pressed.connect(_set_filter.bind(false))
+	_buildings_tab.pressed.connect(_set_tab.bind(Tab.BUILDINGS))
+	_tools_tab.pressed.connect(_set_tab.bind(Tab.TOOLS))
+	_items_tab.pressed.connect(_set_tab.bind(Tab.ITEMS))
 	_install_button.pressed.connect(_on_install_pressed)
 	_style_install_button()
 	_popup = PopupMenu.new()
-	_popup.add_item(tr("INV_MENU_INSTALL"), POPUP_INSTALL)
-	_popup.add_item(tr("INV_MENU_CANCEL"), POPUP_CANCEL)
 	_popup.id_pressed.connect(_on_popup_id)
 	add_child(_popup)
-	_set_filter(true)
+	_set_tab(Tab.BUILDINGS)
 	_update_detail()
 
 
@@ -98,14 +117,16 @@ func _input(event: InputEvent) -> void:
 		set_open(not visible)
 	elif visible and event.is_action_pressed("ui_cancel"):
 		set_open(false)
-	else:
+	elif not (visible and _assign_to_hotbar_key(event)):
 		return
 	get_viewport().set_input_as_handled()
 
 
 func set_open(open: bool) -> void:
 	visible = open
+	_hovered_slot = null
 	if open:
+		_station_timer = STATION_CHECK_SECONDS
 		_refresh()
 		_focus_start()
 
@@ -125,7 +146,7 @@ func bind_inventory(inventory: Inventory) -> void:
 		_rows.append(row)
 	if not _inventory.changed.is_connected(_refresh):
 		_inventory.changed.connect(_refresh)
-	_set_filter(_show_buildings)
+	_set_tab(_tab)
 	_refresh()
 
 
@@ -187,15 +208,28 @@ func is_detail_empty_shown() -> bool:
 
 
 func is_showing_buildings() -> bool:
-	return _show_buildings
+	return _tab == Tab.BUILDINGS
 
 
-func _set_filter(show_buildings: bool) -> void:
-	_show_buildings = show_buildings
-	_buildings_tab.set_pressed_no_signal(show_buildings)
-	_items_tab.set_pressed_no_signal(not show_buildings)
+func get_tab() -> Tab:
+	return _tab
+
+
+## Abre uma aba da lista "Criar" (mostra só as receitas dela).
+func _set_tab(tab: Tab) -> void:
+	_tab = tab
+	_buildings_tab.set_pressed_no_signal(tab == Tab.BUILDINGS)
+	_tools_tab.set_pressed_no_signal(tab == Tab.TOOLS)
+	_items_tab.set_pressed_no_signal(tab == Tab.ITEMS)
 	for row in _rows:
-		row.visible = row.recipe.is_building() == show_buildings
+		row.visible = _get_recipe_tab(row.recipe) == tab
+
+
+## A aba onde a receita aparece.
+func _get_recipe_tab(recipe: RecipeData) -> Tab:
+	if recipe.is_building():
+		return Tab.BUILDINGS
+	return Tab.TOOLS if recipe.is_tool() else Tab.ITEMS
 
 
 func _refresh() -> void:
@@ -216,8 +250,8 @@ func _refresh() -> void:
 	_carry_label.text = tr("INVENTORY_WEIGHT").format(
 		{"current": "%.1f" % _inventory.get_weight(), "max": "%.0f" % _inventory.max_weight}
 	)
-	for row in _rows:
-		row.refresh(_inventory)
+	_refresh_rows()
+	_refresh_hotbar_tags()
 	# O item selecionado pode ter acabado.
 	if _selected != null and _inventory.get_amount(_selected) > 0:
 		_pending_select = null
@@ -225,6 +259,14 @@ func _refresh() -> void:
 		_selected = null
 	_refresh_selection()
 	_update_detail()
+
+
+## Reavalia as linhas de receita: material e bancada por perto.
+func _refresh_rows() -> void:
+	if _inventory == null:
+		return
+	for row in _rows:
+		row.refresh(_inventory, row.recipe.requires_station == &"" or _station_check.call(row.recipe.requires_station))
 
 
 func _refresh_selection() -> void:
@@ -257,6 +299,12 @@ func _describe_effect(item: ItemData) -> String:
 	match item.get_kind():
 		ItemData.Kind.BUILDING:
 			return tr("INV_EFFECT_KIT")
+		ItemData.Kind.TOOL:
+			return tr("INV_EFFECT_TOOL").format({
+				"product": tr(item.tool_product.name_key) if item.tool_product else "",
+				"hits": item.tool_hits_per_unit,
+				"damage": "%.0f" % item.tool_damage,
+			})
 		ItemData.Kind.RATION:
 			return tr("INV_EFFECT_RATION").format({
 				"diet": tr("DIET_" + String(item.ration_diet).to_upper()),
@@ -304,13 +352,18 @@ func get_popup() -> PopupMenu:
 	return _popup
 
 
-## Abre o menu "Instalar / Cancelar" de um slot de kit, na posição pedida.
-## Slot sem kit não tem menu (devolve false).
+## Abre o menu do clique direito de um slot, na posição pedida: "Instalar" (só em kit),
+## "Pôr na barra" e "Cancelar". Slot vazio não tem menu (devolve false).
 func open_slot_menu(slot: InventorySlot, at: Vector2) -> bool:
-	if slot.item == null or not slot.item.is_kit():
+	if slot.item == null:
 		return false
 	select_item(slot.item)
-	_popup_kit = slot.item
+	_popup_item = slot.item
+	_popup.clear()
+	if slot.item.is_kit():
+		_popup.add_item(tr("INV_MENU_INSTALL"), POPUP_INSTALL)
+	_popup.add_item(tr("INV_MENU_TO_BAR"), POPUP_TO_BAR)
+	_popup.add_item(tr("INV_MENU_CANCEL"), POPUP_CANCEL)
 	_popup.popup(Rect2i(Vector2i(at), Vector2i.ZERO))
 	return true
 
@@ -322,9 +375,12 @@ func _on_slot_context(item: ItemData, at: Vector2) -> void:
 
 
 func _on_popup_id(id: int) -> void:
-	if id == POPUP_INSTALL and _popup_kit != null and _inventory.get_amount(_popup_kit) > 0:
-		install_requested.emit(_popup_kit)
-	_popup_kit = null
+	if _popup_item != null and _inventory.get_amount(_popup_item) > 0:
+		if id == POPUP_INSTALL and _popup_item.is_kit():
+			install_requested.emit(_popup_item)
+		elif id == POPUP_TO_BAR:
+			hotbar_assign_requested.emit(-1, _popup_item)
+	_popup_item = null
 
 
 ## Dá ao "Instalar" a cor de destaque do tema (dourado do título) e tamanho maior.
@@ -342,3 +398,48 @@ func _style_install_button() -> void:
 		box.set_corner_radius_all(6)
 		box.set_content_margin_all(8)
 		_install_button.add_theme_stylebox_override(state, box)
+
+
+## Liga a barra rápida: os slots da mochila mostram o número em que o item está.
+func bind_hotbar(hotbar: Hotbar) -> void:
+	_hotbar = hotbar
+	hotbar.changed.connect(_refresh_hotbar_tags)
+	_refresh_hotbar_tags()
+
+
+## Liga a pergunta "há esta estação ao alcance?" (o HUD passa Player.is_near_station).
+func set_station_check(check: Callable) -> void:
+	_station_check = check
+	_refresh_rows()
+
+
+func _refresh_hotbar_tags() -> void:
+	if _hotbar == null:
+		return
+	for slot in _slots:
+		slot.set_hotbar_number(_hotbar.find_slot_of(slot.item) + 1 if slot.item else 0)
+
+
+## Teclas 1 a 9 com o painel aberto: põem na barra o item do slot sob o mouse
+## (ou, sem mouse, o do slot com foco do teclado ou controle).
+func _assign_to_hotbar_key(event: InputEvent) -> bool:
+	for index in Hotbar.SLOT_COUNT:
+		if not event.is_action_pressed(Hotbar.SLOT_ACTIONS[index]):
+			continue
+		var slot := _hovered_slot
+		if slot == null or slot.item == null:
+			slot = get_viewport().gui_get_focus_owner() as InventorySlot
+		if slot != null and slot.item != null:
+			hotbar_assign_requested.emit(index, slot.item)
+		return true
+	return false
+
+
+## Com o painel aberto, reavalia a bancada de tempos em tempos (o jogador pode ser empurrado).
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_station_timer -= delta
+	if _station_timer <= 0.0:
+		_station_timer = STATION_CHECK_SECONDS
+		_refresh_rows()

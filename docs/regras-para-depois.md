@@ -113,9 +113,18 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 
 ## Inventário: ficou para depois (kits e layout RPG feitos em 2026-12-20)
 
-- **Barra rápida (hotbar 1 a 9):** atalhos numerados para kits, dardos e comida, em vez de depender das teclas F/G/H/J/K.
+- **Barra rápida com dardos e comida:** a barra 1 a 9 já existe (ferramentas e kits); falta usar dardos e comida por ela.
 - **Desmontar construção:** pegar a construção de volta devolvendo o kit (e talvez uma perda de material).
 - **Arrastar e soltar entre slots:** reorganizar a grade e, no co-op, passar um kit para outro jogador. Hoje a ordem dos slots segue o catálogo.
 - **Ações "Comer" e "Largar":** entram no detalhe do item quando o jogador ganhar essas ações.
 - **Ícones com arte própria:** os ícones atuais são a malha do item renderizada; trocar por arte desenhada quando a `YATORA` fizer.
 - **Pesos dos kits:** os valores (3/4/5/6/8 kg) são provisórios, para balancear.
+
+## Progressão por estações: ficou para depois (bancada rústica e ferramentas feitas em 2026-12-20)
+
+- **Tiers seguintes:** bancada de carpinteiro (depende da serraria), forno, forja e mesa de ferreiro (dependem de minério do Ankylosaurus) e, depois, vapor.
+- **Parte 2 da progressão:** arco, flechas, troca do dardo por flecha tranquilizante (os dardos hoje saem da mão) e saco de dormir.
+- **Durabilidade das ferramentas** e **ferramentas melhores** (mais rendimento por golpe, menos vigor).
+- **Galhos extras ao golpear árvore:** hoje o machado só rende madeira.
+- **Barra rápida com comida:** quando a fome do jogador existir, itens de comida poderão ser usados pela barra.
+- **Atribuir pelo controle:** só dá para pôr na barra com mouse e teclado por enquanto (o controle usa a barra, mas não monta).

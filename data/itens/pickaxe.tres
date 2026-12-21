@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="Script" path="res://scripts/tool_mesh.gd" id="2_mesh"]
+[ext_resource type="Resource" path="res://data/itens/stone.tres" id="3_prod"]
+
+[sub_resource type="ArrayMesh" id="ToolMesh_1"]
+script = ExtResource("2_mesh")
+shape = &"pickaxe"
+
+[resource]
+script = ExtResource("1_item")
+id = &"pickaxe"
+name_key = "ITEM_PICKAXE"
+weight = 2.0
+world_mesh = SubResource("ToolMesh_1")
+tool_kind = &"pickaxe"
+tool_damage = 12
+tool_cooldown = 0.7
+tool_stamina = 8.0
+tool_hits_per_unit = 10
+tool_product = ExtResource("3_prod")

@@ -15,7 +15,8 @@ height = 1.4
 radial_segments = 7
 rings = 3
 
-[node name="Rock" type="StaticBody3D"]
+[node name="Rock" type="StaticBody3D" groups=["rocks"]]
+collision_layer = 17
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.3, 0)

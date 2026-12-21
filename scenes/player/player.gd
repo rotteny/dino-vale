@@ -52,7 +52,9 @@ var _menu_open: bool = false
 @onready var crafter: Crafter = $Crafter
 @onready var dart_thrower: DartThrower = $DartThrower
 @onready var rider: Rider = $Rider
-@onready var _melee_attack: MeleeAttack = $MeleeAttack
+@onready var melee_attack: MeleeAttack = $MeleeAttack
+@onready var hotbar: Hotbar = $Hotbar
+@onready var _held_tool: MeshInstance3D = $Visual/HeldTool
 @onready var _camera_rig: CameraRig = $CameraRig
 @onready var _visual: Node3D = $Visual
 @onready var _name_label: Label3D = $NameLabel
@@ -89,7 +91,9 @@ func _ready() -> void:
 	_name_label.text = player_name
 	_name_label.visible = not is_multiplayer_authority()
 	_state_sync.delta_synchronized.connect(health.notify_changed)
-	_melee_attack.swung.connect(_on_melee_attack_swung)
+	melee_attack.swung.connect(_on_melee_attack_swung)
+	hotbar.equipped_changed.connect(_refresh_held_tool)
+	_refresh_held_tool()
 
 
 func _physics_process(delta: float) -> void:
@@ -178,6 +182,11 @@ func show_death() -> void:
 		died.emit()
 
 
+## Há uma estação de trabalho deste tipo (bancada...) ao alcance do jogador?
+func is_near_station(station_id: StringName) -> bool:
+	return CraftingStation.is_in_reach(get_tree(), station_id, global_position)
+
+
 ## Direção para onde o personagem está olhando.
 func get_facing() -> Vector3:
 	return -_visual.global_basis.z
@@ -246,4 +255,13 @@ func get_save_data() -> Dictionary:
 		"position": SaveGame.from_vector(global_position),
 		"health": health.get_health(),
 		"inventory": inventory.get_save_data(),
+		"hotbar": hotbar.get_save_data(),
 	}
+
+
+## Mostra na mão a ferramenta equipada (a malha do item); sem ferramenta, a mão fica livre.
+## Roda em todos os computadores, então os outros jogadores também veem.
+func _refresh_held_tool() -> void:
+	var item := Catalog.find_item(hotbar.equipped_id) if hotbar.equipped_id != &"" else null
+	_held_tool.mesh = item.world_mesh if item else null
+	_held_tool.visible = item != null

@@ -29,6 +29,9 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/kit_sawmill.tres",
 	"res://data/itens/kit_henhouse.tres",
 	"res://data/itens/kit_cooking_pot.tres",
+	"res://data/itens/axe.tres",
+	"res://data/itens/pickaxe.tres",
+	"res://data/itens/kit_rustic_workbench.tres",
 ]
 ## Receitas feitas à mão. A posição na lista é o número que viaja pela rede no pedido.
 const RECIPE_PATHS: PackedStringArray = [
@@ -38,6 +41,9 @@ const RECIPE_PATHS: PackedStringArray = [
 	"res://data/receitas/sawmill.tres",
 	"res://data/receitas/henhouse.tres",
 	"res://data/receitas/cooking_pot.tres",
+	"res://data/receitas/axe.tres",
+	"res://data/receitas/pickaxe.tres",
+	"res://data/receitas/rustic_workbench.tres",
 ]
 const SPECIES: Array[DinoSpecies] = [
 	preload("res://data/especies/triceratops.tres"),

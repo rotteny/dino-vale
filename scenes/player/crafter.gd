@@ -2,8 +2,8 @@ class_name Crafter
 extends Node
 ## Transforma itens do inventário em outros itens: dardos, rações e kits de construção.
 ##
-## O dono do jogador pede; quem hospeda confere ingredientes e espaço na carga,
-## gasta e entrega. O pedido viaja só com o número da receita em Catalog.get_recipes().
+## O dono do jogador pede; quem hospeda confere ingredientes, espaço na carga e,
+## nas receitas de estação, a bancada por perto. Depois gasta e entrega. O pedido viaja só com o número da receita em Catalog.get_recipes().
 
 signal crafted(item: ItemData, amount: int)
 ## Emitido quando não deu para fabricar, com a chave do texto do motivo.
@@ -19,10 +19,18 @@ func craft_darts() -> void:
 	craft(darts_recipe)
 
 
+## Chave do texto "Precisa de {estação}" (um por estação em texts.csv).
+static func get_station_key(station_id: StringName) -> String:
+	return "STATION_" + String(station_id).to_upper()
+
+
 ## Pede para fabricar uma receita. Avisa na hora se faltar material ou espaço.
 func craft(recipe: RecipeData) -> void:
 	var index := Catalog.get_recipes().find(recipe)
 	if index < 0:
+		return
+	if recipe.requires_station != &"" and not player.is_near_station(recipe.requires_station):
+		craft_failed.emit(get_station_key(recipe.requires_station))
 		return
 	if not player.inventory.has_items(recipe.ingredients):
 		craft_failed.emit("NOTICE_MISSING_ITEMS")
@@ -38,6 +46,9 @@ func _request_craft(index: int) -> void:
 	if not multiplayer.is_server() or index < 0 or index >= Catalog.get_recipes().size():
 		return
 	var recipe := Catalog.get_recipes()[index]
+	# O pedido veio da rede: a estação também é conferida aqui, com a posição que o host conhece.
+	if recipe.requires_station != &"" and not player.is_near_station(recipe.requires_station):
+		return
 	var inventory := player.inventory
 	if not inventory.has_room_after_spending(recipe.ingredients, recipe.result_item, recipe.result_amount):
 		return
