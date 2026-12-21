@@ -148,7 +148,14 @@ func refresh() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _player == null or not event.is_action_pressed(ACTION) or visible:
 		return
-	if _player.is_ui_busy() or _player.rider.is_mounted():
+	if _player.is_ui_busy():
+		return
+	# Montado, o [I] abre os atributos do dino que está sendo montado.
+	if _player.rider.is_mounted():
+		var mount := _player.rider.get_mount()
+		if mount != null and mount.taming.is_owned_by(_player):
+			open_for(mount)
+			get_viewport().set_input_as_handled()
 		return
 	var target := _player.interactor.get_target() as DinoInteraction
 	if target != null and target.dino.taming.is_owned_by(_player):
@@ -165,14 +172,20 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Fecha se o dino sumiu, morreu, foi montado ou ficou longe; atualiza o que mudou
+## Fecha se o dino sumiu, morreu, foi montado por outro, o jogador montou outro dino ou ficou longe; atualiza o que mudou
 ## (a doma e o treino mexem nos atributos com o painel aberto).
 func _physics_process(_delta: float) -> void:
 	if not visible:
 		return
 	if _dino == null or not is_instance_valid(_dino) or _dino.health.is_dead() or _player.health.is_dead():
 		close()
-	elif _dino.get_state() == Dino.State.MOUNTED or _player.rider.is_mounted() or not _player.is_near(_dino):
+	elif _player.rider.is_mounted():
+		# Montado, só vale o painel do próprio dino montado.
+		if _player.rider.get_mount() != _dino:
+			close()
+		else:
+			refresh()
+	elif _dino.get_state() == Dino.State.MOUNTED or not _player.is_near(_dino):
 		close()
 	else:
 		refresh()

@@ -10,6 +10,7 @@ extends SceneTree
 const CHECKED: Array[StringName] = [
 	&"max_health", &"strength", &"max_stamina", &"max_torpor",
 	&"health_per_level", &"health_per_point", &"strength_per_point",
+	&"regen_per_second",
 ]
 ## Todas as espécies que devem ter ficha.
 const ALL_SPECIES: Array[StringName] = [
@@ -72,6 +73,7 @@ func _initialize() -> void:
 	for id: StringName in species:
 		_check_rideable(species[id] as DinoSpecies)
 		_check_alert(species[id] as DinoSpecies)
+		_check_regen(species[id] as DinoSpecies)
 	print("species_check: %s" % ("FALHOU (%d)" % _fails if _fails > 0 else "OK"))
 	quit(1 if _fails > 0 else 0)
 
@@ -117,3 +119,15 @@ func _check_alert(s: DinoSpecies) -> void:
 	if s.alert_radius > 0.0:
 		_check(s.alert_radius >= 30.0 and s.alert_radius <= 60.0, "%s: alert_radius na faixa segura 30 a 60 m (%s)" % [s.id, s.alert_radius])
 		_check(s.alert_level == 0, "%s: vigia não dispara o próprio alerta" % s.id)
+
+
+## Regeneração (spec docs/specs/regeneracao.md): herbívoro 0,10%/s e pasta; carnívoro 0,15%/s e
+## devora; ninguém tem as duas coisas. Só o Nychus é oportunista (evita porte maior).
+func _check_regen(s: DinoSpecies) -> void:
+	var is_carnivore := s.diet == &"carnivore"
+	var expected := 0.0015 if is_carnivore else 0.001
+	_check(is_equal_approx(s.regen_per_second, expected), "%s: regen_per_second = %s (esperado %s)" % [s.id, s.regen_per_second, expected])
+	_check((s.devour_meat_fraction > 0.0) == is_carnivore, "%s: só carnívoro devora carcaça" % s.id)
+	_check((s.graze_bonus_per_second > 0.0) == not is_carnivore, "%s: só herbívoro pasta" % s.id)
+	_check(s.body_mass != DinoSpecies.new().body_mass, "%s: body_mass definido de propósito" % s.id)
+	_check((s.avoid_mass_ratio > 0.0) == (s.id == &"deinonychus"), "%s: só o Nychus evita porte maior" % s.id)

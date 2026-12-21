@@ -57,3 +57,6 @@ gather_rules = Array[ExtResource("6_rule")]([ExtResource("7_wood"), ExtResource(
 hide_item = ExtResource("9_hide")
 hide_amount = 4
 respawn_seconds = 900
+regen_per_second = 0.001
+graze_bonus_per_second = 0.006
+body_mass = 4500.0

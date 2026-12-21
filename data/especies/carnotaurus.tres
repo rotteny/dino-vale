@@ -57,3 +57,6 @@ alert_level = 2
 bag_capacity = 40.0
 bag_items = Array[ExtResource("1_item")]([ExtResource("1_meat"), ExtResource("5_hide")])
 gather_rules = Array[ExtResource("6_rule")]([ExtResource("7_carcass")])
+regen_per_second = 0.0015
+devour_meat_fraction = 0.25
+body_mass = 2000.0
