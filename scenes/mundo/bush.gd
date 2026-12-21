@@ -18,6 +18,8 @@ const FOUNDATION_MARGIN: float = 0.5
 const RETRY_SECONDS: float = 1.0
 ## Camadas "world", "player", "dino" e "structure": o que ocupa o lugar do arbusto.
 const OCCUPIED_MASK: int = 43
+## Raio que o golpe de dino soma ao alcance para pegar o arbusto, em metros.
+const HIT_RADIUS: float = 0.5
 
 @export var fiber_item: ItemData
 ## Vermelhona, lilosa ou amarola: cada arbusto dá uma só.
@@ -99,6 +101,18 @@ func harvest_fruit(amount: int) -> int:
 	if taken == 0 or not is_multiplayer_authority():
 		return 0
 	fruit_left -= taken
+	_wait_if_empty()
+	_refresh()
+	return taken
+
+
+## Colhe só fibra, sem jogador (golpe de dino, ver StrikeGatherer). Devolve quantas saíram.
+## Sem frutas, o arbusto começa a contar o tempo; com fibra e frutas zeradas ele some.
+func harvest_fiber(amount: int) -> int:
+	var taken := clampi(amount, 0, fiber_left)
+	if taken == 0 or not is_multiplayer_authority():
+		return 0
+	fiber_left -= taken
 	_wait_if_empty()
 	_refresh()
 	return taken

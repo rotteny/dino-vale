@@ -56,7 +56,7 @@ static func build_rows(species: DinoSpecies, genes: DinoGenes) -> Array[Dictiona
 
 
 ## Valor do atributo como texto. Carga e Aptidão só têm número onde já têm efeito
-## (bolsa e alerta); nas outras espécies, "-".
+## (carga, alerta e coleta); nas outras espécies, "-".
 static func format_value(species: DinoSpecies, genes: DinoGenes, attribute: DinoGenes.Attribute) -> String:
 	match attribute:
 		DinoGenes.Attribute.HEALTH:
@@ -70,7 +70,10 @@ static func format_value(species: DinoSpecies, genes: DinoGenes, attribute: Dino
 			return "%.1f kg" % capacity if capacity > 0.0 else "-"
 		DinoGenes.Attribute.APTITUDE:
 			if species.alert_radius <= 0.0:
-				return "-"
+				# Quem coleta por Força (madeira, palha): bônus de rendimento do golpe.
+				if not species.gather_rules.any(func(rule: GatherRule) -> bool: return rule != null and rule.per_strength > 0.0):
+					return "-"
+				return "+%d%%" % roundi(GatherRule.get_aptitude_bonus(genes.get_effective_points(attribute)) * 100.0)
 			return "+%d%%" % roundi((DinoStats.get_alert_radius(species, genes) / species.alert_radius - 1.0) * 100.0)
 	return "-"
 

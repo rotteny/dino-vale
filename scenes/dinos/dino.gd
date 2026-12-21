@@ -144,9 +144,11 @@ var has_mate: bool = false
 ## só para a placa e o aviso). O efeito é recalculado a cada quadro de crescimento.
 var caretaker: Caretaker
 var is_cared: bool = false
-## Bolsa de carga (espécies com bag_capacity) e colheita de frutas (gathers_fruit, só no host).
+## Carga (espécies com bag_capacity), colheita de frutas (gathers_fruit) e coleta no golpe
+## (gather_rules). Os dois últimos só existem no host.
 var bag: DinoBag
 var forager: Forager
+var gatherer: StrikeGatherer
 ## O que a rede envia. Um Resource não viaja, então os genes vão em partes.
 var net_position: Vector3
 var net_yaw: float = 0.0
@@ -297,6 +299,10 @@ func _ready() -> void:
 		forager = Forager.new()
 		forager.dino = self
 		add_child(forager)
+	if not species.gather_rules.is_empty() and bag != null:
+		gatherer = StrikeGatherer.new()
+		gatherer.dino = self
+		add_child(gatherer)
 	_apply_genes()
 	if birth_data.is_empty():
 		_enter(State.IDLE)
@@ -710,8 +716,12 @@ func receive_torpor(torpor: float, thrower: Player) -> void:
 func _look_for_prey(delta: float) -> void:
 	_hunt_rest_left -= delta
 	_scan_left -= delta
-	if species.sight_range <= 0.0 or _hunt_rest_left > 0.0 or _scan_left > 0.0:
+	if species.sight_range <= 0.0 or _scan_left > 0.0:
 		return
+	# No começo do descanso ignora todos; depois, só quem chega bem perto o provoca.
+	if _hunt_rest_left > species.hunt_rest - species.hunt_rest_grace:
+		return
+	var hunt_range := species.rest_wake_range if _hunt_rest_left > 0.0 else species.sight_range
 	# Filhote não caça.
 	if get_growth_stage() == GrowthStage.BABY:
 		return
@@ -719,8 +729,9 @@ func _look_for_prey(delta: float) -> void:
 	# Zonzo demais para caçar.
 	if _is_groggy():
 		return
-	var prey := _find_prey()
+	var prey := _find_prey(null, hunt_range)
 	if prey:
+		_hunt_rest_left = 0.0
 		_target = prey
 		_enter(State.CHASE)
 
@@ -763,7 +774,7 @@ func _update_interest(delta: float) -> void:
 	_interest_left -= delta
 	if _interest_left > 0.0:
 		return
-	var other := _find_prey(_target)
+	var other := _find_prey(_target, species.sight_range)
 	if other:
 		_target = other
 	else:
@@ -780,10 +791,10 @@ func _give_up_chase() -> void:
 	_enter(State.IDLE)
 
 
-## O ser à vista mais perto que ele pode caçar, ignorando `ignored`.
-func _find_prey(ignored: Node3D = null) -> Node3D:
+## O ser mais perto que ele pode caçar até `max_distance`, ignorando `ignored`.
+func _find_prey(ignored: Node3D, max_distance: float) -> Node3D:
 	var nearest: Node3D = null
-	var nearest_distance := species.sight_range
+	var nearest_distance := max_distance
 	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
 		if being == ignored:
 			continue
@@ -829,11 +840,16 @@ func _process_chase(delta: float) -> void:
 		_calm_down()
 		return
 	_update_interest(delta)
+	# O interesse esgotado pode ter largado a perseguição (alvo nulo, estado IDLE).
+	if _state != State.CHASE or _target == null:
+		return
 	var to_target := _flat(_target.global_position - global_position)
 	if to_target.length() > _get_reach(_target, to_target):
 		_play("Run")
 		_move_towards(to_target, species.run_speed, delta)
 		return
+	# Alcançou: a briga renova o interesse. Só se cansa de quem não consegue pegar.
+	_interest_target = null
 	_stop()
 	_play("Idle")
 	# Quem golpeia com a cauda vira as costas ao alvo em vez de encará-lo.
@@ -966,11 +982,12 @@ func _process_strike() -> void:
 ## Quem apanha por tabela também revida, então um golpe pode abrir outra briga.
 ## Dá para esquivar saindo da frente a tempo.
 func _strike_area() -> void:
-	var damage := _strength * get_damage_multiplier()
+	# O mesmo golpe pode coletar de uma fonte e ferir quem está no arco.
+	if gatherer != null:
+		gatherer.gather()
+	var damage := get_strike_power()
 	if damage <= 0.0:
 		return
-	if has_mate:
-		damage *= species.pair_damage_dealt
 	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
 		if not _can_hurt(being):
 			continue
@@ -982,6 +999,21 @@ func _strike_area() -> void:
 			continue
 		if Health.of(being).take_damage(damage, self) and being == _target:
 			_has_killed_target = true
+
+
+## Poder real do golpe: Força x estágio de crescimento x bônus de casal. É o único ponto
+## que diz quanto o golpe vale: o dano em combate e a coleta (StrikeGatherer) usam este
+## valor, então um bônus novo (vínculo, no futuro) entra aqui e vale nos dois.
+func get_strike_power() -> float:
+	var power := _strength * get_damage_multiplier()
+	if has_mate:
+		power *= species.pair_damage_dealt
+	return power
+
+
+## O golpe desta espécie pega esta direção (plana, do dino até o alvo)?
+func is_in_strike_arc(to_target: Vector3) -> bool:
+	return _is_in_strike_arc(to_target)
 
 
 ## A direção está dentro do que o golpe pega? Mordida e chifrada pegam a frente;
@@ -1271,7 +1303,8 @@ func _refresh_mate() -> void:
 
 
 ## Parceiro: mesma espécie, sexo oposto, vivo, acordado, jovem ou adulto, dentro do
-## raio. Os dois precisam estar aptos (filhote não dá nem recebe o bônus).
+## raio, e do mesmo lado da doma (domado com domado, selvagem com selvagem). Os dois
+## precisam estar aptos (filhote não dá nem recebe o bônus).
 func _find_mate() -> Dino:
 	if not _can_pair():
 		return null
@@ -1279,6 +1312,9 @@ func _find_mate() -> Dino:
 	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
 		var other := being as Dino
 		if other == null or other == self or other.species != species or other.genes.sex == genes.sex:
+			continue
+		# Casal domado com selvagem não existe: os dois têm de estar do mesmo lado da doma.
+		if other.taming.is_tamed() != taming.is_tamed():
 			continue
 		if other._can_pair() and other.global_position.distance_to(global_position) <= radius:
 			return other
@@ -1469,6 +1505,9 @@ func load_save_data(data: Dictionary) -> void:
 	if taming.is_tamed():
 		# Só estas ordens existem: um save adulterado não pode pôr o dino em outro estado.
 		var saved_order := DinoGenes.to_int(data["order"], State.FOLLOW)
+		# Colher sozinho acabou: quem estava colhendo (FORAGE) fica no posto de "ficar".
+		if saved_order == State.FORAGE:
+			saved_order = State.STAY
 		_order = saved_order as State if saved_order in [State.FOLLOW, State.STAY, State.WORK] else State.FOLLOW
 		_enter(_order)
 	elif taming.is_asleep():

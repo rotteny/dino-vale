@@ -9,13 +9,20 @@ const DEFAULT_PATH: String = "user://saves/mundo.json"
 ## A variável de ambiente troca o arquivo, para os testes não mexerem no mundo
 ## do jogador.
 const PATH_VARIABLE: String = "DINO_VALE_SAVE"
+## O mundo de teste tem arquivo próprio: nunca lê nem grava o mundo do jogador.
+const TEST_WORLD_PATH: String = "user://saves/mundo_de_teste.json"
+
+## Ligado pelo menu ao abrir o mundo de teste.
+static var is_test_world: bool = false
 
 
 ## Não se chama get_path: esse nome já existe em todo script e devolveria o
 ## caminho do próprio save_game.gd.
 static func get_file_path() -> String:
 	var custom := OS.get_environment(PATH_VARIABLE)
-	return custom if not custom.is_empty() else DEFAULT_PATH
+	if not custom.is_empty():
+		return custom
+	return TEST_WORLD_PATH if is_test_world else DEFAULT_PATH
 
 
 static func exists() -> bool:

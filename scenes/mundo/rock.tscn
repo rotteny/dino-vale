@@ -44,6 +44,7 @@ min_growth = 0.3
 fall_seconds = 1.4
 block_margin = 1.0
 margin_follows_size = false
+hit_radius = 1.0
 log_key = "LOG_ROCK_BROKEN"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]

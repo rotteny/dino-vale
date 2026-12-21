@@ -33,6 +33,7 @@ var _intro: Intro
 @onready var _quit_button: Button = %QuitButton
 @onready var _status_label: Label = %StatusLabel
 @onready var _new_world_check: CheckBox = %NewWorldCheck
+@onready var _test_world_check: CheckBox = %TestWorldCheck
 @onready var _options_panel: OptionsPanel = %OptionsPanel
 
 
@@ -53,6 +54,10 @@ func _ready() -> void:
 	_options_panel.replay_intro_requested.connect(_on_replay_intro)
 	_show_error()
 	_alone_button.grab_focus()
+	# Voltou do mundo de teste: o menu fala de novo do mundo do jogador.
+	SaveGame.is_test_world = false
+	# Ferramenta de quem desenvolve: não aparece no jogo exportado para os jogadores.
+	_test_world_check.visible = OS.is_debug_build()
 	# Só faz sentido oferecer um mundo novo se já existe um salvo.
 	_new_world_check.visible = SaveGame.exists()
 	resized.connect(_apply_layout)
@@ -118,8 +123,13 @@ func _release_music() -> void:
 		_music = null
 
 
-## O mundo atual não se perde: vira uma cópia de segurança.
+## O mundo atual não se perde: vira uma cópia de segurança. O de teste começa sempre do
+## zero, no arquivo dele, e não toca no mundo do jogador.
 func _start_new_world_if_asked() -> void:
+	SaveGame.is_test_world = _test_world_check.visible and _test_world_check.button_pressed
+	if SaveGame.is_test_world:
+		SaveGame.start_new()
+		return
 	if _new_world_check.visible and _new_world_check.button_pressed:
 		SaveGame.start_new()
 

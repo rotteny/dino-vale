@@ -113,6 +113,8 @@ func _ready() -> void:
 		_player_hud.queue_free()
 	else:
 		_add_player(1, Network.player_name, Network.player_gender)
+		if SaveGame.is_test_world and saved.is_empty():
+			TestDinos.spawn_around(self, _players.get_node("1") as Player)
 
 
 func _physics_process(delta: float) -> void:

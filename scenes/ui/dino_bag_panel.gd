@@ -1,7 +1,7 @@
 class_name DinoBagPanel
 extends PanelContainer
-## Painel da bolsa do dino (o Parasauro): à esquerda o que o jogador carrega e que a
-## bolsa aceita, à direita o que está na bolsa. Os botões pedem ao host (DinoBag), que
+## Painel da carga do dino: à esquerda o que o jogador carrega e que a
+## carga aceita, à direita o que está na carga. Os botões pedem ao host (DinoBag), que
 ## confere tudo; aqui só se mostra o que o host mandou.
 ##
 ## Abre com [F] (ação open_dino_bag) mirando no dino do jogador.
@@ -164,7 +164,7 @@ func _fill(list: VBoxContainer, amounts: Dictionary[ItemData, int], is_bag: bool
 		list.remove_child(child)
 		child.queue_free()
 	var shown := 0
-	for item in _dino.species.bag_items:
+	for item in _dino.species.get_carry_items():
 		var amount: int = amounts.get(item, 0)
 		if amount > 0:
 			list.add_child(_make_row(item, amount, is_bag))
