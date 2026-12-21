@@ -39,7 +39,7 @@ func craft(recipe: RecipeData) -> void:
 ## Quem hospeda confere de novo: o pedido veio da rede e não é confiável.
 @rpc("authority", "call_local", "reliable")
 func _request_craft(index: int) -> void:
-	if not multiplayer.is_server() or index < 0 or index >= Catalog.get_recipes().size():
+	if not multiplayer.is_server() or player.is_dead() or index < 0 or index >= Catalog.get_recipes().size():
 		return
 	var recipe := Catalog.get_recipes()[index]
 	# O pedido veio da rede: a estação também é conferida aqui, com a posição que o host conhece.

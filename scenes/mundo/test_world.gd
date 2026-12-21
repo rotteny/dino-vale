@@ -19,12 +19,19 @@ const AUTOSAVE_SECONDS: float = 300.0
 ## Espécies que já existiam no mapa quando o save ainda não anotava "map_species".
 const LEGACY_MAP_SPECIES: Array[String] = ["triceratops", "deinonychus", "compsognathus"]
 
+## Raio, em metros, do sorteio de "lugar aleatório" ao renascer, ao redor do ponto de início.
+@export var random_respawn_radius: float = 25.0
+## Distância mínima, em metros, de um caçador selvagem no lugar sorteado.
+@export var respawn_hunter_clearance: float = 20.0
+
 ## Dinos e itens colocados no editor, guardados até o mundo ficar pronto.
 var _initial_dinos: Array[Dictionary] = []
 var _initial_pickups: Array[Dictionary] = []
 ## O que o save guarda de cada jogador, pelo nome, inclusive de quem saiu.
 var _player_saves: Dictionary = {}
 var _chat: ChatRelay
+## Morte, sacolinha de pertences e renascimento (só quem hospeda decide).
+var _deaths: DeathManager
 ## Só no host: potencial e treino que não podem ir pela rede (ver HostSecrets).
 var _secrets := HostSecrets.new()
 var _autosave_left: float = AUTOSAVE_SECONDS
@@ -46,6 +53,14 @@ func _enter_tree() -> void:
 	_chat.name = "ChatRelay"
 	_chat.name_resolver = _get_player_name
 	add_child(_chat)
+	_deaths = DeathManager.new()
+	_deaths.name = "DeathManager"
+	_deaths.world = self
+	_deaths.spawn_point = $SpawnPoint
+	_deaths.random_radius = random_respawn_radius
+	_deaths.hunter_clearance = respawn_hunter_clearance
+	_deaths.safe_spot_for = func(player: Player) -> Vector3: return _get_spawn_position(player.get_index())
+	add_child(_deaths)
 	$PlayerSpawner.spawn_function = _create_player
 	$DinoSpawner.spawn_function = _create_dino
 	$PickupSpawner.spawn_function = _create_pickup
@@ -412,7 +427,7 @@ func _on_player_ready(player: Player) -> void:
 	if multiplayer.is_server():
 		player.builder.structure_built.connect(_on_structure_built.bind(player))
 		player.bow_shooter.arrow_shot.connect(_on_arrow_shot.bind(player))
-		player.health.died.connect(_on_player_died.bind(player))
+		_deaths.watch_player(player)
 
 
 func _on_structure_built(scene: PackedScene, at: Vector3, yaw: float, depth: float, player: Player) -> void:
@@ -439,13 +454,6 @@ func _on_arrow_shot(scene: PackedScene, ammo: ItemData, from: Vector3, direction
 func _on_arrow_missed(item: ItemData, at: Vector3) -> void:
 	if item != null and item.ammo_recoverable:
 		spawn_pickup(item, 1, Transform3D(Basis.IDENTITY, at))
-
-
-## No protótipo, morrer só leva de volta ao início, com a vida cheia.
-func _on_player_died(player: Player) -> void:
-	player.health.reset(player.health.max_health)
-	_respawn_player(player)
-	player.show_death.rpc_id(player.get_multiplayer_authority())
 
 
 func _on_connected_to_server() -> void:
@@ -552,6 +560,7 @@ func save_world() -> void:
 		"bushes": bushes,
 		"resources": _collect_resources(),
 		"eggs": eggs,
+		"loot_bags": _deaths.get_save_data(),
 	})
 
 
@@ -587,6 +596,8 @@ func _load_world(saved: Dictionary) -> void:
 		var entry: Dictionary = (data as Dictionary).duplicate()
 		entry["position"] = SaveGame.to_vector(data["position"])
 		_egg_spawner.spawn(_secrets.hide(entry))
+	# Saves antigos não têm sacolinhas de pertences.
+	_deaths.load_save_data(saved.get("loot_bags"))
 	_load_resources(saved.get("resources"))
 	for bush_name: String in saved["bushes"]:
 		var bush := $Bushes.get_node_or_null(bush_name) as Bush

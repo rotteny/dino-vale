@@ -61,7 +61,7 @@ func get_target() -> Structure:
 ## Quem hospeda confere tudo de novo: o pedido veio da rede e não é confiável.
 @rpc("authority", "call_local", "reliable")
 func _request_dismantle(piece_path: NodePath) -> void:
-	if not multiplayer.is_server():
+	if not multiplayer.is_server() or player.is_dead():
 		return
 	var piece := get_node_or_null(piece_path) as Structure
 	if piece == null or piece.is_queued_for_deletion() or not piece.is_in_group(StructureRules.GROUP):

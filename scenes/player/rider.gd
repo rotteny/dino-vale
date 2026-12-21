@@ -130,7 +130,7 @@ func _detach() -> void:
 @rpc("authority", "call_local", "reliable")
 func _request_mount(dino_path: NodePath) -> void:
 	var dino := get_node_or_null(dino_path) as Dino
-	if multiplayer.is_server() and dino and not is_mounted():
+	if multiplayer.is_server() and dino and not is_mounted() and not player.is_dead():
 		if player.is_near(dino) and dino.can_be_ridden():
 			mount(dino)
 

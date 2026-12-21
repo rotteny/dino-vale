@@ -10,6 +10,10 @@ extends CharacterBody3D
 
 ## Emitido só no computador de quem morreu.
 signal died
+## Só no host: o dono do jogador morto escolheu como renascer (o mundo decide e confere).
+signal respawn_requested(kind: StringName)
+## No computador do dono: o host recusou o pedido de renascer (chave do motivo).
+signal respawn_refused(reason_key: String)
 ## Emitido no computador do dono quando o host manda um aviso para o log de atividades.
 signal activity(kind: StringName, text_key: String, arg: String)
 ## Emitido no computador do dono quando ele usa uma estação de trabalho (E).
@@ -66,6 +70,8 @@ var net_aiming: bool = false
 var _teleports: int = 0
 ## Verdadeiro com o menu do Tab aberto: o mouse fica livre e o jogador não age no mundo.
 var _menu_open: bool = false
+## Se a última leitura da vida era de morto (para o mouse mudar só na virada).
+var _was_dead: bool = false
 
 @onready var stamina: Stamina = $Stamina
 @onready var inventory: Inventory = $Inventory
@@ -114,6 +120,7 @@ func _ready() -> void:
 	add_to_group(Dino.BEINGS_GROUP)
 	add_to_group(PLAYERS_GROUP)
 	health.caps_dino_hits = true
+	health.changed.connect(_on_health_for_cursor)
 	net_position = global_position
 	_name_label.text = player_name
 	_name_label.visible = not is_multiplayer_authority()
@@ -149,7 +156,7 @@ func _simulate(delta: float) -> void:
 			NetMotion.follow_yaw(_visual, net_yaw, delta)
 		return
 	# Com o menu aberto o analógico e as setas navegam pelos botões, então o corpo fica parado.
-	var input := Vector2.ZERO if _menu_open else Input.get_vector(
+	var input := Vector2.ZERO if _menu_open or is_dead() else Input.get_vector(
 		"move_left", "move_right", "move_forward", "move_back"
 	)
 	var direction := _camera_rig.get_move_direction(input)
@@ -170,7 +177,9 @@ func _process_on_foot(direction: Vector3, delta: float) -> void:
 	# Com o escudo erguido não se corre, e o Vigor escorre devagar com a regeneração parada.
 	var is_guarding := equipment.is_blocking
 	var is_sprinting := _wants_to_sprint(direction) and stamina.can_sprint() and not is_guarding and not is_aiming()
-	stamina.update_stamina(is_sprinting, delta, is_guarding)
+	# Morto, o Vigor não corre nem se regenera.
+	if not is_dead():
+		stamina.update_stamina(is_sprinting, delta, is_guarding)
 	_apply_vertical_motion(delta)
 	_apply_horizontal_motion(direction, sprint_speed if is_sprinting else walk_speed, delta)
 	# Com o escudo erguido (ou mirando) o corpo olha para onde a câmera olha.
@@ -217,17 +226,34 @@ func place_at(to: Vector3) -> void:
 ## (golpe, disparo, interagir, pular, montar) ficam parados.
 func set_menu_open(open: bool) -> void:
 	_menu_open = open
-	if is_multiplayer_authority():
-		_camera_rig.set_cursor_free(open)
+	_update_cursor()
 
 
 func is_menu_open() -> bool:
 	return _menu_open
 
 
-## Menu aberto ou posicionando uma construção: os comandos do mundo não valem.
+## Morto: fica caído até escolher como renascer. A vida zerada chega a todos pela rede.
+func is_dead() -> bool:
+	return health.is_dead()
+
+
+## O mouse fica livre com um menu aberto e também enquanto o jogador está morto.
+func _update_cursor() -> void:
+	if is_multiplayer_authority():
+		_camera_rig.set_cursor_free(_menu_open or is_dead())
+
+
+func _on_health_for_cursor(_current: float, _maximum: float) -> void:
+	var dead := is_dead()
+	if dead != _was_dead:
+		_was_dead = dead
+		_update_cursor()
+
+
+## Menu aberto, posicionando uma construção ou morto: os comandos do mundo não valem.
 func is_ui_busy() -> bool:
-	return _menu_open or builder.is_input_locked()
+	return _menu_open or builder.is_input_locked() or is_dead()
 
 
 ## O primeiro corpo que a mira acerta nas camadas pedidas (vazio se nenhum).
@@ -258,10 +284,66 @@ func _teleport(to: Vector3, count: int) -> void:
 		place_at(to)
 
 
+
+## Só no host: avisa o dono que o jogador morreu (a tela de morte abre pelo estado da vida;
+## isto solta a mira, o escudo e mostra o aviso). Dono que já saiu da partida: nada a avisar.
+func send_death() -> void:
+	var owner_id := get_multiplayer_authority()
+	if owner_id == multiplayer.get_unique_id() or owner_id in multiplayer.get_peers():
+		show_death.rpc_id(owner_id)
+
+
 @rpc("any_peer", "call_local", "reliable")
 func show_death() -> void:
-	if multiplayer.get_remote_sender_id() == 1:
+	if multiplayer.get_remote_sender_id() in [0, 1]:
 		died.emit()
+
+
+## No dono: pede para renascer neste tipo de ponto (saco de dormir, lugar aleatório...).
+## Quem hospeda confere tudo: só o próprio dono, só se está morto, só tipos conhecidos.
+func request_respawn(kind: StringName) -> void:
+	_request_respawn.rpc_id(1, String(kind))
+
+
+@rpc("authority", "call_local", "reliable")
+func _request_respawn(kind: String) -> void:
+	if not multiplayer.is_server() or not is_dead() or is_queued_for_deletion():
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != get_multiplayer_authority():
+		return
+	if kind.length() > 24 or not RespawnRules.is_known_kind(StringName(kind)):
+		push_warning("Renascer: tipo inválido descartado")
+		return
+	respawn_requested.emit(StringName(kind))
+
+
+## Só no host: o mundo recusou o pedido; o dono recebe o motivo e a tela continua aberta.
+func refuse_respawn(reason_key: String) -> void:
+	var owner_id := get_multiplayer_authority()
+	if owner_id == multiplayer.get_unique_id() or owner_id in multiplayer.get_peers():
+		_receive_respawn_refused.rpc_id(owner_id, reason_key)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _receive_respawn_refused(reason_key: String) -> void:
+	if multiplayer.get_remote_sender_id() in [0, 1] and reason_key.begins_with("DEATH_"):
+		respawn_refused.emit(reason_key)
+
+
+## Só no host: revive o jogador num lugar, com vida e Vigor cheios.
+func revive_at(spot: Vector3) -> void:
+	health.reset(health.max_health)
+	_receive_revive.rpc()
+	move_to(spot)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _receive_revive() -> void:
+	if multiplayer.get_remote_sender_id() not in [0, 1]:
+		return
+	if is_multiplayer_authority():
+		stamina.reset(stamina.max_stamina)
 
 
 ## Só em quem hospeda: avisa o dono do jogador de algo para o log de atividades.
