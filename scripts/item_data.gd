@@ -20,6 +20,8 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 @export var world_mesh: Mesh
 ## Quanto este item mata a fome de um dino. Com 0, não é comida.
 @export var food_value: float = 0.0
+## É uma fruta: o Parasauro só colhe até metade da bolsa em frutas (Forager).
+@export var is_fruit: bool = false
 ## Se não vazio, o item é uma ração da dieta indicada ("herbivore",
 ## "carnivore") e serve na doma no lugar da comida comum.
 @export var ration_diet: StringName

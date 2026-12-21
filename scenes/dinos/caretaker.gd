@@ -10,18 +10,38 @@ extends Node
 
 ## De quanto em quanto tempo a lista é refeita, em segundos.
 const CHECK_SECONDS: float = 0.5
+## De quanto em quanto tempo ele olha se algum filhote precisa de comida.
+const FEED_CHECK_SECONDS: float = 1.0
+## Depois de alimentar um filhote, espera este tempo antes de dar de novo ao mesmo.
+const FEED_PAUSE_SECONDS: float = 5.0
+## Entre dois avisos de "sem comida", no mínimo este tempo, para qualquer filhote.
+const NO_FOOD_WARN_SECONDS: float = 60.0
 
 var dino: Dino
 var _held: Array[Dino] = []
 var _left: float = 0.0
+var _feed_left: float = 0.0
+## Relógio próprio (soma o delta), para o teste poder acelerar o tempo.
+var _clock: float = 0.0
+## Filhote (id da instância) -> quando pode receber de novo.
+var _fed_until: Dictionary = {}
+## Filhotes já avisados de falta de comida; saem da lista ao comer ou ao passar a fome.
+var _warned: Dictionary = {}
+var _last_warn: float = -NO_FOOD_WARN_SECONDS
 
 
 func _ready() -> void:
 	dino = get_parent() as Dino
 	_left = randf() * CHECK_SECONDS
+	_feed_left = randf() * FEED_CHECK_SECONDS
 
 
 func _physics_process(delta: float) -> void:
+	_clock += delta
+	_feed_left -= delta
+	if _feed_left <= 0.0:
+		_feed_left += FEED_CHECK_SECONDS
+		feed_tick()
 	_left -= delta
 	if _left > 0.0:
 		return
@@ -78,3 +98,54 @@ func _can_take(young: Dino) -> bool:
 		return false
 	var other := young.caretaker
 	return other == null or other == self or not is_instance_valid(other) or not other.holds(young)
+
+
+## Alimenta com a comida da bolsa os filhotes (só o estágio BABY, que não come do
+## cocho) do mesmo dono dentro do raio de cuidado. Só dá quando falta pelo menos o
+## ganho de um item, então nada é desperdiçado. Público para os testes.
+func feed_tick() -> void:
+	if not is_active() or dino.bag == null:
+		return
+	for being: Node3D in dino.get_tree().get_nodes_in_group(Dino.BEINGS_GROUP):
+		var baby := being as Dino
+		if baby == null or not _can_feed(baby):
+			continue
+		var key := baby.get_instance_id()
+		if not baby.can_take_hand_feed():
+			_warned.erase(key)
+			continue
+		if _clock < float(_fed_until.get(key, 0.0)):
+			continue
+		var item := baby.find_hand_feed_item(dino.bag.get_amount)
+		if item == null:
+			_warn_no_food(baby)
+		elif dino.bag.remove(item, 1) == 1:
+			baby.apply_hand_feed()
+			_fed_until[key] = _clock + FEED_PAUSE_SECONDS
+			_warned.erase(key)
+			_tell_owner("LOG_BAG_FED", baby)
+
+
+func _can_feed(baby: Dino) -> bool:
+	return (
+		baby != dino and baby.get_growth_stage() == Dino.GrowthStage.BABY
+		and not baby.health.is_dead() and baby.taming.is_tamed()
+		and baby.taming.get_owner_name() == dino.taming.get_owner_name()
+		and baby.global_position.distance_to(dino.global_position) <= dino.species.care_radius
+	)
+
+
+## Avisa o dono uma vez por filhote faminto (e não mais que um aviso por minuto).
+func _warn_no_food(baby: Dino) -> void:
+	var key := baby.get_instance_id()
+	if _warned.has(key) or _clock - _last_warn < NO_FOOD_WARN_SECONDS:
+		return
+	_warned[key] = true
+	_last_warn = _clock
+	_tell_owner("LOG_BAG_NO_FOOD", baby)
+
+
+func _tell_owner(text_key: String, baby: Dino) -> void:
+	var owner_player := dino.taming.get_tamer()
+	if owner_player != null:
+		owner_player.send_activity(&"info", text_key, baby.species.name_key)

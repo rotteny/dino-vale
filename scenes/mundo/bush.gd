@@ -60,6 +60,12 @@ func _physics_process(delta: float) -> void:
 	_regrow_time += delta
 	if _regrow_time < regrow_seconds:
 		return
+	if not is_harvested():
+		# Só as frutas tinham acabado: elas voltam e a fibra continua como estava.
+		set_physics_process(false)
+		fruit_left = max_fruit
+		_refresh()
+		return
 	if _is_blocked():
 		_regrow_time = regrow_seconds - RETRY_SECONDS
 		return
@@ -82,10 +88,30 @@ func get_prompt() -> String:
 func interact(player: Player) -> void:
 	fiber_left -= player.inventory.add_item(fiber_item, fiber_left)
 	fruit_left -= player.inventory.add_item(fruit_item, fruit_left)
-	if fiber_left + fruit_left == 0:
-		_regrow_time = 0.0
-		set_physics_process(true)
+	_wait_if_empty()
 	_refresh()
+
+
+## Colhe só frutas, sem jogador (o Parasauro, ver Forager). Devolve quantas saíram.
+## A fibra fica para o jogador e as frutas voltam sozinhas; o arbusto só some sem nada.
+func harvest_fruit(amount: int) -> int:
+	var taken := clampi(amount, 0, fruit_left)
+	if taken == 0 or not is_multiplayer_authority():
+		return 0
+	fruit_left -= taken
+	_wait_if_empty()
+	_refresh()
+	return taken
+
+
+## Sem frutas, o arbusto começa a contar o tempo. Se a fibra também acabar no meio da
+## espera, ele some e a conta recomeça do zero.
+func _wait_if_empty() -> void:
+	if fruit_left > 0:
+		return
+	if is_harvested() or not is_physics_processing():
+		_regrow_time = 0.0
+	set_physics_process(true)
 
 
 func is_harvested() -> bool:
@@ -143,5 +169,5 @@ func load_save_data(data: Dictionary) -> void:
 	fruit_left = data["fruit"]
 	_regrow_time = data["regrow_time"]
 	# Arbusto que um save antigo deixou vazio e parado volta a esperar para renascer.
-	set_physics_process(data["regrowing"] or is_harvested())
+	set_physics_process(data["regrowing"] or fruit_left <= 0)
 	_refresh()

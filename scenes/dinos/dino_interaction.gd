@@ -48,6 +48,8 @@ func get_prompt() -> String:
 		if is_mine:
 			prompt += "\n" + tr("PROMPT_FOOD").format({"percent": roundi(dino.get_food_fraction() * 100.0)})
 			prompt += _get_breeding_line()
+			if dino.bag != null and dino.is_adult():
+				prompt += "\n" + tr("PROMPT_BAG")
 			if dino.get_growth_stage() == Dino.GrowthStage.BABY:
 				prompt += "\n" + tr("PROMPT_FEED_BABY")
 		return prompt + _get_mount_lines(is_mine)
