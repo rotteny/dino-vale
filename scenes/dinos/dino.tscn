@@ -93,7 +93,7 @@ properties/24/replication_mode = 2
 
 [node name="Dino" type="CharacterBody3D"]
 collision_layer = 8
-collision_mask = 11
+collision_mask = 43
 script = ExtResource("1")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]

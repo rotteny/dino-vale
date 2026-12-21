@@ -12,8 +12,8 @@ extends Node3D
 ## Emitido só em quem hospeda, quando a flecha bate em algo que não é um dino.
 signal missed(item: ItemData, at: Vector3)
 
-## Camadas "world" e "dino".
-const HIT_MASK: int = 9
+## Camadas "world", "dino" e "structure" (o teto não pára a flecha).
+const HIT_MASK: int = 41
 
 @export var speed: float = 30.0
 ## Queda da flecha, em metros por segundo ao quadrado.

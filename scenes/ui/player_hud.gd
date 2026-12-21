@@ -30,6 +30,9 @@ var _craft_until_msec: int = 0
 var _craft_item: ItemData
 ## Logo depois de ligar ao jogador o inventário chega de uma vez (save, rede): não é ganho.
 var log_grace_msec: int = 1500
+## Dica e barra de desmontar peças da grade (criadas em _bind_dismantler).
+var _dismantle_hint: Label
+var _dismantle_bar: ProgressBar
 
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _stamina_bar: ProgressBar = %StaminaBar
@@ -94,8 +97,10 @@ func bind_player(player: Player) -> void:
 	player.interactor.target_changed.connect(_on_target_changed)
 	player.inventory.item_rejected.connect(_on_item_rejected)
 	player.builder.build_failed.connect(_show_notice)
+	_bind_dismantler(player.dismantler)
 	player.builder.placement_started.connect(_on_placement_started)
 	player.builder.placement_ended.connect(_build_hint_label.hide)
+	player.builder.rise_changed.connect(_on_rise_changed)
 	player.rider.mounted.connect(_on_mounted)
 	player.rider.dismounted.connect(_mount_panel.bind_mount.bind(null))
 	player.crafter.craft_failed.connect(_show_notice)
@@ -304,14 +309,72 @@ func _on_inventory_visibility_changed() -> void:
 		_player.builder.cancel_placement()
 
 
+## Dica e barra de "segure X para desmontar", logo abaixo da mira.
+func _bind_dismantler(dismantler: Dismantler) -> void:
+	_dismantle_hint = Label.new()
+	_dismantle_hint.text = tr("DISMANTLE_HINT")
+	_dismantle_hint.visible = false
+	_dismantle_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dismantle_hint.set_anchors_preset(Control.PRESET_CENTER)
+	_dismantle_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_dismantle_hint.offset_top = 28.0
+	_dismantle_hint.offset_bottom = 54.0
+	_dismantle_hint.add_theme_color_override("font_outline_color", Color.BLACK)
+	_dismantle_hint.add_theme_constant_override("outline_size", 6)
+	add_child(_dismantle_hint)
+	_dismantle_bar = ProgressBar.new()
+	_dismantle_bar.max_value = 1.0
+	_dismantle_bar.show_percentage = false
+	_dismantle_bar.visible = false
+	_dismantle_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dismantle_bar.set_anchors_preset(Control.PRESET_CENTER)
+	_dismantle_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_dismantle_bar.offset_left = -50.0
+	_dismantle_bar.offset_right = 50.0
+	_dismantle_bar.offset_top = 58.0
+	_dismantle_bar.offset_bottom = 68.0
+	add_child(_dismantle_bar)
+	dismantler.target_changed.connect(_on_dismantle_target)
+	dismantler.progress_changed.connect(_on_dismantle_progress)
+	dismantler.dismantle_notice.connect(_show_notice)
+
+
+## Mira numa peça: mostra a dica; se for um piso com construções em cima, avisa que elas quebram.
+func _on_dismantle_target(piece: Structure) -> void:
+	_dismantle_hint.visible = piece != null
+	if piece == null:
+		return
+	var breaks := piece.is_foundation() and not StructureRules.get_items_on(get_tree(), piece).is_empty()
+	_dismantle_hint.text = tr("DISMANTLE_HINT_BREAKS" if breaks else "DISMANTLE_HINT")
+
+
+func _on_dismantle_progress(ratio: float) -> void:
+	_dismantle_bar.value = ratio
+	_dismantle_bar.visible = ratio > 0.0
+
+
 ## Entrou no modo de posicionamento: fecha o painel e mostra a dica de comandos.
-func _on_placement_started(_kit: ItemData) -> void:
+func _on_placement_started(kit: ItemData) -> void:
 	_inventory_panel.set_open(false)
-	var hint := tr("BUILD_HINT")
+	var is_grid := kit != null and StructureRules.is_grid_kind(kit.grid_piece)
+	var is_floor := is_grid and kit.grid_piece == StructureRules.FLOOR
+	var hint := tr("BUILD_HINT_FLOOR" if is_floor else ("BUILD_HINT_GRID" if is_grid else "BUILD_HINT"))
+	if is_floor:
+		hint = hint.format({"height": _format_rise(_player.builder.get_rise())})
 	if not Input.get_connected_joypads().is_empty():
-		hint += "\n" + tr("BUILD_HINT_PAD")
+		hint += "\n" + tr("BUILD_HINT_GRID_PAD" if is_grid else "BUILD_HINT_PAD")
 	_build_hint_label.text = hint
 	_build_hint_label.show()
+
+
+func _format_rise(rise: float) -> String:
+	return "%.1f" % rise
+
+
+## A roda mudou a altura da fundação: atualiza o valor na dica.
+func _on_rise_changed(rise: float) -> void:
+	if _build_hint_label.visible:
+		_build_hint_label.text = tr("BUILD_HINT_FLOOR").format({"height": _format_rise(rise)})
 
 
 ## Liga o chat da partida: mensagens e avisos de quem entra e sai vão para o log, e

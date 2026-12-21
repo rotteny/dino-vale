@@ -68,6 +68,11 @@ func take_food(foods: Array[ItemData]) -> ItemData:
 	return null
 
 
+## O que está guardado, como {id: quantidade}, para cair no chão se o comedouro quebrar.
+func get_drop_contents() -> Dictionary:
+	return stock.duplicate()
+
+
 func get_save_data() -> Dictionary:
 	return {"stock": stock}
 

@@ -86,6 +86,16 @@ func interact(player: Player) -> void:
 	_refresh()
 
 
+## O que está guardado, como {id: quantidade}, para cair no chão se o posto quebrar.
+func get_drop_contents() -> Dictionary:
+	var drops := {}
+	if product != null and stored > 0:
+		drops[String(product.id)] = stored
+	if bonus_product != null and bonus_stored > 0:
+		drops[String(bonus_product.id)] = int(drops.get(String(bonus_product.id), 0)) + bonus_stored
+	return drops
+
+
 func get_save_data() -> Dictionary:
 	return {"stored": stored, "bonus_stored": bonus_stored, "produced_since_bonus": _produced_since_bonus}
 

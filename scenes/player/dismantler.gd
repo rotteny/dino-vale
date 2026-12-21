@@ -1,0 +1,110 @@
+class_name Dismantler
+extends Node
+## Desmonta peças da grade de palha: segurar [X] por 1 s olhando para a peça.
+##
+## O dono do jogador mira e conta o tempo; quem hospeda confere de novo (distância,
+## o que a peça sustenta e se o kit cabe na carga) e devolve o kit inteiro. Qualquer
+## jogador desmonta qualquer peça (sem dono), como decidido para o co-op.
+
+## Emitido no dono quando a peça mirada muda (null = nenhuma).
+signal target_changed(piece: Structure)
+## Quanto do tempo de segurar já passou (0 a 1).
+signal progress_changed(ratio: float)
+## O pedido foi recusado, com a chave do texto do motivo (ou do aviso de sucesso).
+signal dismantle_notice(notice_key: String)
+
+## Quanto tempo segurar a tecla, em segundos.
+const HOLD_SECONDS: float = 1.0
+## Alcance da mira, em metros, do jogador até o ponto mirado.
+const AIM_REACH: float = 4.5
+## Distância máxima aceita por quem hospeda, do jogador ao centro da peça.
+const MAX_REQUEST_DISTANCE: float = 7.0
+## Camadas "structure" e "roof": o que a mira de desmontar acerta.
+const PICK_MASK: int = 96
+
+@export var player: Player
+
+var _target: Structure
+var _held: float = 0.0
+## Depois de pedir, só um novo aperto pede de novo.
+var _spent: bool = false
+
+
+func _ready() -> void:
+	if not is_multiplayer_authority():
+		set_physics_process(false)
+
+
+func _physics_process(delta: float) -> void:
+	var piece := _pick()
+	if piece != _target:
+		_target = piece
+		_reset_hold()
+		target_changed.emit(_target)
+	if not Input.is_action_pressed("dismantle"):
+		_spent = false
+	if _target == null or _spent or not Input.is_action_pressed("dismantle"):
+		_reset_hold()
+		return
+	_held += delta
+	progress_changed.emit(clampf(_held / HOLD_SECONDS, 0.0, 1.0))
+	if _held >= HOLD_SECONDS:
+		_spent = true
+		_request_dismantle.rpc_id(1, _target.get_path())
+		_reset_hold()
+
+
+func get_target() -> Structure:
+	return _target
+
+
+## Quem hospeda confere tudo de novo: o pedido veio da rede e não é confiável.
+@rpc("authority", "call_local", "reliable")
+func _request_dismantle(piece_path: NodePath) -> void:
+	if not multiplayer.is_server():
+		return
+	var piece := get_node_or_null(piece_path) as Structure
+	if piece == null or piece.is_queued_for_deletion() or not piece.is_in_group(StructureRules.GROUP):
+		return
+	if player.global_position.distance_to(piece.global_position) > MAX_REQUEST_DISTANCE:
+		return
+	var kit := piece.get_kit()
+	if kit == null:
+		return
+	var reason := StructureRules.check_dismantle(get_tree(), piece)
+	if reason.is_empty() and not player.inventory.has_room_for(kit, 1):
+		reason = "NOTICE_STRUCT_FULL"
+	if not reason.is_empty():
+		_report.rpc_id(get_multiplayer_authority(), reason)
+		return
+	# O que está instalado sobre a fundação quebra junto (sem devolver kit).
+	var world := get_tree().get_first_node_in_group(Network.WORLD_GROUP)
+	if world != null and world.has_method("break_items_on"):
+		world.break_items_on(piece)
+	player.inventory.add_item(kit, 1)
+	piece.queue_free()
+	_report.rpc_id(get_multiplayer_authority(), "NOTICE_STRUCT_DISMANTLED")
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _report(notice_key: String) -> void:
+	if multiplayer.get_remote_sender_id() in [0, 1] and notice_key.begins_with("NOTICE_"):
+		dismantle_notice.emit(notice_key)
+
+
+## A peça da grade para onde a mira aponta, ao alcance.
+func _pick() -> Structure:
+	if player.is_ui_busy() or player.rider.is_mounted():
+		return null
+	var hit := player.get_aim_hit(PICK_MASK, 12.0)
+	if hit.is_empty() or not hit.collider is Structure:
+		return null
+	if player.global_position.distance_to(hit.position) > AIM_REACH:
+		return null
+	return hit.collider as Structure
+
+
+func _reset_hold() -> void:
+	if _held != 0.0:
+		_held = 0.0
+		progress_changed.emit(0.0)

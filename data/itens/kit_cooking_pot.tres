@@ -17,3 +17,4 @@ name_key = "ITEM_KIT_COOKING_POT"
 weight = 5.0
 world_mesh = SubResource("BoxMesh_kit")
 placed_scene = ExtResource("2_kit")
+has_fire = true

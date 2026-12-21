@@ -68,7 +68,7 @@ PROMPT_POT_TAKE,[E] Panela: pegar {item} (x{count}),[E] Cooking pot: take {item}
 PROMPT_POT_MISSING,Panela: faltam ingredientes (e 1 madeira de lenha),Cooking pot: missing ingredients (and 1 wood as firewood)
 BUILD_MENU_TITLE,Construir,Build
 CRAFT_MENU_TITLE,Criar,Craft
-BUILD_HINT,Clique: colocar · Roda/Q/E: girar · Esc: cancelar,Click: place · Wheel/Q/E: rotate · Esc: cancel
+BUILD_HINT,Clique: colocar · Q/E: girar · Direito: cancelar,Click: place · Q/E: rotate · Right click: cancel
 BUILD_HINT_PAD,A: colocar · LB/RB: girar · B: cancelar,A: place · LB/RB: rotate · B: cancel
 PROMPT_MATE,[C] Acasalar,[C] Mate
 PROMPT_MATING,Acasalando...,Mating...
@@ -220,3 +220,38 @@ NOTICE_SADDLE_DISMOUNT_FIRST,Desmonte primeiro,Dismount first
 NOTICE_SADDLE_STOP_WORK,Mande parar o trabalho,Stop its work first
 NOTICE_SADDLE_COMBAT,Em combate,In combat
 NOTICE_SADDLE_FULL,Carga cheia,Inventory full
+ITEM_KIT_THATCH_FLOOR,Piso de palha,Thatch floor
+ITEM_KIT_THATCH_WALL,Parede de palha,Thatch wall
+ITEM_KIT_THATCH_DOOR,Porta de palha,Thatch door
+ITEM_KIT_THATCH_ROOF,Teto de palha,Thatch roof
+RECIPE_THATCH_FLOOR,Piso de palha,Thatch floor
+RECIPE_THATCH_WALL,Parede de palha,Thatch wall
+RECIPE_THATCH_DOOR,Porta de palha,Thatch door
+RECIPE_THATCH_ROOF,Teto de palha,Thatch roof
+NOTICE_STRUCT_TAKEN,Já tem uma peça aí,There is already a piece here
+NOTICE_STRUCT_NEEDS_FLOOR,Precisa de piso ao lado,Needs a floor next to it
+NOTICE_STRUCT_SLOPE,O chão da célula tem mais de 1 m de desnível,The ground in the cell varies by more than 1 m
+NOTICE_STRUCT_LEVEL,Os pisos precisam estar no mesmo nível,Pieces must be at the same level
+NOTICE_STRUCT_ROOF_SUPPORT,O teto precisa de uma parede ou de outro teto ao lado,The roof needs a wall or another roof next to it
+NOTICE_STRUCT_BODY,Tem alguém no lugar,Someone is in the way
+NOTICE_STRUCT_FAR,Longe demais,Too far
+NOTICE_STRUCT_LIMIT,Limite de construções do mundo,World building limit reached
+NOTICE_STRUCT_FIRE,Fogo não pode ficar sobre palha,Fire can't sit on thatch
+NOTICE_STRUCT_REMOVE_ABOVE,Retire o que está sobre o piso,Remove what is on the floor first
+NOTICE_STRUCT_REMOVE_ROOF,Retire o teto antes,Remove the roof first
+NOTICE_STRUCT_FULL,Carga cheia,Inventory full
+NOTICE_STRUCT_DISMANTLED,Peça desmontada,Piece dismantled
+PROMPT_DOOR_OPEN,[E] Abrir porta,[E] Open door
+PROMPT_DOOR_CLOSE,[E] Fechar porta,[E] Close door
+LOG_STRUCT_DOOR_BLOCKED,Tem alguém na porta,Someone is in the doorway
+BUILD_HINT_GRID,Clique: instalar · Q/E: girar 90° · Direito: cancelar,Click: install · Q/E: rotate 90° · Right click: cancel
+BUILD_HINT_GRID_PAD,A: colocar · LB/RB: girar 90° · B: cancelar,A: place · LB/RB: rotate 90° · B: cancel
+DISMANTLE_HINT,Segure [X]: desmontar,Hold [X]: dismantle
+NOTICE_STRUCT_NEEDS_FOUNDATION,Só pode ser instalado sobre uma fundação (piso),Can only be placed on a foundation (floor)
+DISMANTLE_HINT_BREAKS,Segure [X]: desmontar (o que está em cima quebra),Hold [X]: dismantle (what is on top breaks)
+BUILD_HINT_FLOOR,Clique: instalar · Q/E: girar · Roda: altura {height} m · Direito: cancelar,Click: install · Q/E: rotate · Wheel: height {height} m · Right click: cancel
+NOTICE_STRUCT_HEIGHT,Altura de fundação inválida,Invalid foundation height
+NOTICE_STRUCT_GROUND_HIGH,O chão desta célula é alto demais para o piso vizinho,The ground here is too high for the neighboring floor
+NOTICE_STRUCT_GROUND_LOW,O chão desta célula é baixo demais para o piso vizinho,The ground here is too low for the neighboring floor
+LOG_STRUCT_RAMP_SHORT,A rampa da porta ficou mais curta e mais inclinada por falta de espaço,The door ramp came out shorter and steeper for lack of room
+LOG_STRUCT_RAMP_NONE,Sem espaço para a rampa da porta,No room for the door ramp
