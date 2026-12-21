@@ -111,6 +111,10 @@ const RIDE_ACCELERATION: float = 8.0
 const WANDER_TIMEOUT: float = 12.0
 ## Quanto da inclinação da coluna a sela acompanha (1 = toda): a sela deitada reta fica mais firme.
 const SADDLE_TILT: float = 0.6
+## A coleta do dino só aparece no registro do dono se ele estiver a até esta distância (m).
+const GATHER_REPORT_RANGE: float = 40.0
+## Limite do texto que vai pela rede (Player.log_activity corta em 60).
+const GATHER_ARG_MAX: int = 60
 
 @export var species: DinoSpecies
 ## Nível ao nascer no mundo. Com 0, é sorteado.
@@ -1104,7 +1108,9 @@ func _process_strike() -> void:
 func _strike_area() -> void:
 	# O mesmo golpe pode coletar de uma fonte e ferir quem está no arco.
 	if gatherer != null:
-		training.on_gather(gatherer.gather())
+		var gained := gatherer.gather()
+		training.on_gather(gained)
+		_report_gathered(gained)
 	var damage := get_strike_power()
 	if damage <= 0.0:
 		return
@@ -1442,6 +1448,30 @@ func _process_pair(delta: float) -> void:
 	_pair_check_left += PAIR_CHECK_SECONDS
 	_refresh_mate()
 	_tell_owner_freed()
+
+
+## Só no host: avisa no registro quem monta o dino (ou, sem ninguém montado, o dono perto)
+## o que o golpe coletou. O HUD junta golpes seguidos do mesmo item numa linha só.
+func _report_gathered(gained: Dictionary) -> void:
+	if gained.is_empty() or not multiplayer.is_server():
+		return
+	var receiver := _find_gather_receiver()
+	if receiver == null:
+		return
+	for item: ItemData in gained:
+		var arg := "%s|%s|%d" % [species.name_key, item.name_key, int(gained[item])]
+		if arg.length() <= GATHER_ARG_MAX:
+			receiver.send_activity(&"gain", "LOG_DINO_GATHERED", arg)
+
+
+func _find_gather_receiver() -> Player:
+	for player: Player in get_tree().get_nodes_in_group(Player.PLAYERS_GROUP):
+		if player.rider.get_mount() == self:
+			return player
+	var owner_player := taming.get_tamer()
+	if owner_player != null and owner_player.global_position.distance_to(global_position) <= GATHER_REPORT_RANGE:
+		return owner_player
+	return null
 
 
 ## Só no host: o dono do dino que o load liberou de um posto avisa-se uma vez, assim que
