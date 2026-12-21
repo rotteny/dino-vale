@@ -131,16 +131,16 @@ Conta de tempo (carcaça de Trike: 14 unidades de reserva):
 | Jogador | 1,0 / 1,0 | mochila | 8 carne + 6 couro (14), peso 8,8 kg | - |
 | Comp | 1,0 / 1,0 | 3 kg | 14 | 0,3 |
 | **Nychus** (escolta) | **1,0 / 1,0** | **10 kg** | 8 + 6 (14), 8,8 kg | **1,1** |
-| **Carnotauro** | **1,5 / 1,5** | **40 kg** | **12 carne + 9 couro (21), 13,2 kg** | **3,0** |
+| **Carnotauro** | **1,25 / 1,25** | **40 kg** | **10 carne + 7,5 couro (17,5), 11,0 kg** | **3,6** |
 | Rex | 1,0 / 1,0 | 25 kg (a confirmar na spec do Rex) | 14 | 2,8 |
 
-Contas: 8 x 1,5 = 12; 6 x 1,5 = 9; 12 x 0,5 + 9 x 0,8 = 13,2 kg; 40 / 13,2 = 3,03 carcaças; Nychus 10 / 8,8 = 1,14. Com 6 pontos em Carga (+30%): Carno 52 kg = 3,9 carcaças.
+Contas: 8 x 1,25 = 10; 6 x 1,25 = 7,5 (a meia unidade fica guardada para a próxima); 10 x 0,5 + 7,5 x 0,8 = 11,0 kg; 40 / 11,0 = 3,6 carcaças; Nychus 10 / 8,8 = 1,14. Com 6 pontos em Carga (+30%): Carno 52 kg = 4,7 carcaças.
 
-- **Carnotauro: +50% de carne E de couro**, melhor nos dois, com carga 4x a do Nychus. Itens por minuto contra o Nychus: 74 x 1,5 = 111 contra 67 (1,65x); por carcaça 21 contra 14 (1,5x). Contra o Rex (que fica em 1,0 e 25 kg): vence em rendimento e carga; o Rex vence em abater e em velocidade bruta de coleta (10,3 s contra 11,3 s: irrelevante).
+- **Carnotauro: +25% de carne E de couro** (decisão do autor, 2026-12-21), melhor nos dois, com carga 4x a do Nychus. Itens por minuto contra o Nychus: 74 x 1,25 = 92,5 contra 67 (1,38x); por carcaça 17,5 contra 14 (1,25x). Contra o Rex (que fica em 1,0 e 25 kg): vence em rendimento e carga; o Rex vence em abater e em velocidade bruta de coleta (10,3 s contra 11,3 s: irrelevante).
 - **Nychus não muda** (sem edição na spec de coleta): continua tirando 1,0, a carga de 10 kg o faz parar depois de 1 carcaça. Ele serve de escolta, não de açougueiro.
 - **O que cada um faz melhor:** jogador (instantâneo, único que tira sela e carga do morto, quitina com machado); Nychus (defesa em espaço pequeno, 2 flechas, domável logo); Carno (coleta volumosa e montaria); Rex (ameaça e abate).
 - **Faixa segura de `yield_mult`:** 1,25 a 1,75. Abaixo de 1,25 não se sente. Acima de 2,0 a reposição de presas (Trike 1200 s) deixa de ser o limite e a criação em fazenda vira loop de carne e couro. Cada carcaça sempre gasta a mesma reserva; o bônus é do Carno, não cria reserva.
-- Fracionário: resto guardado como na regra 3.1 (5 do `coleta-no-golpe`); 1,5 x 3 = 4,5 sem perder.
+- Fracionário: resto guardado como na regra 3.1 (5 do `coleta-no-golpe`); 1,25 x 3 = 3,75 sem perder.
 - **Recomendo mais rendimento** (não só velocidade). A conta de tempo prova que só rapidez não distingue.
 
 ### 4.2 Montado
@@ -221,9 +221,9 @@ O golpe vem do jogador montado; vale a regra existente (até 3 alvos, potência 
 8. Rex selvagem caça um Carno que entra na zona dele; Nychus selvagem o ignora.
 9. 5 flechas de sono no nível 1 o fazem dormir; 4 flechas o fazem fugir.
 10. Doma: 6 comidas no nível 1; eficiência final 82%; acordar no meio reinicia.
-11. Carcaça de Trike golpeada por Carno devolve **12 carne e 9 couro**; por Nychus, 8 e 6; por Rex, 8 e 6; a reserva da carcaça gasta 14 em todos os casos.
+11. Carcaça de Trike golpeada por Carno devolve **10 carne e 7 couro (mais meia unidade de couro guardada)**; por Nychus, 8 e 6; por Rex, 8 e 6; a reserva da carcaça gasta 14 em todos os casos.
 12. Carga do Carno 40 kg: após 3 carcaças de Trike, a 4ª golpeada não gasta reserva e avisa "Carga cheia".
-13. `yield_mult` 1,5 com resto fracionário: 3 golpes que rendem 3 carnes viram 4 ou 5 sem perder o resto.
+13. `yield_mult` 1,25 com resto fracionário: golpes que rendem 4 carnes viram 5, sem perder o resto.
 14. Carnotauro de outro jogador coleta para a própria carga; selvagem e filhote não coletam.
 15. Sela de Carno: receita 10/10/6/4; com a sela, o dano recebido x0,90; níveis 2 e 3 não aparecem.
 16. Em "ficar" com `guard_radius` 14: ataca o carnívoro selvagem que entra a 14 m; ignora Trike selvagem pastando; volta ao posto a 20 m; recua com Vida < 30%.
@@ -248,10 +248,10 @@ O golpe vem do jogador montado; vale a regra existente (até 3 alvos, potência 
 ## 11. Calculado e a jogar
 
 - **Calculado:** tamanho, atributos, dano, DPS, flechas, doma, tempos de coleta, carga, larguras e folgas de zona.
-- **A jogar:** se 1,5x de rendimento é sentido; se 40 kg enche cedo ou tarde; fome do Carno (carne que ele gasta contra a que traz; valor de `food` não calculado aqui); se 6,3 de velocidade assusta ou frustra; Carno contra bando de 3 Trikes; se o raio de guarda de 14 m é bom; se o portão deixa o Carno passar.
+- **A jogar:** se 1,25x de rendimento é sentido; se 40 kg enche cedo ou tarde; fome do Carno (carne que ele gasta contra a que traz; valor de `food` não calculado aqui); se 6,3 de velocidade assusta ou frustra; Carno contra bando de 3 Trikes; se o raio de guarda de 14 m é bom; se o portão deixa o Carno passar.
 
 ## 12. Perguntas ao autor (no máximo 3)
 
-1. **Carno tira 50% mais carne e couro da mesma carcaça (recomendado) ou só mais rápido?** Recomendo mais rendimento: a conta mostra que rapidez não muda nada (10 a 12 s por carcaça).
+1. **Respondida pelo autor (2026-12-21):** o Carno tira **25%** mais carne e couro da mesma carcaça.
 2. **A porta tem 1,2 m e o portão?** Recomendo portão de 2,0 m ou mais, para o Carno guardar a entrada e o Nychus ficar dentro.
 3. **Aceita a Z4 (2 Carnos solitários, nível 8 a 25, 116 m do centro)?** Recomendo sim; alternativa: 1 só e reposição de 1800 s se achar muitos caçadores no mapa.

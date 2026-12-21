@@ -34,6 +34,19 @@
 7. Quem golpeia desmontado (seguindo o dono, em luta) coleta igual. Dino de outro jogador também coleta para a própria carga.
 8. Selvagem, filhote, dormindo, em nocaute: não coleta.
 
+**Fatores da quantidade (decisão do autor, 2026-12-21; valem para todo coletor: madeira, palha, pedra, metal, sílex, carne e couro):**
+
+| Fator | Efeito |
+|---|---|
+| Dano do dino (Força: base da espécie, nível, pontos) | mais unidades por golpe |
+| Aptidão | +2% por ponto, até +20% |
+| Espécie e recurso (`k`) | quanto aquele dino rende naquele recurso |
+| Bônus de espécie (`yield_mult`, padrão 1,0; Carnotauro 1,25 em carne e couro) | mais unidades da **mesma** reserva |
+| Carga livre | cheia, não coleta |
+| Reserva do recurso | teto do que aquela fonte dá até renascer |
+
+Força e Aptidão mudam a quantidade por golpe e por minuto; só `yield_mult` muda o total tirado da mesma fonte.
+
 ### 3.2 Regras de coleta por espécie (dados, `GatherRule` em `data/coleta/*.tres`, lista na espécie)
 
 | Espécie | Fonte | Item | k (unid. por Força) | Observação |
