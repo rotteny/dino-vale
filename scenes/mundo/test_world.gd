@@ -312,6 +312,9 @@ func _create_structure(data: Dictionary) -> Node:
 	if structure is Structure:
 		_name_piece(structure as Structure, data)
 	if data.has("save") and multiplayer.is_server():
+		# Save antigo de serraria: o que não cabe na entrada cai ao lado (nada se perde).
+		if structure is Sawmill:
+			(structure as Sawmill).overflowed.connect(_drop_beside.bind(structure))
 		structure.ready.connect(structure.load_save_data.bind(data["save"]), CONNECT_ONE_SHOT)
 	# A construção ocupa o lugar: os arbustos ali somem e não renascem.
 	if multiplayer.is_server():
@@ -319,6 +322,27 @@ func _create_structure(data: Dictionary) -> Node:
 		if structure is ThatchFloor and not data.has("save"):
 			_lift_items_onto.call_deferred(structure as ThatchFloor)
 	return structure
+
+
+## Só quem hospeda: solta `contents` ({id: quantidade}) em volta da construção, um item
+## para cada lado. Item desconhecido ou fora da faixa é ignorado.
+func _drop_beside(contents: Dictionary, structure: Node3D) -> void:
+	if not is_instance_valid(structure):
+		return
+	var at := structure.position
+	var index := 0
+	for id: Variant in contents:
+		var item := Catalog.find_item(StringName(str(id)))
+		var amount := clampi(int(contents[id]), 0, 100000)
+		if item == null or amount <= 0:
+			continue
+		var offset := Vector3(1.8, 0.3, -1.0 + 1.0 * index).rotated(Vector3.UP, structure.rotation.y)
+		_spawn_pickup_later.call_deferred(item, amount, at + offset)
+		index += 1
+
+
+func _spawn_pickup_later(item: ItemData, amount: int, at: Vector3) -> void:
+	spawn_pickup(item, amount, Transform3D(Basis.IDENTITY, at))
 
 
 ## Quem estava no chão dentro da célula (pickup, saco de dormir) ficaria enterrado na base

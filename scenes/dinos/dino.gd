@@ -58,12 +58,8 @@ const ATTRIBUTE_KEYS: Array[String] = [
 
 ## Distância até um posto para o dono poder mandar o dino trabalhar nele.
 const WORK_ASSIGN_RANGE: float = 30.0
-## Raio em volta do posto onde o dino procura árvores.
-const WORK_RADIUS: float = 20.0
-## Segundos entre uma busca de fonte e outra quando não há nenhuma no alcance.
-const WORK_SEARCH_SECONDS: float = 1.0
 const TREES_GROUP: StringName = &"trees"
-## Anel em volta de um posto sem árvore onde o dino circula, em metros.
+## Anel em volta do posto onde o dino circula, em metros.
 const WORK_RING_MIN: float = 1.2
 const WORK_RING_MAX: float = 1.9
 const WORK_SPOT_MIN_SECONDS: float = 6.0
@@ -228,8 +224,8 @@ var _saddle_bones: Vector2i = Vector2i(-1, -1)
 var _feed_check_left: float = 0.0
 var _pair_check_left: float = 0.0
 var _work_station: WorkStation
-var _work_tree: Node3D
-var _work_search_left: float = 0.0
+## Só no host: o load liberou o dino de um posto e o dono ainda não foi avisado.
+var _freed_notice_pending: bool = false
 var _work_left: float = 0.0
 var _work_spot: Vector3
 ## Segundos até trocar de ponto no anel do posto.
@@ -402,7 +398,6 @@ func get_order() -> State:
 func change_order() -> void:
 	_order = get_next_order()
 	_work_station = find_work_station() if _order == State.WORK else null
-	_work_tree = null
 	# Uma ordem também interrompe uma luta.
 	_target = null
 	_enter(_order)
@@ -1139,8 +1134,6 @@ func _calm_down() -> void:
 
 
 func _enter(state: State) -> void:
-	if _state == State.WORK and state != State.WORK and is_instance_valid(_work_station):
-		_work_station.report_source(self, true)
 	var previous := _state
 	_state = state
 	_state_time = 0.0
@@ -1358,6 +1351,18 @@ func _process_pair(delta: float) -> void:
 		return
 	_pair_check_left += PAIR_CHECK_SECONDS
 	_refresh_mate()
+	_tell_owner_freed()
+
+
+## Só no host: o dono do dino que o load liberou de um posto avisa-se uma vez, assim que
+## ele estiver na partida (o dino carrega antes de os jogadores entrarem).
+func _tell_owner_freed() -> void:
+	if not _freed_notice_pending:
+		return
+	var owner_player := taming.get_tamer()
+	if owner_player != null:
+		_freed_notice_pending = false
+		owner_player.send_activity(&"info", "LOG_TRIKE_FREED")
 
 
 func _refresh_mate() -> void:
@@ -1604,6 +1609,12 @@ func load_save_data(data: Dictionary) -> void:
 		# Colher sozinho acabou: quem estava colhendo (FORAGE) fica no posto de "ficar".
 		if saved_order == State.FORAGE:
 			saved_order = State.STAY
+		# Quem trabalhava numa função que a espécie não tem mais (Trike na serraria, que agora
+		# é do jogador) é liberado e volta a seguir o dono. Checagem explícita, com aviso.
+		if saved_order == State.WORK and species.work_kind.is_empty():
+			saved_order = State.FOLLOW
+			_freed_notice_pending = true
+			print("[dino] %s liberado do posto: a espécie não trabalha mais em posto" % species.id)
 		_order = saved_order as State if saved_order in [State.FOLLOW, State.STAY, State.WORK] else State.FOLLOW
 		_enter(_order)
 	elif taming.is_asleep():
@@ -1715,9 +1726,8 @@ func _eat_from_feeders() -> void:
 			food = minf(food + item.food_value, species.max_food)
 
 
-## Trabalhando: com posto que precisa de árvore, vai até a árvore mais perto e
-## golpeia; senão, circula em volta do posto. Em ambos, a cada work_seconds
-## guarda uma unidade no posto. Com o posto cheio, espera.
+## Trabalhando: circula em volta do posto (ninhal) e, a cada work_seconds, guarda
+## uma unidade nele. Com o posto cheio, espera.
 func _process_work(delta: float) -> void:
 	if not is_instance_valid(_work_station):
 		# Depois de carregar o mundo, procura o posto de novo.
@@ -1726,47 +1736,7 @@ func _process_work(delta: float) -> void:
 			_order = State.STAY
 			_enter(_order)
 			return
-	if _work_station.needs_tree:
-		_work_at_tree(delta)
-	else:
-		_work_at_station(delta)
-
-
-func _work_at_tree(delta: float) -> void:
-	if not _has_work_source():
-		# Sem fonte colhível no alcance, espera e varre de novo a cada segundo.
-		_work_search_left -= delta
-		if _work_search_left > 0.0:
-			_stop()
-			_play("Idle")
-			return
-		_work_tree = _find_work_tree()
-		_work_search_left = 0.0 if _work_tree != null else WORK_SEARCH_SECONDS
-		_work_station.report_source(self, _work_tree != null)
-		if _work_tree == null:
-			_stop()
-			_play("Idle")
-			return
-	var to_tree := _flat(_work_tree.global_position - global_position)
-	if to_tree.length() > species.attack_range:
-		_work_left = species.work_seconds
-		_play("Walk")
-		_move_towards(to_tree, species.walk_speed, delta)
-		return
-	_stop()
-	_turn_to(to_tree, delta)
-	if _work_station.is_full():
-		_play("Idle")
-		return
-	_work_left -= delta
-	if _work_left <= 0.0:
-		_work_left = species.work_seconds
-		if not _take_from_source():
-			return
-		_play("Attack")
-		_work_station.add_product(1)
-	elif _action == "Attack" and not _animation.is_playing():
-		_play("Idle")
+	_work_at_station(delta)
 
 
 ## Anda até um ponto do anel em volta do posto, fica ali um tempo e troca de
@@ -1790,37 +1760,3 @@ func _work_at_station(delta: float) -> void:
 	if _work_left <= 0.0:
 		_work_left = species.work_seconds
 		_work_station.add_product(1)
-
-
-## O alvo atual ainda existe e tem reserva (árvore que outro derrubou não serve).
-func _has_work_source() -> bool:
-	if not is_instance_valid(_work_tree):
-		return false
-	return not (_work_tree is ResourceNode) or (_work_tree as ResourceNode).is_harvestable()
-
-
-## Tira da reserva da fonte o custo do que o posto produz. Falso se ela acabou entre
-## dois ciclos: o dino descarta o alvo e procura outro, sem produzir.
-func _take_from_source() -> bool:
-	var source := _work_tree as ResourceNode
-	if source == null:
-		return true
-	if source.consume(_work_station.product, global_position, self):
-		return true
-	_work_tree = null
-	return false
-
-
-func _find_work_tree() -> Node3D:
-	var nearest: Node3D = null
-	var best := INF
-	for tree: Node3D in get_tree().get_nodes_in_group(TREES_GROUP):
-		if tree is ResourceNode and not (tree as ResourceNode).is_harvestable():
-			continue
-		if tree.global_position.distance_to(_work_station.global_position) > WORK_RADIUS:
-			continue
-		var distance := tree.global_position.distance_to(global_position)
-		if distance < best:
-			nearest = tree
-			best = distance
-	return nearest

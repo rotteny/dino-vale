@@ -93,8 +93,8 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 @export var diet: StringName
 
 @export_group("Trabalho")
-## Posto em que a espécie trabalha ("sawmill" = serraria, "henhouse" =
-## ninhal). Vazio: não trabalha.
+## Posto em que a espécie trabalha ("henhouse" = ninhal; a serraria é do jogador, nenhum dino
+## trabalha nela). Vazio: não trabalha.
 @export var work_kind: StringName
 ## Segundos entre uma unidade produzida e outra.
 @export var work_seconds: float = 4.0

@@ -61,7 +61,6 @@ PROMPT_PICK_GRASS,[E] Colher palha,[E] Gather thatch
 RECIPE_SAWMILL,Serraria,Sawmill
 PROMPT_WORK,[E] {dino}: trabalhar: {station},[E] {dino}: work: {station}
 PROMPT_TAKE_PRODUCT,[E] {station}: pegar {item} ({count}/{capacity}),[E] {station}: take {item} ({count}/{capacity})
-PROMPT_WORK_NO_SOURCE,{station}: nada para colher por perto; esperando renascer,{station}: nothing to gather nearby; waiting for regrowth
 ITEM_COMPY_EGG,Ovo de Comp,Comp egg
 RECIPE_HENHOUSE,Ninhal,Nesting ground
 SPECIES_COMPSOGNATHUS,Comp,Comp
@@ -358,3 +357,15 @@ UI_DINO_TRAINING_XP,{xp}/{need} XP,{xp}/{need} XP
 UI_DINO_TRAINING_DONE,Treino completo,Training complete
 NOTICE_DINO_LEVEL_UP,{dino} subiu para o nível {level}!,{dino} reached level {level}!
 NOTICE_DINO_LEVELS_UP,{dino} subiu {count} níveis!,{dino} gained {count} levels!
+ITEM_PLANK,Tábua,Plank
+PROMPT_SAWMILL,"[E] Serraria ({wood} madeira, {planks} tábuas)","[E] Sawmill ({wood} wood, {planks} planks)"
+SAWMILL_TITLE,Serraria,Sawmill
+SAWMILL_CLOSE_HINT,E / Esc: fechar,E / Esc: close
+SAWMILL_INPUT_TITLE,Entrada: madeira {current}/{max},Input: wood {current}/{max}
+SAWMILL_OUTPUT_TITLE,Saída: tábuas {current}/{max},Output: planks {current}/{max}
+SAWMILL_STATE_WORKING,Serrando: próxima tábua em {seconds} s,Sawing: next plank in {seconds} s
+SAWMILL_STATE_IDLE,Parada: precisa de {wood} madeiras,Idle: needs {wood} wood
+SAWMILL_STATE_FULL,Parada: saída cheia; recolha as tábuas,Idle: output full; collect the planks
+NOTICE_SAWMILL_FULL,A serraria está cheia,The sawmill is full
+NOTICE_SAWMILL_NOT_NOW,A serraria não pode ser usada agora,The sawmill can't be used right now
+LOG_TRIKE_FREED,Triceratops liberado da serraria: agora colhe palha ao golpe,Triceratops freed from the sawmill: it now gathers thatch by striking
