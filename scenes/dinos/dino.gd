@@ -710,8 +710,12 @@ func receive_torpor(torpor: float, thrower: Player) -> void:
 func _look_for_prey(delta: float) -> void:
 	_hunt_rest_left -= delta
 	_scan_left -= delta
-	if species.sight_range <= 0.0 or _hunt_rest_left > 0.0 or _scan_left > 0.0:
+	if species.sight_range <= 0.0 or _scan_left > 0.0:
 		return
+	# No começo do descanso ignora todos; depois, só quem chega bem perto o provoca.
+	if _hunt_rest_left > species.hunt_rest - species.hunt_rest_grace:
+		return
+	var hunt_range := species.rest_wake_range if _hunt_rest_left > 0.0 else species.sight_range
 	# Filhote não caça.
 	if get_growth_stage() == GrowthStage.BABY:
 		return
@@ -719,8 +723,9 @@ func _look_for_prey(delta: float) -> void:
 	# Zonzo demais para caçar.
 	if _is_groggy():
 		return
-	var prey := _find_prey()
+	var prey := _find_prey(null, hunt_range)
 	if prey:
+		_hunt_rest_left = 0.0
 		_target = prey
 		_enter(State.CHASE)
 
@@ -763,7 +768,7 @@ func _update_interest(delta: float) -> void:
 	_interest_left -= delta
 	if _interest_left > 0.0:
 		return
-	var other := _find_prey(_target)
+	var other := _find_prey(_target, species.sight_range)
 	if other:
 		_target = other
 	else:
@@ -780,10 +785,10 @@ func _give_up_chase() -> void:
 	_enter(State.IDLE)
 
 
-## O ser à vista mais perto que ele pode caçar, ignorando `ignored`.
-func _find_prey(ignored: Node3D = null) -> Node3D:
+## O ser mais perto que ele pode caçar até `max_distance`, ignorando `ignored`.
+func _find_prey(ignored: Node3D, max_distance: float) -> Node3D:
 	var nearest: Node3D = null
-	var nearest_distance := species.sight_range
+	var nearest_distance := max_distance
 	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
 		if being == ignored:
 			continue
@@ -837,6 +842,8 @@ func _process_chase(delta: float) -> void:
 		_play("Run")
 		_move_towards(to_target, species.run_speed, delta)
 		return
+	# Alcançou: a briga renova o interesse. Só se cansa de quem não consegue pegar.
+	_interest_target = null
 	_stop()
 	_play("Idle")
 	# Quem golpeia com a cauda vira as costas ao alvo em vez de encará-lo.
