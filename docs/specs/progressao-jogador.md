@@ -87,11 +87,13 @@ Build equilibrado (17/16/16): Vida 168, Vigor 164, Carga 108 kg = ~1,7x a base. 
 
 | Faixa | Efeito | Motivo |
 |---|---|---|
-| até 100% da Carga | normal | |
-| 100% a 125% ("Sobrecarregado") | anda a 60% da velocidade (4 -> 2,4), não corre, não pula; aviso fixo na linha de Carga em vermelho | pode se mover para chegar em casa |
-| acima de 125% | coleta e pegar item do chão recusam ("Sem espaço"); anda a 40% (1,6); não corre nem pula | teto duro, mas nunca trava: dá para largar itens |
+| abaixo de 80% da Carga | normal | |
+| 80% a 100% ("Pesado") | anda normal, **não corre e não pula** (autor, 2026-12-21); linha de Carga em amarelo | ainda chega em casa |
+| 100% ou mais ("Sobrecarregado") | **não anda mais** (autor, 2026-12-21); pode girar a câmera, largar e transferir itens, montar; linha de Carga em vermelho | regra do autor: para destravar, largar itens ou montar num dino |
 
-Montado: a penalidade de velocidade **não vale** (o dino é quem anda); coletar/pegar acima de 125% segue recusado. Conta de uso: 60 kg = 120 madeiras ou 8 kits de base médios; um jogador solo precisa de dino de carga, como o GDD quer. Efeito é de **penalidade de excesso**, não bônus de velocidade, então não conflita com "velocidade fixa"; ver pergunta 1.
+Montado: as faixas não valem para o jogador (o dino é quem anda). Pegar item acima de 100% é permitido (o jogador fica parado até aliviar). Conta de uso: 60 kg = 120 madeiras ou 8 kits de base médios; um jogador solo precisa de dino de carga, como o GDD quer. Decisão do autor (2026-12-21) substitui as faixas 100/125% propostas antes.
+
+**Dinos (autor, 2026-12-21: "o mesmo vale para o dino"):** a carga do dino segue as mesmas faixas sobre a Carga dele: a partir de 80% não corre (nem sprint montado) e não pula; em 100% ou mais não anda, nem montado nem seguindo, até tirarem peso. Hoje a sacola do dino recusa item acima da capacidade; com esta regra ela passa a aceitar até encher o peso e o dino fica parado em 100%. Dino parado por peso não segue assobio (mostra o motivo no registro).
 
 ---
 
@@ -144,7 +146,7 @@ A tela de inventário (`I`) ganha uma coluna à esquerda da mochila, mesma janel
 | 2 | Barra de XP | `1.240 / 1.800 XP` | barra fina |
 | 3 | Vida | `Vida  168 / 168` | botão `+` à direita se houver pontos |
 | 4 | Vigor | `Vigor  164 / 164` | botão `+` |
-| 5 | Carga | `Carga  38,4 / 108 kg` | botão `+`; fica vermelha acima de 100% |
+| 5 | Carga | `Carga  38,4 / 108 kg` | botão `+`; amarela a partir de 80%, vermelha a partir de 100% |
 | 6 | Fome | `Fome  62 / 100` | sem botão |
 | 7 | Sede | `Sede  40 / 100` | sem botão |
 | 8 | Pontos livres | `Pontos livres: 3` | só aparece se > 0 |
@@ -162,7 +164,7 @@ Clicar `+`: gasta 1 ponto; Shift + clique gasta 5 (ou o que restar). Tooltip do 
 | XP concedido | só host | cliente nunca envia valor |
 | Vida e fome/sede | host (a fome e a sede causam dano) | replicados ao dono |
 | Vigor atual | cliente (já é assim) | host só valida o **máximo** derivado do nível |
-| Carga atual | calculada no cliente para a UI e velocidade; **host recalcula** ao validar coleta (recusa acima de 125%) | impede burlar o teto duro |
+| Carga atual | calculada no cliente para a UI e velocidade; **host recalcula** ao validar coleta (e o movimento: parado a partir de 100%) | impede burlar o teto duro |
 | Salvar | campos novos em `players[id]` lidos com `.get(chave, padrão)` | `VERSION` continua 1; save antigo vira nível 1, 0 pontos |
 
 Convenção: se o save antigo já tiver dino domado/construção, não retroceder XP; o jogador começa no nível 1 e sobe rápido.
@@ -177,7 +179,7 @@ Convenção: se o save antigo já tiver dino domado/construção, não retrocede
 | P2 | `PlayerProgress` (nível, XP, pontos) + curva + Resource + linhas 1, 2, 8; gasto de ponto via host; `grow_max` aplica | XP manual por comando faz subir de nível; `+` aumenta Vida/Vigor; 2 instâncias mostram o mesmo no host; teto 25 funciona |
 | P3 | Fontes de XP com cotas (coleta, fabricar, construir, domar, matar, carcaça, descoberta) | cada ação da tabela dá o XP certo; a 601º XP de coleta na hora cai a 20%; XP só no host |
 | P4 | XP passivo dos dinos (25%/75%, teto 300/h, distância 80 m) | dino coletando dá 25%; longe ou offline 0; teto respeitado |
-| P5 | Carga: peso total, linha 5, faixas 100/125%, bloqueio de coleta, penalidade de velocidade | 126 kg com Carga 100 impede pegar; 110% anda 2,4 sem correr nem pular; montado ignora a velocidade |
+| P5 | Carga: peso total, linha 5, faixas 80/100%, sem correr e pular a partir de 80%, parado a partir de 100% | 85% anda sem correr nem pular; 100% não anda; largar item destrava; montado ignora |
 | P6 | Fome (já especificada) + linha 6 + barra HUD | segue o critério A6 da spec de fogueira |
 | P7 | Sede + cantil + poço rústico + linha 7 | sede cai em 40 min (teste acelerado `--fixed-fps 60`); cantil enche no poço; 0 de sede tira vida até o piso de 20% |
 | P8 | Morte mantém nível; save/load; teste de rede com 2 instâncias | morrer não muda nível/XP; salvar e carregar mantém pontos gastos; save antigo abre |
@@ -192,7 +194,7 @@ Riscos: (a) calibragem do XP só se confirma jogando; (b) Carga penaliza coleta 
 
 | # | Pergunta | Recomendação |
 |---|---|---|
-| 1 | Sobrecarga reduz a velocidade e tira o pulo. Isso quebra "velocidade fixa"? | Aceitar: é penalidade de excesso, não bônus. Alternativa: só bloquear coleta acima de 100%, sem mexer em velocidade |
+| 1 | ~~Sobrecarga~~ **Respondida pelo autor (2026-12-21):** a partir de 80% não corre nem pula; em 100% não anda mais. | — |
 | 2 | Pode redistribuir pontos (respec)? | Não no início; depois um item raro ("Poção de memória") que zera. Evita build "perfeito" trocado a cada chefe |
 | 3 | Fome e sede em 0 podem matar? | Não: piso de 20% da vida, igual ao desenho da fome. A morte vem do bicho, não da barriga |
 | 4 | Poço rústico entra no lugar do rio por enquanto? | Sim; quando houver água no mapa o poço continua útil dentro da base |
