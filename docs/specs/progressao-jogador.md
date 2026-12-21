@@ -99,14 +99,14 @@ Montado: as faixas não valem para o jogador (o dino é quem anda). Pegar item a
 
 ## 4. Fome e sede
 
-**Fome:** como em `fogueira-comida-pilao.md` A2 (100 pts, cai em 60 min, a 0 perde 0,1 vida/s com piso em 20% da vida máx., carne assada 25, fruta 6, carne crua 5). Mantida sem mudança.
+**Fome:** como em `fogueira-comida-pilao.md` A2 (100 pts, cai em 60 min, a 0 perde 0,1 vida/s até a morte (autor, 2026-12-21: sem piso), carne assada 25, fruta 6, carne crua 5). Mantida sem mudança.
 
 **Sede (nova), mesmo molde:**
 | Item | Valor | Conta |
 |---|---|---|
 | Barra | 0 a 100, começa 80, ao renascer 60 | |
 | Queda | 100 em 40 min = 2,5/min (0,0417/s) | cai mais rápido que a fome: água é o ritmo da expedição |
-| A 0 ("Desidratado") | perde 0,15 vida/s, piso em 20% da vida máx. | com fome 0 também: 0,25/s; de 100 PV a 20: 80/0,25 = 320 s. Nunca mata, só deixa frágil |
+| A 0 ("Desidratado") | perde 0,15 vida/s, até a morte (autor, 2026-12-21: sem piso) | com fome 0 também: 0,25/s; de 100 PV a 0: 100/0,25 = 400 s (cerca de 7 min) com as duas zeradas; só sede: ~11 min; só fome: ~17 min |
 | Aviso | "Com sede" aos 25, "Desidratado" em 0 | |
 | Beber | 25 pontos por gole, recarga 1 s | |
 
@@ -196,7 +196,7 @@ Riscos: (a) calibragem do XP só se confirma jogando; (b) Carga penaliza coleta 
 |---|---|---|
 | 1 | ~~Sobrecarga~~ **Respondida pelo autor (2026-12-21):** a partir de 80% não corre nem pula; em 100% não anda mais. | — |
 | 2 | ~~Respec~~ **Respondida (autor, 2026-12-21):** sim, restituir pontos do jogador, mas só com receita específica (item fabricado, ex.: "Poção de memória"; receita e custo a definir no bloco da química/pilão). | — |
-| 3 | Fome e sede em 0 podem matar? | Não: piso de 20% da vida, igual ao desenho da fome. A morte vem do bicho, não da barriga |
+| 3 | ~~Fome/sede matam?~~ **Respondida (autor, 2026-12-21):** sim. Fome ou sede em 0 começam a dar dano até a morte (sem piso de 20%). Ritmo do dano: o desta spec, sem o piso. | — |
 | 4 | ~~Poço~~ **Respondida (autor, 2026-12-21):** sim, poço rústico na base é a fonte de água enquanto o mapa não tem rio/lago. | — |
 
 **O que só jogando responde:** o ritmo de XP (nível 10 em 3 h), se 600 XP/h de coleta é cota folgada ou apertada, se 60% de velocidade sobrecarregado é incômodo certo, e se 40 min de sede cria aperto ou só cansa.
