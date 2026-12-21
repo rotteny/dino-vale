@@ -33,7 +33,7 @@ DINO_TITLE,{dino} - nv {level},{dino} - lv {level}
 PROMPT_HARVEST,[E] Coletar carne de {dino},[E] Harvest meat from {dino}
 PROMPT_MOUNT,[R] Montar,[R] Ride
 NOTICE_MOUNTED,[R] Desmontar,[R] Dismount
-NOTICE_MOUNTED_TAIL,"[R] Desmontar. O golpe é de cauda: acerta atrás e dos lados, nunca à frente","[R] Dismount. The strike is a tail swing: it hits behind and to the sides, never in front"
+NOTICE_MOUNTED_TAIL,"[R] Desmontar. A cauda acerta atrás e dos lados: encoste a árvore na lateral","[R] Dismount. The tail hits behind and to the sides: keep the tree at your side"
 PROMPT_OWNED,{dino} de {owner},{owner}'s {dino}
 DEFAULT_PLAYER_NAME,Jogador,Player
 MENU_NAME,Seu nome,Your name
@@ -267,24 +267,26 @@ NOTICE_STRUCT_GROUND_HIGH,O chão desta célula é alto demais para o piso vizin
 NOTICE_STRUCT_GROUND_LOW,O chão desta célula é baixo demais para o piso vizinho,The ground here is too low for the neighboring floor
 LOG_STRUCT_RAMP_SHORT,A rampa da porta ficou mais curta e mais inclinada por falta de espaço,The door ramp came out shorter and steeper for lack of room
 LOG_STRUCT_RAMP_NONE,Sem espaço para a rampa da porta,No room for the door ramp
-PROMPT_BAG,[F] Abrir bolsa,[F] Open bag
-BAG_TITLE,Bolsa: {dino},Bag: {dino}
+PROMPT_BAG,[F] Abrir carga,[F] Open cargo
+BAG_TITLE,Carga: {dino},Cargo: {dino}
 BAG_CLOSE_HINT,F / Esc: fechar,F / Esc: close
 BAG_YOU_TITLE,Você,You
-BAG_BAG_TITLE,Bolsa,Bag
+BAG_BAG_TITLE,Carga,Cargo
 BAG_EMPTY,Vazio,Empty
 BAG_PUT_ONE,Pôr 1,Put 1
 BAG_PUT_ALL,Pôr tudo,Put all
 BAG_TAKE_ONE,Tirar 1,Take 1
 BAG_TAKE_ALL,Tirar tudo,Take all
-NOTICE_BAG_NOT_NOW,A bolsa não pode ser usada agora,The bag can't be used right now
-NOTICE_BAG_NOT_OWNER,Esta bolsa não é sua,This bag isn't yours
-NOTICE_BAG_TOO_YOUNG,Só o adulto carrega bolsa,Only adults carry a bag
+NOTICE_BAG_NOT_NOW,A carga não pode ser usada agora,The cargo can't be used right now
+NOTICE_BAG_NOT_OWNER,Esta carga não é sua,This cargo isn't yours
+NOTICE_BAG_TOO_YOUNG,Só o adulto carrega,Only adults carry cargo
 NOTICE_BAG_TOO_FAR,Chegue mais perto,Move closer
-NOTICE_BAG_WRONG_ITEM,A bolsa só aceita frutas e carne crua,The bag only takes fruit and raw meat
-NOTICE_BAG_FULL,A bolsa está cheia,The bag is full
-LOG_BAG_FED,Filhote de {name} alimentado da bolsa,{name} baby fed from the bag
-LOG_BAG_NO_FOOD,"Sem comida na bolsa para o filhote de {name}, que está com fome","No food in the bag for the hungry {name} baby"
+NOTICE_BAG_WRONG_ITEM,Este dino só carrega o que colhe,This dino only carries what it gathers
+NOTICE_BAG_FULL,A carga está cheia,The cargo is full
+NOTICE_CARGO_FULL,A carga de {dino} está cheia,{dino}'s cargo is full
+HUD_CARGO,Carga {current} / {max} kg,Cargo {current} / {max} kg
+LOG_BAG_FED,Filhote de {name} alimentado da carga,{name} baby fed from the cargo
+LOG_BAG_NO_FOOD,"Sem comida na carga para o filhote de {name}, que está com fome","No food in the cargo for the hungry {name} baby"
 ITEM_SHIRT_FIBER,Camisa de fibra,Fiber Shirt
 ITEM_PANTS_FIBER,Calça de fibra,Fiber Pants
 ITEM_BOOTS_THATCH,Botas de palha,Thatch Boots

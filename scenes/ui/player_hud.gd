@@ -24,6 +24,8 @@ var _ammo_label: AmmoLabel
 var _activity_log: ActivityLog
 var _pause_menu: PauseMenu
 var _chat: ChatRelay
+## Contorno de mira da coleta no golpe, enquanto monta um dino que coleta.
+var _aim: GatherAim
 ## Inventário na última leitura, para o log perceber o que entrou e saiu.
 var _known_amounts: Dictionary[ItemData, int] = {}
 var _log_resync: bool = false
@@ -60,6 +62,9 @@ func _ready() -> void:
 	_pause_menu.opened.connect(_on_pause_toggled.bind(true))
 	_pause_menu.closed.connect(_on_pause_toggled.bind(false))
 	_pause_menu.quit_requested.connect(quit_requested.emit)
+	_mount_panel.cargo_full.connect(_on_cargo_full)
+	_aim = GatherAim.new()
+	add_child(_aim)
 	_activity_log.typing_changed.connect(_on_typing_changed)
 	_activity_log.message_submitted.connect(_on_chat_submitted)
 
@@ -106,6 +111,7 @@ func bind_player(player: Player) -> void:
 	player.builder.rise_changed.connect(_on_rise_changed)
 	player.rider.mounted.connect(_on_mounted)
 	player.rider.dismounted.connect(_mount_panel.bind_mount.bind(null))
+	player.rider.dismounted.connect(_aim.bind_dino.bind(null))
 	player.crafter.craft_failed.connect(_show_notice)
 	player.interactor.mate_failed.connect(_show_notice)
 	player.interactor.feed_failed.connect(_show_notice)
@@ -166,6 +172,11 @@ func get_notice_text() -> String:
 	return _notice_label.text
 
 
+## O painel do dino montado (para os testes).
+func get_mount_panel() -> MountPanel:
+	return _mount_panel
+
+
 ## O log de atividades (para os testes).
 func get_activity_log() -> ActivityLog:
 	return _activity_log
@@ -222,7 +233,13 @@ func _refresh_prompt() -> void:
 
 func _on_mounted(dino: Dino) -> void:
 	_mount_panel.bind_mount(dino)
+	_aim.bind_dino(dino)
 	_show_notice("NOTICE_MOUNTED_TAIL" if dino.species.strikes_behind else "NOTICE_MOUNTED")
+
+
+## O golpe do dino montado não coletou: a carga dele está cheia.
+func _on_cargo_full(dino_title: String) -> void:
+	_show_text(tr("NOTICE_CARGO_FULL").format({"dino": dino_title}))
 
 
 func _on_crafted(item: ItemData, amount: int) -> void:

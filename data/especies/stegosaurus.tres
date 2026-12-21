@@ -8,6 +8,9 @@
 [ext_resource type="Resource" path="res://data/itens/lilac_berry.tres" id="4_lilac"]
 [ext_resource type="Resource" path="res://data/itens/yellow_berry.tres" id="4_yellow"]
 [ext_resource type="Resource" path="res://data/selas/stegosaurus.tres" id="5_saddle"]
+[ext_resource type="Script" path="res://scripts/gather_rule.gd" id="6_rule"]
+[ext_resource type="Resource" path="res://data/coleta/wood_tree.tres" id="7_wood"]
+[ext_resource type="Resource" path="res://data/coleta/fruit_bush.tres" id="8_fruit"]
 
 [resource]
 script = ExtResource("2_species")
@@ -45,3 +48,6 @@ saddle_offset = Vector3(0, 0.15, -1.0)
 saddle_rear_bone = &"Hips"
 saddle_front_bone = &"Shoulders"
 ride_speed = 3.5
+bag_capacity = 80.0
+bag_items = Array[ExtResource("1_item")]([ExtResource("3_red"), ExtResource("4_lilac"), ExtResource("4_yellow")])
+gather_rules = Array[ExtResource("6_rule")]([ExtResource("7_wood"), ExtResource("8_fruit")])

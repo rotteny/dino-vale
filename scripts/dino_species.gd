@@ -176,16 +176,41 @@ func get_nameplate_height() -> float:
 @export_range(1.0, 2.0) var care_growth_mult: float = 1.5
 
 
-@export_group("Bolsa e colheita")
-## Capacidade da bolsa do dino, em kg, no nível 1, e o aumento por ponto de Carga, em
-## fração. Com 0, a espécie não tem bolsa (DinoBag).
+@export_group("Carga e colheita")
+## Capacidade da carga do dino (DinoBag), em kg, no nível 1, e o aumento por ponto de
+## Carga, em fração. Com 0, a espécie não tem carga.
 @export var bag_capacity: float = 0.0
 @export var bag_per_point: float = 0.05
-## O que a bolsa aceita (frutas e carne crua). Qualquer outro item é recusado.
+## O que a carga aceita além do que a espécie colhe (o item de cada regra de árvore
+## de gather_rules entra sozinho). Qualquer outro item é recusado.
 @export var bag_items: Array[ItemData] = []
+## Como o golpe do dino domado coleta (StrikeGatherer). Vazio: o golpe não coleta.
+@export var gather_rules: Array[GatherRule] = []
 ## Solto e na ordem "ficar", colhe frutas dos arbustos até este raio (Forager) e
-## alimenta os filhotes com o que tem na bolsa (Caretaker).
+## alimenta os filhotes com o que tem na carga (Caretaker). Nenhuma espécie usa isso
+## agora: o Forager fica para o Therizino (coleta automática, futuro).
 @export var gathers_fruit: bool = false
 @export var gather_radius: float = 20.0
 ## Fração da capacidade que as frutas colhidas podem ocupar.
 @export_range(0.0, 1.0) var gather_fruit_share: float = 0.5
+
+
+## Tudo o que a carga aceita: bag_items e o item de cada regra de árvore.
+func get_carry_items() -> Array[ItemData]:
+	var items: Array[ItemData] = bag_items.duplicate()
+	for rule in gather_rules:
+		if rule != null and rule.item != null and not items.has(rule.item):
+			items.append(rule.item)
+	return items
+
+
+func accepts_cargo(item: ItemData) -> bool:
+	return item != null and get_carry_items().has(item)
+
+
+## Alguma regra de coleta desta fonte?
+func has_gather_source(source: GatherRule.Source) -> bool:
+	for rule in gather_rules:
+		if rule != null and rule.source == source:
+			return true
+	return false

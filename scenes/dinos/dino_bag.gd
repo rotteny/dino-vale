@@ -1,8 +1,8 @@
 class_name DinoBag
 extends Node
-## Bolsa de carga de um dino (o Parasauro): guarda frutas e carne crua, limitada
-## pelo peso. O dono põe e tira por um painel; o próprio dino enche (Forager) e
-## esvazia (Caretaker, que alimenta filhotes).
+## Carga de um dino (Stego, Trike, Parasauro...): guarda o que o golpe coleta e, no
+## Parasauro, a comida dos filhotes, limitada pelo peso. O dono põe e tira por um painel;
+## o golpe enche (StrikeGatherer) e o Caretaker esvazia (alimenta filhotes).
 ##
 ## Só quem hospeda decide: dono, distância, tipo de item, quantidade e peso. Os
 ## outros computadores guardam uma cópia só enquanto o painel está aberto (o host
@@ -17,6 +17,10 @@ signal changed
 signal opened
 ## Aviso ou recusa para o jogador: chave de texts.csv.
 signal notice(text_key: String)
+## Só em quem monta o dino: peso e capacidade atuais, para a linha de carga do HUD.
+signal cargo_status(weight: float, capacity: float)
+## Só em quem monta o dino: o golpe não coletou porque a carga não tem espaço.
+signal cargo_full
 
 ## Maior quantidade aceita em um pedido. Acima disso o pedido é descartado.
 const MAX_REQUEST_AMOUNT: int = 1000
@@ -26,10 +30,20 @@ const MAX_VIEWERS: int = 16
 const WEIGHT_SLACK: float = 0.001
 ## Limite de quantidade de um item que um save ou a rede pode trazer.
 const MAX_STORED: int = 100000
+## No máximo uma atualização da linha de carga por este tempo, em segundos, ao cavaleiro.
+const CARGO_SEND_SECONDS: float = 0.5
+## Segundos mínimos entre dois avisos de "carga cheia" ao cavaleiro.
+const FULL_NOTICE_SECONDS: float = 4.0
 
 var dino: Dino
 
 var _items: Dictionary[ItemData, int] = {}
+## Quem hospeda: relógio, para espaçar o aviso de carga cheia e a linha de carga.
+var _clock: float = 0.0
+var _last_full_notice: float = -1000000.0
+var _next_cargo_send: float = 0.0
+var _cargo_dirty: bool = true
+var _last_rider: int = 0
 ## Quem hospeda: computadores que estão com o painel aberto (ids de par).
 var _viewers: Array[int] = []
 ## Nos outros computadores: a capacidade que o host informou.
@@ -38,8 +52,78 @@ var _net_capacity: float = 0.0
 
 func _ready() -> void:
 	dino = get_parent() as Dino
+	set_physics_process(multiplayer.is_server())
 	if multiplayer.is_server():
 		multiplayer.peer_disconnected.connect(_on_peer_left)
+
+
+## Só quem hospeda: anda o relógio e mantém a linha de carga de quem monta o dino.
+func _physics_process(delta: float) -> void:
+	tick(delta)
+
+
+## Faz o relógio andar `delta` segundos. Público para os testes não esperarem quadros.
+func tick(delta: float) -> void:
+	_clock += delta
+	if _clock < _next_cargo_send:
+		return
+	var rider := get_rider_peer()
+	if rider == 0:
+		_last_rider = 0
+		_cargo_dirty = true
+		return
+	if rider != _last_rider or _cargo_dirty:
+		_last_rider = rider
+		_cargo_dirty = false
+		_next_cargo_send = _clock + CARGO_SEND_SECONDS
+		_send_cargo(rider)
+
+
+## Id de par de quem está montado neste dino, ou 0 se ninguém. Só quem hospeda.
+func get_rider_peer() -> int:
+	if dino == null or dino.get_state() != Dino.State.MOUNTED:
+		return 0
+	for player: Player in get_tree().get_nodes_in_group(Player.PLAYERS_GROUP):
+		if player.rider.get_mount() == dino:
+			return player.get_multiplayer_authority()
+	return 0
+
+
+## Só quem hospeda. O golpe não coletou por falta de espaço: avisa o cavaleiro, no
+## máximo uma vez a cada FULL_NOTICE_SECONDS. Sem cavaleiro, ninguém é avisado.
+func notify_full() -> void:
+	if _clock - _last_full_notice < FULL_NOTICE_SECONDS:
+		return
+	var rider := get_rider_peer()
+	if rider == 0:
+		return
+	_last_full_notice = _clock
+	if rider == multiplayer.get_unique_id():
+		cargo_full.emit()
+	else:
+		_receive_full.rpc_id(rider)
+
+
+func _send_cargo(peer_id: int) -> void:
+	if peer_id == multiplayer.get_unique_id():
+		cargo_status.emit(get_weight(), get_capacity())
+	else:
+		_receive_cargo.rpc_id(peer_id, get_weight(), get_capacity())
+
+
+@rpc("authority", "call_remote", "reliable")
+func _receive_cargo(weight: float, capacity: float) -> void:
+	if multiplayer.get_remote_sender_id() != 1 or multiplayer.is_server():
+		return
+	if not is_finite(weight) or not is_finite(capacity):
+		return
+	cargo_status.emit(clampf(weight, 0.0, 100000.0), clampf(capacity, 0.0, 100000.0))
+
+
+@rpc("authority", "call_remote", "reliable")
+func _receive_full() -> void:
+	if multiplayer.get_remote_sender_id() == 1 and not multiplayer.is_server():
+		cargo_full.emit()
 
 
 ## Capacidade em kg: base da espécie e +bag_per_point por ponto de Carga.
@@ -58,7 +142,7 @@ func _compute_capacity() -> float:
 
 
 func is_allowed(item: ItemData) -> bool:
-	return item != null and dino != null and dino.species.bag_items.has(item)
+	return item != null and dino != null and dino.species.accepts_cargo(item)
 
 
 func get_amount(item: ItemData) -> int:
@@ -254,6 +338,7 @@ func _announce() -> void:
 	changed.emit()
 	if not multiplayer.is_server():
 		return
+	_cargo_dirty = true
 	_prune_viewers()
 	for peer in _viewers:
 		_send_contents(peer, false)
