@@ -448,3 +448,9 @@ Run result: N/A (spec de design; nada executado no jogo).
 - **Não fere pedra**, apesar do porte. Fere palha e madeira. Hoje só Rex e mamute ferem pedra.
 - A pisada continua só como defesa: afasta quem o feriu, com o dano baixo acima.
 - Refazer as contas de alcance, golpes e montaria ao implementar.
+
+### Decisões finais do autor (2026-12-21): nada mais em aberto
+
+- Nychus **não** é montável. Vale o corte de 3,0 m de `body_length`.
+- Doma e montaria do Rex e do Bronto só **depois da fase 3**. Até lá, os dois são apenas selvagens: flecha de sono não abre doma neles.
+- O inventário de carga do Bronto entra junto com a doma dele.
