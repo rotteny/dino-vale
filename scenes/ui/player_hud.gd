@@ -491,7 +491,7 @@ func _on_typing_changed(is_typing: bool) -> void:
 		_death_screen.focus_first.call_deferred()
 
 
-## Painel da bolsa do dino (Parasauro): [F] mirando no dino. Ele cuida do próprio estado;
+## Painel da bolsa do dino (Parasauro): [B] mirando no dino. Ele cuida do próprio estado;
 ## aqui só entram o aviso e a mira (que some com o painel aberto).
 func _bind_dino_bag(player: Player) -> void:
 	var bag_panel := BAG_PANEL_SCENE.instantiate() as DinoBagPanel

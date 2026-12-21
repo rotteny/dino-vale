@@ -407,6 +407,17 @@ func change_order() -> void:
 	_interaction.refresh()
 
 
+## Assobio do dono (só em quem hospeda): põe direto na ordem pedida, seguir ou ficar. Quem
+## decide se o dino obedece é o Whistle; aqui só se aplica, como o E faz em change_order.
+func set_whistle_order(order: State) -> void:
+	if order != State.FOLLOW and order != State.STAY:
+		return
+	_order = order
+	_target = null
+	_enter(_order)
+	_interaction.refresh()
+
+
 ## A ordem que o próximo E vai dar.
 func get_next_order() -> State:
 	match _order:

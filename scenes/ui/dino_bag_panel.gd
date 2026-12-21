@@ -4,7 +4,7 @@ extends PanelContainer
 ## carga aceita, à direita o que está na carga. Os botões pedem ao host (DinoBag), que
 ## confere tudo; aqui só se mostra o que o host mandou.
 ##
-## Abre com [F] (ação open_dino_bag) mirando no dino do jogador.
+## Abre com [B] (ação open_dino_bag) mirando no dino do jogador.
 
 ## Aviso para o HUD mostrar (chave de texts.csv).
 signal notice(text_key: String)
@@ -91,7 +91,7 @@ func close() -> void:
 		_player.set_menu_open(false)
 
 
-## Abre com [F] mirando num dino do jogador que tem bolsa, com o mundo livre.
+## Abre com [B] mirando num dino do jogador que tem bolsa, com o mundo livre.
 func _unhandled_input(event: InputEvent) -> void:
 	if _player == null or not event.is_action_pressed(ACTION) or visible:
 		return
@@ -103,7 +103,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Aberto, F, Tab e Esc fecham (antes do inventário e da pausa, que também ouvem estas teclas).
+## Aberto, B, Tab e Esc fecham (antes do inventário e da pausa, que também ouvem estas teclas).
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return

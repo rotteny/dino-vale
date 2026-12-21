@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/stamina.gd" id="2"]
@@ -21,6 +21,7 @@
 [ext_resource type="Script" path="res://scenes/player/roof_cutaway.gd" id="19"]
 [ext_resource type="Script" path="res://scenes/player/equipment.gd" id="20"]
 [ext_resource type="Script" path="res://scenes/player/stance.gd" id="21"]
+[ext_resource type="Script" path="res://scenes/player/whistle.gd" id="22"]
 
 [sub_resource type="SceneReplicationConfig" id="MovementConfig"]
 properties/0/path = NodePath(".:net_position")
@@ -183,3 +184,7 @@ replication_config = SubResource("MovementConfig")
 
 [node name="StateSync" type="MultiplayerSynchronizer" parent="."]
 replication_config = SubResource("StateConfig")
+
+[node name="Whistle" type="Node" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("22")
+player = NodePath("..")

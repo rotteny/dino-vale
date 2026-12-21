@@ -165,6 +165,16 @@ LOG_INSTALLED,Instalado: {item},Placed: {item}
 LOG_SPAWN_SET,Ponto de renascimento definido,Respawn point set
 LOG_TAMED,{name} foi domado,{name} was tamed
 LOG_TREE_FELLED,A árvore tombou,The tree fell
+LOG_WHISTLE_FOLLOW,Assobio: {name} dinos seguindo,Whistle: {name} dinos following
+LOG_WHISTLE_FOLLOW_ONE,Assobio: 1 dino seguindo,Whistle: 1 dino following
+LOG_WHISTLE_STAY,Assobio: {name} dinos ficaram,Whistle: {name} dinos stayed
+LOG_WHISTLE_STAY_ONE,Assobio: 1 dino ficou,Whistle: 1 dino stayed
+LOG_WHISTLE_NONE,Ninguém ouviu o assobio,Nobody heard the whistle
+LOG_WHISTLE_ALREADY,Esse dino já está seguindo você,This dino is already following you
+LOG_WHISTLE_NOT_YOURS,Esse dino não é seu,This dino is not yours
+LOG_WHISTLE_BUSY,Esse dino não pode ouvir agora,This dino cannot hear you right now
+LOG_WHISTLE_WORKING,Esse dino está trabalhando,This dino is working
+LOG_WHISTLE_CARED,Esse filhote está sendo cuidado,This baby is being looked after
 LOG_ROCK_BROKEN,A pedra se partiu,The rock broke
 PROMPT_USE_STATION,[E] Usar {station},[E] Use {station}
 SCALE_BRONTOSAURUS,Brontossauro — ~22 m,Brontosaurus — ~22 m
@@ -219,9 +229,9 @@ RECIPE_SADDLE_PARASAUROLOPHUS,Sela de Parasauro,Parasaur Saddle
 RECIPE_SADDLE_CARNOTAURUS,Sela de Carno,Carno Saddle
 SADDLE_LEVEL_1,Sela rústica,Rustic saddle
 INV_KIND_SADDLE,Sela,Saddle
-INV_EFFECT_SADDLE,"Assento e armadura do {dino}: reduz em {percent}% o dano que ele sofre. Fique perto do dino domado e aperte G para colocar.","Seat and armor for the {dino}: cuts the damage it takes by {percent}%. Stand near the tamed dino and press G to put it on."
-PROMPT_SADDLE_ON,[G] Selar,[G] Saddle up
-PROMPT_SADDLE_OFF,[G] Tirar sela,[G] Remove saddle
+INV_EFFECT_SADDLE,"Assento e armadura do {dino}: reduz em {percent}% o dano que ele sofre. Fique perto do dino domado e aperte J para colocar.","Seat and armor for the {dino}: cuts the damage it takes by {percent}%. Stand near the tamed dino and press J to put it on."
+PROMPT_SADDLE_ON,[J] Selar,[J] Saddle up
+PROMPT_SADDLE_OFF,[J] Tirar sela,[J] Remove saddle
 PROMPT_NEEDS_SADDLE,Precisa de sela para montar,Needs a saddle to ride
 NOTICE_SADDLE_NEEDED,Precisa de sela,Needs a saddle
 NOTICE_SADDLE_ON,Sela colocada,Saddle on
@@ -274,7 +284,7 @@ NOTICE_STRUCT_GROUND_HIGH,O chão desta célula é alto demais para o piso vizin
 NOTICE_STRUCT_GROUND_LOW,O chão desta célula é baixo demais para o piso vizinho,The ground here is too low for the neighboring floor
 LOG_STRUCT_RAMP_SHORT,A rampa da porta ficou mais curta e mais inclinada por falta de espaço,The door ramp came out shorter and steeper for lack of room
 LOG_STRUCT_RAMP_NONE,Sem espaço para a rampa da porta,No room for the door ramp
-PROMPT_BAG,[F] Abrir carga,[F] Open cargo
+PROMPT_BAG,[B] Abrir carga,[B] Open cargo
 BAG_TITLE,Carga: {dino},Cargo: {dino}
 BAG_CLOSE_HINT,F / Esc: fechar,F / Esc: close
 BAG_YOU_TITLE,Você,You

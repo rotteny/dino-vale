@@ -145,7 +145,7 @@ Contas: 8 x 1,25 = 10; 6 x 1,25 = 7,5 (a meia unidade fica guardada para a próx
 
 ### 4.2 Montado
 
-O golpe vem do jogador montado; vale a regra existente (até 3 alvos, potência dividida, arco 120 graus). Carga pelo painel [F] e HUD "Carga 34,5 / 40 kg".
+O golpe vem do jogador montado; vale a regra existente (até 3 alvos, potência dividida, arco 120 graus). Carga pelo painel [B] e HUD "Carga 34,5 / 40 kg".
 
 ## 5. Sela do Carnotauro
 

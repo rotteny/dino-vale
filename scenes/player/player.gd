@@ -81,6 +81,7 @@ var _was_dead: bool = false
 @onready var crafter: Crafter = $Crafter
 @onready var bow_shooter: BowShooter = $BowShooter
 @onready var rider: Rider = $Rider
+@onready var whistle: Whistle = $Whistle
 @onready var melee_attack: MeleeAttack = $MeleeAttack
 @onready var hotbar: Hotbar = $Hotbar
 @onready var equipment: Equipment = $Equipment
