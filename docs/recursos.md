@@ -2,7 +2,7 @@
 
 Proposta da `SHIRO` (v2, 2026-12-20), ainda não aprovada. O GDD tem precedência. Referência de mecânica: jogos de sobrevivência do gênero. Aqui entendemos como funcionam e refazemos simplificado: mesma diversidade, menos itens, nomes e números próprios. Sem elemento, tek ou mods.
 
-Legenda: **[existe]** já está no jogo, **[novo]** a criar. Eras: 1 palha/galhos, 2 madeira, 3 pedra, 4 pedra reforçada (ossos e metal rústico), 5 vapor. Valores marcados (P) são proposta a testar jogando.
+Legenda: **[existe]** já está no jogo, **[novo]** a criar. Eras: 1 palha e madeira, 2 madeira, 3 pedra, 4 pedra reforçada (ossos e metal rústico), 5 vapor. Valores marcados (P) são proposta a testar jogando.
 
 ## 0. Regras que valem para tudo
 
@@ -16,14 +16,13 @@ Legenda: **[existe]** já está no jogo, **[novo]** a criar. Eras: 1 palha/galho
 
 ## 1. Recursos brutos (25 ids; 26 com cobre separado)
 
-Existem 9 (`branch`, `fiber`, `herb`, 3 frutas, `meat`, `compy_egg`, `stone`, `wood`); 16 são novos.
+Existem 8 (`fiber`, `herb`, 3 frutas, `meat`, `compy_egg`, `stone`, `wood`); 16 são novos.
 
 | id | Nome | Fonte | Dino em escala | Era | Usos |
 |---|---|---|---|---|---|
-| `branch` | Galho | Mão, chão e árvores [existe] | Therizinosaurus | 1 | Ferramentas, kits, lenha |
 | `fiber` | Fibra | Mão, arbustos [existe] | Therizinosaurus | 1 | Corda, kits, rações |
 | `thatch` | Palha | Mão, grama alta da planície [novo] | Therizinosaurus (futuro); Triceratops solta um pouco na serraria | 1 | Construção rústica, cama, isolar ovo |
-| `wood` | Madeira | Machado em árvore, 1 a cada 10 golpes [existe] | Triceratops | 2 | Tábua, construção, carvão vegetal |
+| `wood` | Madeira | Galho do chão na mão, machado em árvore (1 a cada 10 golpes) [existe] | Triceratops | 1 | Ferramentas, kits, lenha, tábua, construção, carvão vegetal |
 | `stone` | Pedra | Mão em pedra solta; picareta em rocha, 1 a cada 10 golpes [existe] | Ankylosaurus | 3 | Construção, forno, panela |
 | `flint` | Pedra lascada | Raro da picareta em rocha [novo] | Ankylosaurus | 1 | Faca, ponta, faísca |
 | `ore` | Minério | Veio de rocha (montanha), picareta de pedra [novo] | Ankylosaurus | 4 | Lingote (`ore_iron`; `ore_copper` na era 5) |
@@ -46,7 +45,7 @@ Existem 9 (`branch`, `fiber`, `herb`, 3 frutas, `meat`, `compy_egg`, `stone`, `w
 | `coal` | Carvão mineral | Raro da picareta em veio fundo [novo] | Ankylosaurus | 5 | Forja e caldeira |
 | `gem` | Gema | Marisco à mão; raro da picareta em geodo [novo] | Baryonyx (mergulho) | 5 | Lente do lampião, conforto |
 
-Ferramenta por recurso: mão = galho, fibra, palha, fruta, erva, pedra solta, mel, pena do chão. Machado = madeira (raro: seiva). Picareta = pedra (raro: lascada), minério e carvão no veio, gema no geodo.
+Ferramenta por recurso: mão = madeira (galho do chão), fibra, palha, fruta, erva, pedra solta, mel, pena do chão. Machado = madeira (raro: seiva). Picareta = pedra (raro: lascada), minério e carvão no veio, gema no geodo.
 
 ## 2. Refinados (14 ids) e estações
 
@@ -54,7 +53,7 @@ Progressão de criação (decisão do autor): **mão -> bancada rústica -> banc
 
 | Estação | Refinos que abre | Ferramentas e construção |
 |---|---|---|
-| Mão | `rope` (3 fibra, lento), `spark` (lascada + pedra) | Ferramenta de galho e pedra, kits rústicos |
+| Mão | `rope` (3 fibra, lento), `spark` (lascada + pedra) | Ferramenta de madeira e pedra, kits rústicos |
 | Bancada rústica [existe, bloco 16] | `plank` (1 madeira -> 1 tábua, 20 s), `rope` rápido | Machado, picareta, construção da era 2 |
 | Bancada de carpinteiro [novo] | `plank` 1 -> 2 (10 s), `tanned_hide` (couro + gordura, 3 min de espera) | Móveis, sela, bolsa de carga |
 | Forno de barro [novo] | `brick` (2 argila -> 1), `glass` (areia + carvão vegetal), `charcoal` (2 madeira -> 1), `preserved_meat` (carne + sal) | Construção da era 3, chaminé |
@@ -111,7 +110,7 @@ Verificação por bloco: cada recurso novo precisa de fonte, ralo e dino; sem os
 
 - **Carcaça: couro/osso/gordura genéricos ou por espécie?** Adiado pelo autor. Enquanto isso, `hide`, `bone` e `fat` são provisórios e genéricos; trocar depois só muda a tabela de dados, não as cadeias.
 - Cortado (fora do GDD ou sem ralo): pólvora, enxofre, obsidiana, polímero, gasolina, eletrônicos, veneno como recurso (sonífero é erva), flor e cogumelo raros, partes de chefe (entram com o desenho dos chefes), lã e tosa (a pena cobre a produção passiva), refinaria industrial.
-- Fundidos: cristal e pérola em `gem`; cimento e pasta em `mortar`; quitina, queratina e casco de tartaruga em `shell` (só de insetos, exoesqueleto e tartaruga, nunca de dino ou mamífero); pelagem separada do couro (`fur`, mamíferos de frio); calcário, sal e areia em `sand_salt`.
+- Fundidos: galho e madeira em `wood` (decisão do autor, menos um recurso); cristal e pérola em `gem`; cimento e pasta em `mortar`; quitina, queratina e casco de tartaruga em `shell` (só de insetos, exoesqueleto e tartaruga, nunca de dino ou mamífero); pelagem separada do couro (`fur`, mamíferos de frio); calcário, sal e areia em `sand_salt`.
 
 ## Pendências de decisão do autor
 
