@@ -138,6 +138,10 @@ var saddle_level: int = 0:
 ## Bônus de casal ativo. Só quem hospeda decide (_refresh_mate, a cada segundo);
 ## o bool viaja só para a placa mostrar o coração. Não vai para o save: é recalculado.
 var has_mate: bool = false
+## Quem cuida deste filhote (só no host) e se ele está sendo cuidado agora (vai pela rede,
+## só para a placa e o aviso). O efeito é recalculado a cada quadro de crescimento.
+var caretaker: Caretaker
+var is_cared: bool = false
 ## O que a rede envia. Um Resource não viaja, então os genes vão em partes.
 var net_position: Vector3
 var net_yaw: float = 0.0
@@ -268,6 +272,8 @@ func _ready() -> void:
 	health.died.connect(_on_died)
 	health.damaged.connect(breeding.on_damaged)
 	breeding.status_changed.connect(_interaction.refresh)
+	if species.cares_for_young:
+		add_child(Caretaker.new())
 	_apply_genes()
 	if birth_data.is_empty():
 		_enter(State.IDLE)
@@ -1116,7 +1122,7 @@ func _on_state_received() -> void:
 
 
 func _refresh_nameplate() -> void:
-	_nameplate.show_identity(get_title(), genes.sex, has_mate)
+	_nameplate.show_identity(get_title(), genes.sex, has_mate, is_cared)
 
 
 func _is_groggy() -> bool:
@@ -1375,13 +1381,28 @@ func _adopt_newborn() -> void:
 ## e o aviso mudam na virada de estágio.
 func _process_growth(delta: float) -> void:
 	if is_adult():
+		if is_cared:
+			is_cared = false
+			_refresh_nameplate()
 		return
 	var before := get_growth_stage()
-	growth_age = minf(growth_age + delta, ADULT_SECONDS)
+	var care := get_care_multiplier()
+	if (care > 1.0) != is_cared:
+		is_cared = care > 1.0
+		_refresh_nameplate()
+		_interaction.refresh()
+	growth_age = minf(growth_age + delta * care, ADULT_SECONDS)
 	_refresh_growth_body()
 	if get_growth_stage() != before:
 		_refresh_nameplate()
 		_interaction.refresh()
+
+
+## Quanto o crescimento acelera agora: o do cuidador (Parasauro) que atende este dino, ou 1.
+func get_care_multiplier() -> float:
+	if caretaker != null and is_instance_valid(caretaker) and caretaker.holds(self):
+		return caretaker.dino.species.care_growth_mult
+	return 1.0
 
 
 ## Refaz o corpo se a escala mudou mais que SCALE_STEP, ou ao chegar em 100%.

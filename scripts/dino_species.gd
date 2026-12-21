@@ -2,6 +2,9 @@ class_name DinoSpecies
 extends Resource
 ## Ficha de uma espécie. Todos os dinos usam a mesma cena e mudam só a ficha.
 
+## Corpo mínimo (body_length, em metros) para o dino poder ser montaria.
+const RIDE_MIN_BODY_LENGTH: float = 3.0
+
 ## Identificador único e estável. Será usado em saves e na rede.
 @export var id: StringName
 ## Chave do nome em data/traducoes/texts.csv.
@@ -160,3 +163,14 @@ func get_nameplate_height() -> float:
 	if nameplate_offset >= 0.0:
 		return nameplate_offset
 	return body_radius * 2.0 + 1.3
+
+
+@export_group("Cuidado de filhotes")
+## Dino domado, adulto, acordado e solto (não montado) com isto ligado acelera o
+## crescimento dos filhotes e jovens do dono que estão por perto (Caretaker).
+@export var cares_for_young: bool = false
+## Raio do cuidado, em metros, e quantos filhotes e jovens ele cuida ao mesmo tempo.
+@export var care_radius: float = 15.0
+@export var care_max_young: int = 6
+## Quanto o crescimento acelera. Não soma entre cuidadores.
+@export_range(1.0, 2.0) var care_growth_mult: float = 1.5

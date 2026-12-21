@@ -11,8 +11,18 @@ const CHECKED: Array[StringName] = [
 	&"max_health", &"strength", &"max_stamina", &"max_torpor",
 	&"health_per_level", &"health_per_point", &"strength_per_point",
 ]
-## Espécies em ordem de porte, da menor para a maior.
-const SIZE_ORDER: Array[StringName] = [&"compsognathus", &"deinonychus", &"stegosaurus", &"triceratops"]
+## Todas as espécies que devem ter ficha.
+const ALL_SPECIES: Array[StringName] = [
+	&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops",
+]
+## Ordem crescente da base de cada atributo (a do porte, com as exceções da spec:
+## o Parasaur tem Força menor que a do Nychus e mais Vigor que o Stego, por ser montaria).
+const ORDER: Dictionary = {
+	&"max_health": [&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops"],
+	&"strength": [&"compsognathus", &"parasaurolophus", &"deinonychus", &"stegosaurus", &"triceratops"],
+	&"max_stamina": [&"compsognathus", &"deinonychus", &"stegosaurus", &"parasaurolophus", &"triceratops"],
+	&"max_torpor": [&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops"],
+}
 ## Valores que coincidem com o padrão de propósito: espécie -> atributo -> motivo.
 const ALLOWED: Dictionary = {
 	&"triceratops": {
@@ -26,10 +36,11 @@ const ALLOWED: Dictionary = {
 	&"compsognathus": {
 		&"strength_per_point": "0,05 é o ritmo de Força da referência",
 	},
+	&"parasaurolophus": {
+		&"strength": "Força 10 é o padrão e é o número da spec (coice leve)",
+		&"strength_per_point": "0,05 é o ritmo de Força da referência",
+	},
 }
-## Atributos cuja base deve crescer com o porte.
-const GROWING: Array[StringName] = [&"max_health", &"strength", &"max_stamina", &"max_torpor"]
-
 var _fails: int = 0
 
 
@@ -41,13 +52,15 @@ func _initialize() -> void:
 			continue
 		var s := load("res://data/especies/" + file) as DinoSpecies
 		species[s.id] = s
-	_check(species.size() == SIZE_ORDER.size(), "fichas em data/especies = lista de porte (%d)" % species.size())
-	for id: StringName in SIZE_ORDER:
+	_check(species.size() == ALL_SPECIES.size(), "fichas em data/especies = lista de porte (%d)" % species.size())
+	for id: StringName in ALL_SPECIES:
 		_check(species.has(id), "existe a ficha de %s" % id)
 	for id: StringName in species:
 		_check_defaults(species[id] as DinoSpecies, defaults)
-	for attribute in GROWING:
+	for attribute: StringName in ORDER:
 		_check_growing(species, attribute)
+	for id: StringName in species:
+		_check_rideable(species[id] as DinoSpecies)
 	print("species_check: %s" % ("FALHOU (%d)" % _fails if _fails > 0 else "OK"))
 	quit(1 if _fails > 0 else 0)
 
@@ -64,7 +77,7 @@ func _check_defaults(s: DinoSpecies, defaults: DinoSpecies) -> void:
 
 func _check_growing(species: Dictionary, attribute: StringName) -> void:
 	var previous := -INF
-	for id: StringName in SIZE_ORDER:
+	for id: StringName in ORDER[attribute]:
 		if not species.has(id):
 			continue
 		var value := float((species[id] as DinoSpecies).get(attribute))
@@ -76,3 +89,12 @@ func _check(condition: bool, what: String) -> void:
 	if not condition:
 		_fails += 1
 		print("FAIL: ", what)
+
+
+## Regra do autor: todo dino com corpo de 3,0 m ou mais é montável, os menores não.
+## Montável exige sela da própria espécie; sem corpo suficiente, nem sela.
+func _check_rideable(s: DinoSpecies) -> void:
+	var big_enough: bool = s.body_length >= DinoSpecies.RIDE_MIN_BODY_LENGTH
+	_check(s.is_rideable == big_enough, "%s: montável = corpo >= %s m (corpo %s, montável %s)" % [s.id, DinoSpecies.RIDE_MIN_BODY_LENGTH, s.body_length, s.is_rideable])
+	_check(not s.is_rideable or s.saddle != null, "%s: montável tem sela" % s.id)
+	_check(s.is_rideable or s.saddle == null, "%s: sem montaria, sem sela" % s.id)

@@ -27,3 +27,14 @@ pixel_size = 0.008
 billboard = 1
 render_priority = 3
 texture = ExtResource("3")
+
+[node name="CareLabel" type="Label3D" parent="."]
+visible = false
+pixel_size = 0.008
+billboard = 1
+render_priority = 3
+outline_render_priority = 2
+modulate = Color(0.45, 0.9, 0.4, 1)
+text = "+"
+font_size = 40
+outline_size = 10

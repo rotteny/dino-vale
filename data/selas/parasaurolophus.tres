@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SaddleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/saddle_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/saddle_level.gd" id="2_level"]
+[ext_resource type="Resource" path="res://data/itens/saddle_parasaurolophus.tres" id="3_item"]
+
+[sub_resource type="Resource" id="Level_1"]
+script = ExtResource("2_level")
+name_key = "SADDLE_LEVEL_1"
+item = ExtResource("3_item")
+damage_reduction = 0.1
+
+[resource]
+script = ExtResource("1_data")
+levels = Array[ExtResource("2_level")]([SubResource("Level_1")])
