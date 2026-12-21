@@ -21,7 +21,7 @@ func setup() -> void:
 func get_prompt() -> String:
 	var dino_name := tr(dino.species.name_key)
 	if dino.health.is_dead():
-		return tr("PROMPT_HARVEST").format({"dino": dino_name})
+		return _get_carcass_prompt(dino_name)
 	if dino.taming.is_tamed():
 		var key := "PROMPT_OWNED"
 		var is_mine := dino.taming.is_owned_by(Player.get_local(get_tree()))
@@ -73,6 +73,26 @@ func interact(player: Player) -> void:
 		dino.taming.feed(player)
 	elif dino.taming.is_owned_by(player):
 		dino.change_order()
+
+
+## [E] no corpo: o que dá para pegar agora (carne, couro, sela). O couro só sai com o machado
+## na mão, e a linha avisa quando ele está no corpo e o jogador local não tem machado.
+func _get_carcass_prompt(dino_name: String) -> String:
+	var items := dino.carcass.describe_stock()
+	if dino.saddle_level > 0:
+		items += (", " if not items.is_empty() else "") + tr("CARCASS_SADDLE")
+	if items.is_empty():
+		return tr("PROMPT_CARCASS_LOOT").format({"dino": dino_name})
+	var prompt := tr("PROMPT_CARCASS").format({"items": items})
+	if dino.carcass.hide_left > 0 and not _local_has_axe():
+		prompt += "\n" + tr("PROMPT_CARCASS_HIDE_AXE")
+	return prompt
+
+
+func _local_has_axe() -> bool:
+	var local := Player.get_local(get_tree())
+	var tool := local.hotbar.get_equipped_tool() if local != null else null
+	return tool != null and tool.tool_kind == &"axe"
 
 
 ## Só dá para interagir com dino dormindo, domado ou morto.

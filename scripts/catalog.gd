@@ -25,6 +25,7 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/arrow_sleep.tres",
 	"res://data/itens/bow.tres",
 	"res://data/itens/meat.tres",
+	"res://data/itens/hide.tres",
 	"res://data/itens/ration_herbivore.tres",
 	"res://data/itens/ration_carnivore.tres",
 	"res://data/itens/kit_campfire.tres",

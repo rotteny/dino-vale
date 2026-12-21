@@ -25,6 +25,11 @@ signal unequip_requested(slot: EquipmentRules.Slot)
 
 ## Quantos slots a grade tem (6 colunas x 5 linhas).
 const SLOT_COUNT: int = 30
+## Janelas baixas (o padrão do projeto é 1152x648): o painel encolhe para caber entre o topo
+## da tela e a barra rápida. Margem de cima e o que a barra rápida e a vida ocupam embaixo, em px.
+const FIT_TOP_MARGIN: float = 6.0
+const FIT_BOTTOM_RESERVE: float = 66.0
+const FIT_SIDE_MARGIN: float = 8.0
 ## Chave do texto de cada tipo de item.
 const KIND_KEYS: Dictionary[ItemData.Kind, String] = {
 	ItemData.Kind.RESOURCE: "INV_KIND_RESOURCE",
@@ -111,6 +116,9 @@ func _ready() -> void:
 	_tools_tab.pressed.connect(_set_tab.bind(Tab.TOOLS))
 	_items_tab.pressed.connect(_set_tab.bind(Tab.ITEMS))
 	_install_button.pressed.connect(_on_install_pressed)
+	resized.connect(_fit_to_viewport)
+	visibility_changed.connect(_fit_to_viewport)
+	get_viewport().size_changed.connect(_fit_to_viewport)
 	_strip = EquipmentStrip.new()
 	_strip.slot_pressed.connect(unequip_requested.emit)
 	_slot_grid.get_parent().add_child(_strip)
@@ -550,3 +558,19 @@ func _describe_armor(item: ItemData) -> String:
 		var after := minf(before - (worn.damage_reduction if worn != null else 0.0) + item.damage_reduction, EquipmentRules.ARMOR_MAX_REDUCTION)
 		text += "\n" + tr("INV_EQUIP_CHANGE").format({"from": roundi(before * 100.0), "to": roundi(after * 100.0)})
 	return text
+
+
+## Encolhe o painel (sem mexer no desenho) quando a janela é baixa demais para ele: em
+## 1280x720 ou mais nada muda; em 1152x648 ele cabe acima da barra rápida em vez de passar
+## do topo da tela. A escala é em torno do centro, que já fica acima do centro da tela.
+func _fit_to_viewport() -> void:
+	if not is_inside_tree():
+		return
+	var view := get_viewport_rect().size
+	var free_height := view.y - FIT_TOP_MARGIN - FIT_BOTTOM_RESERVE
+	var free_width := view.x - 2.0 * FIT_SIDE_MARGIN
+	var factor := 1.0
+	if size.y > 0.0 and size.x > 0.0:
+		factor = minf(1.0, minf(free_height / size.y, free_width / size.x))
+	pivot_offset = size * 0.5
+	scale = Vector2(factor, factor)

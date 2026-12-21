@@ -14,6 +14,9 @@ extends CharacterBody3D
 
 ## A sela foi colocada, tirada ou melhorada (em todos os computadores).
 signal saddle_changed
+## Só quem hospeda: o corpo de um selvagem sumiu (saque acabou ou apodreceu). O mundo repõe a vaga
+## depois de `species.respawn_seconds`, contados daqui, uma vez só por corpo.
+signal wild_corpse_cleared(species: DinoSpecies, home: Vector3)
 
 ## Novos estados entram no fim: o save guarda a ordem pelo número.
 enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED, WORK, MATE, FORAGE }
@@ -205,7 +208,6 @@ var _scan_left: float = 0.0
 var _interest_target: Node3D
 var _interest_left: float = 0.0
 var _hunt_rest_left: float = 0.0
-var _meat_left: int = 0
 ## Segundos desde o último golpe de quem ele persegue.
 var _since_provoked: float = 0.0
 ## Segundos desde o último golpe recebido (de alguém, não de fome).
@@ -253,6 +255,7 @@ var _shown_speed: float = 0.0
 @onready var _shape: CollisionShape3D = $CollisionShape3D
 @onready var _nameplate: Nameplate = $Nameplate
 @onready var _wounds: Wounds = $Wounds
+@onready var carcass: Carcass = $Carcass
 @onready var _state_sync: MultiplayerSynchronizer = $StateSync
 
 
@@ -266,12 +269,12 @@ func _ready() -> void:
 			genes = DinoGenes.from_dict(birth_data["genes"])
 			growth_age = 0.0
 		_publish_motion()
-	_meat_left = species.meat_amount
 	_pair_check_left = randf() * PAIR_CHECK_SECONDS
 	taming.setup(species, genes)
 	_setup_body()
 	_setup_model()
 	health.changed.connect(_on_health_changed)
+	carcass.changed.connect(_interaction.refresh)
 	if species.bag_capacity > 0.0:
 		bag = DinoBag.new()
 		bag.name = "Bag"
@@ -291,6 +294,7 @@ func _ready() -> void:
 	taming.tamed.connect(_on_tamed)
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
+	carcass.rotted.connect(_on_carcass_rotted)
 	health.damaged.connect(breeding.on_damaged)
 	breeding.status_changed.connect(_interaction.refresh)
 	if species.cares_for_young:
@@ -686,16 +690,44 @@ func strike() -> void:
 	_play("Attack")
 
 
-## Entrega a carne do corpo, que some quando acaba.
+## [E] no corpo: a carne vai toda para a mochila; com o machado na mão, o couro e a quitina
+## também. A sela e a carga saem junto. O corpo só some quando não resta nada de nada.
 func harvest(player: Player) -> void:
-	_meat_left -= player.inventory.add_item(species.meat_item, _meat_left)
+	if is_queued_for_deletion() or not health.is_dead():
+		return
+	var tool := player.hotbar.get_equipped_tool()
+	carcass.give_to_player(player, tool != null and tool.tool_kind == &"axe")
 	_take_saddle_loot(player)
 	if bag != null:
 		bag.drain_to(player.inventory)
-	# O corpo só some quando não sobra nada: nem carne, nem sela, nem o que estava na bolsa.
-	if _meat_left == 0 and saddle_level == 0 and (bag == null or bag.is_empty()):
-		_interaction.queue_free()
-		queue_free()
+	clear_corpse_if_empty()
+
+
+## Só quem hospeda. Tira o corpo do mundo se não tem mais nada a oferecer: nem carne, couro ou
+## quitina, nem sela, nem o que estava na carga.
+func clear_corpse_if_empty() -> void:
+	if not carcass.has_stock() and saddle_level == 0 and (bag == null or bag.is_empty()):
+		_remove_corpse()
+
+
+## O tempo da carne e do couro acabou. O selvagem some inteiro; o domado perde só a carne e o
+## couro e fica enquanto houver sela ou carga (só o loot do corpo pode ser recuperado).
+func _on_carcass_rotted() -> void:
+	if taming.is_tamed():
+		clear_corpse_if_empty()
+	else:
+		_remove_corpse()
+
+
+## Só quem hospeda. Tira o corpo do mundo uma única vez e, se era de selvagem, avisa o mundo.
+func _remove_corpse() -> void:
+	if is_queued_for_deletion():
+		return
+	var was_wild := not taming.is_tamed()
+	_interaction.queue_free()
+	queue_free()
+	if was_wild:
+		wild_corpse_cleared.emit(species, _home)
 
 
 ## Quanto o corpo se estende do centro até a borda, numa direção.
@@ -1410,6 +1442,7 @@ func _get_saved_fraction(value: Variant, fallback: float) -> float:
 func _on_died() -> void:
 	_target = null
 	_enter(State.DEAD)
+	carcass.start_rotting()
 	taming.set_physics_process(false)
 	_interaction.refresh()
 	_become_corpse()
@@ -1450,7 +1483,7 @@ func _fit_shape_to_body() -> void:
 
 ## O que o save guarda de um dino vivo.
 func get_save_data() -> Dictionary:
-	return {
+	var data := {
 		"species": String(species.id),
 		"name": String(name),
 		"position": SaveGame.from_vector(global_position),
@@ -1471,6 +1504,10 @@ func get_save_data() -> Dictionary:
 		"saddle_level": saddle_level,
 		"bag": bag.get_save_data() if bag != null else {},
 	}
+	if health.is_dead():
+		data["dead"] = true
+		data.merge(carcass.get_save_data())
+	return data
 
 
 ## Devolve o dino ao estado salvo. Roda só em quem hospeda, logo depois do
@@ -1502,7 +1539,9 @@ func load_save_data(data: Dictionary) -> void:
 	# Save antigo não tem bolsa: ela volta vazia. Depois dos genes, que dão a capacidade.
 	if bag != null:
 		bag.load_save_data(data.get("bag"))
-	if taming.is_tamed():
+	if data.get("dead") == true or health.is_dead():
+		_restore_corpse(data)
+	elif taming.is_tamed():
 		# Só estas ordens existem: um save adulterado não pode pôr o dino em outro estado.
 		var saved_order := DinoGenes.to_int(data["order"], State.FOLLOW)
 		# Colher sozinho acabou: quem estava colhendo (FORAGE) fica no posto de "ficar".
@@ -1514,6 +1553,17 @@ func load_save_data(data: Dictionary) -> void:
 		_on_knocked_out()
 	_interaction.refresh()
 	_publish_motion()
+
+
+## Corpo salvo: volta deitado, com o estoque e o relógio de apodrecer que o save guardou.
+## Não dispara `died`: a vida já está em zero e ninguém reage a uma morte que já aconteceu.
+func _restore_corpse(data: Dictionary) -> void:
+	health.set_health(0.0)
+	_target = null
+	_enter(State.DEAD)
+	taming.set_physics_process(false)
+	carcass.load_save_data(data, true)
+	_become_corpse()
 
 
 ## Filhote que acabou de nascer: já é do dono, com a barriga cheia, e o segue.
