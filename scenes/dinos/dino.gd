@@ -504,7 +504,7 @@ func _is_skittish() -> bool:
 
 
 ## Caçador selvagem perde o interesse no alvo de tempos em tempos e procura
-## outro à vista. Sem outro, volta ao mesmo e o relógio recomeça. Domado
+## outro à vista. Sem outro, desiste e descansa (_give_up_chase). Domado
 ## não faz isso: a busca de presa poderia escolher o próprio dono.
 func _update_interest(delta: float) -> void:
 	if species.sight_range <= 0.0 or taming.is_tamed():
@@ -520,7 +520,17 @@ func _update_interest(delta: float) -> void:
 	if other:
 		_target = other
 	else:
-		_interest_target = null
+		_give_up_chase()
+
+
+## Sem outro alvo à vista, o caçador larga a perseguição, descansa sem caçar
+## por hunt_rest e volta a passear perto da própria casa. Não muda a casa
+## para onde parou, como o _calm_down faz, senão ficaria rondando o jogador.
+func _give_up_chase() -> void:
+	_interest_target = null
+	_target = null
+	_hunt_rest_left = species.hunt_rest
+	_enter(State.IDLE)
 
 
 ## O ser à vista mais perto que ele pode caçar, ignorando `ignored`.
