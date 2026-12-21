@@ -10,12 +10,18 @@ const ICON_GAP: float = 32.0
 ## Até esta distância a placa tem o tamanho normal; depois cresce para dar leitura.
 const READABLE_DISTANCE: float = 7.0
 const MAX_SCALE: float = 3.0
-## Além disso ela some, para não poluir a tela.
-const HIDE_DISTANCE: float = 40.0
+## Só quem está perto lê a placa: até esta distância, em metros, entre o jogador e a
+## borda do corpo do dino (no centro, a de um dino comprido nunca apareceria inteira).
+const SHOW_DISTANCE: float = 5.0
+## Depois de aparecer, ela some só um pouco mais longe, para não piscar no limite.
+const HIDE_MARGIN: float = 0.5
 ## Distância do coração do casal até o ícone do sexo, em pixels.
 const PAIR_GAP: float = 36.0
 const PAIR_COLOR: Color = Color(1.0, 0.3, 0.4)
 
+var _is_near: bool = false
+
+@onready var _dino: Dino = get_parent() as Dino
 @onready var _title_label: Label3D = $TitleLabel
 @onready var _sex_sprite: Sprite3D = $SexSprite
 @onready var _pair_sprite: Sprite3D = $PairSprite
@@ -25,10 +31,20 @@ func _process(_delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
-	var distance := global_position.distance_to(camera.global_position)
+	_is_near = _get_player_distance() <= SHOW_DISTANCE + (HIDE_MARGIN if _is_near else 0.0)
 	# Encolher a zero esconde sem mexer no visible, que é usado pela montaria.
-	var size := clampf(distance / READABLE_DISTANCE, 1.0, MAX_SCALE)
-	scale = Vector3.ONE * (size if distance < HIDE_DISTANCE else 0.001)
+	var size := clampf(global_position.distance_to(camera.global_position) / READABLE_DISTANCE, 1.0, MAX_SCALE)
+	scale = Vector3.ONE * (size if _is_near else 0.001)
+
+
+## Metros, no plano do chão, do jogador deste computador até a borda do corpo. Conta
+## o jogador e não a câmera, senão o zoom mudaria o que dá para ler.
+func _get_player_distance() -> float:
+	var player := Player.get_local(get_tree())
+	if player == null:
+		return INF
+	var offset := player.global_position - _dino.global_position
+	return Vector2(offset.x, offset.z).length() - _dino.species.body_length * 0.5
 
 
 ## Com has_pair, mostra um coração pequeno ao lado do sexo (bônus de casal).
