@@ -142,8 +142,6 @@ func spawn_pickup(item: ItemData, amount: int, at: Transform3D) -> Pickup:
 ## hospeda cria eles de novo; os outros recebem os que ainda existirem.
 func _take_initial_nodes() -> void:
 	for container: Node in [get_node_or_null("Dinos"), get_node_or_null("Pickups")]:
-		if container == null:
-			continue
 		for child: Node3D in container.get_children():
 			var data := {"name": String(child.name), "transform": child.transform}
 			if child is Dino:
@@ -596,26 +594,32 @@ func _load_world(saved: Dictionary) -> void:
 			bush.load_save_data(saved["bushes"][bush_name])
 
 
-## Reserva e relógio de cada árvore e rocha, pelo nome do nó.
+## Os grupos de nós do mapa que guardam fontes com reserva (árvores, rochas e grama).
+func _get_resource_containers() -> Array[Node]:
+	var containers: Array[Node] = []
+	for container_name in ["Trees", "Rocks", "Grass"]:
+		var container := get_node_or_null(container_name)
+		if container != null:
+			containers.append(container)
+	return containers
+
+
+## Reserva e relógio de cada árvore, rocha e tufo de grama, pelo nome do nó.
 func _collect_resources() -> Dictionary:
 	var resources := {}
-	for container: Node in [get_node_or_null("Trees"), get_node_or_null("Rocks")]:
-		if container == null:
-			continue
+	for container: Node in _get_resource_containers():
 		for source: Node in container.get_children():
 			if source is ResourceNode:
 				resources[String(source.name)] = (source as ResourceNode).get_save_data()
 	return resources
 
 
-## Devolve às árvores e rochas o que o save guardou. Save antigo não tem a chave: tudo
-## de pé e cheio. Dado malformado é ignorado e o resto vale.
+## Devolve às fontes o que o save guardou. Save antigo não tem a chave (ou não tem a
+## grama): tudo de pé e cheio. Dado malformado é ignorado e o resto vale.
 func _load_resources(saved: Variant) -> void:
 	if not saved is Dictionary:
 		return
-	for container: Node in [get_node_or_null("Trees"), get_node_or_null("Rocks")]:
-		if container == null:
-			continue
+	for container: Node in _get_resource_containers():
 		for source: Node in container.get_children():
 			if source is ResourceNode and (saved as Dictionary).has(String(source.name)):
 				(source as ResourceNode).load_save_data((saved as Dictionary)[String(source.name)])

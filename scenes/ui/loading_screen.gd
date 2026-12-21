@@ -15,7 +15,7 @@ const MIN_SECONDS: float = 1.0
 const MAX_SECONDS: float = 25.0
 const TIP_SECONDS: float = 6.0
 const FADE_SECONDS: float = 0.4
-const TIP_COUNT: int = 6
+const TIP_COUNT: int = 7
 ## Segundos até a barra chegar a 90% (os outros 10% são do fim da carga).
 const BAR_SECONDS: float = 3.0
 

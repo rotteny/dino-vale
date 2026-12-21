@@ -8,7 +8,8 @@ extends Node3D
 ## Com machado ou picareta equipados, o golpe também acha árvores (grupo `trees`)
 ## e rochas (grupo `rocks`) no alcance. O host conta os golpes certos no alvo
 ## atual e, a cada `hits` do ToolYield da ferramenta para aquele tipo de alvo, entrega
-## 1 unidade ao inventário (machado na árvore = madeira, picareta na árvore = palha).
+## 1 unidade ao inventário (machado na árvore = madeira, machado na rocha = sílex,
+## picareta na rocha = pedra).
 ## A unidade só sai se a fonte (ResourceNode) ainda tem reserva; o custo cai da reserva
 ## depois que o item entrou no inventário, e nunca no golpe.
 

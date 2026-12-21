@@ -74,7 +74,7 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 ## Vigor gasto por golpe.
 @export var tool_stamina: float = 8.0
 ## O que a ferramenta rende em cada tipo de alvo (machado na árvore = madeira,
-## picareta na árvore = palha, picareta na rocha = pedra). Alvo sem entrada não rende nada.
+## machado na rocha = sílex, picareta na rocha = pedra). Alvo sem entrada não rende nada.
 @export var tool_yields: Array[ToolYield] = []
 ## Tipo de munição que a arma dispara (o ammo_kind do item). Vazio = não dispara.
 @export var accepts_ammo: StringName = &""

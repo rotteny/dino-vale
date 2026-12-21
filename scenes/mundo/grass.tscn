@@ -1,0 +1,73 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/random_size.gd" id="rs"]
+[ext_resource type="Script" path="res://scenes/mundo/resource_node.gd" id="rn"]
+[ext_resource type="Script" path="res://scenes/mundo/grass_mesh.gd" id="gm"]
+[ext_resource type="Script" path="res://scenes/mundo/grass_picker.gd" id="gp"]
+[ext_resource type="Resource" path="res://data/itens/thatch.tres" id="thatch"]
+
+[sub_resource type="ArrayMesh" id="TuftMesh"]
+script = ExtResource("gm")
+
+[sub_resource type="SphereShape3D" id="PickShape"]
+radius = 0.7
+
+[sub_resource type="SceneReplicationConfig" id="StateConfig"]
+properties/0/path = NodePath(".:state")
+properties/0/spawn = true
+properties/0/replication_mode = 1
+properties/1/path = NodePath(".:reserve")
+properties/1/spawn = true
+properties/1/replication_mode = 1
+properties/2/path = NodePath(".:growth")
+properties/2/spawn = true
+properties/2/replication_mode = 1
+properties/3/path = NodePath(".:fall_yaw")
+properties/3/spawn = true
+properties/3/replication_mode = 1
+
+[node name="Grass" type="StaticBody3D" node_paths=PackedStringArray("picker") groups=["grass"]]
+collision_layer = 0
+script = ExtResource("rn")
+style = 2
+max_reserve = 4
+costs = {
+"thatch": 1
+}
+regrow_seconds = 180.0
+grow_seconds = 20.0
+min_growth = 0.2
+fall_seconds = 0.45
+block_margin = 0.5
+margin_follows_size = false
+log_key = ""
+hit_radius = 0.5
+solid = false
+picker = NodePath("Picker")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Tuft" type="MeshInstance3D" parent="Visual"]
+mesh = SubResource("TuftMesh")
+cast_shadow = 0
+
+[node name="Picker" type="Area3D" parent="." node_paths=PackedStringArray("source")]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("gp")
+source = NodePath("..")
+item = ExtResource("thatch")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Picker"]
+position = Vector3(0, 0.4, 0)
+shape = SubResource("PickShape")
+
+[node name="RandomSize" type="Node" parent="."]
+script = ExtResource("rs")
+min_scale = 0.9
+max_scale = 1.4
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.5
+replication_config = SubResource("StateConfig")
