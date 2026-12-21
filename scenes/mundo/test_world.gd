@@ -544,6 +544,7 @@ func save_world() -> void:
 		"pickups": pickups,
 		"structures": structures,
 		"bushes": bushes,
+		"resources": _collect_resources(),
 		"eggs": eggs,
 	})
 
@@ -580,10 +581,36 @@ func _load_world(saved: Dictionary) -> void:
 		var entry: Dictionary = (data as Dictionary).duplicate()
 		entry["position"] = SaveGame.to_vector(data["position"])
 		_egg_spawner.spawn(entry)
+	_load_resources(saved.get("resources"))
 	for bush_name: String in saved["bushes"]:
 		var bush := $Bushes.get_node_or_null(bush_name) as Bush
 		if bush:
 			bush.load_save_data(saved["bushes"][bush_name])
+
+
+## Reserva e relógio de cada árvore e rocha, pelo nome do nó.
+func _collect_resources() -> Dictionary:
+	var resources := {}
+	for container: Node in [get_node_or_null("Trees"), get_node_or_null("Rocks")]:
+		if container == null:
+			continue
+		for source: Node in container.get_children():
+			if source is ResourceNode:
+				resources[String(source.name)] = (source as ResourceNode).get_save_data()
+	return resources
+
+
+## Devolve às árvores e rochas o que o save guardou. Save antigo não tem a chave: tudo
+## de pé e cheio. Dado malformado é ignorado e o resto vale.
+func _load_resources(saved: Variant) -> void:
+	if not saved is Dictionary:
+		return
+	for container: Node in [get_node_or_null("Trees"), get_node_or_null("Rocks")]:
+		if container == null:
+			continue
+		for source: Node in container.get_children():
+			if source is ResourceNode and (saved as Dictionary).has(String(source.name)):
+				(source as ResourceNode).load_save_data((saved as Dictionary)[String(source.name)])
 
 
 ## Espécies que o mapa tem de fábrica, para o save saber quais este mundo já recebeu.

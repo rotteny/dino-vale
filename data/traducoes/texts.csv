@@ -59,6 +59,7 @@ ITEM_THATCH,Palha,Thatch
 RECIPE_SAWMILL,Serraria,Sawmill
 PROMPT_WORK,[E] {dino}: trabalhar: {station},[E] {dino}: work: {station}
 PROMPT_TAKE_PRODUCT,[E] {station}: pegar {item} ({count}/{capacity}),[E] {station}: take {item} ({count}/{capacity})
+PROMPT_WORK_NO_SOURCE,{station}: nada para colher por perto; esperando renascer,{station}: nothing to gather nearby; waiting for regrowth
 ITEM_COMPY_EGG,Ovo de Comp,Comp egg
 RECIPE_HENHOUSE,Ninhal,Nesting ground
 SPECIES_COMPSOGNATHUS,Comp,Comp
@@ -161,6 +162,8 @@ LOG_CRAFTED,Criado: {item} x{amount},Crafted: {item} x{amount}
 LOG_INSTALLED,Instalado: {item},Placed: {item}
 LOG_SPAWN_SET,Ponto de renascimento definido,Respawn point set
 LOG_TAMED,{name} foi domado,{name} was tamed
+LOG_TREE_FELLED,A árvore tombou,The tree fell
+LOG_ROCK_BROKEN,A pedra se partiu,The rock broke
 PROMPT_USE_STATION,[E] Usar {station},[E] Use {station}
 SCALE_BRONTOSAURUS,Brontossauro — ~22 m,Brontosaurus — ~22 m
 SCALE_TREX,T-Rex — ~12 m,T-Rex — ~12 m

@@ -1,6 +1,7 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/random_size.gd" id="rs"]
+[ext_resource type="Script" path="res://scenes/mundo/resource_node.gd" id="rn"]
 
 [sub_resource type="CylinderShape3D" id="TrunkShape"]
 radius = 0.3
@@ -26,18 +27,42 @@ bottom_radius = 1.4
 height = 3.0
 radial_segments = 8
 
+[sub_resource type="SceneReplicationConfig" id="StateConfig"]
+properties/0/path = NodePath(".:state")
+properties/0/spawn = true
+properties/0/replication_mode = 1
+properties/1/path = NodePath(".:reserve")
+properties/1/spawn = true
+properties/1/replication_mode = 1
+properties/2/path = NodePath(".:growth")
+properties/2/spawn = true
+properties/2/replication_mode = 1
+properties/3/path = NodePath(".:fall_yaw")
+properties/3/spawn = true
+properties/3/replication_mode = 1
+
 [node name="Tree" type="StaticBody3D" groups=["trees"]]
 collision_layer = 17
+script = ExtResource("rn")
+max_reserve = 36
+costs = {
+"thatch": 1,
+"wood": 3
+}
+regrow_seconds = 240.0
+grow_seconds = 60.0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 1, 0)
 shape = SubResource("TrunkShape")
 
-[node name="Trunk" type="MeshInstance3D" parent="."]
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Trunk" type="MeshInstance3D" parent="Visual"]
 position = Vector3(0, 1, 0)
 mesh = SubResource("TrunkMesh")
 
-[node name="Leaves" type="MeshInstance3D" parent="."]
+[node name="Leaves" type="MeshInstance3D" parent="Visual"]
 position = Vector3(0, 3.3, 0)
 mesh = SubResource("LeavesMesh")
 
@@ -45,3 +70,7 @@ mesh = SubResource("LeavesMesh")
 script = ExtResource("rs")
 min_scale = 0.65
 max_scale = 1.5
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.5
+replication_config = SubResource("StateConfig")

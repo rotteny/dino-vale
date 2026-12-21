@@ -1,6 +1,7 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/random_size.gd" id="rs"]
+[ext_resource type="Script" path="res://scenes/mundo/resource_node.gd" id="rn"]
 
 [sub_resource type="SphereShape3D" id="RockShape"]
 radius = 0.7
@@ -15,14 +16,43 @@ height = 1.4
 radial_segments = 7
 rings = 3
 
+[sub_resource type="SceneReplicationConfig" id="StateConfig"]
+properties/0/path = NodePath(".:state")
+properties/0/spawn = true
+properties/0/replication_mode = 1
+properties/1/path = NodePath(".:reserve")
+properties/1/spawn = true
+properties/1/replication_mode = 1
+properties/2/path = NodePath(".:growth")
+properties/2/spawn = true
+properties/2/replication_mode = 1
+properties/3/path = NodePath(".:fall_yaw")
+properties/3/spawn = true
+properties/3/replication_mode = 1
+
 [node name="Rock" type="StaticBody3D" groups=["rocks"]]
 collision_layer = 17
+script = ExtResource("rn")
+style = 1
+max_reserve = 8
+costs = {
+"stone": 1
+}
+regrow_seconds = 480.0
+grow_seconds = 30.0
+min_growth = 0.3
+fall_seconds = 1.4
+block_margin = 1.0
+margin_follows_size = false
+log_key = "LOG_ROCK_BROKEN"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.3, 0)
 shape = SubResource("RockShape")
 
-[node name="Mesh" type="MeshInstance3D" parent="."]
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Mesh" type="MeshInstance3D" parent="Visual"]
 position = Vector3(0, 0.3, 0)
 mesh = SubResource("RockMesh")
 
@@ -30,3 +60,7 @@ mesh = SubResource("RockMesh")
 script = ExtResource("rs")
 min_scale = 0.5
 max_scale = 1.9
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.5
+replication_config = SubResource("StateConfig")

@@ -55,6 +55,8 @@ const ATTRIBUTE_KEYS: Array[String] = [
 const WORK_ASSIGN_RANGE: float = 30.0
 ## Raio em volta do posto onde o dino procura árvores.
 const WORK_RADIUS: float = 20.0
+## Segundos entre uma busca de fonte e outra quando não há nenhuma no alcance.
+const WORK_SEARCH_SECONDS: float = 1.0
 const TREES_GROUP: StringName = &"trees"
 ## Anel em volta de um posto sem árvore onde o dino circula, em metros.
 const WORK_RING_MIN: float = 1.2
@@ -203,6 +205,7 @@ var _feed_check_left: float = 0.0
 var _pair_check_left: float = 0.0
 var _work_station: WorkStation
 var _work_tree: Node3D
+var _work_search_left: float = 0.0
 var _work_left: float = 0.0
 var _work_spot: Vector3
 ## Segundos até trocar de ponto no anel do posto.
@@ -947,6 +950,8 @@ func _calm_down() -> void:
 
 
 func _enter(state: State) -> void:
+	if _state == State.WORK and state != State.WORK and is_instance_valid(_work_station):
+		_work_station.report_source(self, true)
 	_state = state
 	_state_time = 0.0
 	match state:
@@ -1479,8 +1484,16 @@ func _process_work(delta: float) -> void:
 
 
 func _work_at_tree(delta: float) -> void:
-	if not is_instance_valid(_work_tree):
+	if not _has_work_source():
+		# Sem fonte colhível no alcance, espera e varre de novo a cada segundo.
+		_work_search_left -= delta
+		if _work_search_left > 0.0:
+			_stop()
+			_play("Idle")
+			return
 		_work_tree = _find_work_tree()
+		_work_search_left = 0.0 if _work_tree != null else WORK_SEARCH_SECONDS
+		_work_station.report_source(self, _work_tree != null)
 		if _work_tree == null:
 			_stop()
 			_play("Idle")
@@ -1499,6 +1512,8 @@ func _work_at_tree(delta: float) -> void:
 	_work_left -= delta
 	if _work_left <= 0.0:
 		_work_left = species.work_seconds
+		if not _take_from_source():
+			return
 		_play("Attack")
 		_work_station.add_product(1)
 	elif _action == "Attack" and not _animation.is_playing():
@@ -1528,10 +1543,31 @@ func _work_at_station(delta: float) -> void:
 		_work_station.add_product(1)
 
 
+## O alvo atual ainda existe e tem reserva (árvore que outro derrubou não serve).
+func _has_work_source() -> bool:
+	if not is_instance_valid(_work_tree):
+		return false
+	return not (_work_tree is ResourceNode) or (_work_tree as ResourceNode).is_harvestable()
+
+
+## Tira da reserva da fonte o custo do que o posto produz. Falso se ela acabou entre
+## dois ciclos: o dino descarta o alvo e procura outro, sem produzir.
+func _take_from_source() -> bool:
+	var source := _work_tree as ResourceNode
+	if source == null:
+		return true
+	if source.consume(_work_station.product, global_position, self):
+		return true
+	_work_tree = null
+	return false
+
+
 func _find_work_tree() -> Node3D:
 	var nearest: Node3D = null
 	var best := INF
 	for tree: Node3D in get_tree().get_nodes_in_group(TREES_GROUP):
+		if tree is ResourceNode and not (tree as ResourceNode).is_harvestable():
+			continue
 		if tree.global_position.distance_to(_work_station.global_position) > WORK_RADIUS:
 			continue
 		var distance := tree.global_position.distance_to(global_position)

@@ -26,6 +26,10 @@ var stored: int = 0
 var bonus_stored: int = 0
 ## Unidades produzidas desde o último subproduto. Só quem hospeda conta.
 var _produced_since_bonus: int = 0
+## Verdadeiro enquanto um dino do posto não acha fonte no alcance (replicado como `stored`).
+var no_source: bool = false
+## Quem avisou que não acha fonte: ids dos dinos. Só quem hospeda conta.
+var _starved: Dictionary = {}
 
 @onready var _count_label: Label3D = $CountLabel
 
@@ -46,6 +50,21 @@ func _ready() -> void:
 	add_to_group(STATIONS_GROUP)
 	$StateSync.delta_synchronized.connect(_refresh)
 	_refresh()
+
+
+## O dino avisa se achou fonte (`found`) ou não. Só quem hospeda chama.
+func report_source(dino: Node, found: bool) -> void:
+	if found:
+		_starved.erase(dino.get_instance_id())
+	else:
+		_starved[dino.get_instance_id()] = true
+	for id: int in _starved.keys():
+		if not is_instance_id_valid(id):
+			_starved.erase(id)
+	var starved := not _starved.is_empty()
+	if starved != no_source:
+		no_source = starved
+		_refresh()
 
 
 func is_full() -> bool:
@@ -75,6 +94,8 @@ func get_prompt() -> String:
 	})
 	if bonus_product != null and bonus_stored > 0:
 		text += " + %s x%d" % [tr(bonus_product.name_key), bonus_stored]
+	if no_source:
+		text += "\n" + tr("PROMPT_WORK_NO_SOURCE").format({"station": tr(name_key)})
 	return text
 
 

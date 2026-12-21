@@ -9,6 +9,8 @@ extends Node3D
 ## e rochas (grupo `rocks`) no alcance. O host conta os golpes certos no alvo
 ## atual e, a cada `hits` do ToolYield da ferramenta para aquele tipo de alvo, entrega
 ## 1 unidade ao inventário (machado na árvore = madeira, picareta na árvore = palha).
+## A unidade só sai se a fonte (ResourceNode) ainda tem reserva; o custo cai da reserva
+## depois que o item entrou no inventário, e nunca no golpe.
 
 ## Emitido a cada golpe dado, tenha acertado ou não.
 signal swung
@@ -99,6 +101,7 @@ func _request_hit(facing: Vector3) -> void:
 	# A folga evita recusar um pedido legítimo que a rede entregou adiantado.
 	_server_cooldown_left = (tool.tool_cooldown if tool else cooldown) * 0.8
 	var direction := facing.normalized()
+	_forget_spent_target()
 	var dino := _find_dino(direction)
 	if dino:
 		# Ninguém machuca dino domado por engano.
@@ -117,6 +120,9 @@ func _strike_resource(target: Node3D, tool: ItemData, direction: Vector3) -> voi
 	if target != _hit_target:
 		_hit_target = target
 		_hit_count = 0
+	# Fonte que já acabou (outro jogador deu o último golpe) não aceita golpe.
+	if target is ResourceNode and not (target as ResourceNode).is_harvestable():
+		return
 	var group := TREES_GROUP if target.is_in_group(TREES_GROUP) else ROCKS_GROUP
 	var gain := tool.get_tool_yield(group)
 	if not target.is_in_group(group) or gain == null:
@@ -133,7 +139,16 @@ func _strike_resource(target: Node3D, tool: ItemData, direction: Vector3) -> voi
 	# o próximo golpe tenta entregar de novo.
 	if player.inventory.add_item(gain.item, 1) > 0:
 		_hit_count = 0
+		if target is ResourceNode:
+			(target as ResourceNode).consume(gain.item, player.global_position, player)
 		_confirm_gain.rpc_id(get_multiplayer_authority(), gain.item.id, 1)
+
+
+## Esquece o alvo que acabou: quando ele voltar, a contagem recomeça do zero.
+func _forget_spent_target() -> void:
+	if _hit_target is ResourceNode and not (_hit_target as ResourceNode).is_harvestable():
+		_hit_target = null
+		_hit_count = 0
 
 
 ## Quantos golpes certos o alvo atual já recebeu (para a interface e os testes).
