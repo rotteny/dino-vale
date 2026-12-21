@@ -11,6 +11,8 @@ extends RefCounted
 
 ## Lado do ícone, em pixels.
 const ICON_SIZE: int = 96
+## Quantas vezes tenta desenhar um ícone que saiu vazio antes de desistir.
+const MAX_BAKE_ATTEMPTS: int = 10
 
 ## Uma textura por item. Começa transparente e é preenchida quando o quadro é desenhado.
 static var _cache: Dictionary[ItemData, ImageTexture] = {}
@@ -60,16 +62,30 @@ static func _bake(tree: SceneTree, content: Node3D, texture: ImageTexture) -> vo
 	var viewport := _make_viewport(content)
 	# Deferido: quem pediu o ícone pode estar no meio de um _ready, e a raiz ainda "ocupada".
 	tree.root.add_child.call_deferred(viewport)
-	# Dois quadros: um para o viewport entrar na árvore, outro para ser desenhado.
-	await RenderingServer.frame_post_draw
-	await RenderingServer.frame_post_draw
-	var image := viewport.get_texture().get_image() if is_instance_valid(viewport) else null
-	# Sem renderizador (--headless) a imagem vem vazia: o ícone fica transparente.
-	if image != null and not image.is_empty() and image.get_size() == Vector2i(ICON_SIZE, ICON_SIZE):
-		image.convert(Image.FORMAT_RGBA8)
-		texture.update(image)
-	if is_instance_valid(viewport):
-		viewport.queue_free()
+	# Sem renderizador (--headless) não há o que desenhar: o ícone fica transparente.
+	var attempts := 1 if DisplayServer.get_name() == "headless" else MAX_BAKE_ATTEMPTS
+	for attempt in attempts:
+		# Dois quadros: um para o viewport entrar na árvore, outro para ser desenhado.
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		if not is_instance_valid(viewport):
+			return
+		var image := viewport.get_texture().get_image()
+		if _has_pixels(image):
+			image.convert(Image.FORMAT_RGBA8)
+			texture.update(image)
+			break
+		# Saiu vazio (o quadro ainda não tinha sido desenhado, por exemplo enquanto
+		# o mundo carrega): pede para desenhar de novo e confere no próximo quadro.
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	viewport.queue_free()
+
+
+## A imagem tem o tamanho certo e algum pixel visível.
+static func _has_pixels(image: Image) -> bool:
+	if image == null or image.is_empty() or image.get_size() != Vector2i(ICON_SIZE, ICON_SIZE):
+		return false
+	return image.get_used_rect().size != Vector2i.ZERO
 
 
 ## O que será desenhado: a miniatura da construção (kit) ou a malha do item no mundo.
