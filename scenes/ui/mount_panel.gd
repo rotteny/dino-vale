@@ -17,6 +17,7 @@ var _mount: Dino
 ## Mostra um dino. Com null, esconde o painel.
 func bind_mount(dino: Dino) -> void:
 	if is_instance_valid(_mount):
+		_mount.genes_changed.disconnect(_on_genes_changed)
 		_mount.health.changed.disconnect(_on_health_changed)
 		_mount.stamina.stamina_changed.disconnect(_on_stamina_changed)
 		if _mount.bag != null:
@@ -30,6 +31,7 @@ func bind_mount(dino: Dino) -> void:
 	_name_label.text = _mount.get_title()
 	_sex_icon.texture = SexIcon.get_texture(_mount.genes.sex)
 	_sex_icon.modulate = SexIcon.get_color(_mount.genes.sex)
+	_mount.genes_changed.connect(_on_genes_changed)
 	_mount.health.changed.connect(_on_health_changed)
 	_mount.stamina.stamina_changed.connect(_on_stamina_changed)
 	if _mount.bag != null:
@@ -43,6 +45,12 @@ func bind_mount(dino: Dino) -> void:
 ## Texto da linha de carga (para os testes). Vazio se o dino não carrega.
 func get_cargo_text() -> String:
 	return _cargo_label.text if _cargo_label.visible else ""
+
+
+## O dino subiu de nível (ou os genes chegaram do host): o nome, com o nível, se refaz.
+func _on_genes_changed() -> void:
+	if is_instance_valid(_mount):
+		_name_label.text = _mount.get_title()
 
 
 func _on_health_changed(current: float, maximum: float) -> void:

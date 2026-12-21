@@ -411,3 +411,9 @@ func load_save_data(data: Variant) -> void:
 ## Quem saiu da partida deixa de ver o painel. O que estava na bolsa não muda.
 func _on_peer_left(peer_id: int) -> void:
 	_viewers.erase(peer_id)
+
+
+## Só quem hospeda: a capacidade pode ter mudado (a Carga subiu de nível). Refaz a linha de carga
+## de quem monta e manda a cópia nova a quem está com o painel aberto.
+func refresh_capacity() -> void:
+	_announce()

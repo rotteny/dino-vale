@@ -123,7 +123,7 @@ Garantias: nenhum `values[i]` passa de `100 x points[i]`; nível do filho contin
 
 ## 7. Experiência e treino (P)
 
-Tudo desta seção é proposta. Sem resposta do autor, o bloco 5 não deve ser feito.
+Aprovado pelo autor em 2026-12-21: até 20 níveis de treino, cerca de 10 h por dino.
 
 **Princípio:** só quem usa a função da espécie evolui; XP nasce de ação que **gasta recurso real** (a reserva do recurso, o abate), então a economia (recursos que se esgotam e renascem) já limita o ganho. Sem XP por andar, ficar parado, nem por bater em boneco.
 
@@ -283,8 +283,19 @@ A avaliação junta sorte nos pontos e nos sorteios; é a medida do atributo **p
 | | Se 10 h para 20 níveis de treino é demora ou prêmio; se 1 XP por golpe entre coletores e o alerta do Parasauro (60 por aviso) estão equilibrados |
 | | Se o rótulo "Fraco" em Vida desanima (não há descarte de dino: morte permanente e função única) |
 
-## 14. Perguntas ao autor (máximo 3)
+## 14. Perguntas ao autor (respondidas)
+
+**O autor respondeu sim às três em 2026-12-21.** Os blocos 3, 4 e 5 estão liberados.
 
 1. **Potencial por atributo (seção 5):** aceitar que cada dino nasce com um "potencial" escondido em cada atributo que enviesa os sorteios (sempre dentro de 40 a 100)? **Recomendo sim**, mas só depois de jogar o bloco 1; sem ele a diferença típica entre dois dinos iguais é de uns 7%.
 2. **Teto dos bônus e trava (seção 8):** bônus de causar somam com teto de +30%, bônus de receber multiplicam com piso 0,55, e nenhum golpe de dino tira mais de 90% da Vida máxima de um jogador? **Recomendo sim**: cobre o pior caso (Stego 90 a 13,9x a mão; Rex domado 90 com 173 de golpe).
 3. **Treino por uso (seção 7, P):** o dino ganha até 20 níveis usando a função (coletar, lutar, alertar), cerca de 10 h por dino, sem XP de filhote e perdido na morte? **Recomendo sim**, com o balde de 40 XP/min; se achar longo, trocar para 15 níveis (cerca de 7 h) é a alteração mais simples.
+
+## 15. Estado da implementação (2026-12-21)
+
+Blocos 1 a 5 implementados. O que mudou em relação ao texto acima (detalhes em `docs/decisoes.md`):
+
+- **Potencial (seção 5):** a fórmula virou `f = 40 + round(0,51 x potencial) + sorteio 0..9`, porque a literal não cumpre o critério 19 (médias 44 a 46 e 94 a 96). Potencial vazio de save antigo sorteia uniforme de 40 a 100.
+- **Qualidade (seção 9):** o desvio é `sqrt(0,082 x g + 0,000867 x g^2)`, com g = nível - 1, medido de novo com o potencial.
+- **Treino (seção 7):** as linhas de carcaça (Nychus) e do Carnotauro ficaram de fora até essas fontes existirem. O alerta de 60 XP rende no máximo o que o balde de 40 XP por minuto ainda deixa.
+- **Vínculo (seção 8):** só o casal está ligado; o vínculo entra em `Dino.get_cause_bonuses()` quando existir.

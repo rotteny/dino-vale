@@ -121,6 +121,7 @@ func feed_tick() -> void:
 			_warn_no_food(baby)
 		elif dino.bag.remove(item, 1) == 1:
 			baby.apply_hand_feed()
+			dino.training.on_care(baby)
 			_fed_until[key] = _clock + FEED_PAUSE_SECONDS
 			_warned.erase(key)
 			_tell_owner("LOG_BAG_FED", baby)

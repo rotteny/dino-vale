@@ -6,12 +6,16 @@ extends RefCounted
 
 ## Níveis mínimos para a qualidade dizer alguma coisa: com poucos níveis, é só acaso.
 const MIN_QUALITY_LEVEL: int = 10
-## Ganho médio de um ponto cheio por nível (0,20 de chance x 0,70 de ganho médio) e
-## desvio por raiz de nível (docs/specs/niveis-unicos.md, seção 9). A spec mediu 0,37 já com
-## o potencial por atributo (bloco 3); só com o sorteio do bloco 1 o desvio real é 0,29
-## (conta: raiz de 0,2 x E[f2] - 0,14^2 = 0,2905). Ao entrar o potencial, medir de novo.
+## Ganho médio de um ponto cheio por nível (0,20 de chance x 0,70 de ganho médio).
 const QUALITY_MEAN_PER_LEVEL: float = 0.14
-const QUALITY_DEVIATION: float = 0.29
+## Variância da qualidade (em pontos cheios) de um atributo depois de g = nível - 1 níveis,
+## com o potencial por atributo (bloco 3): LINEAR x g + QUADRATIC x g^2. O termo linear vem
+## dos sorteios (a chance de cada nível cair e o ganho dentro da faixa); o quadrático, do
+## potencial, que é fixo e por isso soma por nível, não por raiz de nível. Conta confirmada por
+## simulação de 20 000 dinos (desvio por raiz de nível: 0,30 no nível 10, 0,33 no 30, 0,34 no
+## 45, 0,40 no 90). Um desvio único erraria o extremo: no nível 90 daria 22% de Fraco.
+const QUALITY_VARIANCE_LINEAR: float = 0.082
+const QUALITY_VARIANCE_QUADRATIC: float = 0.000867
 ## Limites de z entre uma estrela e a seguinte (1 a 5 estrelas).
 const QUALITY_STEPS: Array[float] = [-1.0, -0.4, 0.4, 1.0]
 
@@ -58,7 +62,8 @@ static func get_quality(genes: DinoGenes, attribute: DinoGenes.Attribute) -> int
 	if level < MIN_QUALITY_LEVEL:
 		return 0
 	var gained := float(level - 1)
-	var z := (genes.get_effective_points(attribute) - QUALITY_MEAN_PER_LEVEL * gained) / (QUALITY_DEVIATION * sqrt(gained))
+	var deviation := sqrt(QUALITY_VARIANCE_LINEAR * gained + QUALITY_VARIANCE_QUADRATIC * gained * gained)
+	var z := (genes.get_effective_points(attribute) - QUALITY_MEAN_PER_LEVEL * gained) / deviation
 	var stars := 1
 	for step in QUALITY_STEPS:
 		if z >= step:

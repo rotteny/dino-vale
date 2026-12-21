@@ -31,6 +31,7 @@ const MAX_OWNER_LENGTH: int = 20
 var species_id: StringName
 var child_points: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
 var child_values: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
+var child_potential: PackedInt32Array = PackedInt32Array()
 var child_sex: DinoGenes.Sex = DinoGenes.Sex.FEMALE
 var mutations: int = 0
 var mutated_attr: int = -1
@@ -96,6 +97,7 @@ func get_child_genes() -> DinoGenes:
 	genes.sex = child_sex
 	genes.points = child_points
 	genes.values = child_values
+	genes.potential = child_potential
 	genes.mutations = mutations
 	genes.mutated_attr = mutated_attr
 	return genes
@@ -120,6 +122,7 @@ func load_data(data: Dictionary) -> bool:
 	var genes := DinoGenes.from_dict(data.get("genes", {}))
 	child_points = genes.points
 	child_values = genes.values
+	child_potential = genes.potential
 	child_sex = genes.sex
 	mutations = genes.mutations
 	mutated_attr = genes.mutated_attr

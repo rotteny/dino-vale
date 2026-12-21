@@ -48,6 +48,11 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 ## Segundos entre o começo do golpe e o impacto.
 @export var attack_hit_time: float = 0.35
 @export var attack_cooldown: float = 1.5
+## Velocidade da animação do golpe (1 = a do modelo). attack_hit_time já é o tempo final.
+@export var attack_speed: float = 1.0
+## Avança correndo no alvo até o instante do golpe, em vez de parar para golpear. Sem
+## isto, quem anda ou corre sai do alcance antes de a mordida acertar.
+@export var attack_lunge: bool = false
 ## Golpe de cauda, só de defesa: acerta quem está fora do cone frontal de 90 graus
 ## (atrás e dos lados) e, para isso, o dino vira as costas ao alvo antes de golpear.
 @export var strikes_behind: bool = false

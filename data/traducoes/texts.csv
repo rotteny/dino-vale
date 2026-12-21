@@ -353,3 +353,8 @@ PROMPT_CARCASS_HIDE_AXE,Couro: só com o machado na mão,Hide: only with the axe
 CARCASS_SADDLE,sela,saddle
 LOG_CARCASS_ROTTEN,A carcaça apodreceu,The carcass has rotted
 INV_TARGET_CARCASSES,carcaça,carcass
+UI_DINO_TRAINING,Treino {done}/{max},Training {done}/{max}
+UI_DINO_TRAINING_XP,{xp}/{need} XP,{xp}/{need} XP
+UI_DINO_TRAINING_DONE,Treino completo,Training complete
+NOTICE_DINO_LEVEL_UP,{dino} subiu para o nível {level}!,{dino} reached level {level}!
+NOTICE_DINO_LEVELS_UP,{dino} subiu {count} níveis!,{dino} gained {count} levels!

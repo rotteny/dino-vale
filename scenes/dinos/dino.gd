@@ -17,6 +17,8 @@ signal saddle_changed
 ## Só quem hospeda: o corpo de um selvagem sumiu (saque acabou ou apodreceu). O mundo repõe a vaga
 ## depois de `species.respawn_seconds`, contados daqui, uma vez só por corpo.
 signal wild_corpse_cleared(species: DinoSpecies, home: Vector3)
+## Os genes mudaram (nível, pontos, treino): a interface refaz o que mostra do dino.
+signal genes_changed
 
 ## Novos estados entram no fim: o save guarda a ordem pelo número.
 enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED, WORK, MATE, FORAGE }
@@ -90,6 +92,8 @@ const DETOURS: Array[float] = [0.0, 35.0, -35.0, 70.0, -70.0, 110.0, -110.0, 180
 const BEINGS_GROUP: StringName = &"beings"
 ## Segundos entre uma procura por presas e outra.
 const SCAN_INTERVAL: float = 0.5
+## O bote para a esta fração do alcance do golpe, para não atropelar o alvo.
+const LUNGE_STOP: float = 0.7
 ## Abertura do golpe: 0.5 pega quem está até 60 graus para cada lado da frente.
 const STRIKE_ARC: float = 0.5
 ## Cone da frente que o golpe de cauda não alcança: 90 graus, o cosseno de 45.
@@ -152,6 +156,7 @@ var is_cared: bool = false
 var bag: DinoBag
 var forager: Forager
 var gatherer: StrikeGatherer
+var training: DinoTraining
 ## O que a rede envia. Um Resource não viaja, então os genes vão em partes.
 var net_position: Vector3
 var net_yaw: float = 0.0
@@ -165,13 +170,19 @@ var net_points: PackedInt32Array:
 		# Uma cópia, senão a rede não perceberia que os pontos mudaram.
 		return genes.points.duplicate()
 	set(value):
+		var changed := genes.points != value
 		genes.points = value
+		if changed:
+			genes_changed.emit()
 ## Qualidade sorteada de cada atributo. Viaja junto dos pontos; o cliente só recebe, nunca sorteia.
 var net_values: PackedInt32Array:
 	get:
 		return genes.values.duplicate()
 	set(value):
+		var changed := genes.values != value
 		genes.values = DinoGenes.sanitize_net_values(value)
+		if changed:
+			genes_changed.emit()
 
 ## Mutação e idade também viajam: só servem para a cor, a placa e o tamanho.
 var net_mutations: int:
@@ -282,6 +293,8 @@ func _ready() -> void:
 		add_child(bag)
 	if species.alert_radius > 0.0:
 		add_child(Sentinel.create())
+	training = DinoTraining.create()
+	add_child(training)
 	if not is_multiplayer_authority():
 		global_position = net_position
 		rotation.y = net_yaw
@@ -345,7 +358,7 @@ func _physics_process(delta: float) -> void:
 		State.CHASE:
 			_process_chase(delta)
 		State.ATTACK:
-			_process_attack()
+			_process_attack(delta)
 		State.FLEE:
 			_process_flee(delta)
 		State.FOLLOW:
@@ -687,7 +700,7 @@ func strike() -> void:
 	_is_striking = true
 	_has_hit = false
 	_state_time = 0.0
-	_play("Attack")
+	_play("Attack", species.attack_speed)
 
 
 ## [E] no corpo: a carne vai toda para a mochila; com o machado na mão, o couro e a quitina
@@ -880,8 +893,6 @@ func _process_chase(delta: float) -> void:
 		_play("Run")
 		_move_towards(to_target, species.run_speed, delta)
 		return
-	# Alcançou: a briga renova o interesse. Só se cansa de quem não consegue pegar.
-	_interest_target = null
 	_stop()
 	_play("Idle")
 	# Quem golpeia com a cauda vira as costas ao alvo em vez de encará-lo.
@@ -891,9 +902,11 @@ func _process_chase(delta: float) -> void:
 		_enter(State.ATTACK)
 
 
-func _process_attack() -> void:
+func _process_attack(delta: float) -> void:
 	_stop()
-	_since_provoked += get_physics_process_delta_time()
+	if species.attack_lunge and not _has_hit:
+		_lunge(delta)
+	_since_provoked += delta
 	if not _has_hit and _state_time >= species.attack_hit_time:
 		_has_hit = true
 		_has_killed_target = false
@@ -904,6 +917,15 @@ func _process_attack() -> void:
 	if _state == State.ATTACK and not _animation.is_playing():
 		_cooldown_left = species.attack_cooldown
 		_enter(State.CHASE)
+
+
+## O bote: até o instante do golpe, segue correndo no alvo enquanto não encosta nele.
+func _lunge(delta: float) -> void:
+	if not is_instance_valid(_target):
+		return
+	var to_target := _flat(_target.global_position - global_position)
+	if to_target.length() > _get_reach(_target, to_target) * LUNGE_STOP:
+		_move_towards(to_target, species.run_speed, delta)
 
 
 func _process_flee(delta: float) -> void:
@@ -1016,7 +1038,7 @@ func _process_strike() -> void:
 func _strike_area() -> void:
 	# O mesmo golpe pode coletar de uma fonte e ferir quem está no arco.
 	if gatherer != null:
-		gatherer.gather()
+		training.on_gather(gatherer.gather())
 	var damage := get_strike_power()
 	if damage <= 0.0:
 		return
@@ -1029,18 +1051,31 @@ func _strike_area() -> void:
 			continue
 		if not _is_in_strike_arc(to_being):
 			continue
-		if Health.of(being).take_damage(damage, self) and being == _target:
+		var was_awake := not (being is Dino and (being as Dino).taming.is_asleep())
+		var killed := Health.of(being).take_damage(damage, self)
+		training.on_strike(being, was_awake, killed)
+		if being == _target:
+			# Acertou: a briga renova o interesse. Só se cansa de quem não consegue morder.
+			_interest_target = null
+		if killed and being == _target:
 			_has_killed_target = true
 
 
-## Poder real do golpe: Força x estágio de crescimento x bônus de casal. É o único ponto
-## que diz quanto o golpe vale: o dano em combate e a coleta (StrikeGatherer) usam este
-## valor, então um bônus novo (vínculo, no futuro) entra aqui e vale nos dois.
+## Poder real do golpe: Força x estágio de crescimento x bônus de causar (BonusRules). É o
+## único ponto que diz quanto o golpe vale: o dano em combate e a coleta (StrikeGatherer)
+## usam este valor, então um bônus novo entra em get_cause_bonuses e vale nos dois. A defesa
+## do alvo, a Aptidão e o rendimento da espécie entram depois, em quem usa o valor.
 func get_strike_power() -> float:
-	var power := _strength * get_damage_multiplier()
+	return _strength * get_damage_multiplier() * BonusRules.cause_multiplier(get_cause_bonuses())
+
+
+## Bônus de causar de agora (+0,10 = +10%), que se somam com teto. Hoje só o casal; o vínculo
+## (+0%, +3%, +6%, +10% por nível, spec seção 8) entra aqui quando existir.
+func get_cause_bonuses() -> Array[float]:
+	var bonuses: Array[float] = []
 	if has_mate:
-		power *= species.pair_damage_dealt
-	return power
+		bonuses.append(species.pair_damage_dealt - 1.0)
+	return bonuses
 
 
 ## O golpe desta espécie pega esta direção (plana, do dino até o alvo)?
@@ -1130,7 +1165,7 @@ func _enter(state: State) -> void:
 			_play("Run")
 		State.ATTACK:
 			_has_hit = false
-			_play("Attack")
+			_play("Attack", species.attack_speed)
 		State.WORK:
 			_work_left = species.work_seconds
 			_work_spot_left = 0.0
@@ -1408,12 +1443,26 @@ func _on_tamed() -> void:
 	_interaction.refresh()
 
 
-## Calcula Vida, Vigor e Força pelo nível e pelos pontos sorteados (DinoStats), e enche as barras.
-func _apply_genes() -> void:
+## Calcula Vida, Vigor e Força pelo nível e pelos pontos sorteados (DinoStats). Por padrão enche
+## as barras (doma, save); com `keep_bars`, o máximo sobe e a barra soma só o ganho.
+func _apply_genes(keep_bars: bool = false) -> void:
 	_strength = DinoStats.get_strength(species, genes)
-	stamina.reset(DinoStats.get_stamina(species, genes))
-	health.reset(DinoStats.get_health(species, genes))
+	if keep_bars:
+		stamina.raise_max(DinoStats.get_stamina(species, genes))
+		health.raise_max(DinoStats.get_health(species, genes))
+	else:
+		stamina.reset(DinoStats.get_stamina(species, genes))
+		health.reset(DinoStats.get_health(species, genes))
 	_refresh_nameplate()
+	genes_changed.emit()
+
+
+## Só no host: um nível de treino entrou. Refaz os atributos sem encher as barras e avisa a
+## bolsa (a Carga pode ter subido) e a interface (placa, painel de montaria, painel [I]).
+func apply_training_gain() -> void:
+	_apply_genes(true)
+	if bag != null:
+		bag.refresh_capacity()
 
 
 ## Fração de vida (0 a 1) que o save guardou. Save novo traz a fração; save
@@ -1492,6 +1541,9 @@ func get_save_data() -> Dictionary:
 		"sex": genes.sex,
 		"points": Array(genes.points),
 		"values": Array(genes.values),
+		"potential": Array(genes.potential),
+		"xp": genes.xp,
+		"trained": genes.trained,
 		"health_fraction": health.get_fraction(),
 		"stamina_fraction": stamina.get_fraction(),
 		"order": _order,
@@ -1517,6 +1569,11 @@ func load_save_data(data: Dictionary) -> void:
 	genes.points = DinoGenes.sanitize_points(data["points"])
 	# Save antigo não tem a qualidade: cada ponto vale o cheio, e os atributos ficam como eram.
 	genes.values = DinoGenes.sanitize_values(data.get("values"), genes.points)
+	# Sem potencial no save (dino antigo), os níveis futuros sorteiam uniforme.
+	genes.potential = DinoGenes.sanitize_potential(data.get("potential"))
+	# Treino: ausente (save antigo) vale zero; o limite de níveis e o de XP saem do sanitize.
+	genes.trained = DinoGenes.sanitize_trained(data.get("trained"))
+	genes.xp = DinoGenes.sanitize_xp(data.get("xp"), genes.trained)
 	# Saves antigos não têm estes campos: sem mutação e adulto.
 	genes.mutations = clampi(DinoGenes.to_int(data.get("mutations"), 0), 0, DinoGenes.MAX_MUTATIONS)
 	var attribute := DinoGenes.to_int(data.get("mutated_attr"), -1)
