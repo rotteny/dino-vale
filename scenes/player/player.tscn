@@ -19,6 +19,8 @@
 [ext_resource type="PackedScene" path="res://scenes/player/player_avatar.tscn" id="17"]
 [ext_resource type="Script" path="res://scenes/player/dismantler.gd" id="18"]
 [ext_resource type="Script" path="res://scenes/player/roof_cutaway.gd" id="19"]
+[ext_resource type="Script" path="res://scenes/player/equipment.gd" id="20"]
+[ext_resource type="Script" path="res://scenes/player/stance.gd" id="21"]
 
 [sub_resource type="SceneReplicationConfig" id="MovementConfig"]
 properties/0/path = NodePath(".:net_position")
@@ -33,6 +35,15 @@ properties/2/replication_mode = 1
 properties/3/path = NodePath(".:net_grounded")
 properties/3/spawn = false
 properties/3/replication_mode = 1
+properties/4/path = NodePath(".:net_stamina")
+properties/4/spawn = false
+properties/4/replication_mode = 2
+properties/5/path = NodePath(".:net_exhausted")
+properties/5/spawn = false
+properties/5/replication_mode = 2
+properties/6/path = NodePath(".:net_aiming")
+properties/6/spawn = false
+properties/6/replication_mode = 2
 
 [sub_resource type="SceneReplicationConfig" id="StateConfig"]
 properties/0/path = NodePath(".:player_name")
@@ -53,6 +64,21 @@ properties/4/replication_mode = 2
 properties/5/path = NodePath("Hotbar:equipped_id")
 properties/5/spawn = true
 properties/5/replication_mode = 2
+properties/6/path = NodePath("Equipment:chest")
+properties/6/spawn = true
+properties/6/replication_mode = 2
+properties/7/path = NodePath("Equipment:legs")
+properties/7/spawn = true
+properties/7/replication_mode = 2
+properties/8/path = NodePath("Equipment:feet")
+properties/8/spawn = true
+properties/8/replication_mode = 2
+properties/9/path = NodePath("Equipment:off_hand")
+properties/9/spawn = true
+properties/9/replication_mode = 2
+properties/10/path = NodePath("Equipment:is_blocking")
+properties/10/spawn = true
+properties/10/replication_mode = 2
 
 [sub_resource type="SphereShape3D" id="ReachShape"]
 radius = 1.5
@@ -120,6 +146,17 @@ arrow_scene = ExtResource("14")
 script = ExtResource("16")
 player = NodePath("..")
 inventory = NodePath("../Inventory")
+
+[node name="Equipment" type="Node" parent="." node_paths=PackedStringArray("player", "inventory", "hotbar", "health")]
+script = ExtResource("20")
+player = NodePath("..")
+inventory = NodePath("../Inventory")
+hotbar = NodePath("../Hotbar")
+health = NodePath("../Health")
+
+[node name="Stance" type="Node" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("21")
+player = NodePath("..")
 
 [node name="Rider" type="Node3D" parent="." node_paths=PackedStringArray("player")]
 script = ExtResource("15")

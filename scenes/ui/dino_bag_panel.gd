@@ -4,14 +4,12 @@ extends PanelContainer
 ## bolsa aceita, à direita o que está na bolsa. Os botões pedem ao host (DinoBag), que
 ## confere tudo; aqui só se mostra o que o host mandou.
 ##
-## Abre com [F] mirando no dino do jogador. O projeto não tem a ação no Input Map
-## (project.godot não foi tocado), então ela nasce em código (ensure_action).
+## Abre com [F] (ação open_dino_bag) mirando no dino do jogador.
 
 ## Aviso para o HUD mostrar (chave de texts.csv).
 signal notice(text_key: String)
 
 const ACTION: StringName = &"open_dino_bag"
-const OPEN_KEY: Key = KEY_F
 ## Quantas unidades o botão "tudo" pede, no máximo (o host limita de novo).
 const ALL_AMOUNT: int = DinoBag.MAX_REQUEST_AMOUNT
 const WAIT_SECONDS: float = 3.0
@@ -31,18 +29,7 @@ var _wait_left: float = 0.0
 @onready var _notice_label: Label = %NoticeLabel
 
 
-## Cria a ação [F] se o projeto ainda não a tem. Seguro de chamar várias vezes.
-static func ensure_action() -> void:
-	if InputMap.has_action(ACTION):
-		return
-	InputMap.add_action(ACTION)
-	var key := InputEventKey.new()
-	key.physical_keycode = OPEN_KEY
-	InputMap.action_add_event(ACTION, key)
-
-
 func _ready() -> void:
-	ensure_action()
 	hide()
 
 

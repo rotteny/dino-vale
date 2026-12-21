@@ -29,6 +29,7 @@ func _ready() -> void:
 func bind_hotbar(hotbar: Hotbar) -> void:
 	_hotbar = hotbar
 	hotbar.changed.connect(_refresh)
+	hotbar.player.equipment.changed.connect(_refresh)
 	_refresh()
 
 
@@ -47,5 +48,5 @@ func _refresh() -> void:
 	for index in _views.size():
 		var item := _hotbar.get_slot_item(index)
 		var amount := _hotbar.inventory.get_amount(item) if item else 0
-		var equipped := item != null and (item.id == _hotbar.equipped_id or item == active_ammo)
+		var equipped := item != null and (item.id == _hotbar.equipped_id or item == active_ammo or _hotbar.player.equipment.is_equipped(item))
 		_views[index].show_state(item, amount, equipped, show_cursor and index == _hotbar.selected_slot)

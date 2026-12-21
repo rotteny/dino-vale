@@ -5,7 +5,10 @@ extends Resource
 ## É só a "ficha" do item. Quantos o jogador tem fica no Inventory.
 
 ## Tipos de item mostrados no detalhe do inventário.
-enum Kind { RESOURCE, FOOD, RATION, BUILDING, TOOL, SADDLE }
+enum Kind { RESOURCE, FOOD, RATION, BUILDING, TOOL, SADDLE, ARMOR }
+
+## Onde o item é vestido ou segurado. Ferramenta e arma são da mão direita sem precisar disto.
+enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 
 ## Identificador único e estável. Será usado em saves e na rede.
 @export var id: StringName
@@ -48,6 +51,18 @@ enum Kind { RESOURCE, FOOD, RATION, BUILDING, TOOL, SADDLE }
 ## Nível da sela (1 em diante). Só vale com saddle_species.
 @export var saddle_level: int = 0
 
+@export_group("Equipamento")
+## Onde a peça é vestida (camisa, calça, botas) ou segurada (escudo, na mão esquerda).
+@export var equip_slot: EquipSlot = EquipSlot.NONE
+## Parte do dano de um golpe que a peça de roupa tira (0,08 = 8%). Os tetos ficam em EquipmentRules.
+@export_range(0.0, 1.0) var damage_reduction: float = 0.0
+## Parte do golpe de frente que o escudo bloqueia enquanto o botão direito está pressionado.
+@export_range(0.0, 1.0) var block_reduction: float = 0.0
+## Usa as duas mãos: enquanto está na mão direita, o escudo fica suspenso (arco).
+@export var two_handed: bool = false
+## Cor que a roupa tem no modelo do boneco (troca a cor da roupa Peasant).
+@export var worn_tint: Color = Color.WHITE
+
 @export_group("Ferramenta")
 ## Se não vazio, o item é uma ferramenta equipável: "axe" (árvores) ou
 ## "pickaxe" (rochas) ou "bow" (arco, veja BowShooter). Veja MeleeAttack.
@@ -84,6 +99,20 @@ func is_tool() -> bool:
 	return tool_kind != &""
 
 
+## Roupa ou escudo (vai nos slots de equipamento, fora a mão direita).
+func is_wearable() -> bool:
+	return equip_slot != EquipSlot.NONE
+
+
+## Dá para equipar: ferramenta/arma (mão direita) ou peça de equipamento.
+func is_equippable() -> bool:
+	return is_tool() or is_wearable()
+
+
+func is_shield() -> bool:
+	return equip_slot == EquipSlot.OFF_HAND and block_reduction > 0.0
+
+
 func is_saddle() -> bool:
 	return saddle_species != &"" and saddle_level > 0
 
@@ -112,6 +141,8 @@ func get_kind() -> Kind:
 		return Kind.BUILDING
 	if tool_kind != &"":
 		return Kind.TOOL
+	if equip_slot != EquipSlot.NONE:
+		return Kind.ARMOR
 	if is_saddle():
 		return Kind.SADDLE
 	if ration_diet != &"":

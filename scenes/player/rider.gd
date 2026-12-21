@@ -109,7 +109,7 @@ func _attach(dino: Dino) -> void:
 	player.collision_mask = 0
 	if is_multiplayer_authority():
 		player.interactor.set_enabled(false)
-		player.set_camera_distance(mounted_camera_distance)
+		player.set_camera_distance(mounted_camera_distance, true)
 	mounted.emit(_mount)
 
 
@@ -123,7 +123,7 @@ func _detach() -> void:
 	player.collision_mask = _foot_mask
 	if is_multiplayer_authority():
 		player.interactor.set_enabled(true)
-		player.set_camera_distance(foot_camera_distance)
+		player.set_camera_distance(foot_camera_distance, false)
 	dismounted.emit()
 
 

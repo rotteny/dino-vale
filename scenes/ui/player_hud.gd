@@ -7,6 +7,8 @@ signal quit_requested
 
 const PAUSE_SCENE: PackedScene = preload("res://scenes/ui/pause_menu.tscn")
 const BAG_PANEL_SCENE: PackedScene = preload("res://scenes/ui/dino_bag_panel.tscn")
+## Altura de uma linha do texto de interação, em pixels.
+const PROMPT_LINE_HEIGHT: float = 34.0
 
 ## Segundos que um aviso fica na tela antes de sumir.
 @export var notice_seconds: float = 2.0
@@ -40,7 +42,7 @@ var _dismantle_bar: ProgressBar
 @onready var _prompt_label: Label = %PromptLabel
 @onready var _notice_label: Label = %NoticeLabel
 @onready var _inventory_panel: InventoryPanel = %InventoryPanel
-@onready var _crosshair: Control = %Crosshair
+@onready var _crosshair: Crosshair = %Crosshair
 @onready var _taming_panel: TamingPanel = %TamingPanel
 @onready var _mount_panel: MountPanel = %MountPanel
 @onready var _build_hint_label: Label = %BuildHintLabel
@@ -119,6 +121,11 @@ func bind_player(player: Player) -> void:
 	_inventory_panel.bind_inventory(player.inventory)
 	_inventory_panel.set_station_check(player.is_near_station)
 	_inventory_panel.bind_hotbar(player.hotbar)
+	_inventory_panel.bind_equipment(player.equipment)
+	_inventory_panel.equip_requested.connect(player.equipment.toggle_item)
+	_inventory_panel.unequip_requested.connect(player.equipment.unequip_slot)
+	player.equipment.notice.connect(_on_equipment_notice)
+	player.stance.aiming_changed.connect(_crosshair.set_aiming)
 	_inventory_panel.hotbar_assign_requested.connect(player.hotbar.assign)
 	_hotbar_bar.bind_hotbar(player.hotbar)
 	_ammo_label.bind_hotbar(player.hotbar)
@@ -207,6 +214,10 @@ func _on_target_changed(target: Interactable) -> void:
 
 func _refresh_prompt() -> void:
 	_prompt_label.text = _target.get_prompt() if is_instance_valid(_target) else ""
+	# O texto da interação cresce para cima; o aviso passageiro fica sempre acima dele.
+	var lines := maxi(_prompt_label.text.count("\n") + 1, 1)
+	_notice_label.offset_bottom = _prompt_label.offset_bottom - lines * PROMPT_LINE_HEIGHT - 10.0
+	_notice_label.offset_top = _notice_label.offset_bottom - PROMPT_LINE_HEIGHT
 
 
 func _on_mounted(dino: Dino) -> void:
@@ -423,4 +434,11 @@ func _bind_dino_bag(player: Player) -> void:
 	add_child(bag_panel)
 	bag_panel.bind_player(player)
 	bag_panel.notice.connect(_show_notice)
-	bag_panel.visibility_changed.connect(func() -> void: _crosshair.visible = not bag_panel.visible)
+	bag_panel.visibility_changed.connect(func() -> void:
+		_crosshair.visible = not bag_panel.visible
+		_prompt_label.visible = not bag_panel.visible)
+
+
+## Aviso do equipamento ("Camisa equipada", "Guarda quebrada"...). O nome do item entra em {item}.
+func _on_equipment_notice(text_key: String, item_name_key: String) -> void:
+	_show_text(tr(text_key).format({"item": tr(item_name_key) if not item_name_key.is_empty() else ""}))

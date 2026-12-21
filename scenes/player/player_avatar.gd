@@ -27,6 +27,22 @@ const UPPER_BODY_ROOT: StringName = &"spine_02"
 const HAND_BONE: StringName = &"hand_r"
 const SKELETON_NAME: StringName = &"Skeleton3D"
 const ARROW_TOOL: StringName = &"bow"
+const OFF_HAND_BONE: StringName = &"hand_l"
+## Qual parte do modelo Peasant cada peça de roupa tinge (o fim do nome da malha).
+const WORN_PARTS: Dictionary[StringName, EquipmentRules.Slot] = {
+	&"Peasant_Body": EquipmentRules.Slot.CHEST,
+	&"Peasant_Arms": EquipmentRules.Slot.CHEST,
+	&"Peasant_Legs": EquipmentRules.Slot.LEGS,
+	&"Peasant_Feet": EquipmentRules.Slot.FEET,
+}
+## Só as superfícies com este material são a roupa (o resto do braço é pele).
+const WORN_MATERIAL_PREFIX: String = "MI_Peasant"
+## Escudo erguido: onde fica, no espaço do corpo do boneco (frente = +Z, esquerda = +X).
+const SHIELD_RAISED_AT: Vector3 = Vector3(0.16, 1.18, 0.42)
+## Quanto da pose de mira vale com o arco só na mão (sem mirar).
+const HELD_AIM_BLEND: float = 0.6
+## Escala da arma na mão em primeira pessoa (corpo escondido).
+const FIRST_PERSON_HELD_SCALE: float = 0.45
 ## Passo entre uma pose e outra, em segundos.
 const CROSSFADE: float = 0.18
 ## Tempo no ar antes de valer a pose de queda (ignora um solo que falha por um passo).
@@ -64,6 +80,15 @@ var _action_animation: AnimationNodeAnimation
 var _hand: BoneAttachment3D
 var _held_mesh: MeshInstance3D
 var _held_item: ItemData
+var _hand_left: BoneAttachment3D
+var _shield_lowered: MeshInstance3D
+var _shield_raised: MeshInstance3D
+var _shield_item: ItemData
+var _shield_is_raised: bool = false
+var _shield_is_suspended: bool = false
+var _worn: Dictionary[EquipmentRules.Slot, ItemData] = {}
+var _body_hidden: bool = false
+var _is_aiming_pose: bool = false
 
 var _last_position: Vector3
 var _has_last_position: bool = false
@@ -101,6 +126,73 @@ func get_gender() -> StringName:
 func set_held_item(item: ItemData) -> void:
 	_held_item = item
 	_apply_held_item()
+
+
+## A roupa que o boneco veste (null = a Peasant original, sem cor nova). A cor da peça
+## troca a cor da roupa Peasant (a textura sai: multiplicada, a calça preta não mudaria de cor);
+## pele, cabelo e olhos ficam como estão.
+func set_worn(chest: ItemData, legs: ItemData, feet: ItemData) -> void:
+	_worn = {
+		EquipmentRules.Slot.CHEST: chest,
+		EquipmentRules.Slot.LEGS: legs,
+		EquipmentRules.Slot.FEET: feet,
+	}
+	_apply_worn()
+
+
+## O escudo da mão esquerda: baixo ao lado do corpo, erguido à frente (botão direito) ou
+## escondido (null, ou suspenso por uma arma de duas mãos).
+func set_shield(item: ItemData, raised: bool, suspended: bool) -> void:
+	_shield_item = item
+	_shield_is_raised = raised
+	_shield_is_suspended = suspended
+	_apply_shield()
+
+
+## "none" (sem escudo), "hidden" (suspenso), "lowered" ou "raised". Para os testes.
+func get_shield_state() -> StringName:
+	if _shield_item == null:
+		return &"none"
+	if _shield_is_suspended:
+		return &"hidden"
+	return &"raised" if _shield_is_raised else &"lowered"
+
+
+## A malha do escudo que está aparecendo agora (null se nenhuma).
+func get_visible_shield() -> MeshInstance3D:
+	for mesh: MeshInstance3D in [_shield_raised, _shield_lowered]:
+		if mesh != null and mesh.visible:
+			return mesh
+	return null
+
+
+## Esconde o corpo (não a arma nem o escudo) só neste computador: a primeira pessoa e a
+## câmera colada no corpo. A sombra continua, só o desenho some.
+func set_body_hidden(hidden: bool) -> void:
+	_body_hidden = hidden
+	_apply_body_hidden()
+
+
+func is_body_hidden() -> bool:
+	return _body_hidden
+
+
+## O dono está mirando (botão direito com arma de disparo). Os outros recebem pela rede.
+func set_aiming_pose(on: bool) -> void:
+	_is_aiming_pose = on
+
+
+## O material efetivo de uma parte da roupa (null se a malha não existe). Para os testes.
+func get_worn_material(slot: EquipmentRules.Slot) -> BaseMaterial3D:
+	for mesh in _get_body_meshes():
+		if WORN_PARTS.get(_part_of(mesh), -1) != slot:
+			continue
+		for index in mesh.mesh.get_surface_count():
+			var override := mesh.get_surface_override_material(index) as BaseMaterial3D
+			if override != null:
+				return override
+		return mesh.mesh.surface_get_material(0) as BaseMaterial3D
+	return null
 
 
 ## Um passo de física: decide a pose pelo movimento. Chamado pelo Player, depois de ele se mover.
@@ -162,14 +254,19 @@ func _build_model() -> void:
 		_model.queue_free()
 		_model = null
 		_tree = null
+	if is_instance_valid(_shield_raised):
+		_shield_raised.queue_free()
 	_pose = &""
 	var scene := load(PlayerAppearance.MODEL_PATHS[_gender]) as PackedScene
 	_model = scene.instantiate() as Node3D
 	_pivot.add_child(_model)
 	var skeleton := get_skeleton()
 	_build_hand(skeleton)
+	_build_shield_nodes(skeleton)
 	_build_animation_tree(skeleton)
 	_apply_held_item()
+	_apply_worn()
+	_apply_body_hidden()
 
 
 func _build_hand(skeleton: Skeleton3D) -> void:
@@ -329,9 +426,14 @@ func _get_time_scale(pose: StringName) -> float:
 
 
 ## Com o arco na mão, o corpo de cima fica na pose de mira (improvisada: a do pacote é de pistola).
+## Só segurando, a pose vem pela metade; mirando (botão direito) ela fecha, e os outros
+## jogadores veem a diferença.
 func _update_aim(delta: float, mounted: bool) -> void:
 	var wants := _held_item != null and _held_item.tool_kind == ARROW_TOOL and not mounted
-	_aim_amount = move_toward(_aim_amount, 1.0 if wants else 0.0, delta * 6.0)
+	var target := 0.0
+	if wants:
+		target = 1.0 if _is_aiming_pose else HELD_AIM_BLEND
+	_aim_amount = move_toward(_aim_amount, target, delta * 6.0)
 	_tree.set("parameters/Aim/blend_amount", _aim_amount)
 
 
@@ -342,6 +444,7 @@ func _apply_held_item() -> void:
 	_held_mesh.visible = _held_item != null
 	if _held_item:
 		_held_mesh.transform = _get_held_transform(_held_item.tool_kind)
+		_apply_held_scale()
 
 
 ## Posição da ferramenta na mão, no espaço do osso da mão direita.
@@ -355,3 +458,84 @@ func _get_held_transform(kind: StringName) -> Transform3D:
 	# Em arma de cabo longo a mão segura perto da ponta de baixo; o arco, no meio.
 	var grip_along_handle := 0.0 if kind == ARROW_TOOL else 0.2
 	return Transform3D(basis, fist + basis.y * grip_along_handle)
+
+
+## As malhas do corpo (filhas diretas do esqueleto; ferramenta e escudo ficam nos encaixes).
+func _get_body_meshes() -> Array[MeshInstance3D]:
+	var meshes: Array[MeshInstance3D] = []
+	var skeleton := get_skeleton()
+	if skeleton == null:
+		return meshes
+	for child in skeleton.get_children():
+		if child is MeshInstance3D and (child as MeshInstance3D).mesh != null:
+			meshes.append(child)
+	return meshes
+
+
+## "Peasant_Body" de "Male_Peasant_Body".
+func _part_of(mesh: MeshInstance3D) -> StringName:
+	var parts := String(mesh.name).split("_")
+	return StringName("_".join(parts.slice(maxi(parts.size() - 2, 0))))
+
+
+func _apply_worn() -> void:
+	for mesh in _get_body_meshes():
+		var slot: int = WORN_PARTS.get(_part_of(mesh), -1)
+		if slot < 0:
+			continue
+		var worn := _worn.get(slot) as ItemData
+		for index in mesh.mesh.get_surface_count():
+			var base := mesh.mesh.surface_get_material(index) as BaseMaterial3D
+			if base == null or not base.resource_name.begins_with(WORN_MATERIAL_PREFIX):
+				continue
+			if worn == null:
+				mesh.set_surface_override_material(index, null)
+				continue
+			var tinted := base.duplicate() as BaseMaterial3D
+			# A cor multiplica a textura, e a Peasant é escura (calça preta): só tinge de verdade sem ela.
+			tinted.albedo_texture = null
+			tinted.albedo_color = worn.worn_tint
+			mesh.set_surface_override_material(index, tinted)
+
+
+func _apply_body_hidden() -> void:
+	var mode := GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if _body_hidden else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for mesh in _get_body_meshes():
+		mesh.cast_shadow = mode
+	_apply_held_scale()
+
+
+func _build_shield_nodes(skeleton: Skeleton3D) -> void:
+	_hand_left = BoneAttachment3D.new()
+	_hand_left.name = "OffHandAttachment"
+	_hand_left.bone_name = OFF_HAND_BONE
+	skeleton.add_child(_hand_left)
+	_shield_lowered = MeshInstance3D.new()
+	_shield_lowered.name = "ShieldLowered"
+	_hand_left.add_child(_shield_lowered)
+	_shield_raised = MeshInstance3D.new()
+	_shield_raised.name = "ShieldRaised"
+	_shield_raised.position = SHIELD_RAISED_AT
+	_pivot.add_child(_shield_raised)
+	_apply_shield()
+
+
+func _apply_shield() -> void:
+	if _shield_lowered == null:
+		return
+	var shown := _shield_item != null and not _shield_is_suspended
+	var mesh: Mesh = _shield_item.world_mesh if _shield_item != null else null
+	_shield_lowered.mesh = mesh
+	_shield_raised.mesh = mesh
+	_shield_lowered.visible = shown and not _shield_is_raised
+	_shield_raised.visible = shown and _shield_is_raised
+	# Escudo baixo: disco de lado, rente à perna, com a face para fora.
+	_shield_lowered.transform = Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3(0.0, 0.1, 0.0))
+
+
+## Em primeira pessoa a câmera fica na cabeça e a arma na mão ocuparia metade da tela:
+## ela encolhe (só no dono; o osso e a pegada seguem iguais) para deixar a mira livre.
+func _apply_held_scale() -> void:
+	if _held_mesh == null:
+		return
+	_held_mesh.transform.basis = _held_mesh.transform.basis.orthonormalized() * Basis.from_scale(Vector3.ONE * (FIRST_PERSON_HELD_SCALE if _body_hidden else 1.0))

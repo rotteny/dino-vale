@@ -18,6 +18,10 @@ signal install_requested(kit: ItemData)
 signal craft_requested(recipe: RecipeData)
 ## O jogador quer pôr o item na barra rápida (index -1 = no primeiro slot livre).
 signal hotbar_assign_requested(index: int, item: ItemData)
+## O jogador quer equipar (ou tirar, se já está equipado) este item.
+signal equip_requested(item: ItemData)
+## O jogador quer tirar o que está neste slot de equipamento.
+signal unequip_requested(slot: EquipmentRules.Slot)
 
 ## Quantos slots a grade tem (6 colunas x 5 linhas).
 const SLOT_COUNT: int = 30
@@ -29,12 +33,14 @@ const KIND_KEYS: Dictionary[ItemData.Kind, String] = {
 	ItemData.Kind.BUILDING: "INV_KIND_BUILDING",
 	ItemData.Kind.TOOL: "INV_KIND_TOOL",
 	ItemData.Kind.SADDLE: "INV_KIND_SADDLE",
+	ItemData.Kind.ARMOR: "INV_KIND_ARMOR",
 }
 
 ## Ids das entradas do menu de clique direito.
 const POPUP_INSTALL: int = 0
 const POPUP_CANCEL: int = 1
 const POPUP_TO_BAR: int = 2
+const POPUP_EQUIP: int = 3
 
 ## Abas da lista "Criar".
 enum Tab { BUILDINGS, TOOLS, ITEMS }
@@ -59,6 +65,8 @@ var _popup_item: ItemData
 ## O slot sob o mouse (para a tecla 1 a 9 atribuir).
 var _hovered_slot: InventorySlot
 var _hotbar: Hotbar
+var _equipment: Equipment
+var _strip: EquipmentStrip
 ## Diz se há uma estação deste id ao alcance do jogador. Sem ligação, nunca há.
 var _station_check: Callable = func(_id: StringName) -> bool: return false
 var _station_timer: float = 0.0
@@ -103,6 +111,10 @@ func _ready() -> void:
 	_tools_tab.pressed.connect(_set_tab.bind(Tab.TOOLS))
 	_items_tab.pressed.connect(_set_tab.bind(Tab.ITEMS))
 	_install_button.pressed.connect(_on_install_pressed)
+	_strip = EquipmentStrip.new()
+	_strip.slot_pressed.connect(unequip_requested.emit)
+	_slot_grid.get_parent().add_child(_strip)
+	_slot_grid.get_parent().move_child(_strip, _slot_grid.get_index())
 	_style_install_button()
 	_popup = PopupMenu.new()
 	_popup.id_pressed.connect(_on_popup_id)
@@ -238,9 +250,9 @@ func _set_tab(tab: Tab) -> void:
 		row.visible = _get_recipe_tab(row.recipe) == tab
 
 
-## Ferramenta e sela ficam na aba Ferramentas.
+## Ferramenta, sela, roupa e escudo ficam na aba Ferramentas.
 func _is_equipment(recipe: RecipeData) -> bool:
-	return recipe.is_tool() or (recipe.result_item != null and recipe.result_item.is_saddle())
+	return recipe.is_tool() or (recipe.result_item != null and (recipe.result_item.is_saddle() or recipe.result_item.is_wearable()))
 
 
 ## A aba onde a receita aparece.
@@ -270,6 +282,7 @@ func _refresh() -> void:
 	)
 	_refresh_rows()
 	_refresh_hotbar_tags()
+	_refresh_equipped_tags()
 	# O item selecionado pode ter acabado.
 	if _selected != null and _inventory.get_amount(_selected) > 0:
 		_pending_select = null
@@ -296,9 +309,11 @@ func _update_detail() -> void:
 	var item := _selected
 	_detail_empty.visible = item == null
 	_detail_content.visible = item != null
-	_install_button.visible = item != null and item.is_kit()
+	_install_button.visible = item != null and (item.is_kit() or item.is_equippable())
 	if item != null and item.is_kit():
 		_install_button.text = tr("INV_INSTALL_BUTTON").format({"name": tr(item.name_key)})
+	elif item != null and item.is_equippable():
+		_install_button.text = tr("INV_UNEQUIP" if _is_equipped(item) else "INV_EQUIP")
 	if item == null:
 		return
 	var amount := _inventory.get_amount(item) if _inventory else 0
@@ -337,6 +352,8 @@ func _describe_effect(item: ItemData) -> String:
 				"yields": "; ".join(parts),
 				"damage": "%.0f" % item.tool_damage,
 			})
+		ItemData.Kind.ARMOR:
+			return _describe_armor(item)
 		ItemData.Kind.SADDLE:
 			var protection := 0.0
 			var dino_name := ""
@@ -359,16 +376,20 @@ func _on_slot_pressed(slot: InventorySlot) -> void:
 	select_item(slot.item)
 
 
-## Duplo clique: kit é instalado; outros itens só ficam selecionados.
+## Duplo clique: kit é instalado, ferramenta e roupa equipam (ou tiram); outros itens só ficam selecionados.
 func _on_slot_activated(item: ItemData) -> void:
 	select_item(item)
 	if item.is_kit():
 		install_requested.emit(item)
+	elif item.is_equippable():
+		equip_requested.emit(item)
 
 
 func _on_install_pressed() -> void:
 	if _selected and _selected.is_kit():
 		install_requested.emit(_selected)
+	elif _selected and _selected.is_equippable():
+		equip_requested.emit(_selected)
 
 
 ## Foco inicial: o primeiro slot com item (ou o primeiro slot), para o teclado e o controle.
@@ -402,6 +423,8 @@ func open_slot_menu(slot: InventorySlot, at: Vector2) -> bool:
 	_popup.clear()
 	if slot.item.is_kit():
 		_popup.add_item(tr("INV_MENU_INSTALL"), POPUP_INSTALL)
+	if slot.item.is_equippable():
+		_popup.add_item(tr("INV_UNEQUIP" if _is_equipped(slot.item) else "INV_EQUIP"), POPUP_EQUIP)
 	_popup.add_item(tr("INV_MENU_TO_BAR"), POPUP_TO_BAR)
 	_popup.add_item(tr("INV_MENU_CANCEL"), POPUP_CANCEL)
 	_popup.popup(Rect2i(Vector2i(at), Vector2i.ZERO))
@@ -418,6 +441,8 @@ func _on_popup_id(id: int) -> void:
 	if _popup_item != null and _inventory.get_amount(_popup_item) > 0:
 		if id == POPUP_INSTALL and _popup_item.is_kit():
 			install_requested.emit(_popup_item)
+		elif id == POPUP_EQUIP and _popup_item.is_equippable():
+			equip_requested.emit(_popup_item)
 		elif id == POPUP_TO_BAR:
 			hotbar_assign_requested.emit(-1, _popup_item)
 	_popup_item = null
@@ -483,3 +508,45 @@ func _process(delta: float) -> void:
 	if _station_timer <= 0.0:
 		_station_timer = STATION_CHECK_SECONDS
 		_refresh_rows()
+
+
+## Liga a faixa e os selos ao equipamento do jogador.
+func bind_equipment(equipment: Equipment) -> void:
+	_equipment = equipment
+	_strip.bind_equipment(equipment)
+	if not equipment.changed.is_connected(_on_equipment_changed):
+		equipment.changed.connect(_on_equipment_changed)
+	_on_equipment_changed()
+
+
+func get_equipment_strip() -> EquipmentStrip:
+	return _strip
+
+
+func _on_equipment_changed() -> void:
+	_refresh_equipped_tags()
+	_update_detail()
+
+
+## O item está vestido ou na mão (sem equipamento ligado, nunca está)?
+func _is_equipped(item: ItemData) -> bool:
+	return _equipment != null and _equipment.is_equipped(item)
+
+
+func _refresh_equipped_tags() -> void:
+	for slot in _slots:
+		slot.set_equipped(slot.item != null and _is_equipped(slot.item))
+
+
+## Efeito da roupa ou do escudo, com a mudança de proteção ao selecionar uma peça que não está vestida.
+func _describe_armor(item: ItemData) -> String:
+	if item.is_shield():
+		return tr("INV_EFFECT_SHIELD").format({"percent": roundi(item.block_reduction * 100.0)})
+	var text := tr("INV_EFFECT_ARMOR").format({"percent": roundi(item.damage_reduction * 100.0)})
+	if _equipment != null and not _equipment.is_equipped(item):
+		var slot := EquipmentRules.slot_of(item)
+		var before := _equipment.get_armor_reduction()
+		var worn := _equipment.get_in_slot(slot as EquipmentRules.Slot)
+		var after := minf(before - (worn.damage_reduction if worn != null else 0.0) + item.damage_reduction, EquipmentRules.ARMOR_MAX_REDUCTION)
+		text += "\n" + tr("INV_EQUIP_CHANGE").format({"from": roundi(before * 100.0), "to": roundi(after * 100.0)})
+	return text

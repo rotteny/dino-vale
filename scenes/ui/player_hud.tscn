@@ -1,5 +1,6 @@
 [gd_scene load_steps=5 format=3]
 
+[ext_resource type="Script" path="res://scenes/ui/crosshair.gd" id="crosshair"]
 [ext_resource type="Script" path="res://scenes/ui/player_hud.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory_panel.tscn" id="2"]
 
@@ -42,12 +43,14 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -150.0
-offset_bottom = -120.0
+offset_top = -128.0
+offset_bottom = -98.0
+grow_vertical = 0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
+vertical_alignment = 2
 
 [node name="NoticeLabel" type="Label" parent="."]
 unique_name_in_owner = true
@@ -107,6 +110,7 @@ offset_right = 2.0
 offset_bottom = 2.0
 mouse_filter = 2
 color = Color(1, 1, 1, 0.8)
+script = ExtResource("crosshair")
 
 [node name="TamingPanel" parent="." instance=ExtResource("3")]
 unique_name_in_owner = true

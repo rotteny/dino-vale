@@ -44,7 +44,8 @@ func _add_part(box: BoxMesh, at: Transform3D, color: Color) -> void:
 	builder.commit(self)
 
 
-## Arco: três segmentos de madeira curvados para o lado e a corda esticada.
+## Arco: três segmentos de madeira que se encontram, curvados para o lado da corda,
+## e a corda esticada de uma ponta à outra.
 func _build_bow() -> void:
 	var wood := Color(0.45, 0.3, 0.17)
 	var middle := BoxMesh.new()
@@ -53,8 +54,8 @@ func _build_bow() -> void:
 	for direction: float in [1.0, -1.0]:
 		var limb := BoxMesh.new()
 		limb.size = Vector3(0.05, 0.3, 0.05)
-		var at := Transform3D(Basis(Vector3(0, 0, 1), direction * 0.45), Vector3(0.07, direction * 0.3, 0.0))
+		var at := Transform3D(Basis(Vector3(0, 0, 1), direction * 0.45), Vector3(-0.063, direction * 0.3, 0.0))
 		_add_part(limb, at, wood)
 	var string_box := BoxMesh.new()
-	string_box.size = Vector3(0.01, 0.8, 0.01)
-	_add_part(string_box, Transform3D(Basis.IDENTITY, Vector3(-0.1, 0.0, 0.0)), Color(0.85, 0.82, 0.7))
+	string_box.size = Vector3(0.01, 0.86, 0.01)
+	_add_part(string_box, Transform3D(Basis.IDENTITY, Vector3(-0.125, 0.0, 0.0)), Color(0.85, 0.82, 0.7))
