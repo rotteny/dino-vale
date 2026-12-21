@@ -1,5 +1,7 @@
 # Spec: Fogueira, comida e fome do jogador (bloco A) e pilão e narcótico (bloco B) (SHIRO, 2026-12-21)
 
+> **Atualização 2026-12-21:** o autor confirmou pólvora = fósforo + carvão. A fonte do sílex passa a ser a de `docs/specs/coleta-no-golpe.md`.
+
 Estado: proposta, nada implementado. Dois blocos independentes; o B depende do estrago do A (carne podre). Valores marcados (P) são provisórios e ajustáveis no editor. Base lida no código: fogueira `Campfire` (inicial 120 s, teto 300 s, palha 20 s, madeira 60 s, [E] gasta o combustível mais barato), `CookingPot` (lote único, 20 s), `Feeder` (estoque `{id: qtd}`, capacidade 60), `Inventory` (`Dictionary[ItemData,int]`, o host envia o dicionário inteiro a cada mudança), `Taming` (torpor máx. da espécie x (1 + 0,07 x níveis), queda 1/s dormindo, 3/s acordado após 5 s, `hit_penalty` 0,15 por golpe dormindo), dino domado com fome (`food_value` 8 fruta, 25 carne), jogador sem fome nem regeneração de vida (não encontrei nenhuma), SaveGame `VERSION = 1` rejeita versão diferente (só campos aditivos com `.get`).
 
 ## Regras do autor respeitadas

@@ -6,11 +6,11 @@ Legenda: **[existe]** já está no jogo, **[novo]** a criar. Eras: 1 palha e mad
 
 ## 0. Regras que valem para tudo
 
-1. **A ferramenta escolhe QUAL recurso sai.** Mão pega o que está solto; machado só rende de árvore; picareta só de rocha e veio. Trocar de ferramenta é trocar de recurso, não de quantidade.
+1. **A ferramenta escolhe QUAL recurso sai.** Mão pega o que está solto; machado rende madeira de árvore e sílex de rocha (P: o par machado/sílex é leitura nossa); picareta rende pedra de rocha e metal de veio. Trocar de ferramenta é trocar de recurso, não de quantidade.
 2. **Jogador coleta pouco, dino coleta muito.** Machado e picareta rendem 1 unidade a cada 10 golpes. O dino da função rende pelo menos 3x a taxa do jogador (alvo 4 a 5x), sem gastar vigor nem atenção. Conta: com 1 golpe por segundo (P: conferir o ritmo real em `melee_attack.gd`), o jogador faz 6/min; o dino deve fazer 18 a 30/min. Se o dino ficar abaixo de 3x, domar não compensa.
-3. **Poucos coletores universais, um por grupo:** plantas = Therizinosaurus; rocha e minério = Ankylosaurus; carcaça = Deinonychus; árvore = Triceratops; margem e mar = Baryonyx. Evita 20 dinos para 20 recursos.
+3. **Poucos coletores universais, um por grupo:** fibra = Therizinosaurus (sozinho) e Parasaurolophus (montado); metal e sílex = Ankylosaurus; pedra = Doedicurus; madeira = Stegosaurus; palha = Triceratops; carcaça = todo carnívoro; margem e mar = Baryonyx. **Todo golpe de dino domado que acerta o recurso dele coleta**, montado ou não; nenhum sai para coletar sozinho, só os especiais (ver `docs/specs/coleta-no-golpe.md`).
 4. **Produção passiva, sem matar:** esterco (todo dino), pena (muda de dino emplumado), mel (colmeia). Ver seção 3.
-5. **Raros caem por acaso da coleta comum** (chance por coleta, (P) 5 a 20%): seiva do machado em árvore, pedra lascada e gema da picareta, carvão mineral no veio fundo.
+5. **Raros caem por acaso da coleta comum** (chance por coleta, (P) 5 a 20%): seiva do machado em árvore, gema da picareta, carvão mineral no veio fundo.
 6. **Refinos curtos, 2:1 ou 1:2.** Estação melhor faz o mesmo refino mais rápido (seção 2).
 7. **Função secundária é permitida pelo GDD** ("uma principal e uma secundária"): usada em palha (Triceratops), esterco (todos) e peso (dinos de carga).
 
@@ -20,11 +20,11 @@ Existem 8 (`fiber`, `herb`, 3 frutas, `meat`, `compy_egg`, `stone`, `wood`); 16 
 
 | id | Nome | Fonte | Dino em escala | Era | Usos |
 |---|---|---|---|---|---|
-| `fiber` | Fibra | Mão, arbustos [existe] | Therizinosaurus | 1 | Corda, kits, rações |
-| `thatch` | Palha | Picareta em árvore, 1 a cada 3 golpes (P) [novo] | Therizinosaurus (futuro); Triceratops solta um pouco na serraria | 1 | Construção rústica, cama, isolar ovo |
-| `wood` | Madeira | Galho do chão na mão, machado em árvore (1 a cada 10 golpes) [existe] | Triceratops | 1 | Ferramentas, kits, lenha, tábua, construção, carvão vegetal |
-| `stone` | Pedra | Mão em pedra solta; picareta em rocha, 1 a cada 10 golpes [existe] | Ankylosaurus | 3 | Construção, forno, panela |
-| `flint` | Pedra lascada | Raro da picareta em rocha [novo] | Ankylosaurus | 1 | Faca, ponta, faísca |
+| `fiber` | Fibra | Mão, arbustos [existe] | Therizinosaurus, Parasaurolophus | 1 | Corda, kits, rações |
+| `thatch` | Palha | Grama alta, à mão [novo]; árvore só para o Triceratops | Triceratops | 1 | Construção rústica, cama, isolar ovo |
+| `wood` | Madeira | Galho do chão na mão, machado em árvore (1 a cada 10 golpes) [existe] | Stegosaurus | 1 | Ferramentas, kits, lenha, tábua, construção, carvão vegetal |
+| `stone` | Pedra | Mão em pedra solta; picareta em rocha, 1 a cada 10 golpes [existe] | Doedicurus | 3 | Construção, forno, panela |
+| `flint` | Sílex | Machado em rocha (P) [novo] | Ankylosaurus | 1 | Faca, ponta, faísca |
 | `ore` | Minério | Veio de rocha (montanha), picareta de pedra [novo] | Ankylosaurus | 4 | Lingote (`ore_iron`; `ore_copper` na era 5) |
 | `clay` | Argila | Margem de rio e lago [novo] | Baryonyx | 3 | Tijolo, vidro, potes |
 | `sand_salt` | Areia e sal | Praia e salina [novo] | Baryonyx | 4 | Vidro, conserva, argamassa |
@@ -45,7 +45,7 @@ Existem 8 (`fiber`, `herb`, 3 frutas, `meat`, `compy_egg`, `stone`, `wood`); 16 
 | `coal` | Carvão mineral | Raro da picareta em veio fundo [novo] | Ankylosaurus | 5 | Forja e caldeira |
 | `gem` | Gema | Marisco à mão; raro da picareta em geodo [novo] | Baryonyx (mergulho) | 5 | Lente do lampião, conforto |
 
-Ferramenta por recurso: mão = madeira (galho do chão), fibra, fruta, erva, pedra solta, mel, pena do chão. Machado = madeira (raro: seiva). Picareta = palha na árvore, pedra (raro: lascada), minério e carvão no veio, gema no geodo.
+Ferramenta por recurso: mão = madeira (galho do chão), fibra, fruta, erva, pedra solta, mel, pena do chão. Mão também = palha da grama alta. Machado = madeira (raro: seiva), sílex na rocha (P). Picareta = pedra, minério e carvão no veio, gema no geodo.
 
 ## 2. Refinados (14 ids) e estações
 
@@ -53,7 +53,7 @@ Progressão de criação (decisão do autor): **mão -> bancada rústica -> banc
 
 | Estação | Refinos que abre | Ferramentas e construção |
 |---|---|---|
-| Mão | `rope` (3 fibra, lento), `spark` (lascada + pedra) | Ferramenta de madeira e pedra, kits rústicos |
+| Mão | `rope` (3 fibra, lento) | Ferramenta de madeira e pedra, kits rústicos |
 | Bancada rústica [existe, bloco 16] | `plank` (1 madeira -> 1 tábua, 20 s), `rope` rápido | Machado (a picareta sai na mão desde 2026-12-21), construção da era 2, **sela de Trike nível 1 (bloco 24: 10 madeira, 8 fibra, 8 palha, 4 pedra; 10% de proteção)** |
 | Bancada de carpinteiro [novo] | `plank` 1 -> 2 (10 s), `tanned_hide` (couro + gordura, 3 min de espera) | Móveis, melhoria da sela (nível 2, 20%), bolsa de carga |
 | Forno de barro [novo] | `brick` (2 argila -> 1), `glass` (areia + carvão vegetal), `charcoal` (2 madeira -> 1), `preserved_meat` (carne + sal) | Construção da era 3, chaminé |
@@ -77,8 +77,8 @@ Moinho de pedra girado por dino (Triceratops ou Brachiosaurus) faz `flour` antes
 
 ## 4. Cadeias de produção (dino indispensável em negrito)
 
-1. Madeira: jogador tira pouco com machado; **Triceratops** na serraria tira 3x ou mais e solta palha de brinde -> bancada -> tábua -> casa era 2.
-2. Ferro: **Ankylosaurus** na pedreira -> minério -> forja + carvão vegetal (da madeira do **Triceratops**) -> lingote -> mesa de ferreiro -> ferramenta de ferro.
+1. Madeira: jogador tira pouco com machado; **Stegosaurus** golpeando árvores tira 3x ou mais -> serraria -> tábua -> casa era 2.
+2. Ferro: **Ankylosaurus** golpeando o veio -> minério -> forja + carvão vegetal (da madeira do **Stegosaurus**) -> lingote -> mesa de ferreiro -> ferramenta de ferro.
 3. Roça: esterco de qualquer dino -> composteira -> adubo -> grão colhido por **Therizinosaurus** -> farinha no moinho (**Brachiosaurus** gira) -> ração.
 4. Couro: **Deinonychus** caça -> couro e gordura -> carpinteiro -> couro curtido -> sela e bolsa de carga.
 5. Mar e vidro: **Baryonyx** junta argila e areia -> forno -> tijolo e vidro -> lampião e estufa.
@@ -97,9 +97,9 @@ Espécies futuras anotadas: **Therizinosaurus** (palha e fibra em escala); **Phi
 | 16 | Bancada rústica, machado, picareta, rochas, barra 1 a 9 | Existe; coleta pequena do jogador já nasce aqui (1 a cada 10 golpes) |
 | 17 | Arco, flechas, flecha tranquilizante, saco de dormir | Decidido pelo autor |
 | 18 | Galho e madeira viram `wood`; palha (picareta na árvore), fogueira com palha e madeira, palha nas receitas | Decidido pelo autor |
-| 19 | Serraria com Triceratops (madeira em escala, palha de brinde) e `plank` | Fecha o 3x do dino sobre o jogador |
+| 19 | Coleta no golpe (Stegosaurus na madeira, Triceratops na palha) e serraria que faz `plank` | Fecha o 3x do dino sobre o jogador |
 | 20 | Carcaça (couro, osso, gordura) e `rope`, `tanned_hide`, bancada de carpinteiro | Dá uso ao Deinonychus |
-| 21 | Pedreira do Ankylosaurus: pedra, lascada, `spark`; forno e `brick` | Era 3 |
+| 21 | Ankylosaurus (metal, sílex) e Doedicurus (pedra), fósforo; forno e `brick` | Era 3 |
 | 22 | Esterco, composteira, roça, grão, moinho, rações por dieta | Fecha a ração do GDD |
 | 23 | Argila, sal, bioma de pântano/praia; Baryonyx | Primeiro bioma novo |
 | 24 | Minério, forja, lingote, mesa de ferreiro; construção da era 4 | Marco forte de progressão |
@@ -111,7 +111,7 @@ Verificação por bloco: cada recurso novo precisa de fonte, ralo e dino; sem os
 ## 6. Em aberto e cortado
 
 - **Carcaça: couro/osso/gordura genéricos ou por espécie?** Adiado pelo autor. Enquanto isso, `hide`, `bone` e `fat` são provisórios e genéricos; trocar depois só muda a tabela de dados, não as cadeias.
-- Cortado (fora do GDD ou sem ralo): pólvora, enxofre, obsidiana, polímero, gasolina, eletrônicos, veneno como recurso (sonífero é erva), flor e cogumelo raros, partes de chefe (entram com o desenho dos chefes), lã e tosa (a pena cobre a produção passiva), refinaria industrial.
+- Cortado (fora do GDD ou sem ralo): enxofre, obsidiana, polímero, gasolina, eletrônicos, veneno como recurso (sonífero é erva), flor e cogumelo raros, partes de chefe (entram com o desenho dos chefes), lã e tosa (a pena cobre a produção passiva), refinaria industrial.
 - Fundidos: galho e madeira em `wood` (decisão do autor, menos um recurso); cristal e pérola em `gem`; cimento e pasta em `mortar`; quitina, queratina e casco de tartaruga em `shell` (só de insetos, exoesqueleto e tartaruga, nunca de dino ou mamífero); pelagem separada do couro (`fur`, mamíferos de frio); calcário, sal e areia em `sand_salt`.
 
 ## Pendências de decisão do autor

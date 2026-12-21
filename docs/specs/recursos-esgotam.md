@@ -1,5 +1,7 @@
 # Spec: Recursos que se esgotam e renascimento (SHIRO, 2026-12-21)
 
+> **Atualização 2026-12-21:** vale `docs/specs/coleta-no-golpe.md` onde houver conflito: fibra não é mais do Stego nem do Trike, a grama alta voltou (a recusa H foi revogada) e a serraria não tem mais dino.
+
 (P) = proposta a testar jogando. Contas sobre valores lidos do código e dos dados em 2026-12-21. Implementação é do `SORA`. Números de coleta por dino ficam em `docs/specs/atributos-por-especie.md` (outra instância); aqui uso o ritmo atual do Trike como referência (1 unidade a cada 4 s) e o troco quando aquele documento fechar.
 
 ## 1. Regras do autor (fixas)

@@ -1,5 +1,7 @@
 # Atributos por espécie (Comp, Nychus, Trike, Stego) e função de coleta
 
+> **Atualização 2026-12-21:** a seção 10 (coleta em postos) foi substituída por `docs/specs/coleta-no-golpe.md`: o dino coleta no golpe, e fibra não é mais do Stego nem do Trike.
+
 Regra do autor (2026-12-21): cada dino tem base de progressão própria, conforme espécie e tamanho. Vale para Vida, Vigor, Força, Carga e Aptidão. Todo valor é provisório e vem de conta; "precisa jogar" está marcado. Spec de design: nenhum código ou dado foi alterado.
 
 ## 1. Situação hoje (lido no código)
