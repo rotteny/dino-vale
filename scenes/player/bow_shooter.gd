@@ -50,7 +50,7 @@ func shoot() -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _request_shot(direction: Vector3, ammo_id: StringName) -> void:
-	if not multiplayer.is_server() or _server_cooldown_left > 0.0 or not direction.is_finite():
+	if not multiplayer.is_server() or player.is_dead() or _server_cooldown_left > 0.0 or not direction.is_finite():
 		return
 	# Quem hospeda decide pelo que ele mesmo sabe: arco na mão, a pé, munição de verdade.
 	var bow := player.hotbar.get_equipped_tool()

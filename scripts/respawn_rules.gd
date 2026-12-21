@@ -1,0 +1,94 @@
+class_name RespawnRules
+extends RefCounted
+## Regras do renascimento: que pontos de renascimento existem para um jogador e onde cai
+## o sorteio de um lugar aleatório. É genérico: qualquer nó no grupo `GROUP` que responda
+## a `get_respawn_kind()`, `get_respawn_owner()` e `get_respawn_position()` vira uma opção
+## da tela de morte, bastando listar o tipo em `POINT_KINDS`. A cama entrará assim.
+
+## Grupo dos nós que servem de ponto de renascimento.
+const GROUP: StringName = &"respawn_points"
+const KIND_SLEEPING_BAG: StringName = &"sleeping_bag"
+const KIND_RANDOM: StringName = &"random"
+## Tipos de ponto com dono, na ordem em que a tela os mostra: o tipo, a chave do texto do
+## botão e a chave do motivo quando o jogador não tem um.
+const POINT_KINDS: Array[Dictionary] = [
+	{"kind": &"sleeping_bag", "label": "DEATH_OPT_BAG", "missing": "DEATH_NO_BAG"},
+]
+## Tentativas do sorteio antes de voltar ao ponto de início.
+const MAX_ATTEMPTS: int = 40
+## Um caçador selvagem é um dino não domado que enxerga longe.
+const HUNTER_MIN_SIGHT: float = 0.1
+
+
+## Tipo pedido pela rede: só os conhecidos valem.
+static func is_known_kind(kind: StringName) -> bool:
+	if kind == KIND_RANDOM:
+		return true
+	for entry in POINT_KINDS:
+		if entry["kind"] == kind:
+			return true
+	return false
+
+
+## O ponto de renascimento deste tipo que pertence ao jogador, ou null. O primeiro válido vence.
+static func find_point(tree: SceneTree, kind: StringName, owner_name: String) -> Node3D:
+	if owner_name.is_empty():
+		return null
+	for node: Node in tree.get_nodes_in_group(GROUP):
+		var point := node as Node3D
+		if point == null or point.is_queued_for_deletion() or not point.has_method("get_respawn_kind"):
+			continue
+		if point.call("get_respawn_kind") == kind and point.call("get_respawn_owner") == owner_name:
+			return point
+	return null
+
+
+## Os tipos de ponto que o jogador tem agora (a tela e o host perguntam a mesma coisa).
+static func get_available_kinds(tree: SceneTree, owner_name: String) -> Array[StringName]:
+	var kinds: Array[StringName] = []
+	for entry in POINT_KINDS:
+		if find_point(tree, entry["kind"], owner_name) != null:
+			kinds.append(entry["kind"])
+	return kinds
+
+
+## Onde o jogador renasce neste tipo de ponto. Vetor não finito se não há.
+static func get_point_position(tree: SceneTree, kind: StringName, owner_name: String) -> Vector3:
+	var point := find_point(tree, kind, owner_name)
+	if point == null:
+		return Vector3(INF, INF, INF)
+	return point.call("get_respawn_position")
+
+
+## Algum caçador selvagem a menos de `clearance` metros de `spot`?
+static func has_hunter_near(tree: SceneTree, spot: Vector3, clearance: float) -> bool:
+	if clearance <= 0.0:
+		return false
+	for being: Node in tree.get_nodes_in_group(Dino.BEINGS_GROUP):
+		var dino := being as Dino
+		if dino == null or dino.health.is_dead() or dino.taming.is_tamed():
+			continue
+		if dino.species.sight_range < HUNTER_MIN_SIGHT:
+			continue
+		if dino.global_position.distance_to(spot) < clearance:
+			return true
+	return false
+
+
+## Sorteia um lugar livre num círculo ao redor de `center`. Devolve `fallback` se nenhuma das
+## tentativas serviu. O resultado é sempre um ponto finito.
+static func pick_random_spot(
+	space: PhysicsDirectSpaceState3D, tree: SceneTree, center: Vector3, radius: float,
+	rng: RandomNumberGenerator, hunter_clearance: float, fallback: Vector3,
+) -> Vector3:
+	var safe_radius := clampf(radius, 0.0, 200.0) if is_finite(radius) else 0.0
+	for attempt in MAX_ATTEMPTS:
+		var angle := rng.randf() * TAU
+		# A raiz quadrada espalha os pontos por igual na área, sem juntar no centro.
+		var distance := sqrt(rng.randf()) * safe_radius
+		var guess := center + Vector3(cos(angle) * distance, 0.0, sin(angle) * distance)
+		var spot := GroundProbe.find_free_ground(space, guess)
+		if not spot.is_finite() or has_hunter_near(tree, spot, hunter_clearance):
+			continue
+		return spot
+	return fallback

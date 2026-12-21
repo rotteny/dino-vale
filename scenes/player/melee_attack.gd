@@ -88,13 +88,13 @@ func _show_swing() -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _request_strike() -> void:
-	if multiplayer.is_server() and player.rider.is_mounted():
+	if multiplayer.is_server() and player.rider.is_mounted() and not player.is_dead():
 		player.rider.get_mount().strike()
 
 
 @rpc("authority", "call_local", "reliable")
 func _request_hit(facing: Vector3) -> void:
-	if not multiplayer.is_server() or _server_cooldown_left > 0.0 or not facing.is_finite():
+	if not multiplayer.is_server() or player.is_dead() or _server_cooldown_left > 0.0 or not facing.is_finite():
 		return
 	# Quem hospeda decide a ferramenta pelo que ele mesmo sabe, não pelo pedido.
 	var tool := player.hotbar.get_equipped_tool()

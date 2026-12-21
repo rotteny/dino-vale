@@ -84,7 +84,7 @@ func _find_nearest() -> Interactable:
 @rpc("authority", "call_local", "reliable")
 func _request_interact(target_path: NodePath) -> void:
 	var target := get_node_or_null(target_path) as Interactable
-	if multiplayer.is_server() and target and player.is_near(target):
+	if multiplayer.is_server() and target and not player.is_dead() and player.is_near(target):
 		target.interact(player)
 
 
@@ -92,7 +92,7 @@ func _request_interact(target_path: NodePath) -> void:
 ## der, avisa quem pediu.
 @rpc("authority", "call_local", "reliable")
 func _request_mate(target_path: NodePath) -> void:
-	if not multiplayer.is_server():
+	if not multiplayer.is_server() or player.is_dead():
 		return
 	var target := get_node_or_null(target_path) as DinoInteraction
 	if target == null or not player.is_near(target):
@@ -113,7 +113,7 @@ func _report_mate_failed(reason_key: String) -> void:
 ## Se não der, avisa quem pediu.
 @rpc("authority", "call_local", "reliable")
 func _request_feed(target_path: NodePath) -> void:
-	if not multiplayer.is_server():
+	if not multiplayer.is_server() or player.is_dead():
 		return
 	var target := get_node_or_null(target_path) as DinoInteraction
 	if target == null or not player.is_near(target):
@@ -133,7 +133,7 @@ func _report_feed_failed(reason_key: String) -> void:
 ## sela. Avisa quem pediu do resultado, seja a sela colocada ou o motivo da recusa.
 @rpc("authority", "call_local", "reliable")
 func _request_saddle(target_path: NodePath) -> void:
-	if not multiplayer.is_server():
+	if not multiplayer.is_server() or player.is_dead():
 		return
 	var target := get_node_or_null(target_path) as DinoInteraction
 	if target == null or not player.is_near(target):

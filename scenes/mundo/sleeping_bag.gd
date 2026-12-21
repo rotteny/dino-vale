@@ -31,6 +31,18 @@ static func find_for(tree: SceneTree, wanted_name: String) -> SleepingBag:
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	# Também é um ponto de renascimento genérico (a tela de morte pergunta ao grupo).
+	add_to_group(RespawnRules.GROUP)
+
+
+## Que tipo de ponto de renascimento é este (ver RespawnRules.POINT_KINDS).
+func get_respawn_kind() -> StringName:
+	return RespawnRules.KIND_SLEEPING_BAG
+
+
+## O jogador que renasce aqui (vazio = saco livre).
+func get_respawn_owner() -> String:
+	return bound_name
 
 
 ## Onde o jogador reaparece.

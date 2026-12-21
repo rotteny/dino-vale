@@ -357,6 +357,18 @@ UI_DINO_TRAINING_XP,{xp}/{need} XP,{xp}/{need} XP
 UI_DINO_TRAINING_DONE,Treino completo,Training complete
 NOTICE_DINO_LEVEL_UP,{dino} subiu para o nível {level}!,{dino} reached level {level}!
 NOTICE_DINO_LEVELS_UP,{dino} subiu {count} níveis!,{dino} gained {count} levels!
+DEATH_TITLE,Você morreu,You died
+DEATH_BELONGINGS,Seus pertences ficaram no local da morte,Your belongings were left where you died
+DEATH_NO_BELONGINGS,Você não tinha pertences para deixar,You had no belongings to leave behind
+DEATH_OPT_BAG,Saco de dormir,Sleeping bag
+DEATH_OPT_RANDOM,Lugar aleatório,Random spot
+DEATH_OPT_QUIT,Sair para o menu,Exit to menu
+DEATH_NO_BAG,Você não tem um saco de dormir,You have no sleeping bag
+DEATH_WAIT,Aguarde um instante...,One moment...
+DEATH_REFUSED,Esse ponto não está mais disponível,That spot is no longer available
+PROMPT_LOOT_BAG,[E] Pegar pertences de {name},[E] Pick up {name}'s belongings
+LOG_LOOT_ALL,Você pegou os pertences de {name},You picked up {name}'s belongings
+LOG_LOOT_PARTIAL,Parte dos pertences de {name} ficou na sacola (peso),Some of {name}'s belongings stayed in the bag (weight)
 ITEM_PLANK,Tábua,Plank
 PROMPT_SAWMILL,"[E] Serraria ({wood} madeira, {planks} tábuas)","[E] Sawmill ({wood} wood, {planks} planks)"
 SAWMILL_TITLE,Serraria,Sawmill

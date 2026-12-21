@@ -6,6 +6,7 @@ extends CanvasLayer
 signal quit_requested
 
 const PAUSE_SCENE: PackedScene = preload("res://scenes/ui/pause_menu.tscn")
+const DEATH_SCENE: PackedScene = preload("res://scenes/ui/death_screen.tscn")
 const BAG_PANEL_SCENE: PackedScene = preload("res://scenes/ui/dino_bag_panel.tscn")
 const SAWMILL_PANEL_SCENE: PackedScene = preload("res://scenes/ui/sawmill_panel.tscn")
 const STATS_PANEL_SCENE: PackedScene = preload("res://scenes/ui/dino_stats_panel.tscn")
@@ -26,6 +27,10 @@ var _ammo_label: AmmoLabel
 var _activity_log: ActivityLog
 var _alert_overlay: AlertOverlay
 var _pause_menu: PauseMenu
+var _death_screen: DeathScreen
+## Painéis dos dinos (criados ao ligar o jogador), para fechar na morte.
+var _bag_panel: DinoBagPanel
+var _stats_panel: DinoStatsPanel
 var _chat: ChatRelay
 ## Contorno de mira da coleta no golpe, enquanto monta um dino que coleta.
 var _aim: GatherAim
@@ -67,11 +72,19 @@ func _ready() -> void:
 	_pause_menu.opened.connect(_on_pause_toggled.bind(true))
 	_pause_menu.closed.connect(_on_pause_toggled.bind(false))
 	_pause_menu.quit_requested.connect(quit_requested.emit)
+	_death_screen = DEATH_SCENE.instantiate() as DeathScreen
+	add_child(_death_screen)
+	_death_screen.opened.connect(_on_death_opened)
+	_death_screen.closed.connect(_on_death_closed)
+	_death_screen.respawn_chosen.connect(_on_respawn_chosen)
+	_death_screen.quit_requested.connect(quit_requested.emit)
 	_mount_panel.cargo_full.connect(_on_cargo_full)
 	_aim = GatherAim.new()
 	add_child(_aim)
 	_activity_log.typing_changed.connect(_on_typing_changed)
 	_activity_log.message_submitted.connect(_on_chat_submitted)
+	# O chat continua usável com a tela de morte aberta: fica por cima dela.
+	move_child(_activity_log, -1)
 
 
 ## Moldura vermelha que pisca na borda da tela quando o jogador leva dano com o
@@ -105,8 +118,9 @@ func bind_player(player: Player) -> void:
 	_on_stamina_changed(player.stamina.get_stamina(), player.stamina.max_stamina)
 	player.health.changed.connect(_on_health_changed)
 	_last_health = player.health.get_health()
-	player.died.connect(_show_notice.bind("NOTICE_DIED"))
+	# O aviso "Você morreu" agora é o título da tela de morte (DeathScreen).
 	_on_health_changed(player.health.get_health(), player.health.max_health)
+	_death_screen.bind_player(player)
 	player.interactor.target_changed.connect(_on_target_changed)
 	player.inventory.item_rejected.connect(_on_item_rejected)
 	player.builder.build_failed.connect(_show_notice)
@@ -231,7 +245,7 @@ func _on_target_changed(target: Interactable) -> void:
 
 
 func _refresh_prompt() -> void:
-	_prompt_label.text = _target.get_prompt() if is_instance_valid(_target) else ""
+	_prompt_label.text = _target.get_prompt() if is_instance_valid(_target) and not _is_dead() else ""
 	# O texto da interação cresce para cima; o aviso passageiro fica sempre acima dele.
 	var lines := maxi(_prompt_label.text.count("\n") + 1, 1)
 	_notice_label.offset_bottom = _prompt_label.offset_bottom - lines * PROMPT_LINE_HEIGHT - 10.0
@@ -459,7 +473,8 @@ func _on_chat_submitted(text: String) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed(&"chat") or _player == null or _chat == null:
 		return
-	if _player.is_ui_busy() or _activity_log.is_typing():
+	# Morto também se conversa: só menus, construção e a própria digitação seguram o T.
+	if _player.is_menu_open() or _player.builder.is_input_locked() or _activity_log.is_typing():
 		return
 	_activity_log.begin_typing()
 	get_viewport().set_input_as_handled()
@@ -468,16 +483,19 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Digitando, o jogador fica parado e com o mouse livre (o mundo não pausa), e o
 ## inventário ignora o Tab para a tecla não abrir a mochila por baixo do texto.
 func _on_typing_changed(is_typing: bool) -> void:
-	_crosshair.visible = not is_typing
-	_inventory_panel.set_process_input(not is_typing)
+	_crosshair.visible = not is_typing and not _is_dead()
+	_inventory_panel.set_process_input(not is_typing and not _is_dead())
 	if _player:
 		_player.set_menu_open(is_typing)
+	if not is_typing and _is_dead():
+		_death_screen.focus_first.call_deferred()
 
 
 ## Painel da bolsa do dino (Parasauro): [F] mirando no dino. Ele cuida do próprio estado;
 ## aqui só entram o aviso e a mira (que some com o painel aberto).
 func _bind_dino_bag(player: Player) -> void:
 	var bag_panel := BAG_PANEL_SCENE.instantiate() as DinoBagPanel
+	_bag_panel = bag_panel
 	add_child(bag_panel)
 	bag_panel.bind_player(player)
 	bag_panel.notice.connect(_show_notice)
@@ -501,6 +519,7 @@ func _bind_sawmill_panel(player: Player) -> void:
 ## Painel de atributos do dino do jogador: [I] mirando no dino. Esconde a mira com o painel aberto.
 func _bind_dino_stats(player: Player) -> void:
 	var stats_panel := STATS_PANEL_SCENE.instantiate() as DinoStatsPanel
+	_stats_panel = stats_panel
 	add_child(stats_panel)
 	stats_panel.bind_player(player)
 	stats_panel.visibility_changed.connect(func() -> void:
@@ -511,3 +530,38 @@ func _bind_dino_stats(player: Player) -> void:
 ## Aviso do equipamento ("Camisa equipada", "Guarda quebrada"...). O nome do item entra em {item}.
 func _on_equipment_notice(text_key: String, item_name_key: String) -> void:
 	_show_text(tr(text_key).format({"item": tr(item_name_key) if not item_name_key.is_empty() else ""}))
+
+
+func _is_dead() -> bool:
+	return _player != null and _player.is_dead()
+
+
+## O jogador morreu: fecha tudo o que estava aberto (mochila, pausa, painéis de dino, construção)
+## e deixa só a tela de morte e o chat. O mundo continua rodando.
+func _on_death_opened() -> void:
+	_inventory_panel.set_open(false)
+	_inventory_panel.set_process_input(false)
+	_pause_menu.close()
+	_pause_menu.set_process_unhandled_input(false)
+	if _bag_panel != null:
+		_bag_panel.close()
+	if _stats_panel != null:
+		_stats_panel.close()
+	_taming_panel.bind_taming(null)
+	_player.builder.cancel_placement()
+	_crosshair.visible = false
+	_prompt_label.text = ""
+	_death_screen.focus_first.call_deferred()
+
+
+## Renasceu: o mundo volta ao normal.
+func _on_death_closed() -> void:
+	_crosshair.visible = not _activity_log.is_typing()
+	_inventory_panel.set_process_input(not _activity_log.is_typing())
+	_pause_menu.set_process_unhandled_input(true)
+	_refresh_prompt()
+
+
+func _on_respawn_chosen(kind: StringName) -> void:
+	if _player != null:
+		_player.request_respawn(kind)

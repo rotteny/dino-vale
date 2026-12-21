@@ -16,11 +16,12 @@ extends Node3D
 
 ## Poses de corpo inteiro, na ordem dos encaixes do nó de transição.
 const POSES: Array[StringName] = [
-	&"idle", &"walk", &"jog", &"sprint", &"jump_start", &"air", &"land", &"sit",
+	&"idle", &"walk", &"jog", &"sprint", &"jump_start", &"air", &"land", &"sit", &"dead",
 ]
 const POSE_ANIMATIONS: Dictionary[StringName, StringName] = {
 	&"idle": &"Idle", &"walk": &"Walk", &"jog": &"Jog_Fwd", &"sprint": &"Sprint",
 	&"jump_start": &"Jump_Start", &"air": &"Jump", &"land": &"Jump_Land", &"sit": &"Sitting_Idle",
+	&"dead": &"Death01",
 }
 ## Do osso daqui para cima (tronco, braços, cabeça) vale a animação de cima (golpe, mira).
 const UPPER_BODY_ROOT: StringName = &"spine_02"
@@ -203,7 +204,13 @@ func tick(delta: float) -> void:
 	var mounted := player.rider.is_mounted()
 	_pivot.position.y = move_toward(_pivot.position.y, -mounted_drop if mounted else 0.0, delta * 2.0)
 	_update_air(delta, mounted)
-	var pose := &"sit" if mounted else _pick_pose(velocity)
+	var pose: StringName
+	if player.is_dead():
+		pose = &"dead"
+	elif mounted:
+		pose = &"sit"
+	else:
+		pose = _pick_pose(velocity)
 	_set_pose(pose)
 	_tree.set("parameters/Scale/scale", _get_time_scale(pose))
 	_update_aim(delta, mounted)

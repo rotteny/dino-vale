@@ -274,7 +274,7 @@ func confirm_placement() -> void:
 ## O kit é identificado pelo id do item (curto e estável), nunca por caminho.
 @rpc("authority", "call_local", "reliable")
 func _request_build(kit_id: StringName, spot: Vector3, yaw: float, rise: float, expects_replace: bool = false) -> void:
-	if not multiplayer.is_server() or not spot.is_finite() or not is_finite(yaw):
+	if not multiplayer.is_server() or player.is_dead() or not spot.is_finite() or not is_finite(yaw):
 		return
 	var kit := Catalog.find_item(kit_id)
 	if kit == null or kit.placed_scene == null:

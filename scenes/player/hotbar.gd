@@ -223,6 +223,24 @@ func load_save_data(data: Dictionary) -> void:
 	changed.emit()
 
 
+## Só quem hospeda: troca a disposição da barra de uma vez (a morte esvazia, a sacolinha
+## devolve). Vale no host e no dono, que é quem guarda os slots; quem falta preencher
+## vira slot vazio. Não passa pelos outros computadores, que não conhecem o inventário.
+func set_layout_from_host(ids: Array) -> void:
+	if not multiplayer.is_server():
+		return
+	_apply_slots(_sanitize(ids))
+	var owner_id := get_multiplayer_authority()
+	if owner_id != multiplayer.get_unique_id() and owner_id in multiplayer.get_peers():
+		_receive_layout.rpc_id(owner_id, PackedStringArray(_slots))
+
+
+@rpc("any_peer", "reliable")
+func _receive_layout(raw: PackedStringArray) -> void:
+	if multiplayer.get_remote_sender_id() == 1 and raw.size() == SLOT_COUNT:
+		_apply_slots(_sanitize(raw))
+
+
 func _commit_slots(ids: Array[StringName]) -> void:
 	_apply_slots(ids)
 	_request_slots.rpc_id(1, PackedStringArray(ids))
