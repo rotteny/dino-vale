@@ -39,7 +39,7 @@ var _dismantle_bar: ProgressBar
 @onready var _prompt_label: Label = %PromptLabel
 @onready var _notice_label: Label = %NoticeLabel
 @onready var _inventory_panel: InventoryPanel = %InventoryPanel
-@onready var _crosshair: Control = %Crosshair
+@onready var _crosshair: Crosshair = %Crosshair
 @onready var _taming_panel: TamingPanel = %TamingPanel
 @onready var _mount_panel: MountPanel = %MountPanel
 @onready var _build_hint_label: Label = %BuildHintLabel
@@ -118,6 +118,11 @@ func bind_player(player: Player) -> void:
 	_inventory_panel.bind_inventory(player.inventory)
 	_inventory_panel.set_station_check(player.is_near_station)
 	_inventory_panel.bind_hotbar(player.hotbar)
+	_inventory_panel.bind_equipment(player.equipment)
+	_inventory_panel.equip_requested.connect(player.equipment.toggle_item)
+	_inventory_panel.unequip_requested.connect(player.equipment.unequip_slot)
+	player.equipment.notice.connect(_on_equipment_notice)
+	player.stance.aiming_changed.connect(_crosshair.set_aiming)
 	_inventory_panel.hotbar_assign_requested.connect(player.hotbar.assign)
 	_hotbar_bar.bind_hotbar(player.hotbar)
 	_ammo_label.bind_hotbar(player.hotbar)
@@ -412,3 +417,8 @@ func _on_typing_changed(is_typing: bool) -> void:
 	_inventory_panel.set_process_input(not is_typing)
 	if _player:
 		_player.set_menu_open(is_typing)
+
+
+## Aviso do equipamento ("Camisa equipada", "Guarda quebrada"...). O nome do item entra em {item}.
+func _on_equipment_notice(text_key: String, item_name_key: String) -> void:
+	_show_text(tr(text_key).format({"item": tr(item_name_key) if not item_name_key.is_empty() else ""}))

@@ -101,9 +101,9 @@ func _input(event: InputEvent) -> void:
 		rotate_placement(-1)
 	elif event.is_action_pressed("build_rotate_right", true):
 		rotate_placement(1)
-	elif event.is_action_pressed("build_height_up"):
+	elif event.is_action_pressed("build_height_up") and _adjusts_height():
 		change_rise(1)
-	elif event.is_action_pressed("build_height_down"):
+	elif event.is_action_pressed("build_height_down") and _adjusts_height():
 		change_rise(-1)
 	else:
 		return
@@ -425,3 +425,9 @@ func _clear_ghost() -> void:
 	if is_instance_valid(_ghost):
 		_ghost.queue_free()
 	_ghost = null
+
+
+## A roda do mouse só ajusta a altura ao instalar uma fundação. Nas outras peças ela passa
+## adiante e dá zoom na câmera.
+func _adjusts_height() -> bool:
+	return is_placing() and _placing.grid_piece == StructureRules.FLOOR

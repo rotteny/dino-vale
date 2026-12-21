@@ -70,8 +70,27 @@ func spend_stamina(amount: float) -> bool:
 	return true
 
 
-## Chamado a cada passo de física por quem corre.
-func update_stamina(is_sprinting: bool, delta: float) -> void:
+## Gasto do escudo ao absorver um golpe. Sem Vigor suficiente a guarda quebra: o Vigor vai
+## a zero (e só volta a valer depois da fração de recuperação) e devolve false.
+func spend_guard(amount: float) -> bool:
+	if not _is_exhausted and _stamina >= amount:
+		_rest_time = 0.0
+		_set_stamina(_stamina - amount)
+		return true
+	_rest_time = 0.0
+	_set_stamina(0.0)
+	# Já em zero, _set_stamina não muda nada: a trava precisa ser marcada aqui.
+	_is_exhausted = true
+	return false
+
+
+## Chamado a cada passo de física por quem corre. Com o escudo erguido (`is_guarding`) o
+## Vigor escorre devagar e a regeneração fica parada.
+func update_stamina(is_sprinting: bool, delta: float, is_guarding: bool = false) -> void:
+	if is_guarding and not is_sprinting:
+		_rest_time = 0.0
+		_set_stamina(_stamina - EquipmentRules.GUARD_VIGOR_PER_SECOND * delta)
+		return
 	if is_sprinting:
 		_rest_time = 0.0
 		_set_stamina(_stamina - sprint_cost * delta)

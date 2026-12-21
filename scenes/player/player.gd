@@ -53,6 +53,12 @@ var net_grounded: bool = true
 ## Quantos teleportes o dono já recebeu. Posições enviadas antes do último
 ## teleporte chegam atrasadas e são ignoradas, senão puxariam o corpo de volta.
 var net_teleports: int = 0
+## Vigor e cansaço do dono, para quem hospeda decidir o escudo (o Vigor é calculado no
+## computador do dono). Só quem hospeda confia nisto, e só para o escudo.
+var net_stamina: float = 100.0
+var net_exhausted: bool = false
+## O dono está mirando em primeira pessoa. Serve só para o boneco dos outros.
+var net_aiming: bool = false
 var _teleports: int = 0
 ## Verdadeiro com o menu do Tab aberto: o mouse fica livre e o jogador não age no mundo.
 var _menu_open: bool = false
@@ -67,6 +73,8 @@ var _menu_open: bool = false
 @onready var rider: Rider = $Rider
 @onready var melee_attack: MeleeAttack = $MeleeAttack
 @onready var hotbar: Hotbar = $Hotbar
+@onready var equipment: Equipment = $Equipment
+@onready var stance: Stance = $Stance
 @onready var dismantler: Dismantler = $Dismantler
 @onready var _camera_rig: CameraRig = $CameraRig
 @onready var _visual: Node3D = $Visual
@@ -110,10 +118,13 @@ func _ready() -> void:
 	_avatar.on_health_changed(health.get_health(), health.max_health)
 	health.changed.connect(_avatar.on_health_changed)
 	hotbar.equipped_changed.connect(_refresh_held_tool)
+	equipment.changed.connect(_refresh_gear)
 	_avatar.set_enabled(show_avatar)
 	_camera_rig.arm_close_changed.connect(_on_camera_close_changed)
+	_camera_rig.first_person_changed.connect(_on_first_person_changed)
 	_avatar.set_gender(gender)
 	_refresh_held_tool()
+	_refresh_gear()
 
 
 func _physics_process(delta: float) -> void:
@@ -127,6 +138,7 @@ func _simulate(delta: float) -> void:
 	if rider.is_mounted():
 		rider.follow_mount()
 	if not is_multiplayer_authority():
+		_avatar.set_aiming_pose(net_aiming)
 		if not rider.is_mounted() and net_teleports == _teleports:
 			NetMotion.follow_position(self, net_position, delta)
 			NetMotion.follow_yaw(_visual, net_yaw, delta)
@@ -145,21 +157,48 @@ func _simulate(delta: float) -> void:
 	net_yaw = _visual.rotation.y
 	net_teleports = _teleports
 	net_grounded = is_on_floor()
+	net_stamina = stamina.get_stamina()
+	net_exhausted = not stamina.can_sprint()
 
 
 func _process_on_foot(direction: Vector3, delta: float) -> void:
-	var is_sprinting := _wants_to_sprint(direction) and stamina.can_sprint()
-	stamina.update_stamina(is_sprinting, delta)
+	# Com o escudo erguido não se corre, e o Vigor escorre devagar com a regeneração parada.
+	var is_guarding := equipment.is_blocking
+	var is_sprinting := _wants_to_sprint(direction) and stamina.can_sprint() and not is_guarding and not is_aiming()
+	stamina.update_stamina(is_sprinting, delta, is_guarding)
 	_apply_vertical_motion(delta)
 	_apply_horizontal_motion(direction, sprint_speed if is_sprinting else walk_speed, delta)
-	_face_direction(direction, delta)
+	# Com o escudo erguido (ou mirando) o corpo olha para onde a câmera olha.
+	_face_direction(_get_view_direction() if is_guarding or is_aiming() else direction, delta)
 	move_and_slide()
 
 
-## Com a câmera colada na cabeça (dentro de um abrigo), o boneco some da vista do dono:
-## senão a câmera ficaria dentro dele.
-func _on_camera_close_changed(is_close: bool) -> void:
-	_avatar.visible = show_avatar and not is_close
+## O boneco some da vista do dono quando a câmera está dentro dele (colada por uma parede, num
+## abrigo). Em primeira pessoa só o corpo some: a arma continua na mão, à frente da câmera.
+func _on_camera_close_changed(_is_close: bool) -> void:
+	_refresh_avatar_visibility()
+
+
+func _on_first_person_changed(_on: bool) -> void:
+	_refresh_avatar_visibility()
+
+
+func _refresh_avatar_visibility() -> void:
+	var first_person := _camera_rig.is_first_person()
+	_avatar.visible = show_avatar and (first_person or not _camera_rig.is_close())
+	_avatar.set_body_hidden(first_person or _camera_rig.is_close())
+
+
+## Entra ou sai da mira em primeira pessoa (quem chama é a Stance, só no dono). Mirando se
+## anda, mas não se corre.
+func set_aiming(on: bool) -> void:
+	net_aiming = on
+	_camera_rig.set_first_person(on)
+	_avatar.set_aiming_pose(on)
+
+
+func is_aiming() -> bool:
+	return stance.is_aiming()
 
 
 ## Coloca o jogador num lugar, sem deslizar até lá.
@@ -263,8 +302,8 @@ func face(direction: Vector3) -> void:
 	_visual.rotation.y = atan2(-direction.x, -direction.z)
 
 
-func set_camera_distance(distance: float) -> void:
-	_camera_rig.set_distance(distance)
+func set_camera_distance(distance: float, mounted: bool = false) -> void:
+	_camera_rig.set_distance(distance, mounted)
 
 
 ## Direção de um ponto do corpo até onde a mira aponta.
@@ -315,6 +354,7 @@ func get_save_data() -> Dictionary:
 		"health": health.get_health(),
 		"inventory": inventory.get_save_data(),
 		"hotbar": hotbar.get_save_data(),
+		"equipment": equipment.get_save_data(),
 	}
 
 
@@ -323,3 +363,20 @@ func get_save_data() -> Dictionary:
 func _refresh_held_tool() -> void:
 	var item := Catalog.find_item(hotbar.equipped_id) if hotbar.equipped_id != &"" else null
 	_avatar.set_held_item(item)
+
+
+## Põe no boneco a roupa e o escudo do Equipment. Roda em todos os computadores.
+func _refresh_gear() -> void:
+	_avatar.set_worn(
+		equipment.get_in_slot(EquipmentRules.Slot.CHEST),
+		equipment.get_in_slot(EquipmentRules.Slot.LEGS),
+		equipment.get_in_slot(EquipmentRules.Slot.FEET),
+	)
+	_avatar.set_shield(equipment.get_shield(), equipment.is_blocking, equipment.is_shield_suspended())
+
+
+## Para onde a câmera olha, no plano do chão.
+func _get_view_direction() -> Vector3:
+	var forward := _camera_rig.get_forward()
+	forward.y = 0.0
+	return forward.normalized() if forward.length() > 0.001 else Vector3.ZERO

@@ -15,6 +15,11 @@ signal died
 var saddle_multiplier: float = 1.0
 ## Fator do dano de um golpe por causa do bônus de casal.
 var pair_multiplier: float = 1.0
+## Fator do dano de um golpe por causa da roupa (só o jogador; vem do Equipment, em quem hospeda).
+var armor_multiplier: float = 1.0
+## Pergunta ao escudo, a cada golpe com fonte: (dano, fator da roupa, fonte) -> fator do escudo
+## (1.0 = não bloqueou). Sem ligação, ninguém bloqueia. Só quem hospeda liga.
+var guard: Callable = Callable()
 
 var _health: float = 0.0
 
@@ -67,6 +72,7 @@ func take_damage(amount: float, source: Node3D) -> bool:
 	# Só golpe tem fonte: fome e outros danos sem fonte passam inteiros.
 	if source != null:
 		amount *= saddle_multiplier * pair_multiplier
+		amount *= _get_protection(amount, source)
 	_health = maxf(_health - amount, 0.0)
 	changed.emit(_health, max_health)
 	if is_dead():
@@ -74,3 +80,14 @@ func take_damage(amount: float, source: Node3D) -> bool:
 		return true
 	damaged.emit(source)
 	return false
+
+
+## Quanto do golpe passa depois da roupa e do escudo. Os dois se multiplicam, mas o
+## golpe nunca fica abaixo do teto total (EquipmentRules).
+func _get_protection(amount: float, source: Node3D) -> float:
+	if is_equal_approx(armor_multiplier, 1.0) and not guard.is_valid():
+		return 1.0
+	var shield := 1.0
+	if guard.is_valid():
+		shield = float(guard.call(amount, armor_multiplier, source))
+	return EquipmentRules.final_multiplier(armor_multiplier, shield)

@@ -175,11 +175,31 @@ func use_slot(index: int) -> void:
 	var item := get_slot_item(index)
 	if item.is_tool():
 		_equip(&"" if equipped_id == item.id else item.id)
+	elif item.is_wearable():
+		player.equipment.toggle_item(item)
 	elif item.is_kit():
 		player.builder.start_placement(item)
 	elif item.is_ammo():
 		ammo_id = item.id
 		changed.emit()
+
+
+## Põe a ferramenta na mão pela mochila, sem passar pela tecla: se ela não está na barra,
+## entra no primeiro slot livre (a mão direita é sempre um item da barra). Roda no dono.
+func equip_tool(item: ItemData) -> void:
+	if item == null or not item.is_tool() or inventory.get_amount(item) <= 0:
+		return
+	if find_slot_of(item) < 0:
+		assign(-1, item)
+		if find_slot_of(item) < 0:
+			return
+	_equip(item.id)
+
+
+## Deixa a mão direita livre. Roda no dono.
+func unequip_tool() -> void:
+	if equipped_id != &"":
+		_equip(&"")
 
 
 ## O que o save guarda: os ids dos slots (texto), a ferramenta equipada e a munição escolhida.

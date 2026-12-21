@@ -94,3 +94,16 @@ static func _apply_fullscreen(on: bool) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+## Distância da câmera escolhida com a roda do mouse, a pé ou montado. 0 = nunca escolheu.
+static func get_camera_distance(mounted: bool) -> float:
+	var value: Variant = load_file().get_value("camera", "mounted" if mounted else "foot", 0.0)
+	if not (value is float or value is int) or not is_finite(float(value)):
+		return 0.0
+	return clampf(float(value), 0.0, 100.0)
+
+
+static func set_camera_distance(mounted: bool, distance: float) -> void:
+	if is_finite(distance):
+		set_value("camera", "mounted" if mounted else "foot", clampf(distance, 0.0, 100.0))

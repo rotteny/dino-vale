@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="Script" path="res://scripts/gear_mesh.gd" id="2_mesh"]
+
+[sub_resource type="ArrayMesh" id="GearMesh_1"]
+script = ExtResource("2_mesh")
+shape = &"shirt"
+color = Color(0.88, 0.8, 0.52, 1)
+
+[resource]
+script = ExtResource("1_item")
+id = &"shirt_fiber"
+name_key = "ITEM_SHIRT_FIBER"
+weight = 0.8
+world_mesh = SubResource("GearMesh_1")
+equip_slot = 1
+damage_reduction = 0.08
+block_reduction = 0.0
+worn_tint = Color(0.88, 0.8, 0.52, 1)

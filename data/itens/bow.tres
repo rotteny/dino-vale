@@ -15,3 +15,4 @@ weight = 1.5
 world_mesh = SubResource("ToolMesh_1")
 tool_kind = &"bow"
 accepts_ammo = &"arrow"
+two_handed = true

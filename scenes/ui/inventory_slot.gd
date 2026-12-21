@@ -21,6 +21,7 @@ var amount: int = 0
 var _icon: ItemIconView
 var _amount_label: Label
 var _badge: KitBadge
+var _equip_badge: EquipBadge
 var _hotbar_label: Label
 
 
@@ -44,6 +45,10 @@ func _init() -> void:
 	_badge.position = Vector2(3, 3)
 	_badge.visible = false
 	add_child(_badge)
+	_equip_badge = EquipBadge.new()
+	_equip_badge.position = Vector2(3, 3)
+	_equip_badge.visible = false
+	add_child(_equip_badge)
 	_hotbar_label = Label.new()
 	_hotbar_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hotbar_label.add_theme_font_size_override("font_size", 13)
@@ -62,6 +67,8 @@ func set_content(new_item: ItemData, new_amount: int) -> void:
 	_icon.set_item(item)
 	_amount_label.text = str(amount) if item and amount > 1 else ""
 	_badge.visible = item != null and item.is_kit()
+	if item == null:
+		_equip_badge.visible = false
 	tooltip_text = tr(item.name_key) if item else ""
 
 
@@ -80,7 +87,7 @@ func _gui_input(event: InputEvent) -> void:
 		activated.emit(item)
 	var pad := event as InputEventJoypadButton
 	# Y do controle no kit focado: instala (o X/A já são de interagir e confirmar).
-	if pad and pad.pressed and pad.button_index == JOY_BUTTON_Y and item.is_kit():
+	if pad and pad.pressed and pad.button_index == JOY_BUTTON_Y and (item.is_kit() or item.is_equippable()):
 		activated.emit(item)
 		accept_event()
 
@@ -119,3 +126,12 @@ func is_kit_badge_visible() -> bool:
 ## O número escrito no canto do slot (vazio se for 1 unidade ou nenhuma).
 func get_amount_text() -> String:
 	return _amount_label.text
+
+
+## Mostra o selo "E" quando o item do slot está equipado.
+func set_equipped(on: bool) -> void:
+	_equip_badge.visible = on and item != null
+
+
+func is_equipped_badge_visible() -> bool:
+	return _equip_badge.visible

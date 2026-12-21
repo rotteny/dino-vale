@@ -612,6 +612,9 @@ func _restore_player(player: Player, saved: Dictionary) -> void:
 	# porque a ferramenta equipada só vale se o item ainda estiver nele.
 	var hotbar_data: Variant = saved.get("hotbar", {})
 	player.hotbar.load_save_data(hotbar_data if hotbar_data is Dictionary else {})
+	# O equipamento também vem depois do inventário e da barra: só vale o que o jogador ainda tem.
+	var equipment_data: Variant = saved.get("equipment", {})
+	player.equipment.load_save_data(equipment_data if equipment_data is Dictionary else {})
 	if multiplayer.is_server():
 		player.health.set_health(saved["health"])
 

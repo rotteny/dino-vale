@@ -1,5 +1,6 @@
 [gd_scene load_steps=5 format=3]
 
+[ext_resource type="Script" path="res://scenes/ui/crosshair.gd" id="crosshair"]
 [ext_resource type="Script" path="res://scenes/ui/player_hud.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory_panel.tscn" id="2"]
 
@@ -107,6 +108,7 @@ offset_right = 2.0
 offset_bottom = 2.0
 mouse_filter = 2
 color = Color(1, 1, 1, 0.8)
+script = ExtResource("crosshair")
 
 [node name="TamingPanel" parent="." instance=ExtResource("3")]
 unique_name_in_owner = true

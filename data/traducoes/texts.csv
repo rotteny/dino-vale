@@ -259,3 +259,32 @@ NOTICE_STRUCT_GROUND_HIGH,O chão desta célula é alto demais para o piso vizin
 NOTICE_STRUCT_GROUND_LOW,O chão desta célula é baixo demais para o piso vizinho,The ground here is too low for the neighboring floor
 LOG_STRUCT_RAMP_SHORT,A rampa da porta ficou mais curta e mais inclinada por falta de espaço,The door ramp came out shorter and steeper for lack of room
 LOG_STRUCT_RAMP_NONE,Sem espaço para a rampa da porta,No room for the door ramp
+ITEM_SHIRT_FIBER,Camisa de fibra,Fiber Shirt
+ITEM_PANTS_FIBER,Calça de fibra,Fiber Pants
+ITEM_BOOTS_THATCH,Botas de palha,Thatch Boots
+ITEM_SHIELD_WOOD,Escudo de madeira,Wooden Shield
+RECIPE_SHIRT_FIBER,Camisa de fibra,Fiber Shirt
+RECIPE_PANTS_FIBER,Calça de fibra,Fiber Pants
+RECIPE_BOOTS_THATCH,Botas de palha,Thatch Boots
+RECIPE_SHIELD_WOOD,Escudo de madeira,Wooden Shield
+INV_EQUIP_TITLE,Equipamento,Equipment
+INV_SLOT_CHEST,Camisa,Shirt
+INV_SLOT_LEGS,Calça,Pants
+INV_SLOT_FEET,Botas,Boots
+INV_SLOT_RIGHT,Mão direita,Right hand
+INV_SLOT_LEFT,Mão esquerda,Left hand
+INV_KIND_ARMOR,Vestimenta,Gear
+INV_EFFECT_ARMOR,Reduz em {percent}% o dano que você sofre.,Cuts the damage you take by {percent}%.
+INV_EFFECT_SHIELD,"Segure o botão direito do mouse para bloquear {percent}% dos golpes que vêm de frente. Gasta Vigor.","Hold the right mouse button to block {percent}% of hits from the front. Costs Stamina."
+INV_EQUIP_TOTAL,Proteção {percent}%,Protection {percent}%
+INV_EQUIP_SHIELD_TOTAL,Escudo {percent}% (segurar),Shield {percent}% (hold)
+INV_EQUIP_CHANGE,Proteção {from}% -> {to}%,Protection {from}% -> {to}%
+INV_EQUIP,Equipar,Equip
+INV_UNEQUIP,Tirar,Take off
+NOTICE_EQUIP_ON,{item} equipado,{item} equipped
+NOTICE_EQUIP_OFF,{item} guardado,{item} taken off
+NOTICE_EQUIP_WRONG_SLOT,Isso não se veste aí,That doesn't go there
+NOTICE_EQUIP_TWO_HANDED,Arco usa as duas mãos,The bow needs both hands
+NOTICE_EQUIP_NOT_FOUND,Você não tem esse item,You don't have that item
+NOTICE_EQUIP_GUARD_BROKEN,Guarda quebrada,Guard broken
+NOTICE_EQUIP_NO_STAMINA_BLOCK,Sem Vigor para bloquear,Not enough Stamina to block
