@@ -10,10 +10,10 @@ signal dismounted
 ## O pedido de montar não foi aceito; reason_key é a chave do aviso.
 signal mount_failed(reason_key: String)
 
-## Camadas "world" e "dino": o que impede de descer num lugar.
-const OBSTACLE_MASK: int = 9
-## Camada de física "world".
-const WORLD_MASK: int = 1
+## Camadas "world", "dino" e "structure": o que impede de descer num lugar.
+const OBSTACLE_MASK: int = 41
+## Camadas "world" e "structure": onde se pisa ao descer.
+const WORLD_MASK: int = 33
 
 @export var player: Player
 ## Distância da câmera a pé e montado, em metros.

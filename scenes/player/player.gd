@@ -67,6 +67,7 @@ var _menu_open: bool = false
 @onready var rider: Rider = $Rider
 @onready var melee_attack: MeleeAttack = $MeleeAttack
 @onready var hotbar: Hotbar = $Hotbar
+@onready var dismantler: Dismantler = $Dismantler
 @onready var _camera_rig: CameraRig = $CameraRig
 @onready var _visual: Node3D = $Visual
 @onready var _avatar: PlayerAvatar = $Visual/Avatar
@@ -110,6 +111,7 @@ func _ready() -> void:
 	health.changed.connect(_avatar.on_health_changed)
 	hotbar.equipped_changed.connect(_refresh_held_tool)
 	_avatar.set_enabled(show_avatar)
+	_camera_rig.arm_close_changed.connect(_on_camera_close_changed)
 	_avatar.set_gender(gender)
 	_refresh_held_tool()
 
@@ -154,6 +156,12 @@ func _process_on_foot(direction: Vector3, delta: float) -> void:
 	move_and_slide()
 
 
+## Com a câmera colada na cabeça (dentro de um abrigo), o boneco some da vista do dono:
+## senão a câmera ficaria dentro dele.
+func _on_camera_close_changed(is_close: bool) -> void:
+	_avatar.visible = show_avatar and not is_close
+
+
 ## Coloca o jogador num lugar, sem deslizar até lá.
 func place_at(to: Vector3) -> void:
 	velocity = Vector3.ZERO
@@ -176,6 +184,11 @@ func is_menu_open() -> bool:
 ## Menu aberto ou posicionando uma construção: os comandos do mundo não valem.
 func is_ui_busy() -> bool:
 	return _menu_open or builder.is_input_locked()
+
+
+## O primeiro corpo que a mira acerta nas camadas pedidas (vazio se nenhum).
+func get_aim_hit(mask: int, max_distance: float) -> Dictionary:
+	return _camera_rig.get_aim_hit(mask, max_distance)
 
 
 ## Ponto do mundo para onde a mira aponta.

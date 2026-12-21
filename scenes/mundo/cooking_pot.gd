@@ -53,6 +53,11 @@ func is_cooking() -> bool:
 	return not cooking.is_empty()
 
 
+## O que está pronto na panela, como {id: quantidade}, para cair no chão se ela quebrar.
+func get_drop_contents() -> Dictionary:
+	return {batch: batch_amount} if batch_amount > 0 and not batch.is_empty() else {}
+
+
 func has_ready_batch() -> bool:
 	return not batch.is_empty() and batch_amount > 0
 

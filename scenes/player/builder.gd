@@ -12,7 +12,10 @@ extends Node3D
 ## confere de novo (espaço, distância e se há o kit), gasta 1 kit e avisa o mundo,
 ## que coloca a construção.
 
-signal structure_built(scene: PackedScene, at: Vector3, yaw: float)
+## `depth`: só o piso (quanto o corpo desce abaixo do topo); 0 nas outras construções.
+signal structure_built(scene: PackedScene, at: Vector3, yaw: float, depth: float)
+## A altura da fundação mudou na roda do mouse (metros acima do ponto mais alto do chão).
+signal rise_changed(rise: float)
 ## Emitido quando não deu para construir, com a chave do texto do motivo.
 signal build_failed(reason_key: String)
 ## O modo de posicionamento começou ou terminou (confirmou, cancelou ou faltou material).
@@ -21,10 +24,14 @@ signal placement_ended
 
 ## Camada de física "world".
 const WORLD_MASK: int = 1
-## Camadas "world" e "dino": o que impede uma construção.
-const OBSTACLE_MASK: int = 9
+## Camadas "world", "dino" e "structure": o que impede uma construção.
+const OBSTACLE_MASK: int = 41
+## Camadas "world" e "structure": onde um kit pode pousar (o piso de palha vale como chão).
+const GROUND_MASK: int = 33
 ## Quanto cada passo de rotação gira a construção, em graus.
 const ROTATE_STEP_DEGREES: float = 15.0
+## Passo de giro das peças da grade (piso, parede, porta e teto).
+const GRID_ROTATE_STEP_DEGREES: float = 90.0
 ## Distância máxima, em metros, entre o jogador e o ponto que ele pede para construir.
 ## Folgada em relação a placement_max_distance por causa do atraso da rede.
 const MAX_REQUEST_DISTANCE: float = 7.0
@@ -49,6 +56,16 @@ var _yaw_degrees: float = 0.0
 ## Estado da última conferência: se cabe e onde fica o chão.
 var _placement_ok: bool = false
 var _placement_ground: Vector3 = Vector3.ZERO
+## Chave do motivo da recusa na última conferência (vazio quando cabe).
+var _placement_reason: String = ""
+## Giro encaixado da peça da grade, em radianos.
+var _placement_yaw: float = 0.0
+var _placement_depth: float = 0.0
+## Altura escolhida para o primeiro piso (a roda do mouse). Vem da última escolha da sessão.
+var _rise: float = StructureRules.last_rise
+## Profundidade da malha que a prévia do piso mostra agora.
+var _ghost_depth: float = -1.0
+var _ghost_floor_mesh: MeshInstance3D
 var _ghost: Node3D
 var _ghost_material: StandardMaterial3D
 var _ended_msec: int = -AFTERGLOW_MSEC
@@ -84,6 +101,10 @@ func _input(event: InputEvent) -> void:
 		rotate_placement(-1)
 	elif event.is_action_pressed("build_rotate_right", true):
 		rotate_placement(1)
+	elif event.is_action_pressed("build_height_up"):
+		change_rise(1)
+	elif event.is_action_pressed("build_height_down"):
+		change_rise(-1)
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -130,6 +151,7 @@ func start_placement(kit: ItemData) -> void:
 	_placing = kit
 	_yaw_degrees = 0.0
 	_placement_ok = false
+	_rise = StructureRules.last_rise
 	_make_ghost(kit.placed_scene)
 	set_physics_process(true)
 	update_placement()
@@ -147,9 +169,29 @@ func cancel_placement() -> void:
 	placement_ended.emit()
 
 
+## Altura da fundação escolhida (m acima do ponto mais alto do chão).
+func get_rise() -> float:
+	return _rise
+
+
+## Só o piso usa a roda: sobe ou desce o topo em passos de 0,1 m, de 0,2 a 1,8 m.
+## Nas outras peças a roda fica sem função (o zoom virá depois).
+func change_rise(direction: int) -> void:
+	if not is_placing() or _placing.grid_piece != StructureRules.FLOOR:
+		return
+	_rise = snappedf(clampf(_rise + StructureRules.RISE_STEP * signf(direction), StructureRules.RISE_MIN, StructureRules.RISE_MAX), StructureRules.RISE_STEP)
+	StructureRules.last_rise = _rise
+	rise_changed.emit(_rise)
+	update_placement()
+
+
 ## Gira a prévia um passo: -1 para a esquerda, 1 para a direita.
 func rotate_placement(direction: int) -> void:
 	if not is_placing():
+		return
+	if _is_grid_kit(_placing):
+		_yaw_degrees = fposmod(_yaw_degrees + GRID_ROTATE_STEP_DEGREES * signf(direction), 360.0)
+		update_placement()
 		return
 	_yaw_degrees = fposmod(_yaw_degrees + ROTATE_STEP_DEGREES * signf(direction), 360.0)
 	_ghost.rotation.y = deg_to_rad(_yaw_degrees)
@@ -166,8 +208,24 @@ func update_placement() -> void:
 func set_placement_spot(spot: Vector3) -> void:
 	if not is_placing():
 		return
-	var ground := _find_free_ground_at(spot)
-	_placement_ok = not ground.is_empty()
+	if _is_grid_kit(_placing):
+		var fit := StructureRules.check(
+			self, _placing.grid_piece, spot, deg_to_rad(_yaw_degrees), player.global_position, MAX_REQUEST_DISTANCE, _rise
+		)
+		_placement_ok = fit.is_ok()
+		_placement_depth = fit.depth
+		_update_ghost_floor(fit.depth)
+		_placement_reason = fit.reason
+		_placement_ground = fit.position
+		_placement_yaw = fit.yaw
+		# A peça da grade sempre mostra onde ficaria, mesmo vermelha.
+		_ghost.global_position = fit.position
+		_ghost.rotation.y = fit.yaw
+		_ghost_material.albedo_color = GHOST_OK_COLOR if _placement_ok else GHOST_BLOCKED_COLOR
+		return
+	var ground := _check_free_ground(spot, _placing)
+	_placement_reason = ground.reason
+	_placement_ok = ground.reason.is_empty()
 	if _placement_ok:
 		_placement_ground = ground.position
 	# Sem chão livre, a prévia fica onde a mira apontou, só que vermelha.
@@ -188,16 +246,17 @@ func confirm_placement() -> void:
 		return
 	if not _placement_ok:
 		# Continua no modo: o jogador só precisa mover a prévia para um lugar livre.
-		build_failed.emit("NOTICE_NO_SPACE")
+		build_failed.emit(_placement_reason if not _placement_reason.is_empty() else "NOTICE_NO_SPACE")
 		return
-	_request_build.rpc_id(1, kit.id, _placement_ground, deg_to_rad(_yaw_degrees))
+	var yaw := _placement_yaw if _is_grid_kit(kit) else deg_to_rad(_yaw_degrees)
+	_request_build.rpc_id(1, kit.id, _placement_ground, yaw, _rise)
 	cancel_placement()
 
 
 ## Quem hospeda confere tudo de novo: o pedido veio da rede e não é confiável.
 ## O kit é identificado pelo id do item (curto e estável), nunca por caminho.
 @rpc("authority", "call_local", "reliable")
-func _request_build(kit_id: StringName, spot: Vector3, yaw: float) -> void:
+func _request_build(kit_id: StringName, spot: Vector3, yaw: float, rise: float) -> void:
 	if not multiplayer.is_server() or not spot.is_finite() or not is_finite(yaw):
 		return
 	var kit := Catalog.find_item(kit_id)
@@ -208,35 +267,81 @@ func _request_build(kit_id: StringName, spot: Vector3, yaw: float) -> void:
 	offset.y = 0.0
 	if offset.length() > MAX_REQUEST_DISTANCE:
 		return
-	var ground := _find_free_ground_at(spot)
 	var cost: Dictionary[ItemData, int] = {kit: 1}
-	if not ground.is_empty() and player.inventory.spend(cost):
-		structure_built.emit(kit.placed_scene, ground.position, wrapf(yaw, -PI, PI))
+	if _is_grid_kit(kit):
+		_build_grid_piece(kit, spot, yaw, cost, rise)
+		return
+	var ground := _check_free_ground(spot, kit)
+	if not ground.reason.is_empty():
+		_report_build_failed.rpc_id(get_multiplayer_authority(), ground.reason)
+		return
+	if player.inventory.spend(cost):
+		structure_built.emit(kit.placed_scene, ground.position, wrapf(yaw, -PI, PI), 0.0)
+
+
+## Peça da grade (piso, parede, porta ou teto)? Encaixa em células e gira de 90 em 90.
+func _is_grid_kit(kit: ItemData) -> bool:
+	return kit != null and StructureRules.is_grid_kind(kit.grid_piece)
+
+
+## Só quem hospeda: confere a peça da grade com a mesma função da prévia, gasta o kit
+## e avisa o mundo. Dois pedidos para o mesmo lugar: o primeiro vence (a peça do
+## primeiro já existe quando o segundo é conferido) e o segundo não perde o kit.
+func _build_grid_piece(kit: ItemData, spot: Vector3, yaw: float, cost: Dictionary[ItemData, int], rise: float) -> void:
+	var fit := StructureRules.check(
+		self, kit.grid_piece, spot, yaw, player.global_position, MAX_REQUEST_DISTANCE, rise
+	)
+	if not fit.is_ok():
+		_report_build_failed.rpc_id(get_multiplayer_authority(), fit.reason)
+		return
+	if player.inventory.spend(cost):
+		structure_built.emit(kit.placed_scene, fit.position, fit.yaw, fit.depth)
+
+
+## Quem hospeda avisa quem pediu por que a construção não foi aceita.
+@rpc("any_peer", "call_local", "reliable")
+func _report_build_failed(reason_key: String) -> void:
+	# Só quem hospeda (id 1, ou 0 quando a chamada é local) pode avisar.
+	if multiplayer.get_remote_sender_id() in [0, 1] and reason_key.begins_with("NOTICE_"):
+		build_failed.emit(reason_key)
 
 
 ## O ponto do chão onde a mira aponta, a no mínimo e no máximo tantos metros do jogador.
+## Peça da grade não tem mínimo: dá para mirar na própria célula.
 func _get_aim_spot() -> Vector3:
 	var offset := player.get_aim_point() - global_position
 	offset.y = 0.0
 	if offset.length() < 0.01:
 		offset = player.get_facing()
-	var distance := clampf(offset.length(), placement_min_distance, placement_max_distance)
+	var minimum := 0.0 if _is_grid_kit(_placing) else placement_min_distance
+	var distance := clampf(offset.length(), minimum, placement_max_distance)
 	return global_position + offset.normalized() * distance
 
 
-## O chão neste ponto, ou vazio se não couber uma construção ali.
-func _find_free_ground_at(spot: Vector3) -> Dictionary:
+## Confere o ponto de uma construção de mira livre. Devolve {"reason", "position"}:
+## reason vazio quando cabe, ou a chave do motivo.
+func _check_free_ground(spot: Vector3, kit: ItemData) -> Dictionary:
 	var ground := _find_ground(spot)
-	# O corpo de um dino é chão para pisar, mas não para construir.
-	if ground.is_empty() or ground.collider is Dino or not _is_clear(ground.position):
-		return {}
-	return ground
+	if ground.is_empty():
+		return {"reason": "NOTICE_NO_SPACE", "position": spot}
+	var collider: Object = ground.collider
+	# O corpo de um dino é chão para pisar, mas não para construir; só o piso de
+	# palha conta como chão entre as peças da grade.
+	if collider is Dino or (collider is Node and (collider as Node).is_in_group(&"door_ramps")) or (collider is Structure and (collider as Structure).kind != StructureRules.FLOOR):
+		return {"reason": "NOTICE_NO_SPACE", "position": ground.position}
+	if collider is Structure and kit != null and kit.has_fire:
+		return {"reason": "NOTICE_STRUCT_FIRE", "position": ground.position}
+	if kit != null and kit.requires_foundation and not (collider is Structure and (collider as Structure).is_foundation()):
+		return {"reason": "NOTICE_STRUCT_NEEDS_FOUNDATION", "position": ground.position}
+	if not _is_clear(ground.position):
+		return {"reason": "NOTICE_NO_SPACE", "position": ground.position}
+	return {"reason": "", "position": ground.position}
 
 
 ## Lança um raio para baixo e devolve o ponto do chão, ou vazio se não houver.
 func _find_ground(spot: Vector3) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(
-		spot + Vector3.UP, spot + Vector3.DOWN, WORLD_MASK
+		spot + Vector3.UP, spot + Vector3.DOWN, GROUND_MASK
 	)
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
@@ -271,6 +376,12 @@ func _make_ghost(scene: PackedScene) -> void:
 	var source := scene.instantiate() as Node3D
 	_copy_meshes(source, source, _ghost)
 	source.free()
+	_ghost_depth = -1.0
+	_ghost_floor_mesh = null
+	if _placing != null and _placing.grid_piece == StructureRules.FLOOR:
+		for child in _ghost.get_children():
+			if child is MeshInstance3D:
+				_ghost_floor_mesh = child
 	add_child(_ghost)
 
 
@@ -297,6 +408,17 @@ func _get_transform_in(node: Node3D, root: Node3D) -> Transform3D:
 		result = current.transform * result
 		current = current.get_parent() as Node3D
 	return result
+
+
+## A prévia do piso mostra a base na profundidade que ele terá.
+func _update_ghost_floor(depth: float) -> void:
+	if _ghost_floor_mesh == null or is_equal_approx(depth, _ghost_depth):
+		return
+	_ghost_depth = depth
+	var mesh := ThatchPieceMesh.new()
+	mesh.depth = depth
+	mesh.part = ThatchPieceMesh.Part.FLOOR
+	_ghost_floor_mesh.mesh = mesh
 
 
 func _clear_ghost() -> void:

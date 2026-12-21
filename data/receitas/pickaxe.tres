@@ -16,4 +16,3 @@ ExtResource("3_stone"): 2,
 ExtResource("4_fiber"): 2
 })
 result_item = ExtResource("5_result")
-requires_station = &"rustic_workbench"

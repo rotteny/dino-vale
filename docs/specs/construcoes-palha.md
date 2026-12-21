@@ -3,7 +3,7 @@
 Tudo que não é regra do autor está marcado (P) = proposta a testar jogando. Contas sobre valores lidos do código/dados em 2026-12-21.
 
 ## 1. Regras do autor (fixas, não mudadas aqui)
-Piso, parede, porta e teto; grade de 2 m; giro de 90°; parede e porta exigem piso vizinho; cascata de apoio fica para depois; criar gera kit e instalar é outra ação; vida, `tier`, `hardness` (palha 0, madeira 15); só golpe corpo a corpo de dino selvagem que persegue e fica bloqueado 1 s fere; projétil não fere; domado nunca fere; reparo com [E], 1 palha = 15% da vida; destruída devolve 40% dos ingredientes; palha rende 1 a cada 3 golpes de picareta e é gasta em volume.
+Piso, parede, porta e teto; grade de 2 m; giro de 90°; parede e porta exigem piso vizinho; cascata de apoio fica para depois; criar gera kit e instalar é outra ação; vida, `tier`, `tier` (o material; sem `hardness` nem fórmula de dano); só golpe corpo a corpo de dino selvagem que persegue e fica bloqueado 1 s fere; projétil não fere; domado nunca fere; reparo com [E], 1 palha = 15% da vida; destruída devolve 40% dos ingredientes; palha rende 1 a cada 3 golpes de picareta e é gasta em volume.
 
 ## 2. Dados lidos (base das contas)
 - Carga base 30 kg (`Inventory.max_weight`). Pesos: palha 0,1; fibra 0,1; madeira 0,5; picareta e machado 2,0 cada.
@@ -13,7 +13,7 @@ Piso, parede, porta e teto; grade de 2 m; giro de 90°; parede e porta exigem pi
 - Criar é instantâneo (sem tempo na receita); `RecipeData.result_amount` já existe (várias peças por criação sem código novo).
 
 ## 3. Peças, receitas e pesos
-Dimensão: célula 2 x 2 m, centros em coordenadas ímpares (bordas em múltiplos de 2). Piso 2 x 2 x 0,2 m. Parede 2 m de largura x 2,4 m de altura x 0,2 m, sobre a borda. Porta ocupa uma borda, vão livre 1,2 x 2,0 m. Teto 2 x 2 x 0,2 m, face inferior a 2,4 m do piso.
+Dimensão: célula 2 x 2 m, centros em coordenadas ímpares (bordas em múltiplos de 2). Piso (fundação) 2 x 2 m de planta, com 0,1 m de espessura visível no topo e um corpo de palha e estacas que desce até enterrar no ponto mais baixo do chão da célula (profundidade variável). Parede 2 m de largura x 2,4 m de altura x 0,2 m, sobre a borda. Porta ocupa uma borda, vão livre 1,2 x 2,0 m. Teto 2 x 2 x 0,2 m, face inferior a 2,4 m do topo do piso.
 
 | Peça | Receita (por criação) | Rende | Por peça | Peso do kit (por peça) |
 |---|---|---|---|---|
@@ -25,7 +25,7 @@ Dimensão: célula 2 x 2 m, centros em coordenadas ímpares (bordas em múltiplo
 - Peso do kit = soma dos ingredientes (não inflado, ao contrário dos kits atuais): criar não muda o peso carregado e o limite de 30 kg não pune quem fabrica.
 - Por que rende 2: abrigo grande custa 9 cliques de criar em vez de 16; a receita fica ímpar na porta (só 1 por abrigo).
 - Madeira é "poste" (galho do chão à mão serve; machado não é obrigatório). Fibra só na porta (dobradiça).
-- **Onde criar: na mão (Tab), sem bancada (P).** Motivo: palha e madeira são a era 1 e "Mão: kits rústicos" já é a regra de `recursos.md`; o abrigo é o primeiro marco, antes da bancada (que custa 6 palha, 8 madeira, 3 pedra, 4 fibra). Bancada rústica fica para a construção de madeira (era 2), o que dá à bancada um papel de upgrade, não de pedágio.
+- **Onde criar: na mão (Tab), sem bancada (P), todas as peças.** Motivo: o abrigo é o primeiro marco, antes da bancada. A picareta também sai na mão (antes exigia bancada rústica, que exige piso, que exige palha, que exige picareta: impasse); o machado segue na bancada.
 
 ### Custo de um abrigo 2 x 2 células (4 x 4 m) fechado com porta
 Peças: 4 pisos, 7 paredes + 1 porta (perímetro de 8 bordas), 4 tetos. Pelo rendimento par: 2 criações de piso, 4 de parede (8 paredes, sobra 1), 1 de porta, 2 de teto = 9 criações.
@@ -44,7 +44,7 @@ Peças: 4 pisos, 7 paredes + 1 porta (perímetro de 8 bordas), 4 tetos. Pelo ren
 - Palha por tempo: para comparar, a sela do Trike custa 30 unidades em 4 a 6 min. O abrigo 4x4 é 3,3x maior em unidades (99). É o "volume" decidido; valor a testar: se 10 a 12 min cansa, reduzir palha por peça em até 30% (faixa segura: palha por peça 3 a 6 no piso, 4 a 8 na parede; abaixo disso o abrigo vira trivial e o reparo, mais caro que refazer, deixa de fazer sentido).
 
 ## 4. Vida e golpes (etapa B)
-Só peças que bloqueiam o passo horizontal são alvo: **parede e porta**. Piso e teto não bloqueiam dino (piso é chão; teto está a 2,4 m) e nunca recebem golpe de dino hoje; têm vida só por uniformidade com `Structure` (e para cascata/explosão futuras). `tier` 0 e `hardness` 0 na palha. Dano à peça = `max(0, golpe - hardness)` (P; confirmar com o autor). Madeira (hardness 15) ficaria imune a Compy e Deino (3 e 12) e Trike daria 10.
+Só peças que bloqueiam o passo horizontal são alvo: **parede e porta**. Piso e teto não bloqueiam dino (piso é chão; teto está a 2,4 m) e nunca recebem golpe de dino hoje; têm vida só por uniformidade com `Structure` (e para cascata/explosão futuras). `tier` 0 (palha). **Resistência por material (regra do autor, substitui `golpe - hardness`):** palha (pouca vida) e madeira (mais vida) sofrem dano de qualquer dino; pedra só de dinos grandes (Rex, mamute e semelhantes); metal de nenhum. Na etapa A só ficam vida e `tier`; o corte por porte do dino é da etapa B.
 
 | Peça | Vida (P) | Compy (3) | Deino (12) | Trike (25) |
 |---|---|---|---|---|
@@ -65,7 +65,7 @@ Uma função `StructureRules.check(kind, cell/edge, yaw)` devolve vazio (ok) ou 
 
 Comuns: distância até o jogador no host <= `MAX_REQUEST_DISTANCE` (7 m); limite de peças por mundo `max_structure_pieces = 600` (P, @export; 600 StaticBody simples é leve na Godot, mas medir); o host gasta o kit só se a validação passar; dois pedidos na mesma borda/célula: vence o primeiro.
 
-1. **Piso:** célula sem piso. Terreno: raios nos 4 cantos e no centro. Primeiro piso: cota = ponto mais alto; recusa se (maior - menor) > 0,4 m (declive ~11°; 0,4 m é a saia que o piso desce para cobrir o vão). Piso com vizinho (4 lados): copia a cota do vizinho; recusa se algum ponto fica mais de 0,1 m acima ou 0,4 m abaixo dela, ou se dois vizinhos têm cotas diferentes. Terreno hoje é plano (caixa); declive só testável quando houver terreno.
+1. **Piso (fundação com altura):** célula sem piso. Terreno: raios nos 4 cantos e no centro (só a camada "world"). Primeiro piso: o topo fica `rise` acima do ponto MAIS ALTO da célula, escolhido na roda do mouse de 0,2 a 1,8 m em passos de 0,1 (padrão 0,5; a última escolha vale para a próxima peça da sessão); o corpo desce até 0,3 m abaixo do ponto mais baixo; recusa se (maior - menor) > 1,0 m ("O chão da célula tem mais de 1 m de desnível"). Piso com vizinho (4 lados): copia a cota do topo do vizinho (a roda não altera); válido se o chão da célula ficar entre 0,1 m e 2,8 m abaixo do topo (senão "chão alto demais" ou "baixo demais"); dois vizinhos com cotas diferentes: recusado. O host valida `rise` (finito, de 0,2 a 1,8) e recalcula tudo; a profundidade vai no pedido de nascimento, no save e no `StateSync`. Quem estava no chão da célula (pickup, saco) sobe para o topo; jogador, dino, árvore e pedra na parte enterrada barram. Parede, porta, teto, bancada e cama apoiam no topo. Acesso: 0,5 m não se sobe andando; o jogador sobe pulando até 1,1 m; acima disso a rampa da porta é o único acesso.
 2. **Parede:** borda mais próxima da mira; livre (nenhuma parede ou porta); piso em pelo menos um dos dois lados. Giro de 90° troca para a outra borda do canto (desambiguação). Herda a cota do piso.
 3. **Porta:** mesmas regras da parede, sem restrição extra. Giro de 90° inverte o lado da dobradiça. Uma porta por borda.
 4. **Teto:** célula com piso e, em pelo menos 2 das 4 bordas, parede ou porta (aberta ou fechada). Na face inferior a 2,4 m do piso. Exige 2 apoios, então sala 3x3 precisa de paredes internas (limitação aceita; ver decisões do autor).
@@ -101,7 +101,7 @@ Textos de recusa (chaves `NOTICE_STRUCT_*`):
 - **Desmonte [X] (segurar 1 s):** peça com vida cheia volta como o kit (100%); peça ferida devolve 40% dos ingredientes, como destruída (se devolvesse o kit, "desmontar e reinstalar" seria reparo grátis). Recusado se o resultado deixa algo sem apoio: piso com parede, porta, teto ou kit sobre ele ("Retire o que está sobre o piso"); parede ou porta que deixa um teto com menos de 2 apoios ("Retire o teto antes"). É uma verificação de desmonte, não a cascata decidida pelo autor.
 - Dono offline: nada muda; as peças persistem no save do mundo e dinos selvagens as ferem normalmente (sem proteção de ausente; o jogo é co-op sem PvP).
 - Rede: o host decide tudo; cliente só pede (RPC como `_request_build`). O pedido de instalar hoje não devolve o motivo da recusa: o host precisa responder ao autor do pedido com a chave de texto. `MultiplayerSpawner` de estruturas atual serve (posição + yaw bastam; célula e borda vêm da posição). `health` e `open` replicados.
-- Save: cada peça no save do mundo com `get_save_data()` = `{health, open, built_by}`; a grade é reconstruída das peças do grupo ao carregar. **Verificar com `SORA`:** `test_world.gd` grava o estado como `entry["state"]` mas `_create_structure` lê `data["save"]` (linhas ~398 e ~232); se não houver conversão no `SaveGame`, o estado de saco, fogueira etc. não recarrega.
+- Save: cada peça no save do mundo com `get_save_data()` = `{health, open, built_by}`; a grade é reconstruída das peças do grupo ao carregar. (O suposto defeito de `state`/`save` não existe: `_load_world` converte `state` em `save`; conferido em teste.)
 
 ## 8. Função do abrigo (sem inventar clima)
 O GDD exige função. Hoje o abrigo dá só:
@@ -131,7 +131,7 @@ Honestidade: teto e piso não têm efeito de jogo hoje. Se o autor quiser cortar
 
 ## 11. Etapas
 **Etapa A (peças, encaixe, porta, save, rede).** Receitas e 4 kits (`data/receitas/`, `data/itens/kit_thatch_*.tres`); cenas das 4 peças com `Structure` (só vida e dados); `StructureRules`; grade; `Builder` com snap e 90°; porta com `open`; camada nova; `built_by`; save/load; limite por mundo; textos; desmonte [X]; prévia de peça. Sem dano e sem reparo (vida cheia e imortal).
-**Etapa B (dano, reparo, destruição).** `Structure.take_damage` com `tier`/`hardness`; bloqueio de 1 s no `dino.gd` para selvagem em CHASE; golpe contra parede/porta; [E] reparar com cooldown 1 s; destruição com 40% de devolução como pickups; desmonte de peça ferida; textos.
+**Etapa B (dano, reparo, destruição).** `Structure.take_damage` com `tier` (material); bloqueio de 1 s no `dino.gd` para selvagem em CHASE; golpe contra parede/porta; [E] reparar com cooldown 1 s; destruição com 40% de devolução como pickups; desmonte de peça ferida; textos.
 
 ## 12. Critérios de teste
 Etapa A:
@@ -149,8 +149,8 @@ Etapa A:
 12. Arbusto na célula: "Colha o arbusto antes"; arbusto colhido não renasce a menos de 1,5 m.
 13. Co-op (2 instâncias): peça instalada por A aparece para B na mesma posição; B abre a porta e A vê; instalar na mesma borda ao mesmo tempo gera uma só peça.
 14. Salvar e carregar: peças, porta aberta/fechada e `built_by` voltam; `max_structure_pieces` recusa a peça 601.
-15. Desmonte [X] de peça inteira devolve o kit; piso com parede, teto ou kit sobre ele: recusado; parede com teto dependente: "Retire o teto antes".
-16. (Só com terreno desnivelado) Piso em declive de 0,3 m instala; de 0,5 m: "Terreno muito inclinado"; vizinho em cota diferente: recusado.
+15. Desmonte [X] de peça inteira devolve o kit; piso que sustenta parede ou porta: recusado (itens sobre ele quebram, com aviso); parede com teto dependente: "Retire o teto antes".
+16. Desnível de 0, 0,5 e 1,0 m na célula instala (topo 0,5 m acima do ponto mais alto); de 1,2 m: recusado; alturas 0,2, 0,5, 1,1 e 1,8 m instalam; pedido forjado de 5 m, NaN, negativo ou infinito: recusado sem gastar kit; vizinho copia a cota; chão alto ou baixo demais para o vizinho: recusado; host, cliente e quem entra depois veem a mesma cota e profundidade; a rampa da porta externa sobe andando (até 30 graus), some com piso do lado de fora e volta ao retirá-lo.
 Etapa B:
 17. Deino selvagem perseguindo contra parede: 1 s sem avanço, primeiro golpe em 1 s, parede cai em ~5,8 s (7 golpes); porta em ~4,2 s (5 golpes).
 18. Trike provocado: 4 golpes na parede, 2 na porta; Trike pastando não fere nada.
@@ -168,7 +168,7 @@ Etapa B:
 4. Função do abrigo: aceitar "só barreira e base" ou criar conforto já; e se o teto fica na etapa A.
 5. Teto com 2 apoios (limita salas) ou 1 apoio mais teto vizinho.
 6. Fogueira e panela sobre piso de palha (recusa proposta).
-7. Fórmula `golpe - hardness` e hardness de madeira em 15 (Compy e Deino ficam sem ferir madeira).
+7. (Substituída pela regra de resistência por material: palha e madeira, qualquer dino; pedra, só dinos grandes; metal, nenhum.)
 8. Vão da porta de 1,2 m: deixa Deino selvagem entrar com a porta aberta; se o autor quer só dino pequeno, 0,9 m barraria o Deino (0,9 + folga).
 9. Quanto custa o primeiro abrigo: 10 a 12 min parece muito ou pouco.
 10. Peso inflado dos kits antigos: manter ou normalizar.
@@ -181,3 +181,20 @@ Calculado: custos, pesos, golpes e tempos por dano e cooldown, vãos de porta co
 - Co-op: todos os jogadores abrem a porta, reparam e desmontam. A opção de servidor para restringir ao dono fica para depois.
 - Vão da porta de 1,2 m: Comp e Nychus passam, Trike não.
 - Instalar sobre arbusto: o arbusto some e não renasce ali, como nas construções de hoje (não recusa).
+
+## Decisões do autor e regras de implementação (etapa A, 2026-12-21)
+
+Prevalecem sobre o texto acima.
+
+- Todas as peças já na etapa A, teto incluso, com as receitas e pesos desta spec, criadas na mão.
+- Teto: precisa de apoio em pelo menos 1 borda com parede ou porta, ou de 1 teto vizinho já apoiado; não exige piso na célula.
+- [E] abre e fecha a porta (vão de 1,2 m: o Nychus passa, o Trike não). Desmontar: segurar [X] por 1 s; a peça volta inteira como kit; recusado se a peça sustenta outra (parede/porta sobre piso, teto sobre parede/porta) ou se o inventário não comporta.
+- Co-op: todos abrem, reparam e desmontam.
+- "Fundação" = o piso (só o de palha por enquanto). A bancada rústica só instala sobre fundação (`requires_foundation` no kit); saco de dormir, fogueira, panela, comedouro, serraria e galinheiro seguem livres no chão (fogueira e panela continuam proibidas sobre piso de palha). Bancada antiga no chão continua onde está e funcionando.
+- Piso removido ou destruído: os itens instalados sobre ele quebram (somem com efeito simples, sem devolver kit); o conteúdo (comida do comedouro etc.) cai como pickup. Desmontar piso não é recusado por causa dos itens; o aviso do [X] diz que eles vão quebrar. Segue recusado se o piso sustenta parede ou porta. Uma função única no host (`World.break_items_on`), reaproveitada na etapa B.
+- Arbusto: só a fundação impede o renascimento; outras construções não interferem. Instalar sobre um arbusto o faz sumir; se há um objeto exatamente no lugar, ele espera.
+- Resistência por material (peças: fundação, parede, porta, teto): palha e madeira sofrem dano de qualquer dino; pedra só de dinos grandes (Rex, mamute); metal de nenhum. Substitui `golpe - hardness`. Etapa A: só vida e `tier`; sem `hardness`, sem dano.
+- Abrigo = barreira contra dinos; sem conforto nem clima.
+- **Fundação com altura (pedido do autor):** ver o item "Piso" das regras de encaixe. Números nomeados em `StructureRules` (`RISE_MIN/MAX/STEP/DEFAULT`, `MAX_SLOPE`, `BURY`, `GROUND_BELOW_MIN/MAX`).
+- **Rampa da porta:** a porta numa borda externa (só um lado com piso) ganha uma rampa até o chão do lado de fora, parte da porta (sem peça nem custo), comprimento = queda / tan(30 graus) (3,1 m a 1,8 m de altura). Se não há espaço, a rampa fica mais curta (e mais íngreme) ou não aparece, e o aviso no log diz qual. Piso instalado do lado de fora a esconde; retirado, ela volta. A colisão da rampa é da camada "structure"; o terreno e o raio de chão ignoram a rampa; o raio de caminho do dino também.
+- **Instalar:** Q e E giram qualquer item (a roda deixou de girar); a roda ajusta a altura só do primeiro piso (nas outras peças fica sem função; o zoom virá no próximo bloco). Enquanto instala, E e Q não disparam interagir nem outra ação; ao terminar, a tecla ainda pressionada também não.

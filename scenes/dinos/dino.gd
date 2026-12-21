@@ -68,6 +68,15 @@ const FEED_RANGE: float = 20.0
 const FEED_CHECK_SECONDS: float = 1.0
 ## Camada de física "world". O corpo de um dino morto passa a fazer parte dela.
 const WORLD_MASK: int = 1
+## Camadas "world" e "structure": o que barra o caminho (rocha, árvore, parede e porta fechada).
+const SOLID_MASK: int = 33
+## Altura do raio que procura obstáculos: mais baixa que a menor fundação comum.
+const LOW_RAY_HEIGHT: float = 0.3
+## Leitura do relevo à frente: distância entre os pontos, quanto o chão pode subir de
+## um ponto ao outro (uns 45 graus) e até onde procurar o chão, em metros.
+const PROFILE_STEP: float = 0.4
+const PROFILE_MAX_RISE: float = 0.42
+const PROFILE_PROBE: float = 1.2
 ## Altura máxima da colisão do corpo caído: baixa o bastante para subir pulando.
 const CORPSE_MAX_HEIGHT: float = 0.9
 ## Desvios testados, em graus, quando o caminho está bloqueado.
@@ -992,13 +1001,38 @@ func _find_clear_direction(wanted: Vector3) -> Vector3:
 
 ## Um caminho é livre se não tem obstáculo à frente e tem chão para pisar.
 func _is_clear(direction: Vector3) -> bool:
-	var space := get_world_3d().direct_space_state
-	var start := global_position + Vector3.UP * 0.8
-	var end := start + direction * look_ahead
-	var forward := PhysicsRayQueryParameters3D.create(start, end, WORLD_MASK)
-	if not space.intersect_ray(forward).is_empty():
+	# O raio sai baixo para enxergar também a borda de uma fundação baixa. Se ele bate
+	# em algo, pode ser só uma subida: aí o relevo decide.
+	var start := global_position + Vector3.UP * LOW_RAY_HEIGHT
+	if not _hits_solid(start, start + direction * look_ahead).is_empty() and not _can_walk_over(direction):
 		return false
 	return _has_ground(global_position + direction * look_ahead)
+
+
+## Segue o relevo passo a passo: ladeira e rampa passam; degrau alto e parede, não.
+func _can_walk_over(direction: Vector3) -> bool:
+	var spot := global_position
+	var steps := ceili(look_ahead / PROFILE_STEP)
+	for i in steps:
+		var next := spot + direction * PROFILE_STEP
+		var ground := _hits_solid(next + Vector3.UP * PROFILE_PROBE, next + Vector3.DOWN * PROFILE_PROBE)
+		if ground.is_empty():
+			# Beirada: quem confere se há chão no fim do caminho é _has_ground.
+			return true
+		next.y = ground.position.y
+		if next.y - spot.y > PROFILE_MAX_RISE:
+			return false
+		# Entre um ponto e outro não pode haver parede nem porta fechada.
+		var lift := Vector3.UP * PROFILE_MAX_RISE
+		if not _hits_solid(spot + lift, next + lift).is_empty():
+			return false
+		spot = next
+	return true
+
+
+func _hits_solid(from: Vector3, to: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from, to, SOLID_MASK)
+	return get_world_3d().direct_space_state.intersect_ray(query)
 
 
 ## Se há chão embaixo de um ponto, até uns 2 metros abaixo dos pés.

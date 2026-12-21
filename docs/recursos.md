@@ -54,7 +54,7 @@ Progressão de criação (decisão do autor): **mão -> bancada rústica -> banc
 | Estação | Refinos que abre | Ferramentas e construção |
 |---|---|---|
 | Mão | `rope` (3 fibra, lento), `spark` (lascada + pedra) | Ferramenta de madeira e pedra, kits rústicos |
-| Bancada rústica [existe, bloco 16] | `plank` (1 madeira -> 1 tábua, 20 s), `rope` rápido | Machado, picareta, construção da era 2, **sela de Trike nível 1 (bloco 24: 10 madeira, 8 fibra, 8 palha, 4 pedra; 10% de proteção)** |
+| Bancada rústica [existe, bloco 16] | `plank` (1 madeira -> 1 tábua, 20 s), `rope` rápido | Machado (a picareta sai na mão desde 2026-12-21), construção da era 2, **sela de Trike nível 1 (bloco 24: 10 madeira, 8 fibra, 8 palha, 4 pedra; 10% de proteção)** |
 | Bancada de carpinteiro [novo] | `plank` 1 -> 2 (10 s), `tanned_hide` (couro + gordura, 3 min de espera) | Móveis, melhoria da sela (nível 2, 20%), bolsa de carga |
 | Forno de barro [novo] | `brick` (2 argila -> 1), `glass` (areia + carvão vegetal), `charcoal` (2 madeira -> 1), `preserved_meat` (carne + sal) | Construção da era 3, chaminé |
 | Forja [novo, fixa] | `iron_ingot`, `copper_ingot` (2 minério + 1 carvão -> 1 lingote, 20 s) | Era 4, ferro rústico |

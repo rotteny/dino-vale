@@ -13,6 +13,7 @@ position = Vector3(0.6, 0.1, 0)
 rotation = Vector3(-0.3, 0, 0)
 shape = SubResource("ArmShape")
 spring_length = 5.0
+collision_mask = 33
 
 [node name="Camera3D" type="Camera3D" parent="SpringArm3D"]
 position = Vector3(0, 0, 5)
