@@ -20,6 +20,9 @@ const PAIR_GAP: float = 36.0
 const PAIR_COLOR: Color = Color(1.0, 0.3, 0.4)
 ## Distância do "+" de cuidado até o fim do nome, em pixels.
 const CARE_GAP: float = 22.0
+## Cor do nome: verde para dino domado (de qualquer jogador), branco para selvagem.
+const TAMED_COLOR: Color = Color(0.45, 0.95, 0.4)
+const WILD_COLOR: Color = Color.WHITE
 
 var _is_near: bool = false
 
@@ -50,9 +53,11 @@ func _get_player_distance() -> float:
 	return Vector2(offset.x, offset.z).length() - _dino.species.body_length * 0.5
 
 
-## Com has_pair, mostra um coração pequeno ao lado do sexo (bônus de casal).
-func show_identity(title: String, sex: DinoGenes.Sex, has_pair: bool = false, is_cared: bool = false) -> void:
+## Com has_pair, mostra um coração pequeno ao lado do sexo (bônus de casal). Com is_tamed,
+## o nome fica verde.
+func show_identity(title: String, sex: DinoGenes.Sex, has_pair: bool = false, is_cared: bool = false, is_tamed: bool = false) -> void:
 	_title_label.text = title
+	_title_label.modulate = TAMED_COLOR if is_tamed else WILD_COLOR
 	_sex_sprite.texture = SexIcon.get_texture(sex)
 	_sex_sprite.modulate = SexIcon.get_color(sex)
 	var font := ThemeDB.fallback_font
