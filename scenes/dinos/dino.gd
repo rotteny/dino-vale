@@ -140,6 +140,10 @@ var saddle_level: int = 0:
 			return
 		saddle_level = clamped
 		_refresh_saddle()
+## Modo de comportamento do domado (passivo ou defensor). Novo domado e save antigo são
+## defensor. Vai pela rede só para a placa; quem decide a briga é o host (Defender).
+var behavior: Defender.Mode = Defender.Mode.DEFENDER
+var defender: Defender
 ## Bônus de casal ativo. Só quem hospeda decide (_refresh_mate, a cada segundo);
 ## o bool viaja só para a placa mostrar o coração. Não vai para o save: é recalculado.
 var has_mate: bool = false
@@ -293,6 +297,9 @@ func _ready() -> void:
 		add_child(Sentinel.create())
 	training = DinoTraining.create()
 	add_child(training)
+	defender = Defender.create()
+	defender.dino = self
+	add_child(defender)
 	if not is_multiplayer_authority():
 		global_position = net_position
 		rotation.y = net_yaw
@@ -368,7 +375,9 @@ func _physics_process(delta: float) -> void:
 			_process_work(delta)
 		State.FORAGE:
 			_process_forage(delta)
-		State.DEAD, State.UNCONSCIOUS, State.STAY, State.MATE:
+		State.STAY:
+			_process_stay(delta)
+		State.DEAD, State.UNCONSCIOUS, State.MATE:
 			_stop()
 	if _state != State.MOUNTED:
 		stamina.update_stamina(false, delta)
@@ -403,6 +412,7 @@ func change_order() -> void:
 	_work_station = find_work_station() if _order == State.WORK else null
 	# Uma ordem também interrompe uma luta.
 	_target = null
+	defender.clear_anchor()
 	_enter(_order)
 	_interaction.refresh()
 
@@ -414,6 +424,7 @@ func set_whistle_order(order: State) -> void:
 		return
 	_order = order
 	_target = null
+	defender.clear_anchor()
 	_enter(_order)
 	_interaction.refresh()
 
@@ -893,7 +904,7 @@ func _process_wander(delta: float) -> void:
 
 
 func _process_chase(delta: float) -> void:
-	if _has_lost_target() or _has_given_up(delta):
+	if _has_lost_target() or _has_given_up(delta) or _is_out_of_leash():
 		_calm_down()
 		return
 	_update_interest(delta)
@@ -952,6 +963,49 @@ func _process_flee(delta: float) -> void:
 ## O arisco ainda está perto demais de quem o assustou.
 func _is_scared_of(other: Node3D) -> bool:
 	return _is_skittish() and global_position.distance_to(other.global_position) < species.skittish_range * 1.5
+
+
+## Em "ficar": parado no posto. Se uma briga o levou para longe, volta ao ponto onde ficou.
+func _process_stay(delta: float) -> void:
+	var spot: Variant = defender.get_return_target(delta)
+	if spot == null:
+		_stop()
+		return
+	var to_spot := _flat((spot as Vector3) - global_position)
+	# Longe, corre de volta; perto, anda.
+	var is_far := to_spot.length() > Defender.RETURN_RUN_DISTANCE
+	_play("Run" if is_far else "Walk")
+	_move_towards(to_spot, species.run_speed if is_far else species.walk_speed, delta)
+
+
+## Troca o modo de comportamento (só no host; quem pede é conferido no Defender). Virar
+## passivo no meio de uma briga larga a briga.
+func set_behavior(mode: Defender.Mode) -> void:
+	if mode == behavior:
+		return
+	behavior = mode
+	if mode == Defender.Mode.PASSIVE and _state in [State.CHASE, State.ATTACK, State.FLEE] and taming.is_tamed():
+		_calm_down()
+	_refresh_nameplate()
+
+
+## O defensor pode sair para uma briga agora? Só seguindo ou parado em "ficar": montado,
+## trabalhando, nocauteado, filhote, zonzo ou sem golpe, ele não age.
+func can_defend() -> bool:
+	return (
+		taming.is_tamed() and behavior == Defender.Mode.DEFENDER
+		and not health.is_dead() and not taming.is_asleep() and not is_cared
+		and get_growth_stage() != GrowthStage.BABY and not _is_groggy()
+		and get_strike_power() > 0.0 and _state in [State.FOLLOW, State.STAY]
+	)
+
+
+## Começa a luta contra `foe` em defesa de um aliado (só no host).
+func start_defense(foe: Dino) -> void:
+	defender.begin_fight()
+	_target = foe
+	_since_provoked = 0.0
+	_enter(State.CHASE)
 
 
 func _process_follow(delta: float) -> void:
@@ -1129,7 +1183,8 @@ func _get_reach(target: Node3D, to_target: Vector3) -> float:
 
 ## Um pacífico desiste de quem parou de atacar. Quem caça não desiste.
 func _has_given_up(delta: float) -> bool:
-	if species.sight_range > 0.0 or species.calm_seconds <= 0.0:
+	# Domado luta pela regra do modo (defensor), com o limite do Defender, não pelo cansaço.
+	if species.sight_range > 0.0 or species.calm_seconds <= 0.0 or taming.is_tamed():
 		return false
 	_since_provoked += delta
 	return _since_provoked >= species.calm_seconds
@@ -1143,8 +1198,14 @@ func _has_lost_target() -> bool:
 	)
 
 
+## Domado que se afastou demais do dono (ou do ponto onde ficou) desiste da briga.
+func _is_out_of_leash() -> bool:
+	return taming.is_tamed() and defender.is_out_of_leash()
+
+
 func _calm_down() -> void:
 	_target = null
+	defender.end_fight()
 	# Passa a morar onde parou, em vez de atravessar o mapa de volta.
 	_home = global_position
 	_enter(_order if taming.is_tamed() else State.IDLE)
@@ -1340,12 +1401,13 @@ func _on_state_received() -> void:
 ## então a placa confere aqui se o dono mudou e pinta o nome de novo.
 func _on_taming_changed() -> void:
 	if taming.is_tamed() != _nameplate_tamed:
+		defender.refresh_membership()
 		_refresh_nameplate()
 
 
 func _refresh_nameplate() -> void:
 	_nameplate_tamed = taming.is_tamed()
-	_nameplate.show_identity(get_title(), genes.sex, has_mate, is_cared, taming.is_tamed())
+	_nameplate.show_identity(get_title(), genes.sex, has_mate, is_cared, taming.is_tamed(), taming.is_tamed() and behavior == Defender.Mode.DEFENDER)
 
 
 func _is_groggy() -> bool:
@@ -1358,6 +1420,8 @@ func _react_to(attacker: Node3D, alert_herd: bool = true) -> void:
 		return
 	_target = attacker
 	_since_provoked = 0.0
+	if taming.is_tamed():
+		defender.begin_fight()
 	if alert_herd:
 		_call_herd(attacker)
 	if _is_skittish():
@@ -1448,10 +1512,16 @@ func _on_damaged(source: Node3D) -> void:
 	end_forage()
 	if source != null:
 		_since_hit = 0.0
+	# Dino domado ferido por outro dino chama os defensores do dono que estão perto.
+	if taming.is_tamed() and source is Dino:
+		Defender.report_hurt(self, source)
 	if taming.is_asleep():
 		taming.register_hit()
 	# Montado, ele espera a ordem do cavaleiro para revidar.
 	elif _state == State.MOUNTED:
+		return
+	# Passivo nunca revida.
+	elif taming.is_tamed() and behavior == Defender.Mode.PASSIVE:
 		return
 	# Um dino domado se defende de outros dinos, nunca do jogador.
 	elif source is Dino or (source is Player and not taming.is_tamed()):
@@ -1468,6 +1538,7 @@ func _on_tamed() -> void:
 	# Comeu durante a doma: começa com a barriga pela metade.
 	food = species.max_food * 0.5
 	genes.add_random_points(taming.get_tamed_level() - genes.get_level())
+	defender.refresh_membership()
 	_order = State.FOLLOW
 	_enter(_order)
 	_apply_genes()
@@ -1585,6 +1656,7 @@ func get_save_data() -> Dictionary:
 		"growth_age": growth_age,
 		"breeding": breeding.get_save_data(),
 		"saddle_level": saddle_level,
+		"behavior": Defender.mode_name(behavior),
 		"bag": bag.get_save_data() if bag != null else {},
 	}
 	if health.is_dead():
@@ -1623,6 +1695,9 @@ func load_save_data(data: Dictionary) -> void:
 	health.set_health(_get_saved_health_fraction(data) * health.max_health)
 	stamina.set_fraction(_get_saved_fraction(data.get("stamina_fraction"), 1.0))
 	taming.load_save_data(data["taming"])
+	# Save antigo não tem o modo: o dino volta defensor, como um domado novo.
+	behavior = Defender.mode_from_name(data.get("behavior"))
+	defender.refresh_membership()
 	food = data.get("food", species.max_food)
 	# Save antigo não tem bolsa: ela volta vazia. Depois dos genes, que dão a capacidade.
 	if bag != null:

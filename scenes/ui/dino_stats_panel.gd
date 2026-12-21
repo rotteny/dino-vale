@@ -33,10 +33,17 @@ var _highlight_until: Dictionary = {}
 @onready var _training_label: Label = %TrainingLabel
 @onready var _xp_bar: ProgressBar = %XpBar
 @onready var _hint_label: Label = %HintLabel
+## Botão do modo de comportamento (passivo/defensor). Criado em código: a cena não muda.
+var _mode_button: Button
 
 
 func _ready() -> void:
 	hide()
+	_mode_button = Button.new()
+	_mode_button.focus_mode = Control.FOCUS_NONE
+	_mode_button.tooltip_text = "UI_DINO_MODE_HINT"
+	_mode_button.pressed.connect(_on_mode_pressed)
+	$Rows.add_child(_mode_button)
 
 
 ## Liga o painel ao jogador local. Só quem controla um jogador usa.
@@ -132,6 +139,7 @@ func refresh() -> void:
 			quality_text = STAR_FULL.repeat(stars) + STAR_EMPTY.repeat(5 - stars) + "  " + tr(row["quality"])
 		_grid.add_child(_make_label(quality_text, QUALITY_COLORS[stars]))
 	_refresh_training()
+	_mode_button.text = build_mode_text(_dino.behavior)
 	_hint_label.visible = _dino.genes.get_level() < DinoStats.MIN_QUALITY_LEVEL
 	_hint_label.text = tr("UI_DINO_QUALITY_HINT").format({"level": DinoStats.MIN_QUALITY_LEVEL})
 
@@ -211,3 +219,21 @@ func _is_highlighted(attribute: int) -> bool:
 ## A linha deste atributo está destacada agora (subiu de nível há menos de 10 s)? Para os testes.
 func is_row_highlighted(attribute: int) -> bool:
 	return _is_highlighted(attribute)
+
+
+## Alterna o modo de comportamento do dino: passivo <-> defensor. Só pede; o host confere o
+## dono e aplica, e o novo modo volta pela rede (o texto do botão acompanha em refresh).
+func _on_mode_pressed() -> void:
+	if _dino == null or not is_instance_valid(_dino) or _player == null:
+		return
+	if not _dino.taming.is_owned_by(_player):
+		return
+	var next := Defender.Mode.PASSIVE if _dino.behavior == Defender.Mode.DEFENDER else Defender.Mode.DEFENDER
+	_dino.defender.request_mode(next)
+
+
+## Texto do botão do modo: "Comportamento: Defensor" ou "Comportamento: Passivo".
+static func build_mode_text(mode: Defender.Mode) -> String:
+	var key := "UI_DINO_MODE_DEFENDER" if mode == Defender.Mode.DEFENDER else "UI_DINO_MODE_PASSIVE"
+	var label: String = TranslationServer.translate(key)
+	return TranslationServer.translate("UI_DINO_MODE").format({"mode": label})

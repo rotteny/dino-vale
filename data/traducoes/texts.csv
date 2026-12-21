@@ -406,3 +406,7 @@ BUILD_REPLACE_WOOD,Substituir por madeira,Replace with wood
 NOTICE_STRUCT_ALREADY_WOOD,Já é de madeira,Already made of wood
 NOTICE_STRUCT_NO_DOWNGRADE,Não dá para piorar a peça,You can't downgrade a piece
 NOTICE_STRUCT_CHANGED,A peça mudou. Tente de novo,The piece changed. Try again
+UI_DINO_MODE,Comportamento: {mode},Behavior: {mode}
+UI_DINO_MODE_DEFENDER,Defensor,Defender
+UI_DINO_MODE_PASSIVE,Passivo,Passive
+UI_DINO_MODE_HINT,Defensor ataca quem ferir você ou seus dinos por perto. Passivo nunca luta.,Defender attacks whoever hurts you or your nearby dinos. Passive never fights.
