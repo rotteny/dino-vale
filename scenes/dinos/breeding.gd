@@ -41,6 +41,7 @@ var _partner: Dino
 var _is_pregnant: bool = false
 var _gestation_left: float = 0.0
 var _father_points: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
+var _father_values: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
 var _father_mutations: int = 0
 
 
@@ -166,6 +167,7 @@ func get_save_data() -> Dictionary:
 		"pregnant": _is_pregnant,
 		"gestation_left": _gestation_left,
 		"father_points": Array(_father_points),
+		"father_values": Array(_father_values),
 		"father_mutations": _father_mutations,
 	}
 
@@ -177,6 +179,8 @@ func load_save_data(data: Dictionary) -> void:
 	_is_pregnant = data.get("pregnant") is bool and data["pregnant"]
 	_gestation_left = _read_seconds(data.get("gestation_left"), 3600.0)
 	_father_points = DinoGenes.sanitize_points(data.get("father_points"))
+	# Gravidez de save antigo não tem a qualidade do pai: cada ponto vale o cheio.
+	_father_values = DinoGenes.sanitize_values(data.get("father_values"), _father_points)
 	_father_mutations = clampi(DinoGenes.to_int(data.get("father_mutations"), 0), 0, DinoGenes.MAX_MUTATIONS)
 	_set_status(Status.READY)
 	_refresh_status()
@@ -224,6 +228,7 @@ func _finish_mating() -> void:
 	_is_pregnant = true
 	_gestation_left = dino.species.gestation_seconds
 	_father_points = male.genes.points.duplicate()
+	_father_values = male.genes.values.duplicate()
 	_father_mutations = male.genes.mutations
 	_end()
 	male.breeding._end()
@@ -233,6 +238,7 @@ func _lay_egg() -> void:
 	_is_pregnant = false
 	var father := DinoGenes.new()
 	father.points = _father_points
+	father.values = _father_values
 	father.mutations = _father_mutations
 	var child := DinoGenes.breed(dino.genes, father, rng)
 	var side := dino.global_basis.x * (dino.species.body_radius + EGG_SIDE_GAP)

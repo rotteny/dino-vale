@@ -39,7 +39,7 @@ func is_active() -> bool:
 
 ## Raio de percepção em metros, com a Aptidão do dino.
 func get_radius() -> float:
-	var points := dino.genes.get_points(DinoGenes.Attribute.APTITUDE)
+	var points := dino.genes.get_effective_points(DinoGenes.Attribute.APTITUDE)
 	return AlertRules.get_radius(dino.species.alert_radius, points)
 
 

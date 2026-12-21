@@ -41,9 +41,10 @@ const DIRECTION_KEYS: Array[String] = [
 const KIND_KEYS: Array[String] = ["ALERT_LIGHT", "ALERT_PREDATOR", "ALERT_GIANT", "ALERT_CLOSE"]
 
 
-## Raio de percepção: base x (1 + 3% por ponto de Aptidão), com teto de +40%.
-static func get_radius(base: float, aptitude_points: int) -> float:
-	var bonus := minf(APTITUDE_STEP * float(maxi(aptitude_points, 0)), APTITUDE_CAP)
+## Raio de percepção: base x (1 + 3% por ponto de Aptidão), com teto de +40%. Os pontos
+## são o valor efetivo (DinoGenes.get_effective_points), por isso podem ser fracionários.
+static func get_radius(base: float, aptitude_points: float) -> float:
+	var bonus := minf(APTITUDE_STEP * maxf(aptitude_points, 0.0), APTITUDE_CAP)
 	return base * (1.0 + bonus)
 
 

@@ -1,0 +1,155 @@
+class_name DinoStatsPanel
+extends PanelContainer
+## Painel de atributos do dino domado: por atributo, o valor, os pontos e a qualidade
+## (rótulo e estrelas) do sorteio de cada nível. Só o dono abre, com [I] mirando no dino.
+## Tudo vem dos genes que o host replica (DinoStats é conta pura): não pede nada ao host.
+## A placa do dino nunca mostra a qualidade; só este painel.
+
+const ACTION: StringName = &"open_dino_stats"
+const STAR_FULL: String = "★"
+const STAR_EMPTY: String = "☆"
+const COLUMN_COLOR: Color = Color(0.6, 0.62, 0.65)
+const QUALITY_COLORS: Array[Color] = [
+	Color(0.6, 0.62, 0.65),
+	Color(0.85, 0.5, 0.45),
+	Color(0.85, 0.8, 0.6),
+	Color(0.95, 0.95, 0.95),
+	Color(0.55, 0.85, 0.55),
+	Color(0.95, 0.8, 0.4),
+]
+
+var _player: Player
+var _dino: Dino
+
+@onready var _title_label: Label = %TitleLabel
+@onready var _grid: GridContainer = %Grid
+@onready var _hint_label: Label = %HintLabel
+
+
+func _ready() -> void:
+	hide()
+
+
+## Liga o painel ao jogador local. Só quem controla um jogador usa.
+func bind_player(player: Player) -> void:
+	_player = player
+
+
+func get_dino() -> Dino:
+	return _dino
+
+
+## Uma linha por atributo, na ordem de DinoGenes.Attribute: {name, value, points,
+## stars (0 = sem avaliação), quality}. Pura, para o painel e para os testes.
+static func build_rows(species: DinoSpecies, genes: DinoGenes) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for attribute in DinoGenes.Attribute.values():
+		var stars := DinoStats.get_quality(genes, attribute as DinoGenes.Attribute)
+		rows.append({
+			"name": Dino.ATTRIBUTE_KEYS[attribute],
+			"value": format_value(species, genes, attribute as DinoGenes.Attribute),
+			"points": genes.get_points(attribute as DinoGenes.Attribute),
+			"stars": stars,
+			"quality": "UI_QUALITY_%d" % stars if stars > 0 else "",
+		})
+	return rows
+
+
+## Valor do atributo como texto. Carga e Aptidão só têm número onde já têm efeito
+## (bolsa e alerta); nas outras espécies, "-".
+static func format_value(species: DinoSpecies, genes: DinoGenes, attribute: DinoGenes.Attribute) -> String:
+	match attribute:
+		DinoGenes.Attribute.HEALTH:
+			return str(roundi(DinoStats.get_health(species, genes)))
+		DinoGenes.Attribute.STAMINA:
+			return str(roundi(DinoStats.get_stamina(species, genes)))
+		DinoGenes.Attribute.STRENGTH:
+			return "%.1f" % DinoStats.get_strength(species, genes)
+		DinoGenes.Attribute.CARRY:
+			var capacity := DinoStats.get_bag_capacity(species, genes)
+			return "%.1f kg" % capacity if capacity > 0.0 else "-"
+		DinoGenes.Attribute.APTITUDE:
+			if species.alert_radius <= 0.0:
+				return "-"
+			return "+%d%%" % roundi((DinoStats.get_alert_radius(species, genes) / species.alert_radius - 1.0) * 100.0)
+	return "-"
+
+
+## Abre para um dino domado do jogador (conferido de novo aqui, não só na tecla).
+func open_for(dino: Dino) -> void:
+	if _player == null or visible or dino == null or not dino.taming.is_owned_by(_player):
+		return
+	_dino = dino
+	show()
+	_player.set_menu_open(true)
+	refresh()
+
+
+func close() -> void:
+	_dino = null
+	if visible:
+		hide()
+		_player.set_menu_open(false)
+
+
+func refresh() -> void:
+	if _dino == null or not visible:
+		return
+	_title_label.text = _dino.get_title()
+	for child in _grid.get_children():
+		_grid.remove_child(child)
+		child.queue_free()
+	for key in ["UI_DINO_COL_ATTRIBUTE", "UI_DINO_COL_VALUE", "UI_DINO_POINTS", "UI_DINO_COL_QUALITY"]:
+		_grid.add_child(_make_label(tr(key), COLUMN_COLOR))
+	for row in build_rows(_dino.species, _dino.genes):
+		var stars: int = row["stars"]
+		_grid.add_child(_make_label(tr(row["name"])))
+		_grid.add_child(_make_label(row["value"]))
+		_grid.add_child(_make_label(str(row["points"])))
+		var quality_text := "-"
+		if stars > 0:
+			quality_text = STAR_FULL.repeat(stars) + STAR_EMPTY.repeat(5 - stars) + "  " + tr(row["quality"])
+		_grid.add_child(_make_label(quality_text, QUALITY_COLORS[stars]))
+	_hint_label.visible = _dino.genes.get_level() < DinoStats.MIN_QUALITY_LEVEL
+	_hint_label.text = tr("UI_DINO_QUALITY_HINT").format({"level": DinoStats.MIN_QUALITY_LEVEL})
+
+
+## Abre com [I] mirando num dino do jogador, com o mundo livre.
+func _unhandled_input(event: InputEvent) -> void:
+	if _player == null or not event.is_action_pressed(ACTION) or visible:
+		return
+	if _player.is_ui_busy() or _player.rider.is_mounted():
+		return
+	var target := _player.interactor.get_target() as DinoInteraction
+	if target != null and target.dino.taming.is_owned_by(_player):
+		open_for(target.dino)
+		get_viewport().set_input_as_handled()
+
+
+## Aberto, I, Tab e Esc fecham (antes do inventário e da pausa, que também ouvem estas teclas).
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event.is_action_pressed(ACTION) or event.is_action_pressed("toggle_inventory") or event.is_action_pressed("ui_cancel"):
+		close()
+		get_viewport().set_input_as_handled()
+
+
+## Fecha se o dino sumiu, morreu, foi montado ou ficou longe; atualiza o que mudou
+## (a doma e o treino mexem nos atributos com o painel aberto).
+func _physics_process(_delta: float) -> void:
+	if not visible:
+		return
+	if _dino == null or not is_instance_valid(_dino) or _dino.health.is_dead() or _player.health.is_dead():
+		close()
+	elif _dino.get_state() == Dino.State.MOUNTED or _player.rider.is_mounted() or not _player.is_near(_dino):
+		close()
+	else:
+		refresh()
+
+
+func _make_label(text: String, color: Color = Color(1, 1, 1)) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_color_override("font_color", color)
+	return label
