@@ -132,20 +132,21 @@ func push(text: String, kind: StringName = &"info") -> void:
 
 ## Uma quantidade de um item ("+3 Madeira", "-1 Carne"). Mudanças seguidas do mesmo
 ## item e do mesmo sinal, dentro de MERGE_WINDOW, somam numa linha só.
-func push_amount(item_name: String, delta: int, kind: StringName = &"gain") -> void:
+## `prefix` abre a linha ("Stego: +3 Madeira") e entra na chave: dinos diferentes não se juntam.
+func push_amount(item_name: String, delta: int, kind: StringName = &"gain", prefix: String = "") -> void:
 	if delta == 0:
 		return
-	var key := "%s:%d:%s" % [kind, signi(delta), item_name]
+	var key := "%s:%d:%s%s" % [kind, signi(delta), prefix, item_name]
 	var newest := _get_newest()
 	if newest and newest.key == key and newest.age <= MERGE_WINDOW:
 		newest.amount += delta
-		_set_text(newest, _format_amount(newest.amount, item_name))
+		_set_text(newest, prefix + _format_amount(newest.amount, item_name))
 		_refresh(newest)
 		return
 	var line := Line.new()
 	line.key = key
 	line.amount = delta
-	_add(_format_amount(delta, item_name), _kind_color(kind), line)
+	_add(prefix + _format_amount(delta, item_name), _kind_color(kind), line)
 
 
 ## Mensagem de um jogador: "Nome: texto", na cor daquele jogador. Nunca se junta a outra.

@@ -406,3 +406,5 @@ BUILD_REPLACE_WOOD,Substituir por madeira,Replace with wood
 NOTICE_STRUCT_ALREADY_WOOD,Já é de madeira,Already made of wood
 NOTICE_STRUCT_NO_DOWNGRADE,Não dá para piorar a peça,You can't downgrade a piece
 NOTICE_STRUCT_CHANGED,A peça mudou. Tente de novo,The piece changed. Try again
+HUD_DISMOUNT_HINT,[{key}] Desmontar,[{key}] Dismount
+LOG_DINO_GATHERED,"{dino}: ","{dino}: "
