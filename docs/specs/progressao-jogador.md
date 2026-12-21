@@ -195,8 +195,8 @@ Riscos: (a) calibragem do XP só se confirma jogando; (b) Carga penaliza coleta 
 | # | Pergunta | Recomendação |
 |---|---|---|
 | 1 | ~~Sobrecarga~~ **Respondida pelo autor (2026-12-21):** a partir de 80% não corre nem pula; em 100% não anda mais. | — |
-| 2 | Pode redistribuir pontos (respec)? | Não no início; depois um item raro ("Poção de memória") que zera. Evita build "perfeito" trocado a cada chefe |
+| 2 | ~~Respec~~ **Respondida (autor, 2026-12-21):** sim, restituir pontos do jogador, mas só com receita específica (item fabricado, ex.: "Poção de memória"; receita e custo a definir no bloco da química/pilão). | — |
 | 3 | Fome e sede em 0 podem matar? | Não: piso de 20% da vida, igual ao desenho da fome. A morte vem do bicho, não da barriga |
-| 4 | Poço rústico entra no lugar do rio por enquanto? | Sim; quando houver água no mapa o poço continua útil dentro da base |
+| 4 | ~~Poço~~ **Respondida (autor, 2026-12-21):** sim, poço rústico na base é a fonte de água enquanto o mapa não tem rio/lago. | — |
 
 **O que só jogando responde:** o ritmo de XP (nível 10 em 3 h), se 600 XP/h de coleta é cota folgada ou apertada, se 60% de velocidade sobrecarregado é incômodo certo, e se 40 min de sede cria aperto ou só cansa.
