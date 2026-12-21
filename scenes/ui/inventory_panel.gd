@@ -75,6 +75,8 @@ var _strip: EquipmentStrip
 var _player_stats: PlayerStatsColumn
 var _stats_health: Health
 var _stats_stamina: Stamina
+var _stats_progress: PlayerProgress
+var _stats_inventory: Inventory
 ## Diz se há uma estação deste id ao alcance do jogador. Sem ligação, nunca há.
 var _station_check: Callable = func(_id: StringName) -> bool: return false
 var _station_timer: float = 0.0
@@ -526,11 +528,20 @@ func _process(delta: float) -> void:
 		_refresh_rows()
 
 
-## Liga a coluna de atributos à vida, ao vigor e ao equipamento do jogador (e a refaz quando mudam).
-func bind_player_stats(health: Health, stamina: Stamina, equipment: Equipment) -> void:
+## Liga a coluna de atributos à vida, ao vigor, ao equipamento, à progressão e à carga do jogador (e a refaz quando mudam).
+func bind_player_stats(
+	health: Health, stamina: Stamina, equipment: Equipment, progress: PlayerProgress = null, inventory: Inventory = null
+) -> void:
 	_stats_health = health
 	_stats_stamina = stamina
 	_equipment = equipment
+	_stats_progress = progress
+	_stats_inventory = inventory
+	if progress != null:
+		progress.changed.connect(_refresh_player_stats)
+		_player_stats.spend_requested.connect(progress.request_spend_point)
+	if inventory != null:
+		inventory.changed.connect(_refresh_player_stats)
 	health.changed.connect(_refresh_player_stats.unbind(2))
 	stamina.stamina_changed.connect(_refresh_player_stats.unbind(2))
 	equipment.changed.connect(_refresh_player_stats)
@@ -544,7 +555,7 @@ func get_player_stats() -> PlayerStatsColumn:
 
 func _refresh_player_stats() -> void:
 	if visible:
-		_player_stats.set_rows(PlayerStatsColumn.build_rows(_stats_health, _stats_stamina, _equipment))
+		_player_stats.set_rows(PlayerStatsColumn.build_rows(_stats_health, _stats_stamina, _equipment, _stats_progress, _stats_inventory))
 
 
 ## Liga a faixa e os selos ao equipamento do jogador.

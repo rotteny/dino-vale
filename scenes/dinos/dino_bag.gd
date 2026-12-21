@@ -48,6 +48,8 @@ var _last_rider: int = 0
 var _viewers: Array[int] = []
 ## Nos outros computadores: a capacidade que o host informou.
 var _net_capacity: float = 0.0
+## Faixa de peso guardada (CarryRules.Band); -1 quando precisa refazer a conta.
+var _band_cache: int = -1
 
 
 func _ready() -> void:
@@ -172,13 +174,17 @@ func get_fruit_weight() -> float:
 	return total
 
 
-## Quantas unidades do item ainda cabem.
+## Quantas unidades do item ainda entram. Regra do autor: a sacola aceita até chegar aos 100% da
+## Carga (a última unidade pode passar um pouco); cheia, recusa. Com 100% o dino não anda mais.
 func get_room_for(item: ItemData) -> int:
 	if item == null or not is_allowed(item):
 		return 0
 	if item.weight <= 0.0:
 		return MAX_STORED
-	return maxi(0, floori((get_capacity() - get_weight()) / item.weight + WEIGHT_SLACK))
+	var left := get_capacity() - get_weight()
+	if left <= WEIGHT_SLACK:
+		return 0
+	return clampi(ceili(left / item.weight - WEIGHT_SLACK), 0, MAX_STORED)
 
 
 ## Só quem hospeda. Guarda o que couber e devolve quantas unidades entraram.
@@ -338,6 +344,7 @@ func _reply(peer_id: int, text_key: String) -> void:
 
 ## O conteúdo mudou: cada computador com o painel aberto recebe uma cópia.
 func _announce() -> void:
+	_band_cache = -1
 	changed.emit()
 	if not multiplayer.is_server():
 		return
@@ -409,6 +416,7 @@ func load_save_data(data: Variant) -> void:
 			amount = mini(amount, get_room_for(item))
 			if amount > 0:
 				_items[item] = amount
+	_band_cache = -1
 	changed.emit()
 
 
@@ -421,3 +429,14 @@ func _on_peer_left(peer_id: int) -> void:
 ## de quem monta e manda a cópia nova a quem está com o painel aberto.
 func refresh_capacity() -> void:
 	_announce()
+
+
+## Faixa de peso da carga (CarryRules): normal, pesada (80%: não corre) ou cheia (100%: não anda).
+## Só vale em quem hospeda, que é quem move o dino; nos outros é sempre normal. A conta fica
+## guardada até o conteúdo mudar, porque o dino a consulta a cada quadro.
+func get_load_band() -> CarryRules.Band:
+	if not multiplayer.is_server() or dino == null:
+		return CarryRules.Band.NORMAL
+	if _band_cache < 0:
+		_band_cache = CarryRules.band_for(get_weight(), get_capacity())
+	return _band_cache as CarryRules.Band

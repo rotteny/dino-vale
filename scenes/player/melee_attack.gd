@@ -146,6 +146,7 @@ func _strike_resource(target: Node3D, tool: ItemData, direction: Vector3) -> voi
 		_hit_count = 0
 		if target is ResourceNode:
 			(target as ResourceNode).consume(gain.item, player.global_position, player)
+		player.progress.award_gather(gain.item, 1, true)
 		_confirm_gain.rpc_id(get_multiplayer_authority(), gain.item.id, 1)
 
 
@@ -170,6 +171,7 @@ func _strike_carcass(direction: Vector3, tool: ItemData) -> bool:
 	var item := target.carcass.get_item(Carcass.Kind.HIDE)
 	if target.carcass.skin_for(player):
 		_hit_count = 0
+		player.progress.award_carcass(target)
 		_confirm_gain.rpc_id(get_multiplayer_authority(), item.id, 1)
 		target.clear_corpse_if_empty()
 	return true

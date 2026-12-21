@@ -78,6 +78,10 @@ func whistle_one(dino: Dino) -> bool:
 	if not refusal.is_empty():
 		player.send_activity(&"warn", refusal)
 		return false
+	# Carga cheia (100%): o dino não anda, então não segue; o registro diz o motivo.
+	if not CarryRules.can_walk(dino.get_carry_band()):
+		player.send_activity(&"warn", "LOG_WHISTLE_OVERLOADED")
+		return false
 	if dino.get_order() == Dino.State.FOLLOW:
 		player.send_activity(&"warn", "LOG_WHISTLE_ALREADY")
 		return false
@@ -97,6 +101,7 @@ func whistle_group(kind: int) -> int:
 	var origin := player.global_position
 	var range_squared := HEARING_RANGE * HEARING_RANGE
 	var changed := 0
+	var blocked := 0
 	for being: Node in get_tree().get_nodes_in_group(Dino.BEINGS_GROUP):
 		var dino := being as Dino
 		if dino == null or dino.get_order() != from_order:
@@ -105,8 +110,13 @@ func whistle_group(kind: int) -> int:
 			continue
 		if not get_refusal(dino, player).is_empty():
 			continue
+		if follow and not CarryRules.can_walk(dino.get_carry_band()):
+			blocked += 1
+			continue
 		dino.set_whistle_order(to_order)
 		changed += 1
+	if blocked > 0:
+		player.send_activity(&"warn", "LOG_WHISTLE_OVERLOADED_GROUP", str(blocked))
 	_report_group(follow, changed)
 	return changed
 

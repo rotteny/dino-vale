@@ -88,8 +88,12 @@ func get_prompt() -> String:
 
 ## Colhe tudo o que couber no inventário. Vazio, o arbusto some e espera.
 func interact(player: Player) -> void:
-	fiber_left -= player.inventory.add_item(fiber_item, fiber_left)
-	fruit_left -= player.inventory.add_item(fruit_item, fruit_left)
+	var fibers := player.inventory.add_item(fiber_item, fiber_left)
+	var fruits := player.inventory.add_item(fruit_item, fruit_left)
+	fiber_left -= fibers
+	fruit_left -= fruits
+	player.progress.award_gather(fiber_item, fibers, false)
+	player.progress.award_gather(fruit_item, fruits, false)
 	_wait_if_empty()
 	_refresh()
 

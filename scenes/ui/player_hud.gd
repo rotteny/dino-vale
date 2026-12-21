@@ -153,7 +153,7 @@ func bind_player(player: Player) -> void:
 	_inventory_panel.set_station_check(player.is_near_station)
 	_inventory_panel.bind_hotbar(player.hotbar)
 	_inventory_panel.bind_equipment(player.equipment)
-	_inventory_panel.bind_player_stats(player.health, player.stamina, player.equipment)
+	_inventory_panel.bind_player_stats(player.health, player.stamina, player.equipment, player.progress, player.inventory)
 	_inventory_panel.equip_requested.connect(player.equipment.toggle_item)
 	_inventory_panel.unequip_requested.connect(player.equipment.unequip_slot)
 	player.equipment.notice.connect(_on_equipment_notice)

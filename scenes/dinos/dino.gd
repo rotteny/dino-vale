@@ -456,6 +456,11 @@ func _leave_eating() -> void:
 	_enter(_order if taming.is_tamed() else State.IDLE)
 
 
+## Faixa de peso da carga do dino (CarryRules). Dino sem sacola nunca pesa.
+func get_carry_band() -> CarryRules.Band:
+	return bag.get_load_band() if bag != null else CarryRules.Band.NORMAL
+
+
 func is_following() -> bool:
 	return _order == State.FOLLOW
 
@@ -1170,8 +1175,14 @@ func _process_follow(delta: float) -> void:
 	# Se ficou para trás, corre até alcançar, em vez de alternar toda hora.
 	if distance > species.follow_distance + 3.0:
 		_is_catching_up = true
-	_play("Run" if _is_catching_up else "Walk")
-	_move_towards(to_tamer, species.run_speed if _is_catching_up else species.walk_speed, delta)
+	# Carga cheia: fica parado onde está (ver CarryRules), sem andar no lugar.
+	if not CarryRules.can_walk(get_carry_band()):
+		_stop()
+		_play("Idle")
+		return
+	var runs := _is_catching_up and CarryRules.can_run(get_carry_band())
+	_play("Run" if runs else "Walk")
+	_move_towards(to_tamer, species.run_speed if runs else species.walk_speed, delta)
 
 
 ## Começa a colher: o Forager escolheu o arbusto e o dino deixa o posto de "ficar".
@@ -1210,7 +1221,10 @@ func _process_mounted(delta: float) -> void:
 		_process_strike()
 		return
 	var is_moving := not _ride_direction.is_zero_approx()
-	var is_running := is_moving and _ride_wants_run and stamina.can_sprint()
+	var band := get_carry_band()
+	# Carga cheia: o dino montado não anda; pesada: não corre (o sprint do jogador é ignorado).
+	is_moving = is_moving and CarryRules.can_walk(band)
+	var is_running := is_moving and _ride_wants_run and stamina.can_sprint() and CarryRules.can_run(band)
 	stamina.update_stamina(is_running, delta)
 	_turn_to(_ride_direction, delta)
 	var forward := -global_basis.z
@@ -1252,6 +1266,8 @@ func _strike_area() -> void:
 		var gained := gatherer.gather()
 		training.on_gather(gained)
 		_report_gathered(gained)
+		if multiplayer.is_server() and not gained.is_empty():
+			PlayerProgress.on_dino_gathered(self, gained)
 	var damage := get_strike_power()
 	if damage <= 0.0:
 		return
@@ -1396,6 +1412,13 @@ func _enter(state: State) -> void:
 
 
 func _move_towards(direction: Vector3, speed: float, delta: float) -> void:
+	# Regra do autor (peso da carga): cheio (100%) não anda; pesado (80%) não corre.
+	var band := get_carry_band()
+	if not CarryRules.can_walk(band):
+		_stop()
+		return
+	if not CarryRules.can_run(band):
+		speed = minf(speed, species.walk_speed)
 	_turn_to(_find_clear_direction(direction.normalized()), delta)
 	# Anda sempre para a própria frente: um bicho pesado faz a curva, não desliza.
 	var forward := -global_basis.z
@@ -1768,6 +1791,8 @@ func _get_saved_fraction(value: Variant, fallback: float) -> float:
 
 
 func _on_died() -> void:
+	if multiplayer.is_server():
+		PlayerProgress.on_dino_killed(self)
 	_target = null
 	_enter(State.DEAD)
 	carcass.start_rotting()

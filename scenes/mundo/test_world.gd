@@ -473,6 +473,7 @@ func _on_dino_tamed(dino: Dino) -> void:
 	var owner_player := dino.taming.get_tamer()
 	if owner_player:
 		owner_player.send_activity(&"gain", "LOG_TAMED", dino.species.name_key)
+		owner_player.progress.award_tame(dino)
 
 
 func _on_egg_laid(egg: Dictionary) -> void:
@@ -500,6 +501,7 @@ func _on_player_ready(player: Player) -> void:
 
 
 func _on_structure_built(scene: PackedScene, at: Vector3, yaw: float, depth: float, player: Player) -> void:
+	player.progress.award_build(scene.resource_path)
 	_structure_spawner.spawn({
 		"scene": scene.resource_path,
 		"position": at,
@@ -783,6 +785,8 @@ func _spawn_new_species(known: Variant) -> void:
 
 ## Devolve itens, barra rápida e vida de quem já jogou neste mundo.
 func _restore_player(player: Player, saved: Dictionary) -> void:
+	# Progressão antes de tudo: o máximo de vida e a carga dependem dos pontos, e a vida salva vem depois.
+	player.progress.load_save_data(saved.get("progress"))
 	player.inventory.load_save_data(saved["inventory"])
 	# Saves antigos não têm barra rápida: ela começa vazia. Vem depois do inventário,
 	# porque a ferramenta equipada só vale se o item ainda estiver nele.

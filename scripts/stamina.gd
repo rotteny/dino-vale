@@ -45,6 +45,17 @@ func raise_max(maximum: float) -> void:
 	stamina_changed.emit(_stamina, max_stamina)
 
 
+## Troca o Vigor máximo para um valor exato (o nível do jogador manda): sobe como raise_max;
+## se desce, o Vigor atual é cortado no novo máximo.
+func set_max(maximum: float) -> void:
+	if maximum >= max_stamina:
+		raise_max(maximum)
+		return
+	max_stamina = maximum
+	_stamina = minf(_stamina, max_stamina)
+	stamina_changed.emit(_stamina, max_stamina)
+
+
 func get_fraction() -> float:
 	return _stamina / max_stamina
 

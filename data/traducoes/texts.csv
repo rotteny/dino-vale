@@ -414,3 +414,12 @@ DINO_ORDER_WORK,Trabalhar: {station},Work: {station}
 HUD_DINO_HINT,[{key}] Dino,[{key}] Dino
 PLAYER_STATS_TITLE,Atributos,Attributes
 PLAYER_STAT_ARMOR,Proteção,Protection
+PLAYER_LEVEL,Nível,Level
+PLAYER_LEVEL_MAX,Máximo,Max
+PLAYER_XP,XP,XP
+PLAYER_FREE_POINTS,Pontos livres,Free points
+PLAYER_PLUS_TIP,+{amount} de {name},+{amount} {name}
+PLAYER_CAPPED,Máx.,Max.
+LOG_LEVEL_UP,Nível {name},Level {name}
+LOG_WHISTLE_OVERLOADED,Esse dino está pesado demais para andar,This dino is too heavy to walk
+LOG_WHISTLE_OVERLOADED_GROUP,{name} dinos pesados demais para andar não seguiram,{name} dinos too heavy to walk did not follow

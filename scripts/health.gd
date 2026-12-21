@@ -24,7 +24,12 @@ var guard: Callable = Callable()
 ## da Vida máxima de uma vez (depois da roupa e do escudo). Não vale para dano contra dino.
 var caps_dino_hits: bool = false
 
+## Quantas fontes de golpe a vida lembra (para dividir o crédito de uma morte).
+const MAX_TRACKED_SOURCES: int = 16
+
 var _health: float = 0.0
+## Quanto cada fonte de golpe tirou desta vida, pelo id da instância (só em quem hospeda).
+var _damage_by: Dictionary = {}
 
 
 ## Acha a vida de um ser vivo. Jogador e dinos têm um nó chamado Health.
@@ -67,6 +72,17 @@ func raise_max(maximum: float) -> void:
 	changed.emit(_health, max_health)
 
 
+## Troca a vida máxima para um valor exato (o nível do jogador manda). Sobe como raise_max;
+## se desce (pontos restituídos), a vida atual é cortada no novo máximo.
+func set_max(maximum: float) -> void:
+	if maximum >= max_health:
+		raise_max(maximum)
+		return
+	max_health = maximum
+	_health = minf(_health, max_health)
+	changed.emit(_health, max_health)
+
+
 ## Põe a vida num valor, sem passar do máximo. Usado ao carregar o mundo.
 func set_health(value: float) -> void:
 	_health = clampf(value, 0.0, max_health)
@@ -102,6 +118,7 @@ func take_damage(amount: float, source: Node3D) -> bool:
 		# Trava contra jogador: depois da roupa e do escudo, sobre a Vida máxima.
 		if caps_dino_hits and source is Dino:
 			amount = BonusRules.cap_player_hit(amount, max_health)
+	_record_damage(minf(amount, _health), source)
 	_health = maxf(_health - amount, 0.0)
 	changed.emit(_health, max_health)
 	if is_dead():
@@ -120,3 +137,29 @@ func _get_protection(amount: float, source: Node3D) -> float:
 	if guard.is_valid():
 		shield = float(guard.call(amount, armor_multiplier, source))
 	return EquipmentRules.final_multiplier(armor_multiplier, shield)
+
+
+func _record_damage(amount: float, source: Node3D) -> void:
+	if source == null or amount <= 0.0:
+		return
+	var id := source.get_instance_id()
+	if not _damage_by.has(id) and _damage_by.size() >= MAX_TRACKED_SOURCES:
+		_damage_by.erase(_damage_by.keys()[0])
+	_damage_by[id] = float(_damage_by.get(id, 0.0)) + amount
+
+
+## Quem causou pelo menos `min_share` (0 a 1) do dano guardado, com a fração de cada um
+## ({fonte: fração}). Fontes que já saíram da cena ficam de fora.
+func get_damage_shares(min_share: float) -> Dictionary:
+	var total := 0.0
+	for id: int in _damage_by:
+		total += _damage_by[id]
+	var shares := {}
+	if total <= 0.0:
+		return shares
+	for id: int in _damage_by:
+		var share: float = _damage_by[id] / total
+		var source := instance_from_id(id) as Node3D
+		if share >= min_share - 0.000001 and source != null and is_instance_valid(source):
+			shares[source] = share
+	return shares

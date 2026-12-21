@@ -40,6 +40,7 @@ func interact(player: Player) -> void:
 	if player.inventory.add_item(item, 1) <= 0:
 		return
 	player.set_meta(READY_META, now + cooldown_seconds)
+	player.progress.award_gather(item, 1, false)
 	source.consume(item, player.global_position, player)
 
 

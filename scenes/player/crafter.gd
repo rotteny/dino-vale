@@ -51,6 +51,7 @@ func _request_craft(index: int) -> void:
 	if not inventory.spend(recipe.ingredients):
 		return
 	var amount := inventory.add_item(recipe.result_item, recipe.result_amount)
+	player.progress.award_craft(recipe)
 	_confirm_craft.rpc_id(get_multiplayer_authority(), recipe.result_item.id, amount)
 
 
