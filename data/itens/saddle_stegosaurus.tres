@@ -5,6 +5,11 @@
 
 [sub_resource type="ArrayMesh" id="SaddleMesh_1"]
 script = ExtResource("2_mesh")
+half_width = 0.42
+length = 0.8
+flap_length = 0.22
+seat_scale = 0.6
+has_roll = false
 
 [resource]
 script = ExtResource("1_item")

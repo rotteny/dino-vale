@@ -15,11 +15,34 @@ const ROPE: Color = Color(0.74, 0.6, 0.38)
 const THATCH: Color = Color(0.82, 0.7, 0.4)
 ## Quanto as abas da manta abrem para fora, em radianos, acompanhando a barriga.
 const FLAP_ANGLE: float = 0.3
-## Metade da largura da manta, em metros (o corpo do Trike tem uns 1,5 m de largura).
-const HALF_WIDTH: float = 0.85
-## Comprimento das abas que pendem dos lados.
-const FLAP_LENGTH: float = 0.45
 
+## Medidas da manta, por espécie. Os padrões são as do Trike (o corpo dele tem
+## uns 1,5 m de largura). Mudar qualquer uma refaz a malha.
+## Metade da largura da manta, em metros.
+@export var half_width: float = 0.85:
+	set(value):
+		half_width = value
+		_build()
+## Comprimento da manta, na direção do corpo.
+@export var length: float = 1.7:
+	set(value):
+		length = value
+		_build()
+## Comprimento das abas que pendem dos lados.
+@export var flap_length: float = 0.45:
+	set(value):
+		flap_length = value
+		_build()
+## Escala do assento de couro com os arções (1 = o do Trike).
+@export var seat_scale: float = 1.0:
+	set(value):
+		seat_scale = value
+		_build()
+## Rolo de palha atrás do assento. Em corpo curto atrapalha: tire.
+@export var has_roll: bool = true:
+	set(value):
+		has_roll = value
+		_build()
 
 var _vertices := PackedVector3Array()
 var _normals := PackedVector3Array()
@@ -37,35 +60,39 @@ func _build() -> void:
 	_colors.clear()
 	_indices.clear()
 	clear_surfaces()
+	var half_length := length * 0.5
+	var strap_z := length * (0.38 / 1.7)
 	# Manta por cima e abas dos dois lados.
-	_add_box(Vector3(HALF_WIDTH * 2.0, 0.06, 1.7), Vector3(0.0, -0.03, 0.0), BLANKET)
-	_add_box(Vector3(HALF_WIDTH * 2.0 + 0.04, 0.07, 0.09), Vector3(0.0, -0.03, -0.85), TRIM)
-	_add_box(Vector3(HALF_WIDTH * 2.0 + 0.04, 0.07, 0.09), Vector3(0.0, -0.03, 0.85), TRIM)
+	_add_box(Vector3(half_width * 2.0, 0.06, length), Vector3(0.0, -0.03, 0.0), BLANKET)
+	_add_box(Vector3(half_width * 2.0 + 0.04, 0.07, 0.09), Vector3(0.0, -0.03, -half_length), TRIM)
+	_add_box(Vector3(half_width * 2.0 + 0.04, 0.07, 0.09), Vector3(0.0, -0.03, half_length), TRIM)
 	for side: float in [1.0, -1.0]:
 		var flap_basis := Basis(Vector3(0, 0, 1), -side * FLAP_ANGLE)
-		var top_edge := Vector3(side * HALF_WIDTH, -0.06, 0.0)
+		var top_edge := Vector3(side * half_width, -0.06, 0.0)
 		# A aba pende da borda da manta; o centro dela fica meio comprimento abaixo.
-		var flap_center := top_edge + flap_basis * Vector3(0.0, -FLAP_LENGTH * 0.5, 0.0)
-		_add_box(Vector3(0.05, FLAP_LENGTH, 1.7), flap_center, BLANKET, flap_basis)
-		_add_box(Vector3(0.07, 0.07, 1.74), top_edge + flap_basis * Vector3(0.0, -FLAP_LENGTH, 0.0), TRIM, flap_basis)
+		var flap_center := top_edge + flap_basis * Vector3(0.0, -flap_length * 0.5, 0.0)
+		_add_box(Vector3(0.05, flap_length, length), flap_center, BLANKET, flap_basis)
+		_add_box(Vector3(0.07, 0.07, length + 0.04), top_edge + flap_basis * Vector3(0.0, -flap_length, 0.0), TRIM, flap_basis)
 		# Cintas de corda: descem pela aba e prendem a barriga.
-		for z: float in [-0.38, 0.38]:
-			var strap_center := top_edge + flap_basis * Vector3(0.0, -FLAP_LENGTH * 0.5, 0.0) + Vector3(side * 0.03, 0.0, z)
-			_add_box(Vector3(0.06, FLAP_LENGTH + 0.08, 0.07), strap_center, ROPE, flap_basis)
-	for z: float in [-0.38, 0.38]:
-		_add_box(Vector3(HALF_WIDTH * 2.0 + 0.06, 0.04, 0.07), Vector3(0.0, 0.0, z), ROPE)
+		for z: float in [-strap_z, strap_z]:
+			var strap_center := top_edge + flap_basis * Vector3(0.0, -flap_length * 0.5, 0.0) + Vector3(side * 0.03, 0.0, z)
+			_add_box(Vector3(0.06, flap_length + 0.08, 0.07), strap_center, ROPE, flap_basis)
+	for z: float in [-strap_z, strap_z]:
+		_add_box(Vector3(half_width * 2.0 + 0.06, 0.04, 0.07), Vector3(0.0, 0.0, z), ROPE)
 	# Assento de couro, com arção atrás e na frente.
-	_add_box(Vector3(0.7, 0.12, 0.8), Vector3(0.0, 0.06, 0.05), LEATHER)
-	_add_box(Vector3(0.7, 0.3, 0.1), Vector3(0.0, 0.2, 0.45), LEATHER)
-	_add_box(Vector3(0.3, 0.22, 0.1), Vector3(0.0, 0.17, -0.4), LEATHER)
-	# Rolo de palha atrás, de lado a lado.
-	var roll := CylinderMesh.new()
-	roll.top_radius = 0.13
-	roll.bottom_radius = 0.13
-	roll.height = 0.85
-	roll.radial_segments = 8
-	roll.rings = 1
-	_add_part(roll, Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5), Vector3(0.0, 0.17, 0.66)), THATCH)
+	var k := seat_scale
+	_add_box(Vector3(0.7, 0.12, 0.8) * k, Vector3(0.0, 0.06, 0.05) * k, LEATHER)
+	_add_box(Vector3(0.7, 0.3, 0.1) * k, Vector3(0.0, 0.2, 0.45) * k, LEATHER)
+	_add_box(Vector3(0.3, 0.22, 0.1) * k, Vector3(0.0, 0.17, -0.4) * k, LEATHER)
+	if has_roll:
+		# Rolo de palha atrás, de lado a lado.
+		var roll := CylinderMesh.new()
+		roll.top_radius = 0.13
+		roll.bottom_radius = 0.13
+		roll.height = 0.85
+		roll.radial_segments = 8
+		roll.rings = 1
+		_add_part(roll, Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5), Vector3(0.0, 0.17, 0.66)), THATCH)
 	_commit()
 
 
