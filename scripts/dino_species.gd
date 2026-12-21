@@ -45,6 +45,9 @@ extends Resource
 ## Segundos entre o começo do golpe e o impacto.
 @export var attack_hit_time: float = 0.35
 @export var attack_cooldown: float = 1.5
+## Golpe de cauda, só de defesa: acerta quem está fora do cone frontal de 90 graus
+## (atrás e dos lados) e, para isso, o dino vira as costas ao alvo antes de golpear.
+@export var strikes_behind: bool = false
 ## Acima desta distância ele desiste de perseguir ou para de fugir.
 @export var forget_distance: float = 25.0
 ## Segundos sem apanhar de quem persegue até desistir da briga. Vale só para

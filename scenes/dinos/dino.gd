@@ -78,6 +78,12 @@ const BEINGS_GROUP: StringName = &"beings"
 const SCAN_INTERVAL: float = 0.5
 ## Abertura do golpe: 0.5 pega quem está até 60 graus para cada lado da frente.
 const STRIKE_ARC: float = 0.5
+## Cone da frente que o golpe de cauda não alcança: 90 graus, o cosseno de 45.
+const TAIL_BLIND_ARC: float = 0.7071
+## Ritmos de Vida que toda espécie tinha antes de cada uma ter o seu. Só servem
+## para ler a vida de um save antigo, que guardava o valor e não a fração.
+const LEGACY_HEALTH_PER_LEVEL: float = 0.02
+const LEGACY_HEALTH_PER_POINT: float = 0.05
 ## Segundos entre uma checagem do bônus de casal e outra (cada dino começa em
 ## um ponto sorteado, para não checar todos no mesmo quadro).
 const PAIR_CHECK_SECONDS: float = 1.0
@@ -202,6 +208,7 @@ var _ride_direction: Vector3
 var _ride_wants_run: bool = false
 var _ride_current_speed: float = 0.0
 var _is_striking: bool = false
+var _strike_warning: StrikeWarning
 ## Animação atual, também enviada pela rede.
 var _action: String = "Idle"
 var _action_speed: float = 1.0
@@ -752,8 +759,10 @@ func _process_chase(delta: float) -> void:
 		return
 	_stop()
 	_play("Idle")
-	_turn_to(to_target, delta)
-	if _cooldown_left <= 0.0 and _is_facing(to_target):
+	# Quem golpeia com a cauda vira as costas ao alvo em vez de encará-lo.
+	var aim := -to_target if species.strikes_behind else to_target
+	_turn_to(aim, delta)
+	if _cooldown_left <= 0.0 and _is_facing(aim):
 		_enter(State.ATTACK)
 
 
@@ -861,10 +870,19 @@ func _strike_area() -> void:
 		var height_gap := absf(being.global_position.y - global_position.y)
 		if to_being.length() > _get_reach(being, to_being) + 0.5 or height_gap > STRIKE_HEIGHT:
 			continue
-		if (-global_basis.z).dot(to_being.normalized()) < STRIKE_ARC:
+		if not _is_in_strike_arc(to_being):
 			continue
 		if Health.of(being).take_damage(damage, self) and being == _target:
 			_has_killed_target = true
+
+
+## A direção está dentro do que o golpe pega? Mordida e chifrada pegam a frente;
+## a cauda pega tudo menos o cone da frente.
+func _is_in_strike_arc(to_being: Vector3) -> bool:
+	var facing := (-global_basis.z).dot(to_being.normalized())
+	if species.strikes_behind:
+		return facing < TAIL_BLIND_ARC
+	return facing >= STRIKE_ARC
 
 
 ## Quem o golpe pode ferir. O alvo sempre pode; os outros dependem do lado.
@@ -1018,6 +1036,11 @@ func _setup_model() -> void:
 	_wounds.setup(model)
 	_apply_mutation_tint()
 	_animation = model.get_node("AnimationPlayer") as AnimationPlayer
+	if species.strikes_behind:
+		_strike_warning = StrikeWarning.new()
+		add_child(_strike_warning)
+		_strike_warning.setup(species.attack_range + 0.5, TAIL_BLIND_ARC)
+		_animation.animation_started.connect(_on_animation_started)
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	for action: String in ["Idle", "Walk", "Run"]:
 		_animation.get_animation(species.animation_prefix + action).loop_mode = Animation.LOOP_LINEAR
@@ -1029,6 +1052,12 @@ func _play(action: String, speed_scale: float = 1.0) -> void:
 	_action_speed = speed_scale
 	# O segundo valor é a mistura: 0.2 s de transição entre uma animação e outra.
 	_animation.play(species.animation_prefix + action, 0.2, speed_scale)
+
+
+## Em todos os computadores: ao armar o golpe de cauda, acende o aviso no chão.
+func _on_animation_started(animation_name: StringName) -> void:
+	if animation_name == species.animation_prefix + "Attack":
+		_strike_warning.flash(species.attack_hit_time)
 
 
 func _publish_motion() -> void:
@@ -1180,6 +1209,29 @@ func _apply_genes() -> void:
 	_refresh_nameplate()
 
 
+## Fração de vida (0 a 1) que o save guardou. Save novo traz a fração; save
+## antigo trazia o valor, que se divide pelo máximo que a espécie tinha na época.
+func _get_saved_health_fraction(data: Dictionary) -> float:
+	if data.has("health_fraction"):
+		return _get_saved_fraction(data["health_fraction"], 1.0)
+	var levels := genes.get_level() - 1
+	var legacy_max: float = species.max_health * (
+		1.0 + LEGACY_HEALTH_PER_LEVEL * levels
+		+ LEGACY_HEALTH_PER_POINT * genes.get_points(DinoGenes.Attribute.HEALTH)
+	)
+	var value: Variant = data.get("health")
+	if not (value is float or value is int) or not is_finite(float(value)):
+		return 1.0
+	return clampf(float(value) / legacy_max, 0.0, 1.0)
+
+
+## Valor de save que deve ser uma fração: número finito, preso entre 0 e 1.
+func _get_saved_fraction(value: Variant, fallback: float) -> float:
+	if not (value is float or value is int) or not is_finite(float(value)):
+		return fallback
+	return clampf(float(value), 0.0, 1.0)
+
+
 func _on_died() -> void:
 	_target = null
 	_enter(State.DEAD)
@@ -1231,7 +1283,8 @@ func get_save_data() -> Dictionary:
 		"home": SaveGame.from_vector(_home),
 		"sex": genes.sex,
 		"points": Array(genes.points),
-		"health": health.get_health(),
+		"health_fraction": health.get_fraction(),
+		"stamina_fraction": stamina.get_fraction(),
 		"order": _order,
 		"food": food,
 		"taming": taming.get_save_data(),
@@ -1263,7 +1316,8 @@ func load_save_data(data: Dictionary) -> void:
 	_home = SaveGame.to_vector(data["home"])
 	taming.setup(species, genes)
 	_apply_genes()
-	health.set_health(data["health"])
+	health.set_health(_get_saved_health_fraction(data) * health.max_health)
+	stamina.set_fraction(_get_saved_fraction(data.get("stamina_fraction"), 1.0))
 	taming.load_save_data(data["taming"])
 	food = data.get("food", species.max_food)
 	if taming.is_tamed():

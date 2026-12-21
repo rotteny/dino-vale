@@ -204,7 +204,7 @@ func _refresh_prompt() -> void:
 
 func _on_mounted(dino: Dino) -> void:
 	_mount_panel.bind_mount(dino)
-	_show_notice("NOTICE_MOUNTED")
+	_show_notice("NOTICE_MOUNTED_TAIL" if dino.species.strikes_behind else "NOTICE_MOUNTED")
 
 
 func _on_crafted(item: ItemData, amount: int) -> void:

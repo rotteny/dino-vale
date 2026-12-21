@@ -37,6 +37,17 @@ func reset(maximum: float) -> void:
 	stamina_changed.emit(_stamina, max_stamina)
 
 
+func get_fraction() -> float:
+	return _stamina / max_stamina
+
+
+## Põe o Vigor numa fração do máximo (0 a 1). Usado ao carregar o mundo.
+func set_fraction(fraction: float) -> void:
+	_stamina = clampf(fraction, 0.0, 1.0) * max_stamina
+	_is_exhausted = false
+	stamina_changed.emit(_stamina, max_stamina)
+
+
 ## Avisa a interface depois que o Vigor chega pela rede.
 func notify_changed() -> void:
 	stamina_changed.emit(_stamina, max_stamina)

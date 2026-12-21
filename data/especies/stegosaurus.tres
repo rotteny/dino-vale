@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="DinoSpecies" format=3]
+
+[ext_resource type="Resource" path="res://data/itens/meat.tres" id="1_meat"]
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="PackedScene" path="res://assets/models/dinos/stegosaurus.fbx" id="1_model"]
+[ext_resource type="Script" path="res://scripts/dino_species.gd" id="2_species"]
+[ext_resource type="Resource" path="res://data/itens/red_berry.tres" id="3_red"]
+[ext_resource type="Resource" path="res://data/itens/lilac_berry.tres" id="4_lilac"]
+[ext_resource type="Resource" path="res://data/itens/yellow_berry.tres" id="4_yellow"]
+[ext_resource type="Resource" path="res://data/selas/stegosaurus.tres" id="5_saddle"]
+
+[resource]
+script = ExtResource("2_species")
+id = &"stegosaurus"
+name_key = "SPECIES_STEGOSAURUS"
+model = ExtResource("1_model")
+model_scale = 0.3
+animation_prefix = "Armature|Stegosaurus_"
+body_radius = 1.0
+body_length = 5.0
+max_health = 160.0
+strength = 20.0
+health_per_level = 0.0225
+health_per_point = 0.055
+strength_per_point = 0.06
+max_stamina = 160.0
+walk_speed = 1.3
+run_speed = 5.0
+attack_range = 3.5
+attack_hit_time = 0.55
+attack_cooldown = 1.8
+strikes_behind = true
+herd_radius = 12.0
+max_torpor = 80.0
+taming_food = ExtResource("4_lilac")
+diet = &"herbivore"
+diet_foods = Array[ExtResource("1_item")]([ExtResource("4_lilac"), ExtResource("3_red"), ExtResource("4_yellow")])
+taming_food_amount = 6
+meat_item = ExtResource("1_meat")
+meat_amount = 6
+egg_color = Color(0.7, 0.72, 0.55, 1)
+is_rideable = true
+saddle = ExtResource("5_saddle")
+saddle_offset = Vector3(0, 0.25, -0.9)
+saddle_rear_bone = &"Hips"
+saddle_front_bone = &"Shoulders"
+ride_speed = 3.5

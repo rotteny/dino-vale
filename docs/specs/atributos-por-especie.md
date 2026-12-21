@@ -243,3 +243,14 @@ Run result: N/A (spec de design; nada executado no jogo).
 - **Fibra e fruta gastam arbusto:** Stego e Trike colhem de arbustos reais no raio do posto, com o rendimento da seção 10. Sem arbusto disponível, só sai o recurso principal. Um subproduto do nada contrariaria a regra de recursos que se esgotam.
 - **Palha só da árvore**; a reserva por árvore é a de `recursos-esgotam.md` (36 pontos: 3 por madeira, 1 por palha), e não a de 10 e 3 golpes.
 - Demais recomendações aceitas para começar: Stego sem montaria nesta fase, 3 no mapa de teste, Aptidão -3% por ponto com teto de 40%, palha a cada 3 s, comida por porte adiada, Carga sem efeito por enquanto.
+
+## Atualização do bloco 27 (2026-12-21, vale sobre o Fechamento)
+
+- **O Stego é montável.** Regra do autor: todo dino com tamanho suficiente pode ser montado; o Comp não, o Nychus segue sem montaria até o autor decidir. Isso anula "Stego sem montaria nesta fase" (seção 9, linha Montável, e decisão 1 da seção 11). A montaria é dado da espécie (`is_rideable` e `saddle`); o código não lista ids.
+- **Sela do Stego:** nível 1, redução de 10%, 7 kg, 12 madeira, 10 fibra, 10 palha, 5 pedra, bancada rústica. Exigida para montar (sem sela, "Precisa de sela").
+- **Assento:** à frente das placas, na base do pescoço (entre os ossos Hips e Shoulders, `saddle_offset` (0, 0,25, -0,9)). `ride_speed` 3,5.
+- **Golpe montado:** a cauda atinge atrás e dos lados, nunca à frente; a dica ao montar diz isso (`NOTICE_MOUNTED_TAIL`).
+- **Valores implementados** (ritmo de Vida por nível / por ponto): Comp 30, 0,015 / 0,04; Nychus 80, 0,02 / 0,05; Stego 160, 0,0225 / 0,055; Trike 200, 0,025 / 0,06. Força base 3 / 12 / 20 / 25, ganho por ponto 0,05 / 0,08 / 0,06 / 0,05. Vigor 80 / 120 / 160 / 200. Torpor 20 / 50 / 80 / 100.
+- **Golpe de cauda:** impacto em 0,55 s (não 0,45 s), para casar com o instante em que a cauda cruza a retaguarda na animação do modelo; recarga 1,8 s; alcance 3,5 m do centro; o Stego vira as costas ao alvo antes de golpear. Aviso no chão: leque vermelho.
+- **Save:** `health_fraction` e `stamina_fraction`; save antigo converte pelo ritmo antigo (0,02 / 0,05).
+- **Ficou para outro bloco:** serraria passar ao Stego, posto de palha, frutas e fibras por dino, Aptidão acelerando a coleta e `structure_tier` (a verificação de dados ainda não confere `structure_tier` e `work_kind`, porque os campos não existem).
