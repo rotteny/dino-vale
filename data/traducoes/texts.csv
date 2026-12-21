@@ -14,7 +14,7 @@ INVENTORY_WEIGHT,Peso: {current} / {max} kg,Weight: {current} / {max} kg
 NOTICE_TOO_HEAVY,Peso demais para carregar,Too heavy to carry
 NOTICE_MISSING_ITEMS,Faltam materiais,Not enough materials
 NOTICE_NO_SPACE,Não cabe aqui,No room here
-SPECIES_TRICERATOPS,Triceratops,Triceratops
+SPECIES_TRICERATOPS,Trike,Trike
 NOTICE_DIED,Você morreu,You died
 ITEM_HERB,Erva sonífera,Sleeping herb
 PROMPT_FEED,[E] Alimentar {dino} ({item}),[E] Feed {dino} ({item})
@@ -26,7 +26,7 @@ TAMING_TORPOR,Torpor,Torpor
 TAMING_EFFECTIVENESS,Eficiência: {percent}% (nv {from} vira {to}),Effectiveness: {percent}% (lv {from} becomes {to})
 NOTICE_CRAFTED,+{amount} {item},+{amount} {item}
 ITEM_MEAT,Carne crua,Raw meat
-SPECIES_DEINONYCHUS,Deinonychus,Deinonychus
+SPECIES_DEINONYCHUS,Nychus,Nychus
 DINO_TITLE,{dino} - nv {level},{dino} - lv {level}
 PROMPT_HARVEST,[E] Coletar carne de {dino},[E] Harvest meat from {dino}
 PROMPT_MOUNT,[R] Montar,[R] Ride
@@ -56,9 +56,9 @@ ITEM_THATCH,Palha,Thatch
 RECIPE_SAWMILL,Serraria,Sawmill
 PROMPT_WORK,[E] {dino}: trabalhar: {station},[E] {dino}: work: {station}
 PROMPT_TAKE_PRODUCT,[E] {station}: pegar {item} ({count}/{capacity}),[E] {station}: take {item} ({count}/{capacity})
-ITEM_COMPY_EGG,Ovo de Compsognathus,Compsognathus egg
+ITEM_COMPY_EGG,Ovo de Comp,Comp egg
 RECIPE_HENHOUSE,Ninhal,Nesting ground
-SPECIES_COMPSOGNATHUS,Compsognathus,Compsognathus
+SPECIES_COMPSOGNATHUS,Comp,Comp
 ITEM_RATION_HERBIVORE,Ração herbívora,Herbivore ration
 ITEM_RATION_CARNIVORE,Ração carnívora,Carnivore ration
 RECIPE_COOKING_POT,Panela,Cooking pot

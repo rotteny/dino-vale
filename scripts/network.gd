@@ -120,6 +120,12 @@ func _open_world() -> void:
 	last_error_key = ""
 	# Depois de uma partida, as opções da linha de comando já foram usadas.
 	_has_read_command_line = true
+	# Pela linha de comando isto roda no _ready do menu, quando a árvore ainda está sendo
+	# montada e não aceita trocar de cena: espera o fim do quadro.
+	_show_world.call_deferred()
+
+
+func _show_world() -> void:
 	# Servidor dedicado não tem tela. Os outros veem o carregamento por cima do mundo.
 	if is_dedicated:
 		get_tree().change_scene_to_file(WORLD_SCENE)
