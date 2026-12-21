@@ -440,3 +440,11 @@ Run result: N/A (spec de design; nada executado no jogo).
 - Aceitos para começar: mapa de 400 x 400 m com zonas, reposição por zona, alerta em dois níveis, cuidado de filhotes 1,5x, nomes Parasaur, Rex e Bronto, e a ordem dos blocos 1 a 6.
 - A sela do Stego **não** é adiada: entra no bloco 27, por decisão do autor de que todo dino com tamanho suficiente é montável.
 - **Em aberto com o autor:** domar Rex e Bronto já nesta fase ou só depois da fase 3; Bronto assumir a carga pesada no lugar do Brachiosaurus no GDD; Nychus montável ou não.
+
+### Bronto: decisão do autor (2026-12-21, vale sobre todo o resto)
+
+- Função: **carga pesada**, no lugar do Brachiosaurus.
+- Muita vida, **muito lento** e **dano baixo**. Vida 900 mantida. Força base cai de 36 para **12** (abaixo do Stego, 20, e do Trike, 25), 0,01 por nível e 0,05 por ponto. Correr cai de 4,0 para **3,0 m/s**; andar 1,2.
+- **Não fere pedra**, apesar do porte. Fere palha e madeira. Hoje só Rex e mamute ferem pedra.
+- A pisada continua só como defesa: afasta quem o feriu, com o dano baixo acima.
+- Refazer as contas de alcance, golpes e montaria ao implementar.
