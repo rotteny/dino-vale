@@ -118,6 +118,14 @@ theme_override_font_sizes/font_size = 12
 text = "MENU_NEW_WORLD"
 autowrap_mode = 3
 
+[node name="TestWorldCheck" type="CheckBox" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+tooltip_text = "MENU_TEST_WORLD_HINT"
+text = "MENU_TEST_WORLD"
+autowrap_mode = 3
+
 [node name="AloneButton" type="Button" parent="Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
