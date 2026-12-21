@@ -21,7 +21,7 @@ signal wild_corpse_cleared(species: DinoSpecies, home: Vector3)
 signal genes_changed
 
 ## Novos estados entram no fim: o save guarda a ordem pelo número.
-enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED, WORK, MATE, FORAGE }
+enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED, WORK, MATE, FORAGE, EAT }
 
 ## Estágios de crescimento. Filhote (BABY) só segue e come; jovem (JUVENILE)
 ## trabalha e luta com dano reduzido; adulto (ADULT) faz tudo.
@@ -148,6 +148,8 @@ var saddle_level: int = 0:
 ## defensor. Vai pela rede só para a placa; quem decide a briga é o host (Defender).
 var behavior: Defender.Mode = Defender.Mode.DEFENDER
 var defender: Defender
+## Regeneração de vida e devorar carcaça (só no host). Spec: docs/specs/regeneracao.md.
+var regeneration: Regeneration
 ## Bônus de casal ativo. Só quem hospeda decide (_refresh_mate, a cada segundo);
 ## o bool viaja só para a placa mostrar o coração. Não vai para o save: é recalculado.
 var has_mate: bool = false
@@ -227,6 +229,16 @@ var _hunt_rest_left: float = 0.0
 var _since_provoked: float = 0.0
 ## Segundos desde o último golpe recebido (de alguém, não de fome).
 var _since_hit: float = 1000000.0
+## Relógio do dino em segundos (para o prazo de quem o atacou).
+var _age: float = 0.0
+## Quem atacou este caçador oportunista (id de instância -> até quando lembra). Só quem tem
+## `avoid_mass_ratio`: o dino grande que o atacou deixa de ser evitado (PreyRules).
+var _attackers: Dictionary = {}
+var _threat_left: float = 0.0
+## Segundos que faltam da pose de comer (pasto ou carcaça).
+var _eat_left: float = 0.0
+## A última vítima morta por este golpe (para devorar a carcaça).
+var _killed_victim: Dino
 var _saddle: Node3D
 var _saddle_bones: Vector2i = Vector2i(-1, -1)
 var _feed_check_left: float = 0.0
@@ -311,6 +323,8 @@ func _ready() -> void:
 		_state_sync.delta_synchronized.connect(_on_state_received)
 		_on_state_received()
 		return
+	regeneration = Regeneration.create(self)
+	add_child(regeneration)
 	taming.knocked_out.connect(_on_knocked_out)
 	taming.woke_up.connect(_calm_down)
 	taming.tamed.connect(_on_tamed)
@@ -355,11 +369,13 @@ func _physics_process(delta: float) -> void:
 	_process_pair(delta)
 	_state_time += delta
 	_since_hit += delta
+	_age += delta
 	_cooldown_left -= delta
 	_retarget_mounted_player()
 	if _state in [State.IDLE, State.WANDER]:
 		_look_for_prey(delta)
 		_look_for_scare(delta)
+		_look_for_big_threat(delta)
 	match _state:
 		State.IDLE:
 			_process_idle()
@@ -381,6 +397,8 @@ func _physics_process(delta: float) -> void:
 			_process_forage(delta)
 		State.STAY:
 			_process_stay(delta)
+		State.EAT:
+			_process_eat(delta)
 		State.DEAD, State.UNCONSCIOUS, State.MATE:
 			_stop()
 	if _state != State.MOUNTED:
@@ -398,6 +416,44 @@ func is_hunt_resting() -> bool:
 
 func get_state() -> State:
 	return _state
+
+
+## Segundos desde o Ãºltimo golpe recebido de alguÃ©m (fome nÃ£o conta). Muito alto se nunca levou.
+func get_seconds_since_hit() -> float:
+	return _since_hit
+
+
+## Indefeso: nocauteado ou dormindo na doma. NÃ£o revida nem foge.
+func is_helpless() -> bool:
+	return taming.is_asleep() or _state == State.UNCONSCIOUS
+
+
+## Pose de comer (pasto ou carcaÃ§a): para e toca a animaÃ§Ã£o por `seconds`. O host liga; quem
+## decide se vale Ã© a Regeneration. Ignorado se estÃ¡ morto, nocauteado ou montado.
+func begin_eating(seconds: float) -> void:
+	if _state in [State.DEAD, State.UNCONSCIOUS, State.MOUNTED]:
+		return
+	_eat_left = seconds
+	_enter(State.EAT)
+
+
+## Sai da pose de comer antes da hora.
+func stop_eating() -> void:
+	if _state == State.EAT:
+		_leave_eating()
+
+
+func _process_eat(delta: float) -> void:
+	_stop()
+	# O descanso pÃ³s-caÃ§a corre enquanto ele come.
+	_hunt_rest_left -= delta
+	_eat_left -= delta
+	if _eat_left <= 0.0:
+		_leave_eating()
+
+
+func _leave_eating() -> void:
+	_enter(_order if taming.is_tamed() else State.IDLE)
 
 
 func is_following() -> bool:
@@ -869,6 +925,8 @@ func _find_prey(ignored: Node3D, max_distance: float) -> Node3D:
 			continue
 		if being is Dino and (being as Dino).species == species:
 			continue
+		if being is Dino and not _is_valid_dino_prey(being as Dino):
+			continue
 		# Carnívoro só caça carnívoro se a espécie for assim (hunts_carnivores).
 		if being is Dino and not species.hunts_carnivores and (being as Dino).species.diet == &"carnivore":
 			continue
@@ -880,6 +938,54 @@ func _find_prey(ignored: Node3D, max_distance: float) -> Node3D:
 			nearest = being
 			nearest_distance = distance
 	return nearest
+
+
+## Regra do caÃ§ador selvagem oportunista (PreyRules): este dino pode ser escolhido como presa?
+## Domado e espÃ©cie sem regra nova caem no padrÃ£o (true, ou nunca chegam aqui).
+func _is_valid_dino_prey(other: Dino) -> bool:
+	if taming.is_tamed():
+		return true
+	return PreyRules.can_hunt(species, other.species, _was_attacked_by(other), other.is_helpless(), other.health.get_fraction())
+
+
+## Este dino o atacou hÃ¡ pouco (sÃ³ quem tem `avoid_mass_ratio` lembra)?
+func _was_attacked_by(other: Node3D) -> bool:
+	return _attackers.get(other.get_instance_id(), -1.0) > _age
+
+
+func _remember_attacker(attacker: Node3D) -> void:
+	_attackers[attacker.get_instance_id()] = _age + PreyRules.ATTACKER_MEMORY_SECONDS
+	while _attackers.size() > PreyRules.MAX_REMEMBERED_ATTACKERS:
+		_attackers.erase(_attackers.keys()[0])
+
+
+## Oportunista: se um dino "muito maior" (que nÃ£o o atacou, nem estÃ¡ indefeso ou ferido) chega
+## perto, ele se afasta em vez de ficar rondando. SÃ³ em IDLE ou WANDER, a cada SCAN_INTERVAL.
+func _look_for_big_threat(delta: float) -> void:
+	_threat_left -= delta
+	if species.avoid_mass_ratio <= 0.0 or taming.is_tamed() or _threat_left > 0.0:
+		return
+	if not _state in [State.IDLE, State.WANDER]:
+		return
+	_threat_left = SCAN_INTERVAL
+	var nearest: Dino = null
+	var nearest_distance := species.avoid_distance
+	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
+		if being == self or not being is Dino:
+			continue
+		var distance := global_position.distance_to(being.global_position)
+		if distance < nearest_distance and _should_avoid(being as Dino):
+			nearest = being as Dino
+			nearest_distance = distance
+	if nearest:
+		_target = nearest
+		_enter(State.FLEE)
+
+
+func _should_avoid(other: Dino) -> bool:
+	if other.health.is_dead():
+		return false
+	return PreyRules.should_avoid(species, other.species, _was_attacked_by(other), other.is_helpless(), other.health.get_fraction())
 
 
 ## Se o jogador perseguido montou, a briga passa a ser com a montaria.
@@ -937,10 +1043,14 @@ func _process_attack(delta: float) -> void:
 	if not _has_hit and _state_time >= species.attack_hit_time:
 		_has_hit = true
 		_has_killed_target = false
+		_killed_victim = null
 		_strike_area()
 		if _has_killed_target:
 			_hunt_rest_left = species.hunt_rest
 			_calm_down()
+			# Selvagem carnÃ­voro devora a carcaÃ§a da presa que acabou de matar.
+			if _killed_victim != null and regeneration != null:
+				regeneration.devour_kill(_killed_victim)
 	if _state == State.ATTACK and not _animation.is_playing():
 		_cooldown_left = species.attack_cooldown
 		_enter(State.CHASE)
@@ -966,7 +1076,16 @@ func _process_flee(delta: float) -> void:
 
 ## O arisco ainda está perto demais de quem o assustou.
 func _is_scared_of(other: Node3D) -> bool:
-	return _is_skittish() and global_position.distance_to(other.global_position) < species.skittish_range * 1.5
+	if _is_skittish():
+		return global_position.distance_to(other.global_position) < species.skittish_range * 1.5
+	# O oportunista foge do dino muito maior atÃ© se afastar 1,5 x a distÃ¢ncia de evitar.
+	return (
+		species.avoid_mass_ratio > 0.0
+		and not taming.is_tamed()
+		and other is Dino
+		and global_position.distance_to(other.global_position) < species.avoid_distance * 1.5
+		and _should_avoid(other as Dino)
+	)
 
 
 ## Em "ficar": parado no posto. Se uma briga o levou para longe, volta ao ponto onde ficou.
@@ -1131,6 +1250,7 @@ func _strike_area() -> void:
 			_interest_target = null
 		if killed and being == _target:
 			_has_killed_target = true
+			_killed_victim = being as Dino
 
 
 ## Poder real do golpe: Força x estágio de crescimento x bônus de causar (BonusRules). É o
@@ -1230,6 +1350,9 @@ func _enter(state: State) -> void:
 			forager.post = global_position
 	match state:
 		State.STAY, State.MATE:
+			_play("Idle")
+		State.EAT:
+			# O pacote de modelos nÃ£o tem animaÃ§Ã£o de comer: fica na de parado, atÃ© a arte fazer uma.
 			_play("Idle")
 		State.FORAGE:
 			_play("Idle")
@@ -1542,6 +1665,8 @@ func _on_damaged(source: Node3D) -> void:
 	end_forage()
 	if source != null:
 		_since_hit = 0.0
+		if source is Dino and species.avoid_mass_ratio > 0.0:
+			_remember_attacker(source)
 	# Dino domado ferido por outro dino chama os defensores do dono que estão perto.
 	if taming.is_tamed() and source is Dino:
 		Defender.report_hurt(self, source)

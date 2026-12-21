@@ -239,6 +239,38 @@ func get_nameplate_height() -> float:
 @export var alert_ignore_near: float = 0.0
 
 
+@export_group("Regeneração")
+## Vida recuperada por segundo, como fração da Vida máxima (0,001 = 0,10%/s). Com 0, não regenera.
+## Spec: docs/specs/regeneracao.md.
+@export var regen_per_second: float = 0.0
+## Só herbívoro selvagem: pastar. Bônus extra por segundo (fração da Vida máxima) enquanto
+## dura o efeito. Com 0, a espécie não pasta.
+@export var graze_bonus_per_second: float = 0.0
+## Segundos parado pastando.
+@export var graze_seconds: float = 20.0
+## Segundos mínimos entre um pasto e o próximo.
+@export var graze_cooldown: float = 90.0
+## Segundos que o bônus do pasto dura depois que ele começa.
+@export var graze_bonus_seconds: float = 60.0
+## Só carnívoro: fração da carne cheia da vítima que ele devora para curar (mínimo 1 unidade).
+## Com 0, a espécie não devora.
+@export_range(0.0, 1.0) var devour_meat_fraction: float = 0.0
+## Segundos parado comendo depois de devorar.
+@export var devour_seconds: float = 5.0
+
+@export_group("Presa")
+## Massa da espécie em kg. Só serve para comparar porte (quem evita o que é muito maior).
+@export var body_mass: float = 100.0
+## Ids de espécie que este caçador selvagem nunca escolhe como presa (o Nychus não caça o Comp).
+@export var never_hunts: Array[StringName] = []
+## Caçador oportunista: não escolhe nem chega perto de quem tem esta vezes a sua massa ou mais,
+## a menos que esse dino o tenha atacado, esteja indefeso ou gravemente ferido (PreyRules).
+## Com 0, não evita ninguém.
+@export var avoid_mass_ratio: float = 0.0
+## Distância, em metros, em que ele se afasta de um dino que evita.
+@export var avoid_distance: float = 8.0
+
+
 ## Tudo o que a carga aceita: bag_items e o item de cada regra de árvore.
 func get_carry_items() -> Array[ItemData]:
 	var items: Array[ItemData] = bag_items.duplicate()

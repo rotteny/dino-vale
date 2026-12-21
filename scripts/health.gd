@@ -78,6 +78,19 @@ func notify_changed() -> void:
 	changed.emit(_health, max_health)
 
 
+## Cura até o máximo e devolve quanto curou. Quem morreu continua morto (morte é permanente)
+## e valor negativo ou inválido não faz nada. Só quem hospeda chama.
+func heal(amount: float) -> float:
+	if is_dead() or not is_finite(amount) or amount <= 0.0:
+		return 0.0
+	var healed := minf(amount, max_health - _health)
+	if healed <= 0.0:
+		return 0.0
+	_health += healed
+	changed.emit(_health, max_health)
+	return healed
+
+
 ## Aplica dano e devolve true se este golpe matou.
 func take_damage(amount: float, source: Node3D) -> bool:
 	if is_dead():
