@@ -116,7 +116,7 @@ func _physics_process(delta: float) -> void:
 	var direction := _camera_rig.get_move_direction(input)
 	if rider.is_mounted():
 		stamina.update_stamina(false, delta)
-		rider.drive(direction, Input.is_action_pressed("sprint"))
+		rider.drive(direction, Input.is_action_pressed("sprint") and not _menu_open)
 	else:
 		_process_on_foot(direction, delta)
 	net_position = global_position
@@ -241,7 +241,7 @@ func get_aim_direction(from: Vector3) -> Vector3:
 
 
 func _wants_to_sprint(direction: Vector3) -> bool:
-	return Input.is_action_pressed("sprint") and is_on_floor() and not direction.is_zero_approx()
+	return Input.is_action_pressed("sprint") and not _menu_open and is_on_floor() and not direction.is_zero_approx()
 
 
 func _apply_vertical_motion(delta: float) -> void:

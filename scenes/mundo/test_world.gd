@@ -20,6 +20,7 @@ var _initial_dinos: Array[Dictionary] = []
 var _initial_pickups: Array[Dictionary] = []
 ## O que o save guarda de cada jogador, pelo nome, inclusive de quem saiu.
 var _player_saves: Dictionary = {}
+var _chat: ChatRelay
 var _autosave_left: float = AUTOSAVE_SECONDS
 
 @onready var _player_hud: PlayerHud = $PlayerHud
@@ -35,6 +36,10 @@ var _autosave_left: float = AUTOSAVE_SECONDS
 
 func _enter_tree() -> void:
 	add_to_group(Network.WORLD_GROUP)
+	_chat = ChatRelay.new()
+	_chat.name = "ChatRelay"
+	_chat.name_resolver = _get_player_name
+	add_child(_chat)
 	$PlayerSpawner.spawn_function = _create_player
 	$DinoSpawner.spawn_function = _create_dino
 	$PickupSpawner.spawn_function = _create_pickup
@@ -45,6 +50,8 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if not Network.is_dedicated:
+		_player_hud.bind_chat(_chat)
 	# Sair para o menu pela pausa: Network.leave salva (quem hospeda) e fecha a partida.
 	_player_hud.quit_requested.connect(Network.leave)
 	if not multiplayer.is_server():
@@ -118,6 +125,14 @@ func _add_player(peer_id: int, wanted_name: String) -> void:
 		data["save"] = _player_saves[player_name]
 		data["position"] = SaveGame.to_vector(_player_saves[player_name]["position"])
 	_player_spawner.spawn(data)
+	if peer_id != 1:
+		_chat.announce("CHAT_JOINED", player_name)
+
+
+## Nome do jogador de uma conexão, para o chat. Vazio se ela ainda não tem jogador.
+func _get_player_name(peer_id: int) -> String:
+	var player := _players.get_node_or_null(str(peer_id)) as Player
+	return player.player_name if player else ""
 
 
 ## Dois jogadores com o mesmo nome se confundiriam, porque o nome marca o dono
@@ -305,8 +320,10 @@ func _request_join(wanted_name: String) -> void:
 ## Os dinos de quem sai continuam no mundo e voltam a obedecer se ele voltar
 ## com o mesmo nome.
 func _on_peer_disconnected(peer_id: int) -> void:
+	_chat.forget(peer_id)
 	var player := _players.get_node_or_null(str(peer_id)) as Player
 	if player:
+		_chat.announce("CHAT_LEFT", player.player_name)
 		player.rider.dismount()
 		_player_saves[player.player_name] = player.get_save_data()
 		player.queue_free()

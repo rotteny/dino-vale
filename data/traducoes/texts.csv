@@ -67,7 +67,7 @@ BUILD_MENU_TITLE,Construir,Build
 CRAFT_MENU_TITLE,Criar,Craft
 BUILD_HINT,Clique: colocar · Roda/Q/E: girar · Esc: cancelar,Click: place · Wheel/Q/E: rotate · Esc: cancel
 BUILD_HINT_PAD,A: colocar · LB/RB: girar · B: cancelar,A: place · LB/RB: rotate · B: cancel
-PROMPT_MATE,[T] Acasalar,[T] Mate
+PROMPT_MATE,[C] Acasalar,[C] Mate
 PROMPT_MATING,Acasalando...,Mating...
 PROMPT_PREGNANT,Grávida,Pregnant
 PROMPT_MATE_RESTING,Descansando,Resting
@@ -192,3 +192,6 @@ INTRO_2_3,"Cuide deles, porque cada perda é para sempre.","Take care of them, b
 INTRO_3_1,"Uma fogueira, um machado e um bom companheiro.","A campfire, an axe and a good companion."
 INTRO_3_2,Ninguém sobrevive sozinho neste vale.,No one survives alone in this valley.
 INTRO_3_3,Chame seus amigos e construam a base juntos.,Call your friends and build the base together.
+CHAT_PLACEHOLDER,Digite e aperte Enter (Esc cancela),Type and press Enter (Esc cancels)
+CHAT_JOINED,{name} entrou na partida,{name} joined the game
+CHAT_LEFT,{name} saiu da partida,{name} left the game

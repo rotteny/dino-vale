@@ -20,6 +20,7 @@ var _flash_tween: Tween
 var _ammo_label: AmmoLabel
 var _activity_log: ActivityLog
 var _pause_menu: PauseMenu
+var _chat: ChatRelay
 ## Inventário na última leitura, para o log perceber o que entrou e saiu.
 var _known_amounts: Dictionary[ItemData, int] = {}
 var _log_resync: bool = false
@@ -53,6 +54,8 @@ func _ready() -> void:
 	_pause_menu.opened.connect(_on_pause_toggled.bind(true))
 	_pause_menu.closed.connect(_on_pause_toggled.bind(false))
 	_pause_menu.quit_requested.connect(quit_requested.emit)
+	_activity_log.typing_changed.connect(_on_typing_changed)
+	_activity_log.message_submitted.connect(_on_chat_submitted)
 
 
 ## Moldura vermelha que pisca na borda da tela quando o jogador leva dano com o
@@ -306,3 +309,39 @@ func _on_placement_started(_kit: ItemData) -> void:
 	_build_hint_label.text = hint
 	_build_hint_label.show()
 
+
+## Liga o chat da partida: mensagens e avisos de quem entra e sai vão para o log, e
+## o que o jogador digita sai pelo relé (que cuida da rede).
+func bind_chat(chat: ChatRelay) -> void:
+	_chat = chat
+	chat.message_received.connect(_activity_log.push_chat)
+	chat.notice_received.connect(_on_chat_notice)
+
+
+func _on_chat_notice(text_key: String, player_name: String) -> void:
+	_activity_log.push(tr(text_key).format({"name": player_name}), &"system")
+
+
+func _on_chat_submitted(text: String) -> void:
+	if _chat:
+		_chat.send(text)
+
+
+## T abre a digitação, só com o mundo livre: sem inventário, pausa nem construção abertos.
+## Fica em _unhandled_input para o T digitado depois não passar por aqui.
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed(&"chat") or _player == null or _chat == null:
+		return
+	if _player.is_ui_busy() or _activity_log.is_typing():
+		return
+	_activity_log.begin_typing()
+	get_viewport().set_input_as_handled()
+
+
+## Digitando, o jogador fica parado e com o mouse livre (o mundo não pausa), e o
+## inventário ignora o Tab para a tecla não abrir a mochila por baixo do texto.
+func _on_typing_changed(is_typing: bool) -> void:
+	_crosshair.visible = not is_typing
+	_inventory_panel.set_process_input(not is_typing)
+	if _player:
+		_player.set_menu_open(is_typing)
