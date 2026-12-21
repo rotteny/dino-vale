@@ -1,6 +1,6 @@
 class_name ItemData
 extends Resource
-## Descrição de um tipo de item (galho, pedra, fruta...).
+## Descrição de um tipo de item (madeira, pedra, fruta...).
 ##
 ## É só a "ficha" do item. Quantos o jogador tem fica no Inventory.
 
@@ -40,10 +40,9 @@ enum Kind { RESOURCE, FOOD, RATION, BUILDING, TOOL }
 @export var tool_cooldown: float = 0.5
 ## Vigor gasto por golpe.
 @export var tool_stamina: float = 8.0
-## Quantos golpes no alvo certo rendem 1 unidade de tool_product.
-@export var tool_hits_per_unit: int = 10
-## O que a ferramenta rende (madeira para o machado, pedra para a picareta).
-@export var tool_product: ItemData
+## O que a ferramenta rende em cada tipo de alvo (machado na árvore = madeira,
+## picareta na árvore = palha, picareta na rocha = pedra). Alvo sem entrada não rende nada.
+@export var tool_yields: Array[ToolYield] = []
 ## Tipo de munição que a arma dispara (o ammo_kind do item). Vazio = não dispara.
 @export var accepts_ammo: StringName = &""
 
@@ -65,6 +64,14 @@ func is_kit() -> bool:
 
 func is_tool() -> bool:
 	return tool_kind != &""
+
+
+## O que esta ferramenta rende num alvo do grupo pedido, ou null (não rende nada).
+func get_tool_yield(target_group: StringName) -> ToolYield:
+	for entry in tool_yields:
+		if entry != null and entry.item != null and entry.target_group == target_group:
+			return entry
+	return null
 
 
 ## Serve de munição (de alguma arma)?

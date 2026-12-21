@@ -1,7 +1,19 @@
 [gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scenes/mundo/campfire.gd" id="1"]
-[ext_resource type="Resource" path="res://data/itens/branch.tres" id="2"]
+[ext_resource type="Resource" path="res://data/itens/wood.tres" id="2"]
+[ext_resource type="Resource" path="res://data/itens/thatch.tres" id="3_thatch"]
+[ext_resource type="Script" path="res://scripts/fuel_entry.gd" id="4_fuel"]
+
+[sub_resource type="Resource" id="Fuel_thatch"]
+script = ExtResource("4_fuel")
+item = ExtResource("3_thatch")
+seconds = 20.0
+
+[sub_resource type="Resource" id="Fuel_wood"]
+script = ExtResource("4_fuel")
+item = ExtResource("2")
+seconds = 60.0
 
 [sub_resource type="SceneReplicationConfig" id="StateConfig"]
 properties/0/path = NodePath(".:_seconds_left")
@@ -52,7 +64,7 @@ collision_layer = 4
 collision_mask = 0
 monitoring = false
 script = ExtResource("1")
-fuel_item = ExtResource("2")
+fuels = Array[ExtResource("4_fuel")]([SubResource("Fuel_thatch"), SubResource("Fuel_wood")])
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.3, 0)

@@ -11,13 +11,13 @@ extends RefCounted
 ## na hora de compilar.
 
 const ITEM_PATHS: PackedStringArray = [
-	"res://data/itens/branch.tres",
+	"res://data/itens/wood.tres",
 	"res://data/itens/stone.tres",
 	"res://data/itens/red_berry.tres",
 	"res://data/itens/lilac_berry.tres",
 	"res://data/itens/yellow_berry.tres",
 	"res://data/itens/fiber.tres",
-	"res://data/itens/wood.tres",
+	"res://data/itens/thatch.tres",
 	"res://data/itens/compy_egg.tres",
 	"res://data/itens/herb.tres",
 	"res://data/itens/arrow.tres",
@@ -55,6 +55,7 @@ const RECIPE_PATHS: PackedStringArray = [
 ## quem lê id de save passa por find_item, que já devolve o substituto (1 para 1).
 const LEGACY_ITEM_IDS: Dictionary[StringName, StringName] = {
 	&"dart": &"arrow_sleep",
+	&"branch": &"wood",
 }
 const SPECIES: Array[DinoSpecies] = [
 	preload("res://data/especies/triceratops.tres"),

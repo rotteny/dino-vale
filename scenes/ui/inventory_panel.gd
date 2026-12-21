@@ -319,9 +319,16 @@ func _describe_effect(item: ItemData) -> String:
 		ItemData.Kind.BUILDING:
 			return tr("INV_EFFECT_KIT")
 		ItemData.Kind.TOOL:
+			var parts: PackedStringArray = []
+			for entry in item.tool_yields:
+				if entry != null and entry.item != null:
+					parts.append(tr("INV_TOOL_YIELD").format({
+						"product": tr(entry.item.name_key),
+						"hits": entry.hits,
+						"target": tr("INV_TARGET_" + String(entry.target_group).to_upper()),
+					}))
 			return tr("INV_EFFECT_TOOL").format({
-				"product": tr(item.tool_product.name_key) if item.tool_product else "",
-				"hits": item.tool_hits_per_unit,
+				"yields": "; ".join(parts),
 				"damage": "%.0f" % item.tool_damage,
 			})
 		ItemData.Kind.RATION:

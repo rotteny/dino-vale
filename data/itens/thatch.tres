@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="Script" path="res://scripts/thatch_mesh.gd" id="2_mesh"]
+
+[sub_resource type="ArrayMesh" id="ThatchMesh_1"]
+script = ExtResource("2_mesh")
+
+[resource]
+script = ExtResource("1_item")
+id = &"thatch"
+name_key = "ITEM_THATCH"
+weight = 0.1
+world_mesh = SubResource("ThatchMesh_1")

@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="RecipeData" format=3]
 
 [ext_resource type="Script" path="res://scripts/item_data.gd" id="1_1o3ke"]
-[ext_resource type="Resource" path="res://data/itens/branch.tres" id="2_7g44f"]
+[ext_resource type="Resource" path="res://data/itens/wood.tres" id="2_7g44f"]
 [ext_resource type="Resource" path="res://data/itens/stone.tres" id="3_2gvml"]
 [ext_resource type="Resource" path="res://data/itens/fiber.tres" id="4_l43tn"]
 [ext_resource type="Resource" path="res://data/itens/kit_sawmill.tres" id="5_1wk8o"]

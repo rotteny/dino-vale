@@ -1,5 +1,4 @@
 keys,pt_BR,en
-ITEM_BRANCH,Galho,Branch
 ITEM_STONE,Pedra,Stone
 ITEM_RED_BERRY,Vermelhona,Redberry
 ITEM_LILAC_BERRY,Lilosa,Lilacberry
@@ -7,6 +6,8 @@ ITEM_YELLOW_BERRY,Amarola,Yellowberry
 RECIPE_CAMPFIRE,Fogueira,Campfire
 PROMPT_PICK_UP,[E] Pegar {item} x{amount},[E] Pick up {item} x{amount}
 PROMPT_ADD_FUEL,[E] Alimentar o fogo ({item}),[E] Feed the fire ({item})
+PROMPT_CAMPFIRE_LIT,Fogueira acesa — {time},Campfire lit — {time}
+PROMPT_CAMPFIRE_OUT,Fogueira apagada,Campfire out
 INVENTORY_TITLE,Inventário,Inventory
 INVENTORY_EMPTY,Vazio,Empty
 INVENTORY_WEIGHT,Peso: {current} / {max} kg,Weight: {current} / {max} kg
@@ -48,6 +49,7 @@ RECIPE_FEEDER,Comedouro,Feeder
 PROMPT_FILL_FEEDER,[E] Abastecer comedouro ({count}/{capacity}),[E] Fill feeder ({count}/{capacity})
 PROMPT_FOOD,Comida: {percent}%,Food: {percent}%
 ITEM_WOOD,Madeira,Wood
+ITEM_THATCH,Palha,Thatch
 RECIPE_SAWMILL,Serraria,Sawmill
 PROMPT_WORK,[E] {dino}: trabalhar: {station},[E] {dino}: work: {station}
 PROMPT_TAKE_PRODUCT,[E] {station}: pegar {item} ({count}/{capacity}),[E] {station}: take {item} ({count}/{capacity})
@@ -60,7 +62,7 @@ RECIPE_COOKING_POT,Panela,Cooking pot
 PROMPT_POT_COOK,[E] Panela: cozinhar {item},[E] Cooking pot: cook {item}
 PROMPT_POT_COOKING,Panela: cozinhando {item} ({seconds} s),Cooking pot: cooking {item} ({seconds} s)
 PROMPT_POT_TAKE,[E] Panela: pegar {item} (x{count}),[E] Cooking pot: take {item} (x{count})
-PROMPT_POT_MISSING,Panela: faltam ingredientes (e 1 galho de lenha),Cooking pot: missing ingredients (and 1 branch of firewood)
+PROMPT_POT_MISSING,Panela: faltam ingredientes (e 1 madeira de lenha),Cooking pot: missing ingredients (and 1 wood as firewood)
 BUILD_MENU_TITLE,Construir,Build
 CRAFT_MENU_TITLE,Criar,Craft
 BUILD_HINT,Clique: colocar · Roda/Q/E: girar · Esc: cancelar,Click: place · Wheel/Q/E: rotate · Esc: cancel
@@ -128,7 +130,10 @@ RECIPE_RUSTIC_WORKBENCH,Bancada rústica,Rustic workbench
 STATION_RUSTIC_WORKBENCH,Precisa de bancada rústica,Requires a rustic workbench
 INV_TAB_TOOLS,Ferramentas,Tools
 INV_KIND_TOOL,Ferramenta,Tool
-INV_EFFECT_TOOL,"Equipe pela barra rápida. Rende 1 {product} a cada {hits} golpes no alvo certo. Dano: {damage}.","Equip it from the hotbar. Yields 1 {product} per {hits} hits on the right target. Damage: {damage}."
+INV_EFFECT_TOOL,"Equipe pela barra rápida. Rende: {yields}. Dano: {damage}.","Equip it from the hotbar. Yields: {yields}. Damage: {damage}."
+INV_TOOL_YIELD,1 {product} a cada {hits} golpes ({target}),1 {product} per {hits} hits ({target})
+INV_TARGET_TREES,árvore,tree
+INV_TARGET_ROCKS,rocha,rock
 INV_MENU_TO_BAR,Pôr na barra,Add to hotbar
 NOTICE_HOTBAR_FULL,Barra rápida cheia,Hotbar is full
 ITEM_BOW,Arco,Bow

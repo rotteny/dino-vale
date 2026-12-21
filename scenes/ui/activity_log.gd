@@ -4,7 +4,7 @@ extends VBoxContainer
 ##
 ## Mostra as últimas linhas (a mais nova embaixo). Cada linha some com fade depois de
 ## alguns segundos. Fundo transparente, texto pequeno com contorno e sem capturar o mouse.
-## Quem alimenta o log é o HUD: `push` para um texto e `push_amount` para "+3 Galho".
+## Quem alimenta o log é o HUD: `push` para um texto e `push_amount` para "+3 Madeira".
 ## Ganhos seguidos do mesmo item dentro de MERGE_WINDOW viram uma linha só.
 
 ## Quantas linhas aparecem ao mesmo tempo.
@@ -28,7 +28,7 @@ const KIND_COLORS: Dictionary[StringName, Color] = {
 class Line extends RefCounted:
 	var label: Label
 	var age: float = 0.0
-	## Chave de junção ("gain:1:Galho"); vazia = junta só se o texto for igual.
+	## Chave de junção ("gain:1:Madeira"); vazia = junta só se o texto for igual.
 	var key: String = ""
 	var amount: int = 0
 
@@ -73,7 +73,7 @@ func push(text: String, kind: StringName = &"info") -> void:
 	_add(text, kind, Line.new())
 
 
-## Uma quantidade de um item ("+3 Galho", "-1 Carne"). Mudanças seguidas do mesmo
+## Uma quantidade de um item ("+3 Madeira", "-1 Carne"). Mudanças seguidas do mesmo
 ## item e do mesmo sinal, dentro de MERGE_WINDOW, somam numa linha só.
 func push_amount(item_name: String, delta: int, kind: StringName = &"gain") -> void:
 	if delta == 0:

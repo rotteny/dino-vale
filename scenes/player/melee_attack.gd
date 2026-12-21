@@ -7,7 +7,8 @@ extends Node3D
 ##
 ## Com machado ou picareta equipados, o golpe também acha árvores (grupo `trees`)
 ## e rochas (grupo `rocks`) no alcance. O host conta os golpes certos no alvo
-## atual e, a cada `tool_hits_per_unit`, entrega 1 unidade ao inventário.
+## atual e, a cada `hits` do ToolYield da ferramenta para aquele tipo de alvo, entrega
+## 1 unidade ao inventário (machado na árvore = madeira, picareta na árvore = palha).
 
 ## Emitido a cada golpe dado, tenha acertado ou não.
 signal swung
@@ -37,6 +38,7 @@ var _server_cooldown_left: float = 0.0
 ## quantos golpes certos ele já recebeu.
 var _hit_target: Node3D
 var _hit_count: int = 0
+var _hit_yield: ToolYield
 
 
 func _ready() -> void:
@@ -115,18 +117,23 @@ func _strike_resource(target: Node3D, tool: ItemData, direction: Vector3) -> voi
 	if target != _hit_target:
 		_hit_target = target
 		_hit_count = 0
-	var wanted_group := TREES_GROUP if tool.tool_kind == &"axe" else ROCKS_GROUP
-	if not target.is_in_group(wanted_group) or tool.tool_product == null:
+	var group := TREES_GROUP if target.is_in_group(TREES_GROUP) else ROCKS_GROUP
+	var gain := tool.get_tool_yield(group)
+	if not target.is_in_group(group) or gain == null:
 		return
 	_show_hit.rpc(target.get_path(), direction)
-	_hit_count = mini(_hit_count + 1, tool.tool_hits_per_unit)
-	if _hit_count < tool.tool_hits_per_unit:
+	# Trocar de ferramenta no mesmo alvo também zera a conta (cada uma tem a sua).
+	if gain != _hit_yield:
+		_hit_yield = gain
+		_hit_count = 0
+	_hit_count = mini(_hit_count + 1, gain.hits)
+	if _hit_count < gain.hits:
 		return
 	# Sem espaço na carga o inventário avisa o peso e a conta fica no máximo:
 	# o próximo golpe tenta entregar de novo.
-	if player.inventory.add_item(tool.tool_product, 1) > 0:
+	if player.inventory.add_item(gain.item, 1) > 0:
 		_hit_count = 0
-		_confirm_gain.rpc_id(get_multiplayer_authority(), tool.tool_product.id, 1)
+		_confirm_gain.rpc_id(get_multiplayer_authority(), gain.item.id, 1)
 
 
 ## Quantos golpes certos o alvo atual já recebeu (para a interface e os testes).

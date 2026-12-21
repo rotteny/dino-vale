@@ -19,7 +19,7 @@ var recipe: RecipeData
 var craft_button: Button
 var install_button: Button
 
-## Um rótulo "Galho 3/5" por ingrediente.
+## Um rótulo "Madeira 3/5" por ingrediente.
 var _chips: Dictionary[ItemData, Label] = {}
 var _name_label: Label
 var _station_label: Label
@@ -113,7 +113,7 @@ func refresh(inventory: Inventory, station_in_reach: bool = true) -> void:
 	install_button.text = tr("INV_INSTALL_COUNT").format({"amount": kits})
 
 
-## O texto de um ingrediente ("Galho 3/5").
+## O texto de um ingrediente ("Madeira 3/5").
 func get_chip_text(item: ItemData) -> String:
 	return _chips[item].text if _chips.has(item) else ""
 

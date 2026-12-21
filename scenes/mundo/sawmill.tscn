@@ -2,11 +2,15 @@
 
 [ext_resource type="Script" path="res://scenes/mundo/work_station.gd" id="1"]
 [ext_resource type="Resource" path="res://data/itens/wood.tres" id="2"]
+[ext_resource type="Resource" path="res://data/itens/thatch.tres" id="3_thatch"]
 
 [sub_resource type="SceneReplicationConfig" id="StateConfig"]
 properties/0/path = NodePath(".:stored")
 properties/0/spawn = true
 properties/0/replication_mode = 2
+properties/1/path = NodePath(".:bonus_stored")
+properties/1/spawn = true
+properties/1/replication_mode = 2
 
 [sub_resource type="BoxShape3D" id="AreaShape"]
 size = Vector3(2.4, 1.2, 1.4)
@@ -50,6 +54,8 @@ script = ExtResource("1")
 kind = &"sawmill"
 name_key = "RECIPE_SAWMILL"
 product = ExtResource("2")
+bonus_product = ExtResource("3_thatch")
+bonus_every = 3
 needs_tree = true
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
