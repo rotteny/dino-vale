@@ -6,6 +6,7 @@ extends CanvasLayer
 signal quit_requested
 
 const PAUSE_SCENE: PackedScene = preload("res://scenes/ui/pause_menu.tscn")
+const BAG_PANEL_SCENE: PackedScene = preload("res://scenes/ui/dino_bag_panel.tscn")
 
 ## Segundos que um aviso fica na tela antes de sumir.
 @export var notice_seconds: float = 2.0
@@ -126,6 +127,7 @@ func bind_player(player: Player) -> void:
 	_hotbar_bar.clear_requested.connect(player.hotbar.clear_slot)
 	player.hotbar.assign_failed.connect(_show_notice)
 	player.melee_attack.gathered.connect(_on_gathered)
+	_bind_dino_bag(player)
 
 
 func _on_health_changed(current: float, maximum: float) -> void:
@@ -412,3 +414,13 @@ func _on_typing_changed(is_typing: bool) -> void:
 	_inventory_panel.set_process_input(not is_typing)
 	if _player:
 		_player.set_menu_open(is_typing)
+
+
+## Painel da bolsa do dino (Parasauro): [F] mirando no dino. Ele cuida do próprio estado;
+## aqui só entram o aviso e a mira (que some com o painel aberto).
+func _bind_dino_bag(player: Player) -> void:
+	var bag_panel := BAG_PANEL_SCENE.instantiate() as DinoBagPanel
+	add_child(bag_panel)
+	bag_panel.bind_player(player)
+	bag_panel.notice.connect(_show_notice)
+	bag_panel.visibility_changed.connect(func() -> void: _crosshair.visible = not bag_panel.visible)

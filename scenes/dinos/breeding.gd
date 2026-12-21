@@ -25,7 +25,7 @@ const MIN_FOOD: float = 0.5
 const EGG_SIDE_GAP: float = 0.8
 ## Estados em que um dino aceita parar para acasalar.
 const MATE_STATES: Array[Dino.State] = [
-	Dino.State.IDLE, Dino.State.WANDER, Dino.State.FOLLOW, Dino.State.STAY
+	Dino.State.IDLE, Dino.State.WANDER, Dino.State.FOLLOW, Dino.State.STAY, Dino.State.FORAGE
 ]
 
 @export var dino: Dino

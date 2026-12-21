@@ -88,6 +88,20 @@ func interact(player: Player) -> void:
 	_refresh()
 
 
+## Colhe só frutas, sem jogador (o Parasauro, ver Forager). Devolve quantas saíram.
+## A fibra fica para o jogador; o arbusto só some e renasce quando já não tem nada.
+func harvest_fruit(amount: int) -> int:
+	var taken := clampi(amount, 0, fruit_left)
+	if taken == 0 or not is_multiplayer_authority():
+		return 0
+	fruit_left -= taken
+	if is_harvested():
+		_regrow_time = 0.0
+		set_physics_process(true)
+	_refresh()
+	return taken
+
+
 func is_harvested() -> bool:
 	return fiber_left + fruit_left == 0
 

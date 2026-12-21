@@ -174,3 +174,18 @@ func get_nameplate_height() -> float:
 @export var care_max_young: int = 6
 ## Quanto o crescimento acelera. Não soma entre cuidadores.
 @export_range(1.0, 2.0) var care_growth_mult: float = 1.5
+
+
+@export_group("Bolsa e colheita")
+## Capacidade da bolsa do dino, em kg, no nível 1, e o aumento por ponto de Carga, em
+## fração. Com 0, a espécie não tem bolsa (DinoBag).
+@export var bag_capacity: float = 0.0
+@export var bag_per_point: float = 0.05
+## O que a bolsa aceita (frutas e carne crua). Qualquer outro item é recusado.
+@export var bag_items: Array[ItemData] = []
+## Solto e na ordem "ficar", colhe frutas dos arbustos até este raio (Forager) e
+## alimenta os filhotes com o que tem na bolsa (Caretaker).
+@export var gathers_fruit: bool = false
+@export var gather_radius: float = 20.0
+## Fração da capacidade que as frutas colhidas podem ocupar.
+@export_range(0.0, 1.0) var gather_fruit_share: float = 0.5

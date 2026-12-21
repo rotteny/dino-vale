@@ -16,7 +16,7 @@ extends CharacterBody3D
 signal saddle_changed
 
 ## Novos estados entram no fim: o save guarda a ordem pelo número.
-enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED, WORK, MATE }
+enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED, WORK, MATE, FORAGE }
 
 ## Estágios de crescimento. Filhote (BABY) só segue e come; jovem (JUVENILE)
 ## trabalha e luta com dano reduzido; adulto (ADULT) faz tudo.
@@ -142,6 +142,9 @@ var has_mate: bool = false
 ## só para a placa e o aviso). O efeito é recalculado a cada quadro de crescimento.
 var caretaker: Caretaker
 var is_cared: bool = false
+## Bolsa de carga (espécies com bag_capacity) e colheita de frutas (gathers_fruit, só no host).
+var bag: DinoBag
+var forager: Forager
 ## O que a rede envia. Um Resource não viaja, então os genes vão em partes.
 var net_position: Vector3
 var net_yaw: float = 0.0
@@ -258,6 +261,11 @@ func _ready() -> void:
 	_setup_body()
 	_setup_model()
 	health.changed.connect(_on_health_changed)
+	if species.bag_capacity > 0.0:
+		bag = DinoBag.new()
+		bag.name = "Bag"
+		bag.dino = self
+		add_child(bag)
 	if not is_multiplayer_authority():
 		global_position = net_position
 		rotation.y = net_yaw
@@ -274,6 +282,10 @@ func _ready() -> void:
 	breeding.status_changed.connect(_interaction.refresh)
 	if species.cares_for_young:
 		add_child(Caretaker.new())
+	if species.gathers_fruit and bag != null:
+		forager = Forager.new()
+		forager.dino = self
+		add_child(forager)
 	_apply_genes()
 	if birth_data.is_empty():
 		_enter(State.IDLE)
@@ -321,6 +333,8 @@ func _physics_process(delta: float) -> void:
 			_process_mounted(delta)
 		State.WORK:
 			_process_work(delta)
+		State.FORAGE:
+			_process_forage(delta)
 		State.DEAD, State.UNCONSCIOUS, State.STAY, State.MATE:
 			_stop()
 	if _state != State.MOUNTED:
@@ -337,6 +351,11 @@ func get_state() -> State:
 
 func is_following() -> bool:
 	return _order == State.FOLLOW
+
+
+## A última ordem do dono (seguir, ficar ou trabalhar).
+func get_order() -> State:
+	return _order
 
 
 ## Passa o dino domado para a próxima ordem: seguir, ficar e, perto de um
@@ -429,12 +448,37 @@ func request_hand_feed(player: Player) -> String:
 		return "NOTICE_FEED_TOO_FAR"
 	if food >= species.max_food:
 		return "NOTICE_FEED_FULL"
-	for item: ItemData in species.diet_foods:
-		if player.inventory.get_amount(item) > 0 and player.inventory.spend({item: 1}):
-			food = minf(food + species.max_food * HAND_FEED_FRACTION, species.max_food)
-			_interaction.refresh()
-			return ""
+	var item := find_hand_feed_item(player.inventory.get_amount)
+	if item != null and player.inventory.spend({item: 1}):
+		apply_hand_feed()
+		return ""
 	return "NOTICE_FEED_NO_FOOD"
+
+
+## O primeiro item da dieta (na ordem de preferência da espécie) que a fonte tem.
+## `amount_of` recebe um ItemData e devolve quantos a fonte tem (inventário ou bolsa).
+func find_hand_feed_item(amount_of: Callable) -> ItemData:
+	for item: ItemData in species.diet_foods:
+		if int(amount_of.call(item)) > 0:
+			return item
+	return null
+
+
+## Quanto de comida um item dado na mão enche.
+func get_hand_feed_gain() -> float:
+	return species.max_food * HAND_FEED_FRACTION
+
+
+## Falta pelo menos o ganho de um item: dar agora não desperdiça nada.
+func can_take_hand_feed() -> bool:
+	return food + get_hand_feed_gain() <= species.max_food + 0.001
+
+
+## A única conta do ganho de comida na mão: serve à tecla V e ao Parasauro (Caretaker).
+## Quem chama já tirou o item da fonte.
+func apply_hand_feed() -> void:
+	food = minf(food + get_hand_feed_gain(), species.max_food)
+	_interaction.refresh()
 
 
 ## O dino domado para por completo enquanto acasala.
@@ -624,8 +668,10 @@ func strike() -> void:
 func harvest(player: Player) -> void:
 	_meat_left -= player.inventory.add_item(species.meat_item, _meat_left)
 	_take_saddle_loot(player)
-	# O corpo só some quando não sobra nada: nem carne, nem sela.
-	if _meat_left == 0 and saddle_level == 0:
+	if bag != null:
+		bag.drain_to(player.inventory)
+	# O corpo só some quando não sobra nada: nem carne, nem sela, nem o que estava na bolsa.
+	if _meat_left == 0 and saddle_level == 0 and (bag == null or bag.is_empty()):
 		_interaction.queue_free()
 		queue_free()
 
@@ -831,6 +877,37 @@ func _process_follow(delta: float) -> void:
 	_move_towards(to_tamer, species.run_speed if _is_catching_up else species.walk_speed, delta)
 
 
+## Começa a colher: o Forager escolheu o arbusto e o dino deixa o posto de "ficar".
+func begin_forage() -> void:
+	_target = null
+	_enter(State.FORAGE)
+
+
+## Termina a colheita e volta à ordem do dono (o posto de "ficar").
+func end_forage() -> void:
+	if _state == State.FORAGE:
+		_enter(_order)
+
+
+## Colhendo: anda até o arbusto, fica de pé em frente a ele enquanto colhe e volta ao
+## posto. Quem decide para onde ir e quando colher é o Forager; aqui só se move.
+func _process_forage(delta: float) -> void:
+	if forager == null:
+		end_forage()
+		return
+	forager.update(delta)
+	if _state != State.FORAGE:
+		return
+	var to_goal := _flat(forager.get_goal() - global_position)
+	if forager.is_walking():
+		_play("Walk")
+		_move_towards(to_goal, species.walk_speed, delta)
+		return
+	_stop()
+	_turn_to(to_goal, delta)
+	_play(forager.get_action())
+
+
 func _process_mounted(delta: float) -> void:
 	if _is_striking:
 		_process_strike()
@@ -947,10 +1024,20 @@ func _calm_down() -> void:
 
 
 func _enter(state: State) -> void:
+	var previous := _state
 	_state = state
 	_state_time = 0.0
+	if forager != null:
+		# Qualquer saída da colheita (ordem, montaria, ferida, nocaute, morte) solta o arbusto.
+		if previous == State.FORAGE and state != State.FORAGE:
+			forager.stop()
+		# O posto de "ficar" é onde a ordem foi dada; voltar da colheita não o desloca.
+		if state == State.STAY and previous != State.FORAGE:
+			forager.post = global_position
 	match state:
 		State.STAY, State.MATE:
+			_play("Idle")
+		State.FORAGE:
 			_play("Idle")
 		State.IDLE:
 			_idle_duration = randf_range(2.0, 5.0)
@@ -1205,6 +1292,8 @@ func _on_health_changed(_current: float, _maximum: float) -> void:
 
 
 func _on_damaged(source: Node3D) -> void:
+	# Ferido, ele larga a colheita e volta à ordem (se a briga pedir, _react_to muda de novo).
+	end_forage()
 	if source != null:
 		_since_hit = 0.0
 	if taming.is_asleep():
@@ -1333,6 +1422,7 @@ func get_save_data() -> Dictionary:
 		"growth_age": growth_age,
 		"breeding": breeding.get_save_data(),
 		"saddle_level": saddle_level,
+		"bag": bag.get_save_data() if bag != null else {},
 	}
 
 
@@ -1360,8 +1450,13 @@ func load_save_data(data: Dictionary) -> void:
 	stamina.set_fraction(_get_saved_fraction(data.get("stamina_fraction"), 1.0))
 	taming.load_save_data(data["taming"])
 	food = data.get("food", species.max_food)
+	# Save antigo não tem bolsa: ela volta vazia. Depois dos genes, que dão a capacidade.
+	if bag != null:
+		bag.load_save_data(data.get("bag"))
 	if taming.is_tamed():
-		_order = int(data["order"]) as State
+		# Só estas ordens existem: um save adulterado não pode pôr o dino em outro estado.
+		var saved_order := DinoGenes.to_int(data["order"], State.FOLLOW)
+		_order = saved_order as State if saved_order in [State.FOLLOW, State.STAY, State.WORK] else State.FOLLOW
 		_enter(_order)
 	elif taming.is_asleep():
 		_on_knocked_out()
