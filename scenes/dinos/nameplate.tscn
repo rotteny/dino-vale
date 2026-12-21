@@ -8,7 +8,7 @@
 script = ExtResource("1")
 
 [node name="TitleLabel" type="Label3D" parent="."]
-pixel_size = 0.008
+pixel_size = 0.005
 billboard = 1
 render_priority = 3
 outline_render_priority = 2
@@ -16,21 +16,21 @@ font_size = 30
 outline_size = 10
 
 [node name="SexSprite" type="Sprite3D" parent="."]
-pixel_size = 0.008
+pixel_size = 0.005
 billboard = 1
 render_priority = 3
 texture = ExtResource("2")
 
 [node name="PairSprite" type="Sprite3D" parent="."]
 visible = false
-pixel_size = 0.008
+pixel_size = 0.005
 billboard = 1
 render_priority = 3
 texture = ExtResource("3")
 
 [node name="CareLabel" type="Label3D" parent="."]
 visible = false
-pixel_size = 0.008
+pixel_size = 0.005
 billboard = 1
 render_priority = 3
 outline_render_priority = 2
