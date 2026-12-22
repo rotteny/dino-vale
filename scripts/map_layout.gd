@@ -5,6 +5,12 @@ extends Resource
 ## computador. O relevo é determinístico: mesma semente, mesma altura em qualquer máquina.
 
 const DEFAULT_PATH: String = "res://data/mapa/mapa.tres"
+## Morros, montanhas e vulcão.
+const RELIEF_PATH: String = "res://data/mapa/relevo.tres"
+## Passo das diferenças que medem a inclinação, em metros.
+const SLOPE_STEP: float = 1.0
+## Quanto um ponto salvo pode estar abaixo do chão antes de ser posto em cima dele.
+const BURIED_TOLERANCE: float = 0.2
 
 ## Metade do lado do mapa, em metros (200 dá 400 x 400).
 @export var half_size: float = 200.0
@@ -24,6 +30,12 @@ const DEFAULT_PATH: String = "res://data/mapa/mapa.tres"
 @export var rest_rocks: int = 30
 @export var rest_bushes: int = 20
 
+var relief: MapRelief:
+	get:
+		if relief == null:
+			relief = load(RELIEF_PATH) as MapRelief
+		return relief
+
 var _noise: FastNoiseLite
 
 
@@ -39,10 +51,11 @@ func height_at(x: float, z: float) -> float:
 		_noise.frequency = relief_frequency
 		_noise.fractal_octaves = 3
 	var mask := smoothstep(flat_radius, flat_radius + flat_fade, Vector2(x, z).length())
+	var open := 1.0
 	for zone in zones:
 		if zone.flat:
-			mask = minf(mask, smoothstep(zone.radius, zone.radius + 25.0, Vector2(x, z).distance_to(zone.center)))
-	var height := _noise.get_noise_2d(x, z) * relief_height * 1.6 * mask
+			open = minf(open, smoothstep(zone.radius, zone.radius + 25.0, Vector2(x, z).distance_to(zone.center)))
+	var height := _noise.get_noise_2d(x, z) * relief_height * 1.6 * minf(mask, open) + relief.height_at(x, z) * open
 	var into_edge := maxf(absf(x), absf(z)) - (half_size - edge_width)
 	if into_edge > 0.0:
 		height += pow(minf(into_edge / edge_width, 1.2), 2.0) * edge_rise
@@ -51,6 +64,21 @@ func height_at(x: float, z: float) -> float:
 
 func ground_point(x: float, z: float) -> Vector3:
 	return Vector3(x, height_at(x, z), z)
+
+
+## Inclinação do chão em (x, z), em graus.
+func slope_at(x: float, z: float) -> float:
+	var dx := height_at(x + SLOPE_STEP, z) - height_at(x - SLOPE_STEP, z)
+	var dz := height_at(x, z + SLOPE_STEP) - height_at(x, z - SLOPE_STEP)
+	return rad_to_deg(atan(Vector2(dx, dz).length() / (2.0 * SLOPE_STEP)))
+
+
+## Posição guardada num save: quem ficou debaixo de um relevo que não existia sobe para o chão.
+func lift_above_ground(point: Vector3) -> Vector3:
+	var ground := height_at(point.x, point.z)
+	if point.y < ground - BURIED_TOLERANCE:
+		point.y = ground + 0.15
+	return point
 
 
 ## A zona que contém o ponto, ou null (as zonas não se sobrepõem).

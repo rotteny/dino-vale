@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="MapRelief" format=3]
+
+[ext_resource type="Script" path="res://scripts/map_relief.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+hills = Array[Vector4]([Vector4(-62, 128, 40, 15), Vector4(80, 84, 32, 14), Vector4(62, -188, 38, 17), Vector4(-62, -108, 30, 10), Vector4(-178, 175, 35, 16), Vector4(178, 45, 34, 13), Vector4(112, -45, 32, 9)])
+mountains = Array[Vector4]([Vector4(20, 208, 112, 62), Vector4(-52, 194, 62, 46), Vector4(100, 200, 52, 40), Vector4(196, -35, 58, 44), Vector4(-196, 35, 55, 40)])

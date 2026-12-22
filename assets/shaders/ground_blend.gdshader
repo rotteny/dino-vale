@@ -19,6 +19,10 @@ uniform float blend_end_m = 40.0;
 // Quantas manchas de terra e de cascalho o ruído solta pelo chão (0 = nenhuma).
 uniform float dirt_noise_amount : hint_range(0.0, 1.0) = 0.35;
 uniform float gravel_noise_amount : hint_range(0.0, 1.0) = 0.18;
+// Rocha das encostas e do alto das montanhas, e a terra queimada do vulcão (x, z, raio da base; raio 0 = sem vulcão).
+uniform sampler2D rock_tex : source_color, repeat_enable, filter_linear_mipmap;
+uniform vec3 volcano = vec3(0.0);
+uniform float rock_tile_m = 9.0;
 
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -62,6 +66,24 @@ void fragment() {
 	vec3 color = two_scales(grass_tex, xz, far_weight);
 	color = mix(color, two_scales(dirt_tex, xz, far_weight), dirt);
 	color = mix(color, two_scales(gravel_tex, xz, far_weight), gravel);
+	// Rocha: encosta acima de ~35 graus e o alto das montanhas. Projeção pelos três eixos, para o
+	// paredão não esticar a textura.
+	float rock = 1.0 - smoothstep(0.72, 0.84, world_normal.y);
+	rock = max(rock, smoothstep(22.0, 40.0, world_pos.y + patches * 10.0));
+	float burnt = volcano.z > 0.0 ? 1.0 - smoothstep(volcano.z * 0.7, volcano.z * 1.1, distance(xz, volcano.xy) + patches * 14.0) : 0.0;
+	// Fora do vulcão e do alto, só a encosta pede a textura de rocha.
+	if (rock > 0.0 || burnt > 0.0) {
+		vec3 weight = abs(world_normal);
+		weight /= weight.x + weight.y + weight.z;
+		vec3 p = world_pos / rock_tile_m;
+		vec3 stone = texture(rock_tex, p.xz).rgb * weight.y + texture(rock_tex, p.xy).rgb * weight.z + texture(rock_tex, p.zy).rgb * weight.x;
+		// A textura de pedra do pacote é esverdeada (musgo): aqui vira cinza de rocha nua.
+		stone = vec3(dot(stone, vec3(0.3, 0.55, 0.15))) * vec3(1.05, 0.98, 0.9);
+		// Terra escura onde é plano, rocha quase preta na encosta.
+		vec3 soil = two_scales(dirt_tex, xz, far_weight) * vec3(0.3, 0.25, 0.23);
+		color = mix(color, soil, burnt);
+		color = mix(color, stone * mix(vec3(1.0), vec3(0.24, 0.2, 0.19), burnt), max(rock, burnt * 0.55));
+	}
 	ALBEDO = color;
 	ROUGHNESS = 1.0;
 }

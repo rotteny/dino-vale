@@ -16,11 +16,29 @@ const BUSH_SPACING: float = 4.0
 const EDGE_MARGIN: float = 14.0
 const CLEARING_MARGIN: float = 4.0
 const MAX_TRIES: int = 30
+## Inclinação máxima, em graus, para nascer árvore, rocha ou arbusto.
+const MAX_RESOURCE_SLOPE: float = 35.0
+const MAX_MOVE_TRIES: int = 300
+## Árvore e arbusto não nascem nesta fração da base do vulcão (terra queimada).
+const VOLCANO_BARE: float = 0.75
+## Pedregulhos: folga entre um e outro (um Bronto, de 4,8 m, passa), folga de um recurso,
+## inclinação máxima e distância da borda do mapa.
+const BOULDER_SCENE: PackedScene = preload("res://scenes/mundo/boulder.tscn")
+const BOULDER_GAP: float = 6.5
+const BOULDER_RESOURCE_GAP: float = 2.5
+const MAX_BOULDER_SLOPE: float = 40.0
+const BOULDER_EDGE: float = 8.0
+## Meia largura da malha do pedregulho com escala 1, em metros.
+const BOULDER_HALF_WIDTH: float = 0.85
 
 var _layout: MapLayout
 var _rng := RandomNumberGenerator.new()
 var _taken: Array[Vector2] = []
 var _counter: int = 0
+## [nó, zona, espaçamento] de cada recurso criado, para a segunda passada.
+var _made: Array[Array] = []
+## Centro (x, z) e meia largura (w) de cada pedregulho posto.
+var _boulders: Array[Vector3] = []
 
 
 func _init(layout: MapLayout) -> void:
@@ -31,6 +49,7 @@ func _init(layout: MapLayout) -> void:
 ## Cria os nós nos três grupos. Devolve quantos de cada: {"trees", "rocks", "bushes"}.
 func scatter_into(trees: Node3D, rocks: Node3D, bushes: Node3D) -> Dictionary:
 	_taken.clear()
+	_made.clear()
 	_counter = 0
 	var made := {"trees": 0, "rocks": 0, "bushes": 0}
 	var rest := Vector3(_layout.rest_trees, _layout.rest_rocks, _layout.rest_bushes)
@@ -41,6 +60,7 @@ func scatter_into(trees: Node3D, rocks: Node3D, bushes: Node3D) -> Dictionary:
 	made["trees"] += _place(trees, TREE_SCENE, "TreeR", int(rest.x), null, TREE_SPACING)
 	made["rocks"] += _place(rocks, ROCK_SCENE, "RockR", int(rest.y), null, ROCK_SPACING)
 	made["bushes"] += _place(bushes, BUSH_SCENE, "BushR", int(rest.z), null, BUSH_SPACING)
+	_move_off_bad_ground()
 	return made
 
 
@@ -60,6 +80,7 @@ func _place(container: Node3D, scene: PackedScene, prefix: String, amount: int, 
 		if node is Bush:
 			_pick_berry(node as Bush)
 		container.add_child(node)
+		_made.append([node, zone, spacing])
 		placed += 1
 	return placed
 
@@ -104,3 +125,108 @@ func _is_allowed(x: float, z: float, zone: ZoneData, spacing: float) -> bool:
 		if point.distance_squared_to(here) < spacing * spacing:
 			return false
 	return true
+
+
+## Segunda passada: tira da encosta íngreme (e árvore e arbusto do vulcão) o que o sorteio
+## pôs lá. Usa outro gerador e não muda o nome de ninguém, então o resto continua onde estava
+## e o save antigo acha cada fonte.
+func _move_off_bad_ground() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _layout.seed + 1
+	var legacy_rng := _rng
+	_rng = rng
+	for entry in _made:
+		var node := entry[0] as Node3D
+		var tall := not node.is_in_group("rocks")
+		if is_good_ground(node.position.x, node.position.z, tall):
+			continue
+		for attempt in MAX_MOVE_TRIES:
+			var point := _find_point(entry[1] as ZoneData, entry[2] as float)
+			if point.is_finite() and is_good_ground(point.x, point.z, tall):
+				node.position = point
+				_taken.append(Vector2(point.x, point.z))
+				break
+	_rng = legacy_rng
+
+
+## Serve para um recurso? `tall` é árvore ou arbusto.
+func is_good_ground(x: float, z: float, tall: bool) -> bool:
+	if _layout.slope_at(x, z) > MAX_RESOURCE_SLOPE:
+		return false
+	var relief := _layout.relief
+	var here := Vector2(x, z)
+	return not tall or here.distance_to(relief.volcano_center) > relief.volcano_reach(here) * VOLCANO_BARE
+
+
+## Espalha os pedregulhos (cenário sólido, sem recurso). Chamar depois de `scatter_into`, para
+## não cair em cima de árvore ou rocha. Devolve quantos entraram.
+func scatter_boulders(container: Node3D) -> int:
+	var relief := _layout.relief
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _layout.seed + 2
+	_boulders.clear()
+	# [quantos, centro, raio de dentro, raio de fora, escala mínima, escala máxima, escuro]
+	var groups: Array[Array] = [
+		[relief.boulders_volcano, relief.volcano_center, relief.crater_radius + 8.0, relief.volcano_ramp_radius * 0.85, 2.2, 5.5, true],
+		[relief.boulders_serra, relief.serra_center, 0.0, relief.serra_radius, 2.0, 5.0, false],
+		[relief.boulders_elsewhere, Vector2.ZERO, 0.0, _layout.half_size * 1.4, 1.8, 3.8, false],
+	]
+	var count := 0
+	for group in groups:
+		var placed := 0
+		for attempt in int(group[0]) * MAX_TRIES:
+			if placed >= int(group[0]):
+				break
+			var angle := rng.randf() * TAU
+			var inner: float = group[2]
+			var outer: float = group[3]
+			var distance := sqrt(lerpf(inner * inner, outer * outer, rng.randf()))
+			var point := (group[1] as Vector2) + Vector2.from_angle(angle) * distance
+			var size := rng.randf_range(group[4], group[5])
+			var half := size * BOULDER_HALF_WIDTH
+			if not _boulder_fits(point, half):
+				continue
+			var boulder := BOULDER_SCENE.instantiate() as Boulder
+			boulder.name = "Boulder%d" % count
+			boulder.variant = rng.randi() % Boulder.MESHES.size()
+			boulder.size = size
+			boulder.dark = group[6]
+			boulder.position = Vector3(point.x, _lowest_ground(point, half) - 0.1 * size, point.y)
+			boulder.rotation.y = rng.randf() * TAU
+			container.add_child(boulder)
+			_boulders.append(Vector3(point.x, point.y, half))
+			placed += 1
+			count += 1
+	return count
+
+
+func _boulder_fits(point: Vector2, half: float) -> bool:
+	var limit := _layout.half_size - BOULDER_EDGE
+	if absf(point.x) > limit or absf(point.y) > limit:
+		return false
+	var relief := _layout.relief
+	# Nada de pedregulho na área plana central nem onde se construiu no mapa antigo.
+	if point.length() - half < relief.protected_radius:
+		return false
+	if point.distance_to(relief.volcano_center) < relief.crater_radius + 8.0:
+		return false
+	# Zona com dinos (ou de pasto) fica livre: selvagem nenhum nasce dentro de uma pedra.
+	for zone in _layout.zones:
+		var reserved := zone.keep_clear or zone.scene_seeded or not zone.spawns.is_empty()
+		if reserved and point.distance_to(zone.center) < zone.radius + half:
+			return false
+	for other in _boulders:
+		if point.distance_to(Vector2(other.x, other.y)) < half + other.z + BOULDER_GAP:
+			return false
+	for taken in _taken:
+		if point.distance_to(taken) < half + BOULDER_RESOURCE_GAP:
+			return false
+	return _layout.slope_at(point.x, point.y) <= MAX_BOULDER_SLOPE
+
+
+## O ponto mais baixo do chão debaixo da pedra, para ela não ficar no ar na encosta.
+func _lowest_ground(point: Vector2, half: float) -> float:
+	var lowest := _layout.height_at(point.x, point.y)
+	for offset: Vector2 in [Vector2(half, 0), Vector2(-half, 0), Vector2(0, half), Vector2(0, -half)]:
+		lowest = minf(lowest, _layout.height_at(point.x + offset.x * 0.7, point.y + offset.y * 0.7))
+	return lowest

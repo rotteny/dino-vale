@@ -101,7 +101,12 @@ func _build_map() -> void:
 		marker.data = zone
 		marker.position = layout.ground_point(zone.center.x, zone.center.y)
 		zones_root.add_child(marker)
-	WorldScatter.new(layout).scatter_into($Trees, $Rocks, $Bushes)
+	var scatter := WorldScatter.new(layout)
+	scatter.scatter_into($Trees, $Rocks, $Bushes)
+	var boulders := Node3D.new()
+	boulders.name = "Boulders"
+	add_child(boulders)
+	scatter.scatter_boulders(boulders)
 
 
 ## Só quem hospeda: liga a população por zona e semeia o que a cena e o save não trouxeram.
@@ -701,6 +706,7 @@ func save_world() -> void:
 
 ## Recria o mundo salvo no lugar dos dinos e itens postos no editor.
 func _load_world(saved: Dictionary) -> void:
+	_lift_saved_positions(saved)
 	_player_saves = saved["players"]
 	for data: Dictionary in saved["dinos"]:
 		var at := Transform3D(Basis(Vector3.UP, data["yaw"]), SaveGame.to_vector(data["position"]))
@@ -742,6 +748,22 @@ func _load_world(saved: Dictionary) -> void:
 		var bush := $Bushes.get_node_or_null(bush_name) as Bush
 		if bush:
 			bush.load_save_data(saved["bushes"][bush_name])
+
+
+## Save de antes dos morros: quem estava onde agora há relevo sobe para o chão. Construção não
+## se move (o relevo novo começa além de onde os saves antigos construíram).
+func _lift_saved_positions(saved: Dictionary) -> void:
+	var players: Variant = saved.get("players")
+	var lists: Array = [saved.get("dinos"), saved.get("pickups"), saved.get("eggs"), saved.get("loot_bags")]
+	if players is Dictionary:
+		lists.append((players as Dictionary).values())
+	for list: Variant in lists:
+		if not list is Array:
+			continue
+		for data: Variant in list:
+			if data is Dictionary and _is_valid_position(data.get("position")):
+				var at := layout.lift_above_ground(SaveGame.to_vector(data["position"]))
+				data["position"] = SaveGame.from_vector(at)
 
 
 ## As reposições pendentes, no formato do save.
