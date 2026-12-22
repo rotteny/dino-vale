@@ -1558,7 +1558,7 @@ func _setup_model() -> void:
 		_animation.animation_started.connect(_on_animation_started)
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	DinoHorns.attach(model, _skeleton, species)
-	if Network.is_dedicated:
+	if _is_dedicated_server():
 		_keep_only_animation_timing()
 	for action: String in ["Idle", "Walk", "Run"]:
 		_animation.get_animation(species.animation_prefix + action).loop_mode = Animation.LOOP_LINEAR
@@ -1575,6 +1575,14 @@ func _keep_only_animation_timing() -> void:
 		var clip := _animation.get_animation(animation_name)
 		for track in range(clip.get_track_count() - 1, -1, -1):
 			clip.remove_track(track)
+
+
+
+## Sem tela e sem jogador local. Pelo caminho do nó, e não pelo nome do autoload, para o script
+## continuar compilando em testes que carregam o Dino antes de os autoloads existirem.
+func _is_dedicated_server() -> bool:
+	var network := get_node_or_null("/root/Network")
+	return network != null and network.get("is_dedicated") == true
 
 
 func _play(action: String, speed_scale: float = 1.0) -> void:

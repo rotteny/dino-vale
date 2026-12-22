@@ -59,8 +59,10 @@ const BODY_MASK: int = 11
 ## Folga tirada de cada lado da caixa de teste, em metros.
 const SHRINK: float = 0.05
 
-## Limite de peças da grade no mundo.
-static var max_pieces: int = 600
+## Limite de peças da grade no mundo. 0 = sem limite (regra do autor: bases gigantes, nunca
+## criar teto; quem limita é o hardware). Quem hospeda em máquina fraca pode definir um valor.
+## Medido (bloco 47): 5.000 peças rendem ~59 FPS no cliente; 10.000, ~37 FPS.
+static var max_pieces: int = 0
 
 
 ## O que `check` devolve: o ponto já encaixado e, se não cabe, a chave do motivo.
@@ -254,7 +256,7 @@ static func check(
 		# A peça nova ocupa o mesmo corpo da velha: não conta no limite do mundo nem
 		# há corpo "no lugar" (quem está sobre o piso ou no vão da porta continua lá).
 		return result
-	elif index.count >= max_pieces:
+	elif max_pieces > 0 and index.count >= max_pieces:
 		result.reason = "NOTICE_STRUCT_LIMIT"
 	else:
 		result.reason = _find_body_reason(context, kind, result.position, result.yaw)
