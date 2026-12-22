@@ -239,6 +239,11 @@ func has_room_for(item: ItemData, amount: int) -> bool:
 	return _get_room_for(item) >= amount
 
 
+## Quantas unidades deste item ainda cabem na carga.
+func get_room_for(item: ItemData) -> int:
+	return _get_room_for(item)
+
+
 func _get_room_for(item: ItemData) -> int:
 	if allow_overweight:
 		return maxi(0, MAX_STORED - get_amount(item))
