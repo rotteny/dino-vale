@@ -236,3 +236,7 @@ Feito: cerca, portão e coluna (cenas `wood_fence`, `wood_gate`, `wood_column`; 
 | **Gigante** | 3 (6 m) | 5,6 × 7,0 m | qualquer dino, inclusive Bronto (corpo físico em pé: pegada 2,4 m de raio = 4,8 m, altura 5 m) e Rex (dorso 3,9 m, cabeça ~5 m), com cavaleiro | `para-rex-bronto.md`, tabela de tamanhos e 7.2 |
 
 Proposta minha (a confirmar jogando): portão gigante custa 20 tábuas + 8 fibra + 4 pedra, vida 400, uma receita na bancada; o pescoço do Bronto é só visual e pode passar acima da verga. Paredes atuais são mais baixas que 7 m: o portão gigante fica com a verga acima delas (como portões de fortaleza); a parede alta fica para depois, se o autor quiser.
+
+### 17.1 Estado (implementado, 2026-12-22)
+
+Portão gigante feito como `gate_giant` (cena `wood_gate_giant`, kit `kit_wood_gate_giant`): vão 5,6 x 7,0 m, folhas de 4,0 m, verga a 7,0 m, esteios a 2,9 m do centro, 20 tábuas + 8 fibra + 4 pedra, vida 400. Mesmas regras do médio (terreno ou fundação, misto recusado, o giro escolhe o lado, [E], não fecha com corpo no vão, `open` na rede e no save, desmonte devolve 40%). Medido em teste: cápsula do Bronto (r 2,4, h 5) passa aberto com folga de 0,4 m por lado, não passa fechado nem pelo portão médio; Rex (cápsula deitada e caixa de 6,4 m de altura) passa aberto. Rex e Bronto ainda não existem como cena: valeu a cápsula do mesmo tamanho. Fica para jogar: dino real de 22 m de pescoço e o desalinhamento (a folga é de só 0,4 m por lado e não há pathfinding).

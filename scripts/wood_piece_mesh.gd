@@ -8,7 +8,10 @@ extends PieceMeshBase
 ## As peças vizinhas se encontram em vigas (postes) idênticas, então as junções não
 ## brigam em profundidade (z-fighting). Medidas em metros, na célula de 2 m.
 
-enum Part { FLOOR, WALL, DOOR_FRAME, DOOR_LEAF, ROOF, BED, FENCE, GATE_FRAME, GATE_LEAF, COLUMN }
+enum Part {
+	FLOOR, WALL, DOOR_FRAME, DOOR_LEAF, ROOF, BED, FENCE, GATE_FRAME, GATE_LEAF, COLUMN,
+	GATE_GIANT_FRAME, GATE_GIANT_LEAF,
+}
 
 const PLANKS: Array[Color] = [
 	Color(0.50, 0.33, 0.18), Color(0.44, 0.29, 0.16), Color(0.56, 0.38, 0.22),
@@ -30,6 +33,9 @@ const WALL_PLANK_DEPTH: float = 0.15
 const FENCE_HEIGHT: float = 1.6
 const GATE_CLEAR_HEIGHT: float = 4.2
 const GATE_LEAF_HEIGHT: float = 2.4
+## Portão gigante: vão de 7,0 m e folhas de 4,0 m.
+const GATE_GIANT_CLEAR_HEIGHT: float = 7.0
+const GATE_GIANT_LEAF_HEIGHT: float = 4.0
 const COLUMN_SIZE: float = 0.3
 const COLUMN_HEIGHT: float = 2.4
 
@@ -62,6 +68,18 @@ func _build() -> void:
 			_build_roof()
 		Part.BED:
 			_build_bed()
+		Part.FENCE:
+			_build_fence()
+		Part.GATE_FRAME:
+			_build_gate_frame()
+		Part.GATE_LEAF:
+			_build_gate_leaf()
+		Part.COLUMN:
+			_build_column()
+		Part.GATE_GIANT_FRAME:
+			_build_gate_frame(GATE_GIANT_CLEAR_HEIGHT, 2.9)
+		Part.GATE_GIANT_LEAF:
+			_build_gate_leaf(GATE_GIANT_LEAF_HEIGHT, 2.8)
 	var material := StandardMaterial3D.new()
 	material.vertex_color_use_as_albedo = true
 	material.roughness = 0.9
@@ -156,26 +174,29 @@ func _build_fence() -> void:
 		_box(Vector3(x, (top - 0.1 - depth) / 2.0, 0.0), Vector3(step - 0.03, height, 0.07), PLANKS[i % 3])
 
 
-func _build_gate_frame() -> void:
-	# Dois esteios altos e a verga a 4,2 m do chão (o vão livre dos grandes), com mãos-francesas.
-	var height := GATE_CLEAR_HEIGHT + 0.2
-	for x in [-1.9, 1.9]:
-		_box(Vector3(x, (height - depth) / 2.0, 0.0), Vector3(0.2, height + depth, 0.24), BEAM)
-		_box(Vector3(x, 0.45, 0.0), Vector3(0.26, 0.5, 0.3), PLANKS[0])
-	_box(Vector3(0.0, GATE_CLEAR_HEIGHT + 0.1, 0.0), Vector3(SIDE * 2.0, 0.2, 0.24), BEAM)
+func _build_gate_frame(clear_height: float = GATE_CLEAR_HEIGHT, post_x: float = 1.9) -> void:
+	# Dois esteios altos e a verga na altura do vão livre (4,2 m no médio, 7,0 m no gigante),
+	# com mãos-francesas.
+	var height := clear_height + 0.2
+	var post_size := 0.2
+	for x in [-post_x, post_x]:
+		_box(Vector3(x, (height - depth) / 2.0, 0.0), Vector3(post_size, height + depth, 0.24), BEAM)
+		_box(Vector3(x, 0.45, 0.0), Vector3(post_size + 0.06, 0.5, 0.3), PLANKS[0])
+	_box(Vector3(0.0, clear_height + 0.1, 0.0), Vector3((post_x + 0.1) * 2.0, 0.2, 0.24), BEAM)
 	for x in [-1.0, 1.0]:
-		_box(Vector3(x * 1.55, GATE_CLEAR_HEIGHT - 0.25, 0.0), Vector3(0.5, 0.12, 0.14), BEAM)
+		_box(Vector3(x * (post_x - 0.35), clear_height - 0.25, 0.0), Vector3(0.5, 0.12, 0.14), BEAM)
 
 
-func _build_gate_leaf() -> void:
-	# A folha parte da dobradiça (x = 0) e vai até x = 1,8. O corpo desce `depth`.
-	var top := GATE_LEAF_HEIGHT
-	var length := 1.8
+func _build_gate_leaf(top: float = GATE_LEAF_HEIGHT, length: float = 1.8) -> void:
+	# A folha parte da dobradiça (x = 0) e vai até x = `length`. O corpo desce `depth`.
 	for x in [0.05, length - 0.05]:
 		_box(Vector3(x, (top - depth) / 2.0, 0.0), Vector3(0.1, top + depth, 0.12), BEAM)
-	for y in [0.4, top - 0.4]:
+	var rails: Array[float] = [0.4, top - 0.4]
+	if top > 3.0:
+		rails.append(top / 2.0)
+	for y in rails:
 		_box(Vector3(length / 2.0, y, 0.0), Vector3(length - 0.1, 0.12, 0.14), BEAM)
-	var count := 8
+	var count := roundi((length - 0.2) / 0.2)
 	var step := (length - 0.2) / count
 	for i in count:
 		var x := 0.1 + step * (i + 0.5)

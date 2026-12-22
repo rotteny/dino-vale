@@ -360,7 +360,7 @@ func _create_structure(data: Dictionary) -> Node:
 	# A construção ocupa o lugar: os arbustos ali somem e não renascem.
 	if multiplayer.is_server():
 		# Cerca, portão e coluna ficam no terreno: não apagam arbusto (só a fundação o impede de renascer).
-		if not (structure is Structure and (structure as Structure).kind in [&"fence", &"gate", &"column"]):
+		if not (structure is Structure and (structure as Structure).kind in [&"fence", &"gate", &"gate_giant", &"column"]):
 			Bush.clear_around.call_deferred(get_tree(), structure.position)
 		if structure is ThatchFloor and not data.has("save"):
 			_lift_items_onto.call_deferred(structure as ThatchFloor)

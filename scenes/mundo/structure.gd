@@ -12,7 +12,7 @@ extends StaticBody3D
 ## Parte da vida que a peça ferida devolve em ingredientes ao sair do lugar.
 const REFUND_RATIO: float = 0.4
 
-## Qual peça é: "floor", "wall", "door", "roof", "fence", "gate" ou "column".
+## Qual peça é: "floor", "wall", "door", "roof", "fence", "gate", "gate_giant" ou "column".
 @export var kind: StringName = &"floor"
 ## Id do kit que gerou a peça (volta ao inventário ao desmontar). Id, e não o item,
 ## porque o kit aponta para esta cena e a referência dupla não carregaria.
@@ -112,7 +112,7 @@ func is_foundation() -> bool:
 
 ## Verdadeiro para a peça que bloqueia o passo (parede, porta, cerca, portão e coluna).
 func is_barrier() -> bool:
-	return kind in [&"wall", &"door", &"fence", &"gate", &"column"]
+	return kind in [&"wall", &"door", &"fence", &"gate", &"gate_giant", &"column"]
 
 
 ## Quanto da peça volta ao jogador quando ela sai do lugar (desmonte ou melhoria):
@@ -218,9 +218,9 @@ func locate_on_grid() -> void:
 		StructureRules.COLUMN:
 			# O canto da grade que a coluna ocupa (guardado em `cell`).
 			cell = StructureRules.corner_near(position)
-		StructureRules.GATE:
-			# O portão fica no canto entre as duas bordas; `edge` é a de menor coordenada.
-			edge = StructureRules.gate_edge_from_center(position, axis)
+		StructureRules.GATE, StructureRules.GATE_GIANT:
+			# O portão fica no meio das bordas (2 ou 3); `edge` é a de menor coordenada.
+			edge = StructureRules.gate_edge_from_center(position, axis, kind)
 		StructureRules.WALL, StructureRules.DOOR, StructureRules.FENCE:
 			edge = StructureRules.edge_near(position, axis)
 		_:

@@ -20,8 +20,10 @@ const ROOF: StringName = &"roof"
 ## Cerca (1 borda), portão (2 bordas alinhadas) e coluna (canto da grade).
 const FENCE: StringName = &"fence"
 const GATE: StringName = &"gate"
+## Portão gigante: 3 bordas alinhadas (6 m), para qualquer dino (Bronto, Rex).
+const GATE_GIANT: StringName = &"gate_giant"
 const COLUMN: StringName = &"column"
-const KINDS: Array[StringName] = [&"floor", &"wall", &"door", &"roof", &"fence", &"gate", &"column"]
+const KINDS: Array[StringName] = [&"floor", &"wall", &"door", &"roof", &"fence", &"gate", &"gate_giant", &"column"]
 ## Material da peça (`Structure.tier`). Só se sobe de material: palha para madeira.
 const TIER_THATCH: int = 0
 const TIER_WOOD: int = 1
@@ -58,6 +60,11 @@ const FENCE_THICKNESS: float = 0.15
 const GATE_CLEAR_WIDTH: float = 3.6
 const GATE_CLEAR_HEIGHT: float = 4.2
 const GATE_LEAF_HEIGHT: float = 2.4
+## Portão gigante: vão de 5,6 x 7,0 m (a pegada do Bronto em pé tem 4,8 m de largura e 5 m de
+## altura; o Rex tem dorso de 3,9 m e cabeça a ~5 m), folhas de 4,0 m e verga a 7,0 m.
+const GATE_GIANT_CLEAR_WIDTH: float = 5.6
+const GATE_GIANT_CLEAR_HEIGHT: float = 7.0
+const GATE_GIANT_LEAF_HEIGHT: float = 4.0
 ## Desnível máximo ao longo da borda da cerca ou do portão no terreno, e quanto o corpo desce
 ## abaixo do ponto mais baixo (sem fresta).
 const FENCE_MAX_SLOPE: float = 0.5
@@ -141,7 +148,7 @@ static func yaw_steps(kind: StringName, yaw: float) -> int:
 	match kind:
 		WALL, FENCE:
 			return steps % 2
-		DOOR, GATE:
+		DOOR, GATE, GATE_GIANT:
 			return steps
 	return 0
 
@@ -212,21 +219,45 @@ static func cell_corners(cell: Vector2i) -> Array[Vector2i]:
 	return [cell, cell + Vector2i.RIGHT, cell + Vector2i.DOWN, cell + Vector2i.ONE]
 
 
+## Quantas bordas o portão ocupa (0 se o tipo não é portão).
+static func gate_span(kind: StringName) -> int:
+	if kind == GATE:
+		return 2
+	if kind == GATE_GIANT:
+		return 3
+	return 0
+
+
+## As bordas de um portão cuja borda de referência (a de menor coordenada) é `edge`.
+static func gate_edges(kind: StringName, edge: Vector3i) -> Array[Vector3i]:
+	var along := Vector3i(1, 0, 0) if edge.z == 0 else Vector3i(0, 1, 0)
+	var result: Array[Vector3i] = []
+	for i in gate_span(kind):
+		result.append(edge + along * i)
+	return result
+
+
 ## A segunda borda de um portão cuja borda de referência (a de menor coordenada) é `edge`.
 static func gate_second_edge(edge: Vector3i) -> Vector3i:
 	return edge + (Vector3i(1, 0, 0) if edge.z == 0 else Vector3i(0, 1, 0))
 
 
-## A borda de referência de um portão a partir do ponto central dele (um canto da grade) e do eixo.
-static func gate_edge_from_center(center: Vector3, axis: int) -> Vector3i:
+## A borda de referência de um portão a partir do ponto central dele e do eixo. O centro do
+## portão médio é um canto da grade; o do gigante é o meio da borda do meio.
+static func gate_edge_from_center(center: Vector3, axis: int, kind: StringName = GATE) -> Vector3i:
+	if kind == GATE_GIANT:
+		var middle := edge_near(center, axis)
+		return middle - (Vector3i(1, 0, 0) if axis == 0 else Vector3i(0, 1, 0))
 	var corner := corner_near(center)
 	if axis == 0:
 		return Vector3i(corner.x - 1, corner.y, 0)
 	return Vector3i(corner.x, corner.y - 1, 1)
 
 
-## O centro do portão (um canto da grade) dada a borda de referência.
-static func gate_center(edge: Vector3i) -> Vector3:
+## O centro do portão dada a borda de referência.
+static func gate_center(edge: Vector3i, kind: StringName = GATE) -> Vector3:
+	if kind == GATE_GIANT:
+		return edge_center(gate_edges(kind, edge)[1])
 	if edge.z == 0:
 		return Vector3((edge.x + 1) * CELL, 0.0, edge.y * CELL)
 	return Vector3(edge.x * CELL, 0.0, (edge.y + 1) * CELL)
@@ -234,9 +265,10 @@ static func gate_center(edge: Vector3i) -> Vector3:
 
 ## Nome fixo da peça: igual em todos os computadores, e único por lugar da grade.
 static func piece_name(kind: StringName, cell: Vector2i, edge: Vector3i) -> String:
-	if kind == WALL or kind == DOOR or kind == FENCE or kind == GATE:
-		return "%s_%d_%d_%d" % [String(kind).capitalize(), edge.x, edge.y, edge.z]
-	return "%s_%d_%d" % [String(kind).capitalize(), cell.x, cell.y]
+	var prefix := String(kind).capitalize().replace(" ", "")
+	if kind == WALL or kind == DOOR or kind == FENCE or gate_span(kind) > 0:
+		return "%s_%d_%d_%d" % [prefix, edge.x, edge.y, edge.z]
+	return "%s_%d_%d" % [prefix, cell.x, cell.y]
 
 
 ## Índice guardado: montado uma vez e depois mantido peça a peça (`index_add` e `index_remove`,
@@ -306,9 +338,9 @@ static func _register(index: Index, piece: Structure) -> void:
 			index.edges[piece.edge] = piece
 		FENCE:
 			index.fences[piece.edge] = piece
-		GATE:
-			index.fences[piece.edge] = piece
-			index.fences[gate_second_edge(piece.edge)] = piece
+		GATE, GATE_GIANT:
+			for edge in gate_edges(piece.kind, piece.edge):
+				index.fences[edge] = piece
 		COLUMN:
 			index.columns[piece.cell] = piece
 
@@ -328,8 +360,8 @@ static func _unregister(index: Index, piece: Structure) -> void:
 		FENCE:
 			if index.fences.get(piece.edge) == piece:
 				index.fences.erase(piece.edge)
-		GATE:
-			for edge in [piece.edge, gate_second_edge(piece.edge)]:
+		GATE, GATE_GIANT:
+			for edge in gate_edges(piece.kind, piece.edge):
 				if index.fences.get(edge) == piece:
 					index.fences.erase(edge)
 		COLUMN:
@@ -376,8 +408,8 @@ static func check(
 				_check_roof(index, result, spot, from_position)
 			FENCE:
 				_check_fence(context, index, result, spot, steps, from_position)
-			GATE:
-				_check_gate(context, index, result, spot, steps, from_position)
+			GATE, GATE_GIANT:
+				_check_gate(context, index, result, kind, spot, steps, from_position)
 			COLUMN:
 				_check_column(index, result, spot, from_position)
 	if not result.is_ok():
@@ -579,26 +611,27 @@ static func _check_fence(
 	_fit_to_ground(context, index, result, edges, from_position)
 
 
-## Portão: 2 bordas alinhadas. A borda mirada é a âncora e o giro (4 passos) escolhe para que
-## lado cresce a segunda. A peça fica no canto entre as duas; `edge` é a de menor coordenada.
+## Portão (médio: 2 bordas; gigante: 3): bordas alinhadas. A borda mirada é a âncora (a ponta) e o
+## giro (4 passos) escolhe para que lado crescem as outras. A peça fica no meio das bordas
+## (canto da grade no médio, meio da borda do meio no gigante); `edge` é a de menor coordenada.
 static func _check_gate(
-	context: Node3D, index: Index, result: Placement, spot: Vector3, steps: int,
-	from_position: Vector3
+	context: Node3D, index: Index, result: Placement, kind: StringName, spot: Vector3,
+	steps: int, from_position: Vector3
 ) -> void:
 	var axis := steps % 2
 	var anchor := edge_near(spot, axis)
 	var along := Vector3i(1, 0, 0) if axis == 0 else Vector3i(0, 1, 0)
-	var other := anchor + along if steps < 2 else anchor - along
-	var reference := anchor if steps < 2 else other
+	var span := gate_span(kind)
+	var reference := anchor if steps < 2 else anchor - along * (span - 1)
 	result.edge = reference
-	result.position = gate_center(reference)
+	result.position = gate_center(reference, kind)
 	result.position.y = from_position.y
 	result.request_spot = edge_center(anchor)
-	for edge in [anchor, other]:
+	var edges := gate_edges(kind, reference)
+	for edge in edges:
 		if index.edges.has(edge) or index.fences.has(edge):
 			result.reason = "NOTICE_STRUCT_TAKEN"
 			return
-	var edges: Array[Vector3i] = [reference, gate_second_edge(reference)]
 	_fit_to_ground(context, index, result, edges, from_position)
 
 
@@ -634,7 +667,7 @@ static func _fit_to_ground(
 		return
 	var span := float(edges.size()) * CELL
 	var along := Vector3(1.0, 0.0, 0.0) if edges[0].z == 0 else Vector3(0.0, 0.0, 1.0)
-	var middle := edge_center(edges[0]) if edges.size() == 1 else gate_center(edges[0])
+	var middle := edge_center(edges[0]) + along * (float(edges.size() - 1) * CELL / 2.0)
 	var high := -INF
 	var low := INF
 	for i in range(int(span) + 1):
@@ -790,6 +823,11 @@ static func get_body_box(kind: StringName) -> AABB:
 				Vector3(-CELL + s, 0.15, -0.25),
 				Vector3(2.0 * CELL - 2.0 * s, GATE_LEAF_HEIGHT - 0.15 - s, 0.5)
 			)
+		GATE_GIANT:
+			return AABB(
+				Vector3(-1.5 * CELL + s, 0.15, -0.25),
+				Vector3(3.0 * CELL - 2.0 * s, GATE_GIANT_LEAF_HEIGHT - 0.15 - s, 0.5)
+			)
 		COLUMN:
 			return AABB(
 				Vector3(-COLUMN_SIZE / 2.0 + s, 0.15, -COLUMN_SIZE / 2.0 + s),
@@ -834,7 +872,7 @@ static func _find_body_reason(context: Node3D, kind: StringName, at: Vector3, ya
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = shape
 	query.transform = Transform3D(Basis(Vector3.UP, yaw), at + Basis(Vector3.UP, yaw) * box.get_center())
-	query.collision_mask = OPEN_BODY_MASK if kind in [FENCE, GATE, COLUMN] else BODY_MASK
+	query.collision_mask = OPEN_BODY_MASK if kind in [FENCE, GATE, GATE_GIANT, COLUMN] else BODY_MASK
 	var hits := context.get_world_3d().direct_space_state.intersect_shape(query, 8)
 	for hit in hits:
 		var collider: Object = hit.collider

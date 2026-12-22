@@ -500,10 +500,12 @@ LOG_BED_FULL,Cama cheia,Bed full
 DEATH_OPT_BED,Cama,Bed
 DEATH_NO_BED,Você não está vinculado a uma cama,You are not linked to a bed
 ITEM_KIT_WOOD_FENCE,Cerca de madeira,Wooden fence
-ITEM_KIT_WOOD_GATE,Portão de madeira,Wooden gate
+ITEM_KIT_WOOD_GATE,Portão médio,Medium gate
+ITEM_KIT_WOOD_GATE_GIANT,Portão gigante,Giant gate
 ITEM_KIT_WOOD_COLUMN,Coluna de madeira,Wooden column
 RECIPE_WOOD_FENCE,Cerca de madeira,Wooden fence
-RECIPE_WOOD_GATE,Portão de madeira,Wooden gate
+RECIPE_WOOD_GATE,Portão médio,Medium gate
+RECIPE_WOOD_GATE_GIANT,Portão gigante,Giant gate
 RECIPE_WOOD_COLUMN,Coluna de madeira,Wooden column
 PROMPT_GATE_OPEN,[E] Abrir portão,[E] Open gate
 PROMPT_GATE_CLOSE,[E] Fechar portão,[E] Close gate
