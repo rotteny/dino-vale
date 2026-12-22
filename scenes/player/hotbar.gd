@@ -183,6 +183,9 @@ func use_slot(index: int) -> void:
 	elif item.is_ammo():
 		ammo_id = item.id
 		changed.emit()
+	elif item.narcotic_torpor > 0.0:
+		# Narcótico: o host acha o dino selvagem que dorme perto (NarcoticApplier).
+		player.narcotic_applier.request_apply(item)
 	elif item.is_canteen() or item.is_edible_by_player():
 		# Comer e beber: o host confere e gasta (PlayerNeeds).
 		player.needs.request_use(item)

@@ -6,6 +6,9 @@ extends Node
 signal changed(current: float, maximum: float)
 ## Emitido a cada golpe. O source é quem causou o dano.
 signal damaged(source: Node3D)
+## Emitido logo antes de `died` quando um golpe com fonte mata de uma vez (`damaged` não sai
+## nesse caso). Serve a quem reage a quem foi atacado, como os defensores.
+signal fatal_hit(source: Node3D)
 signal died
 
 @export var max_health: float = 100.0
@@ -122,6 +125,8 @@ func take_damage(amount: float, source: Node3D) -> bool:
 	_health = maxf(_health - amount, 0.0)
 	changed.emit(_health, max_health)
 	if is_dead():
+		if source != null:
+			fatal_hit.emit(source)
 		died.emit()
 		return true
 	damaged.emit(source)

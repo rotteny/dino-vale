@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/item_data.gd" id="1_ration_herbivore"]
 [ext_resource type="Resource" path="res://data/itens/compy_egg.tres" id="2_ration_herbivore"]
-[ext_resource type="Resource" path="res://data/itens/herb.tres" id="3_ration_herbivore"]
+[ext_resource type="Resource" path="res://data/itens/red_berry.tres" id="3_ration_herbivore"]
 [ext_resource type="Resource" path="res://data/itens/fiber.tres" id="4_ration_herbivore"]
 [ext_resource type="Resource" path="res://data/itens/ration_herbivore.tres" id="5_ration_herbivore"]
 [ext_resource type="Script" path="res://scripts/recipe_data.gd" id="6_ration_herbivore"]

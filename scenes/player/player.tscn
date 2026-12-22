@@ -24,6 +24,7 @@
 [ext_resource type="Script" path="res://scenes/player/whistle.gd" id="22"]
 [ext_resource type="Script" path="res://scenes/player/player_progress.gd" id="23"]
 [ext_resource type="Script" path="res://scenes/player/player_needs.gd" id="24"]
+[ext_resource type="Script" path="res://scenes/player/narcotic_applier.gd" id="25"]
 
 [sub_resource type="SceneReplicationConfig" id="MovementConfig"]
 properties/0/path = NodePath(".:net_position")
@@ -197,4 +198,8 @@ replication_config = SubResource("StateConfig")
 
 [node name="Whistle" type="Node" parent="." node_paths=PackedStringArray("player")]
 script = ExtResource("22")
+player = NodePath("..")
+
+[node name="NarcoticApplier" type="Node" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("25")
 player = NodePath("..")

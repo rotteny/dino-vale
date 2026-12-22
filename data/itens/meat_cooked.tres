@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="Resource" path="res://data/itens/meat_rotten.tres" id="2_rot"]
+
+[sub_resource type="StandardMaterial3D" id="Mat"]
+albedo_color = Color(0.45, 0.25, 0.14, 1)
+
+[sub_resource type="BoxMesh" id="Mesh"]
+material = SubResource("Mat")
+size = Vector3(0.35, 0.15, 0.25)
+
+[resource]
+script = ExtResource("1_item")
+id = &"meat_cooked"
+name_key = "ITEM_MEAT_COOKED"
+weight = 0.5
+world_mesh = SubResource("Mesh")
+player_food = 25.0
+spoil_epoch_seconds = 720.0
+spoils_into = ExtResource("2_rot")

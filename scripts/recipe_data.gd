@@ -23,3 +23,15 @@ func is_building() -> bool:
 ## É a receita de uma ferramenta (machado, picareta)?
 func is_tool() -> bool:
 	return result_item != null and result_item.is_tool()
+
+
+@export_group("Mistura (pilão)")
+## Segundos que um lote leva no pilão. Receita com 0 não é de mistura. A bancada química (futuro)
+## divide por 2 (estação melhor = metade do tempo).
+@export var process_seconds: float = 0.0
+## Receita desligada existe só como dado (pólvora, pasta de cimento): o pilão ignora.
+@export var enabled: bool = true
+
+
+func is_mix() -> bool:
+	return process_seconds > 0.0

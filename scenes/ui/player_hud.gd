@@ -9,6 +9,7 @@ const PAUSE_SCENE: PackedScene = preload("res://scenes/ui/pause_menu.tscn")
 const DEATH_SCENE: PackedScene = preload("res://scenes/ui/death_screen.tscn")
 const DINO_SCREEN_SCENE: PackedScene = preload("res://scenes/ui/dino_screen.tscn")
 const SAWMILL_PANEL_SCENE: PackedScene = preload("res://scenes/ui/sawmill_panel.tscn")
+const CAMPFIRE_PANEL_SCENE: PackedScene = preload("res://scenes/ui/campfire_panel.tscn")
 ## Altura de uma linha do texto de interação, em pixels.
 const PROMPT_LINE_HEIGHT: float = 34.0
 ## Linhas de detalhe (todas depois da primeira) saem pequenas e apagadas.
@@ -160,7 +161,8 @@ func bind_player(player: Player) -> void:
 	_inventory_panel.bind_hotbar(player.hotbar)
 	_inventory_panel.bind_equipment(player.equipment)
 	_inventory_panel.bind_player_stats(player.health, player.stamina, player.equipment, player.progress, player.inventory, player.needs)
-	_inventory_panel.use_requested.connect(player.needs.request_use)
+	_inventory_panel.use_requested.connect(_on_use_requested.bind(player))
+	player.narcotic_applier.result.connect(_on_narcotic_result)
 	player.needs.notice.connect(_show_notice)
 	_inventory_panel.equip_requested.connect(player.equipment.toggle_item)
 	_inventory_panel.unequip_requested.connect(player.equipment.unequip_slot)
@@ -176,6 +178,7 @@ func bind_player(player: Player) -> void:
 	player.melee_attack.gathered.connect(_on_gathered)
 	_bind_dino_screen(player)
 	_bind_sawmill_panel(player)
+	_bind_campfire_panel(player)
 
 
 func _on_health_changed(current: float, maximum: float) -> void:
@@ -345,6 +348,7 @@ func _bind_activity_log(player: Player) -> void:
 	_log_bound_msec = Time.get_ticks_msec()
 	_known_amounts = player.inventory.get_items()
 	player.inventory.restored.connect(func() -> void: _log_resync = true)
+	player.inventory.spoiled.connect(_on_item_spoiled)
 	player.inventory.changed.connect(_on_inventory_changed_for_log)
 	player.crafter.craft_started.connect(_on_craft_started)
 	player.crafter.craft_failed.connect(_log_warning)
@@ -655,3 +659,32 @@ func _process(delta: float) -> void:
 			_refresh_dino_card()
 
 
+
+
+## Painel da fogueira: abre com [E] nela (ela chama o painel pelo grupo). Esconde a mira e o
+## texto de interação com o painel aberto.
+func _bind_campfire_panel(player: Player) -> void:
+	var campfire_panel := CAMPFIRE_PANEL_SCENE.instantiate() as CampfirePanel
+	add_child(campfire_panel)
+	campfire_panel.bind_player(player)
+	campfire_panel.notice.connect(_show_notice)
+	campfire_panel.visibility_changed.connect(func() -> void:
+		_crosshair.visible = not campfire_panel.visible
+		_set_prompt_visible(not campfire_panel.visible))
+
+
+## Perecível do inventário apodreceu: "2 Carne crua apodreceram" no registro de atividades.
+func _on_item_spoiled(item: ItemData, amount: int) -> void:
+	_activity_log.push(tr("LOG_ROTTED").format({"n": amount, "item": tr(item.name_key)}), &"warn")
+
+
+## Usar um item da mochila: narcótico vai ao aplicador (dino dormindo perto); o resto, comer ou beber.
+func _on_use_requested(item: ItemData, player: Player) -> void:
+	if item.narcotic_torpor > 0.0:
+		player.narcotic_applier.request_apply(item)
+	else:
+		player.needs.request_use(item)
+
+
+func _on_narcotic_result(notice_key: String) -> void:
+	_show_notice("NOTICE_NARCOTIC_APPLIED" if notice_key.is_empty() else notice_key)

@@ -39,6 +39,8 @@ var _player_saves: Dictionary = {}
 var _chat: ChatRelay
 ## Morte, sacolinha de pertences e renascimento (só quem hospeda decide).
 var _deaths: DeathManager
+## Relógio global de estrago (carne apodrece). Só anda no host.
+var _spoil_clock: SpoilClock
 ## Só no host: potencial e treino que não podem ir pela rede (ver HostSecrets).
 var _secrets := HostSecrets.new()
 var _autosave_left: float = AUTOSAVE_SECONDS
@@ -71,6 +73,9 @@ func _enter_tree() -> void:
 	_deaths.hunter_clearance = respawn_hunter_clearance
 	_deaths.safe_spot_for = func(player: Player) -> Vector3: return _get_spawn_position(player.get_index())
 	add_child(_deaths)
+	_spoil_clock = SpoilClock.new()
+	_spoil_clock.name = "SpoilClock"
+	add_child(_spoil_clock)
 	$PlayerSpawner.spawn_function = _create_player
 	$DinoSpawner.spawn_function = _create_dino
 	$PickupSpawner.spawn_function = _create_pickup
@@ -314,6 +319,7 @@ func _create_pickup(data: Dictionary) -> Node:
 	pickup.name = data.get("name", "Pickup")
 	pickup.item = Catalog.get_item(data["item"])
 	pickup.amount = data["amount"]
+	pickup.age = clampf(float(data.get("age", 0.0)), 0.0, 100000.0) if (data.get("age") is float or data.get("age") is int) else 0.0
 	pickup.transform = data["transform"]
 	return pickup
 
@@ -623,6 +629,7 @@ func save_world() -> void:
 				"amount": pickup.amount,
 				"position": SaveGame.from_vector(pickup.global_position),
 				"yaw": pickup.rotation.y,
+				"age": pickup.age,
 			})
 	var structures: Array = []
 	for structure: Node3D in $Structures.get_children():
@@ -655,6 +662,7 @@ func save_world() -> void:
 		"eggs": eggs,
 		"loot_bags": _deaths.get_save_data(),
 		"respawns": _get_respawn_saves(),
+		"spoil": _spoil_clock.get_save_data(),
 	})
 
 
@@ -673,7 +681,9 @@ func _load_world(saved: Dictionary) -> void:
 	_spawn_new_species(saved.get("map_species"))
 	for data: Dictionary in saved["pickups"]:
 		var at := Transform3D(Basis(Vector3.UP, data["yaw"]), SaveGame.to_vector(data["position"]))
-		spawn_pickup(Catalog.get_item(StringName(data["item"])), int(data["amount"]), at)
+		var loaded := spawn_pickup(Catalog.get_item(StringName(data["item"])), int(data["amount"]), at)
+		if loaded != null and (data.get("age") is float or data.get("age") is int):
+			loaded.age = clampf(float(data["age"]), 0.0, 100000.0)
 	for data: Dictionary in saved["structures"]:
 		var entry := {
 			"scene": data["scene"],
@@ -694,6 +704,7 @@ func _load_world(saved: Dictionary) -> void:
 	_deaths.load_save_data(saved.get("loot_bags"))
 	_load_resources(saved.get("resources"))
 	_load_respawns(saved.get("respawns"))
+	_spoil_clock.load_save_data(saved.get("spoil"))
 	for bush_name: String in saved["bushes"]:
 		var bush := $Bushes.get_node_or_null(bush_name) as Bush
 		if bush:
@@ -789,6 +800,8 @@ func _restore_player(player: Player, saved: Dictionary) -> void:
 	# Progressão antes de tudo: o máximo de vida e a carga dependem dos pontos, e a vida salva vem depois.
 	player.progress.load_save_data(saved.get("progress"))
 	player.inventory.load_save_data(saved["inventory"])
+	# Unidades velhas (estrago). Save antigo não tem: tudo carrega fresco.
+	player.inventory.load_aging_save_data(saved.get("inventory_aging"))
 	# Saves antigos não têm barra rápida: ela começa vazia. Vem depois do inventário,
 	# porque a ferramenta equipada só vale se o item ainda estiver nele.
 	var hotbar_data: Variant = saved.get("hotbar", {})
