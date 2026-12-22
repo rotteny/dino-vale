@@ -346,3 +346,25 @@ Arbusto e carcaça: o jogador leva tudo num [E], então o dino não o supera num
 
 DPS do Carnotauro 11,9 > 15,7 (Trike 13,4). Luta de selvagens, os dois batendo, o Carnotauro atacando primeiro: contra Trike vence em 16,8 s com 5% de vida (antes 19%); contra Stego em 20,6 s com 36% (antes 13 s e 66%); contra Parasauro em 6,7 s. A doma não muda (torpor igual).
 - 2026-12-22 — Número de dano e sangue no acerto (bloco 74, pedidos do autor). `Health.struck(dano, fonte, ponto)` sai em todo golpe com fonte que tira vida (inclusive o fatal, com o dano que de fato saiu). Quem hospeda (`HitEffects.report`) manda o efeito por RPC não confiável ao dono de cada jogador a até 60 m, no máximo 60 por segundo por jogador (golpes dele ou nele não entram no corte). Verde: humano ou domado em selvagem. Vermelho: selvagem em humano ou domado. Sem número: selvagem x selvagem, domado x domado, humano em domado, jogador x jogador, fome/sede/queda (sem fonte) e torpor (não é vida; não ganhou outra cor para a tela ficar limpa). O sangue sai em todo golpe que tira vida, com ou sem número; torpor, ambiente, árvores, rochas, carcaças e construções não sangram. Ponto: onde a flecha bateu ou, sem ponto, na altura do corpo, na borda virada para o atacante. Cada jogador tem reserva fixa (24 `Label3D`, 16 `CPUParticles3D`), o excedente é descartado; golpes na mesma vítima em 0,25 s somam. Número dura 0,9 s; sangue 0,5 s, de 4 a 16 gotas conforme o dano. Tudo feito em código, sem asset baixado.
+- 2026-12-22 — Arbusto, carcaça e Carnotauro (bloco 77, regras do autor).
+  - **Arbusto:** um golpe leva tudo o que a espécie coleta nele (Stego e Trike: as 3 frutas; Parasauro: 3 frutas e 3 fibras). Força, Aptidão e a divisão entre alvos não contam; `GatherRule.fixed_units` saiu. O que a carga não comporta **fica no arbusto** (nada cai no chão: não há item solto novo nem risco de perder ou duplicar; a carga segue a regra de sempre, a última unidade pode passar um pouco dos 100%). Folhas voando: `HitEffects.report_leaves` (`DamageRules.Kind.LEAVES`), mesmo aviso do sangue (até 60 m, conta no teto por segundo), reserva própria de 8 `CPUParticles3D` com 20 folhas cada, 0,9 s, sem asset.
+  - **Carcaça:** cada golpe tira uma fração do corpo cheio (carne + couro + quitina) igual a poder do golpe x 1/60 (`per_strength = 0,016667`, com o bônus de Aptidão), **nunca mais que 1/3** (`StrikeGatherer.CARCASS_MIN_STRIKES`). O total e o rendimento da espécie não mudam. O número de golpes passa a depender só de quem bate, não do tamanho da presa.
+
+| Golpes para esvaziar uma carcaça | Poder nv 1 | Golpes nv 1 | Golpes nv 30 |
+|---|---|---|---|
+| Carnotauro | 21,6 | 3 | 3 |
+| Deinonychus | 9,8 | 7 | 4 |
+| Compsognathus | 1,2 | 50 | 34 |
+
+  Antes, o Carnotauro levava de 1 (Compsognathus) a 3 golpes (Trike) e o Deinonychus 5 no Trike.
+
+  - **Carnotauro:** Força 37 -> 40, Vida 220 -> 250, `attack_cooldown` 0,40 -> 0,05, `attack_speed` 1,4 -> 1,5. Golpe 20 -> 21,6 (nv 30: 30,7 -> 33,2), ciclo 1,23 -> 0,83 s, DPS 16,2 -> 26,1, Vida nv 30 356 -> 404. Segue Stego (320) > Trike (260) > Carnotauro (250) e o maior dano. O ganho veio de vida e cadência, e não de golpe mais forte, para o jogador novo (100 de vida) ainda aguentar: 5 golpes no nv 1 e 4 no nv 30 (folga pequena: 99,7 de 100). Com 0,83 s de ciclo, esses golpes chegam mais depressa que antes.
+
+| Luta entre selvagens (vida que sobra ao Carnotauro, pior caso) | Antes nv 1 | Depois nv 1 | Antes nv 30 | Depois nv 30 |
+|---|---|---|---|---|
+| x Trike, Carnotauro bate primeiro | vence, 5% | vence, 46% | vence, 11% | vence, 48% |
+| x Trike, Trike bate primeiro | **perde** | vence, 40% | vence, 5% | vence, 48% |
+| x 2 Trikes (nas duas ordens) | perde (Trikes com 56 a 62%) | perde (9 a 26%) | perde (58 a 66%) | perde (13 a 29%) |
+| x Stego (nas duas ordens) | vence, 36% | vence, 65% | vence, 39% | vence, 65% |
+
+  Contra 2 Trikes ele perde, mas chega perto de matar os dois. Medido com os dois lados sem parar de atacar; o abate selvagem de Parasauro caiu de 9,1 para 4,7 s e o de Trike de 20,7 para 10,7 s.

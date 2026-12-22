@@ -105,6 +105,15 @@ func get_item(kind: Kind) -> ItemData:
 	return dino.species.chitin_item
 
 
+## Quanto o corpo cheio desta espécie rende (carne + couro + quitina).
+func get_full_total() -> int:
+	if dino == null or dino.species == null:
+		return 0
+	var species := dino.species
+	return (_full_amount(species.meat_item, species.meat_amount) + _full_amount(species.hide_item, species.hide_amount)
+			+ _full_amount(species.chitin_item, species.chitin_amount))
+
+
 func has_stock() -> bool:
 	return meat_left > 0 or hide_left > 0 or chitin_left > 0
 

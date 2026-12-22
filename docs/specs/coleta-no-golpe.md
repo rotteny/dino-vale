@@ -193,6 +193,9 @@ Referência de consumo (peças de madeira, bloco 6): parede de 4 tábuas = 8 mad
 - Dino: só o Anquilo (futuro). Stego, Trike e Parasauro não tocam rocha.
 
 ### 8.2 Arbusto golpeado por dino
+
+> **Bloco 77 (2026-12-22), substitui o primeiro item abaixo e a regra "1 por golpe" de 3.2:** um golpe esvazia o arbusto (tudo o que a espécie coleta, de uma vez, com folhas voando); o que a carga não comporta fica nele. **Carcaça (substitui `Força x 0,10` de 6.2):** cada golpe tira poder x 1/60 do corpo cheio, no máximo 1/3 (no mínimo 3 golpes). Ver `docs/decisoes.md`.
+
 - Cada acerto tira **1 unidade**: Stego, Trike só fruta; Parasauro fruta e fibra alternando. Arbusto de 6 unidades (3 + 3) dá 3 frutas a Stego/Trike e 6 ao Parasauro (6 golpes = 14 s).
 - Recuperação existente intacta: sem frutas o arbusto conta 120 s; a fibra que o dino não leva fica para o jogador; zerado, some e volta pela rotina atual.
 - **Ressalva:** à mão o arbusto é instantâneo (6 unidades em ~2 s). O dino é mais lento aqui; o ganho é carregar na carga e coletar em luta, não velocidade. Fora do alvo 3 a 5 vezes de propósito.
