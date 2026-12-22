@@ -301,6 +301,50 @@ func _icon_compy_egg() -> void:
 		c.dot(at.x, at.y, at.z, Color("8a9a54"))
 
 
+## Ovo fértil: casca na cor da espécie, manchas escuras e o anel quente do embrião
+## (o que o separa do ovo do ninhal).
+func _fertile_egg(species_id: StringName) -> void:
+	var shell: Color = Catalog.get_species(species_id).egg_color
+	c.part(c.pts([32, 4, 42, 9, 50, 21, 54, 36, 52, 48, 43, 58, 32, 61, 21, 58, 12, 48, 10, 36, 14, 21, 22, 9]), shell)
+	for at: Vector3 in [Vector3(24, 18, 3.0), Vector3(43, 26, 3.6), Vector3(19, 46, 3.4), Vector3(45, 49, 2.8)]:
+		c.dot(at.x, at.y, at.z, shell.darkened(0.4))
+	c.dot(32, 37, 11, ORANGE)
+	c.dot(32, 37, 7, shell.lightened(0.2))
+	c.dot(32, 37, 3.5, RED)
+
+
+func _icon_egg_triceratops() -> void:
+	_fertile_egg(&"triceratops")
+
+
+func _icon_egg_deinonychus() -> void:
+	_fertile_egg(&"deinonychus")
+
+
+func _icon_egg_compsognathus() -> void:
+	_fertile_egg(&"compsognathus")
+
+
+func _icon_egg_stegosaurus() -> void:
+	_fertile_egg(&"stegosaurus")
+
+
+func _icon_egg_parasaurolophus() -> void:
+	_fertile_egg(&"parasaurolophus")
+
+
+func _icon_egg_carnotaurus() -> void:
+	_fertile_egg(&"carnotaurus")
+
+
+func _icon_egg_tyrannosaurus() -> void:
+	_fertile_egg(&"tyrannosaurus")
+
+
+func _icon_egg_brontosaurus() -> void:
+	_fertile_egg(&"brontosaurus")
+
+
 # --- Comida ---
 
 func _icon_red_berry() -> void:

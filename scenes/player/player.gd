@@ -526,6 +526,7 @@ func get_save_data() -> Dictionary:
 		"health": health.get_health(),
 		"inventory": inventory.get_save_data(),
 		"inventory_aging": inventory.get_aging_save_data(),
+		"eggs": inventory.get_egg_save_data(),
 		"hotbar": hotbar.get_save_data(),
 		"equipment": equipment.get_save_data(),
 		"progress": progress.get_save_data(),

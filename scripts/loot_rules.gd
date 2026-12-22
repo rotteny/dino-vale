@@ -2,7 +2,7 @@ class_name LootRules
 extends RefCounted
 ## Regras dos pertences que o jogador deixa ao morrer. O "pacote" é um dicionário
 ## compatível com JSON: {"items": {id: quantidade}, "slots": [9 ids], "equipped": id,
-## "worn": {"chest": id, ...}, "restoring": bool}. "restoring" marca que o dono já começou a
+## "worn": {"chest": id, ...}, "restoring": bool, "eggs": [estado, ...] (um por unidade de ovo)}. "restoring" marca que o dono já começou a
 ## vestir de volta (uma pegada parcial não perde o que falta vestir na próxima).
 ## Os itens do jogo só têm quantidade (não há durabilidade):
 ## tudo o que cada item tem de estado é a quantidade e onde ele estava (barra, mão, corpo).
@@ -15,7 +15,7 @@ const WORN_KEYS: Array[String] = ["chest", "legs", "feet", "off_hand"]
 
 
 static func empty_pack() -> Dictionary:
-	return {"items": {}, "slots": [], "equipped": "", "worn": {}, "restoring": false}
+	return {"items": {}, "slots": [], "equipped": "", "worn": {}, "restoring": false, "eggs": []}
 
 
 ## Pacote sem itens: não há o que guardar (barra e corpo só apontam para itens).
@@ -53,9 +53,15 @@ static func sanitize(raw: Variant) -> Dictionary:
 			if not is_finite(float(amount)):
 				continue
 			var item := Catalog.find_item(StringName(id))
-			if item == null or int(amount) < 1:
+			# A quantidade de ovo sai da lista de estados, abaixo.
+			if item == null or item.is_egg() or int(amount) < 1:
 				continue
 			items[String(item.id)] = mini(int(items.get(String(item.id), 0)) + int(amount), MAX_STACK)
+	var eggs := EggRules.sanitize_list(source.get("eggs"))
+	for egg in eggs:
+		var egg_id := String(Catalog.find_egg_item(StringName(egg["species"])).id)
+		items[egg_id] = int(items.get(egg_id, 0)) + 1
+	pack["eggs"] = eggs
 	pack["items"] = items
 	pack["slots"] = _sanitize_slots(source.get("slots"))
 	var equipped := _sanitize_id(source.get("equipped"))
@@ -80,6 +86,7 @@ static func take_all(player: Player) -> Dictionary:
 	var items: Dictionary[ItemData, int] = player.inventory.get_items()
 	for item in items:
 		(pack["items"] as Dictionary)[String(item.id)] = items[item]
+	pack["eggs"] = player.inventory.get_egg_save_data()
 	var hotbar_data := player.hotbar.get_save_data()
 	pack["slots"] = hotbar_data["slots"]
 	pack["equipped"] = hotbar_data["equipped"]
@@ -108,6 +115,8 @@ static func give_to(pack: Dictionary, player: Player, is_owner: bool) -> int:
 		if item == null:
 			items.erase(id)
 			continue
+		if item.is_egg():
+			continue
 		var amount := int(items[id])
 		var accepted := player.inventory.add_item(item, amount)
 		moved += accepted
@@ -115,8 +124,26 @@ static func give_to(pack: Dictionary, player: Player, is_owner: bool) -> int:
 			items.erase(id)
 		else:
 			items[id] = amount - accepted
+	moved += _give_eggs(pack, player)
 	if is_owner:
 		_restore_gear(pack, player)
+	return moved
+
+
+static func _give_eggs(pack: Dictionary, player: Player) -> int:
+	var moved := 0
+	var items: Dictionary = pack["items"]
+	var kept: Array = []
+	for egg: Dictionary in pack.get("eggs", []):
+		if not player.inventory.add_egg(egg):
+			kept.append(egg)
+			continue
+		moved += 1
+		var id := String(Catalog.find_egg_item(StringName(egg["species"])).id)
+		items[id] = int(items.get(id, 0)) - 1
+		if items[id] <= 0:
+			items.erase(id)
+	pack["eggs"] = kept
 	return moved
 
 

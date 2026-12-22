@@ -18,6 +18,8 @@ signal structure_built(scene: PackedScene, at: Vector3, yaw: float, depth: float
 ## Quem hospeda melhorou uma peça no lugar: o mundo tira a velha e põe a nova com a mesma
 ## posição, giro, dono e estado. Tudo no mesmo passo.
 signal structure_replaced(scene: PackedScene, previous: Structure)
+## Quem hospeda tirou um ovo do inventário: o mundo o cria no chão. `egg` leva "position".
+signal egg_placed(egg: Dictionary)
 ## A altura da fundação mudou na roda do mouse (metros acima do ponto mais alto do chão).
 signal rise_changed(rise: float)
 ## Emitido quando não deu para construir, com a chave do texto do motivo.
@@ -28,6 +30,9 @@ signal placement_ended
 
 ## Camada de física "world".
 const WORLD_MASK: int = 1
+const EGG_SCENE_PATH: String = "res://scenes/mundo/fertile_egg.tscn"
+## Raio livre em volta de um ovo: pequeno, para dar para encostá-lo na fogueira.
+const EGG_CLEARANCE: float = 0.25
 ## Camadas "world", "dino" e "structure": o que impede uma construção.
 const OBSTACLE_MASK: int = 41
 ## Camadas "world" e "structure": onde um kit pode pousar (o piso de palha vale como chão).
@@ -162,7 +167,7 @@ func get_ghost() -> Node3D:
 
 ## Entra no modo de posicionamento de um kit que o jogador tem no inventário.
 func start_placement(kit: ItemData) -> void:
-	if kit == null or kit.placed_scene == null:
+	if kit == null or not kit.is_placeable():
 		return
 	if player.inventory.get_amount(kit) < 1:
 		build_failed.emit("NOTICE_NO_KIT")
@@ -174,7 +179,7 @@ func start_placement(kit: ItemData) -> void:
 	_yaw_degrees = 0.0
 	_placement_ok = false
 	_rise = StructureRules.last_rise
-	_make_ghost(kit.placed_scene)
+	_make_ghost(load(EGG_SCENE_PATH) as PackedScene if kit.is_egg() else kit.placed_scene)
 	set_physics_process(true)
 	update_placement()
 	placement_started.emit(kit)
@@ -298,7 +303,7 @@ func _request_build(kit_id: StringName, spot: Vector3, yaw: float, rise: float, 
 	if not multiplayer.is_server() or player.is_dead() or not spot.is_finite() or not is_finite(yaw):
 		return
 	var kit := Catalog.find_item(kit_id)
-	if kit == null or kit.placed_scene == null:
+	if kit == null or not kit.is_placeable():
 		return
 	# Não aceita construir longe do jogador (só na horizontal; altura é do chão).
 	var offset := spot - player.global_position
@@ -314,6 +319,12 @@ func _request_build(kit_id: StringName, spot: Vector3, yaw: float, rise: float, 
 		yaw = 0.0
 	if not ground.reason.is_empty():
 		_report_build_failed.rpc_id(get_multiplayer_authority(), ground.reason)
+		return
+	if kit.is_egg():
+		var egg := player.inventory.take_egg(kit.egg_species)
+		if not egg.is_empty():
+			egg["position"] = ground.position
+			egg_placed.emit(egg)
 		return
 	if player.inventory.spend(cost):
 		structure_built.emit(kit.placed_scene, ground.position, wrapf(yaw, -PI, PI), 0.0, {})
@@ -417,7 +428,7 @@ func _check_free_ground(spot: Vector3, kit: ItemData) -> Dictionary:
 		return {"reason": "NOTICE_STRUCT_FIRE", "position": ground.position}
 	if kit != null and kit.requires_foundation and not (collider is Structure and (collider as Structure).is_walkable()):
 		return {"reason": "NOTICE_STRUCT_NEEDS_FOUNDATION", "position": ground.position}
-	if not _is_clear(ground.position):
+	if not _is_clear(ground.position, EGG_CLEARANCE if kit != null and kit.is_egg() else clearance):
 		return {"reason": "NOTICE_NO_SPACE", "position": ground.position}
 	return {"reason": "", "position": ground.position}
 
@@ -430,13 +441,13 @@ func _find_ground(spot: Vector3) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
 
-func _is_clear(ground: Vector3) -> bool:
+func _is_clear(ground: Vector3, radius: float) -> bool:
 	var shape := SphereShape3D.new()
-	shape.radius = clearance
+	shape.radius = radius
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = shape
 	# Um pouco acima do chão, para o próprio chão não contar como obstáculo.
-	query.transform.origin = ground + Vector3.UP * (clearance + 0.1)
+	query.transform.origin = ground + Vector3.UP * (radius + 0.1)
 	query.collision_mask = OBSTACLE_MASK
 	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 

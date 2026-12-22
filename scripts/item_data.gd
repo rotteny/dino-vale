@@ -5,7 +5,7 @@ extends Resource
 ## É só a "ficha" do item. Quantos o jogador tem fica no Inventory.
 
 ## Tipos de item mostrados no detalhe do inventário.
-enum Kind { RESOURCE, FOOD, RATION, BUILDING, TOOL, SADDLE, ARMOR }
+enum Kind { RESOURCE, FOOD, RATION, BUILDING, TOOL, SADDLE, ARMOR, EGG }
 
 ## Onde o item é vestido ou segurado. Ferramenta e arma são da mão direita sem precisar disto.
 enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
@@ -68,6 +68,10 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 ## O kit só pode ser instalado sobre uma fundação (o piso de palha, hoje). Vale para
 ## bancadas e, no futuro, camas.
 @export var requires_foundation: bool = false
+
+## Se preenchido, o item é o ovo fértil desta espécie (id da DinoSpecies). O estado de cada
+## ovo (genes, dono, choco, integridade) fica no Inventory (ver EggRules).
+@export var egg_species: StringName = &""
 
 @export_group("Sela")
 ## Se preenchido, o item é a sela desta espécie (id da DinoSpecies). Cada nível de
@@ -133,6 +137,15 @@ func is_kit() -> bool:
 	return placed_scene != null
 
 
+func is_egg() -> bool:
+	return egg_species != &""
+
+
+## Item que se coloca no mundo com a prévia do Builder (kit de construção ou ovo).
+func is_placeable() -> bool:
+	return is_kit() or is_egg()
+
+
 func is_tool() -> bool:
 	return tool_kind != &""
 
@@ -175,6 +188,8 @@ func is_ammo_for(weapon: ItemData) -> bool:
 
 ## O tipo do item, deduzido dos campos acima.
 func get_kind() -> Kind:
+	if is_egg():
+		return Kind.EGG
 	if placed_scene != null:
 		return Kind.BUILDING
 	if tool_kind != &"":

@@ -34,10 +34,31 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	tick_eggs(delta)
 	_check_left -= delta
 	if _check_left <= 0.0:
 		_check_left = CHECK_SECONDS
 		keep_reachable()
+
+
+## Só quem hospeda: os ovos da sacolinha envelhecem como no inventário.
+func tick_eggs(delta: float) -> void:
+	if not multiplayer.is_server() or (_pack.get("eggs", []) as Array).is_empty():
+		return
+	var eggs: Array[Dictionary] = []
+	eggs.assign(_pack["eggs"])
+	var spoiled := EggRules.tick_carried(eggs, delta)
+	_pack["eggs"] = eggs
+	if spoiled.is_empty():
+		return
+	var items: Dictionary = _pack["items"]
+	for species in spoiled:
+		var id := String(Catalog.find_egg_item(species).id)
+		items[id] = int(items.get(id, 0)) - 1
+		if items[id] <= 0:
+			items.erase(id)
+	if LootRules.is_empty(_pack):
+		queue_free()
 
 
 func get_prompt() -> String:

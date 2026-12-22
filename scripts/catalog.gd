@@ -21,6 +21,14 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/flint.tres",
 	"res://data/itens/plank.tres",
 	"res://data/itens/compy_egg.tres",
+	"res://data/itens/egg_triceratops.tres",
+	"res://data/itens/egg_deinonychus.tres",
+	"res://data/itens/egg_compsognathus.tres",
+	"res://data/itens/egg_stegosaurus.tres",
+	"res://data/itens/egg_parasaurolophus.tres",
+	"res://data/itens/egg_carnotaurus.tres",
+	"res://data/itens/egg_tyrannosaurus.tres",
+	"res://data/itens/egg_brontosaurus.tres",
 	"res://data/itens/herb.tres",
 	"res://data/itens/arrow.tres",
 	"res://data/itens/arrow_sleep.tres",
@@ -188,6 +196,14 @@ static func find_item(id: StringName) -> ItemData:
 	id = LEGACY_ITEM_IDS.get(id, id)
 	for item in get_items():
 		if item.id == id:
+			return item
+	return null
+
+
+## O item do ovo fértil desta espécie, ou null.
+static func find_egg_item(species_id: StringName) -> ItemData:
+	for item in get_items():
+		if item.egg_species == species_id:
 			return item
 	return null
 

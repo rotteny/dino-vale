@@ -5,7 +5,7 @@ extends Node
 ## A barra só guarda "atalhos": quem tem os itens de verdade é o Inventory.
 ## Usar um slot:
 ## - ferramenta: equipa (usar de novo desequipa);
-## - kit de construção: entra no modo de posicionamento (Builder.start_placement);
+## - kit de construção e ovo: entram no modo de posicionamento (Builder.start_placement);
 ## - flecha: vira a munição ativa do arco (get_active_ammo);
 ## - comida e cantil: comem ou bebem (PlayerNeeds);
 ## - outros itens: nada por enquanto.
@@ -178,7 +178,7 @@ func use_slot(index: int) -> void:
 		_equip(&"" if equipped_id == item.id else item.id)
 	elif item.is_wearable():
 		player.equipment.toggle_item(item)
-	elif item.is_kit():
+	elif item.is_placeable():
 		player.builder.start_placement(item)
 	elif item.is_ammo():
 		ammo_id = item.id

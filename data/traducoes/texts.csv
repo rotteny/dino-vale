@@ -583,3 +583,20 @@ GARDEN_FERTILIZE_ON,[V] Adubação automática: ligada,[V] Auto fertilize: on
 GARDEN_FERTILIZE_OFF,[V] Adubação automática: desligada,[V] Auto fertilize: off
 GARDEN_FERTILIZED,adubado,fertilized
 POT_WATER_SIPS,{count} gole de água,{count} sip of water
+EGG_HOT,Quente,Hot
+PROMPT_PICK_EGG,[E] Pegar {item},[E] Pick up {item}
+INV_KIND_EGG,Ovo fértil,Fertile egg
+INV_PLACE_BUTTON,Colocar {name},Place {name}
+INV_MENU_PLACE,Colocar,Place
+INV_EFFECT_EGG,Choca de {min} a {max} m de um fogo aceso. No inventário não choca.,Hatches {min} to {max} m from a lit fire. Does not hatch in the inventory.
+INV_EFFECT_EGG_ANY,Choca a até {max} m de um fogo aceso. No inventário não choca.,Hatches within {max} m of a lit fire. Does not hatch in the inventory.
+INV_EGG_STATE,Choco {percent}% - Integridade {integrity}%,Incubation {percent}% - Integrity {integrity}%
+LOG_EGG_SPOILED,{item} estragou,{item} spoiled
+ITEM_EGG_TRICERATOPS,Ovo fértil de Trike,Fertile Trike egg
+ITEM_EGG_DEINONYCHUS,Ovo fértil de Nychus,Fertile Nychus egg
+ITEM_EGG_COMPSOGNATHUS,Ovo fértil de Comp,Fertile Comp egg
+ITEM_EGG_STEGOSAURUS,Ovo fértil de Stego,Fertile Stego egg
+ITEM_EGG_PARASAUROLOPHUS,Ovo fértil de Parasauro,Fertile Parasaur egg
+ITEM_EGG_CARNOTAURUS,Ovo fértil de Carno,Fertile Carno egg
+ITEM_EGG_TYRANNOSAURUS,Ovo fértil de Rex,Fertile Rex egg
+ITEM_EGG_BRONTOSAURUS,Ovo fértil de Bronto,Fertile Bronto egg

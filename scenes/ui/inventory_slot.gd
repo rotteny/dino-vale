@@ -87,7 +87,7 @@ func _gui_input(event: InputEvent) -> void:
 		activated.emit(item)
 	var pad := event as InputEventJoypadButton
 	# Y do controle no kit focado: instala (o X/A já são de interagir e confirmar).
-	if pad and pad.pressed and pad.button_index == JOY_BUTTON_Y and (item.is_kit() or item.is_equippable()):
+	if pad and pad.pressed and pad.button_index == JOY_BUTTON_Y and (item.is_placeable() or item.is_equippable()):
 		activated.emit(item)
 		accept_event()
 

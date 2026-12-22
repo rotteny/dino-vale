@@ -243,6 +243,10 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 @export var mate_cooldown_male: float = 300.0
 ## Cor do ovo fértil da espécie.
 @export var egg_color: Color = Color(0.93, 0.88, 0.75)
+## Faixa ideal do ovo, em metros da fonte de calor acesa mais próxima: mais perto que o
+## mínimo é quente demais (0 = nunca), além do máximo é frio. Veja EggRules.
+@export var egg_heat_min: float = 0.0
+@export var egg_heat_max: float = 6.0
 
 
 ## Altura da placa de nome, em metros, a partir do chão.

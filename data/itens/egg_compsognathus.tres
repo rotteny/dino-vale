@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="Material"]
+albedo_color = Color(0.95, 0.9, 0.78, 1)
+
+[sub_resource type="SphereMesh" id="Mesh"]
+material = SubResource("Material")
+radius = 0.22
+height = 0.5
+radial_segments = 12
+rings = 6
+
+[resource]
+script = ExtResource("1")
+id = &"egg_compsognathus"
+name_key = "ITEM_EGG_COMPSOGNATHUS"
+weight = 0.5
+world_mesh = SubResource("Mesh")
+egg_species = &"compsognathus"

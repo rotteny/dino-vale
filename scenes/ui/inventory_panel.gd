@@ -40,6 +40,7 @@ const KIND_KEYS: Dictionary[ItemData.Kind, String] = {
 	ItemData.Kind.BUILDING: "INV_KIND_BUILDING",
 	ItemData.Kind.TOOL: "INV_KIND_TOOL",
 	ItemData.Kind.SADDLE: "INV_KIND_SADDLE",
+	ItemData.Kind.EGG: "INV_KIND_EGG",
 	ItemData.Kind.ARMOR: "INV_KIND_ARMOR",
 }
 
@@ -331,9 +332,9 @@ func _update_detail() -> void:
 	var item := _selected
 	_detail_empty.visible = item == null
 	_detail_content.visible = item != null
-	_install_button.visible = item != null and (item.is_kit() or item.is_equippable() or _is_consumable(item))
-	if item != null and item.is_kit():
-		_install_button.text = tr("INV_INSTALL_BUTTON").format({"name": tr(item.name_key)})
+	_install_button.visible = item != null and (item.is_placeable() or item.is_equippable() or _is_consumable(item))
+	if item != null and item.is_placeable():
+		_install_button.text = tr(_place_key(item)).format({"name": tr(item.name_key)})
 	elif item != null and item.is_equippable():
 		_install_button.text = tr("INV_UNEQUIP" if _is_equipped(item) else "INV_EQUIP")
 	elif item != null and _is_consumable(item):
@@ -367,6 +368,8 @@ func _describe_effect(item: ItemData) -> String:
 			"torpor": "%.0f" % item.ammo_torpor,
 		})
 	match item.get_kind():
+		ItemData.Kind.EGG:
+			return _describe_egg(item)
 		ItemData.Kind.BUILDING:
 			return tr("INV_EFFECT_KIT")
 		ItemData.Kind.TOOL:
@@ -430,7 +433,7 @@ func _on_slot_pressed(slot: InventorySlot) -> void:
 ## Duplo clique: kit é instalado, ferramenta e roupa equipam (ou tiram); outros itens só ficam selecionados.
 func _on_slot_activated(item: ItemData) -> void:
 	select_item(item)
-	if item.is_kit():
+	if item.is_placeable():
 		install_requested.emit(item)
 	elif item.is_equippable():
 		equip_requested.emit(item)
@@ -439,12 +442,35 @@ func _on_slot_activated(item: ItemData) -> void:
 
 
 func _on_install_pressed() -> void:
-	if _selected and _selected.is_kit():
+	if _selected and _selected.is_placeable():
 		install_requested.emit(_selected)
 	elif _selected and _selected.is_equippable():
 		equip_requested.emit(_selected)
 	elif _selected and _is_consumable(_selected):
 		use_requested.emit(_selected)
+
+
+## Texto do botão principal de um item que se coloca no mundo.
+func _place_key(item: ItemData) -> String:
+	return "INV_PLACE_BUTTON" if item.is_egg() else "INV_INSTALL_BUTTON"
+
+
+## A faixa de calor da espécie e o estado de cada ovo carregado dela.
+func _describe_egg(item: ItemData) -> String:
+	var species := Catalog.get_species(item.egg_species)
+	var key := "INV_EFFECT_EGG" if species.egg_heat_min > 0.0 else "INV_EFFECT_EGG_ANY"
+	var lines: PackedStringArray = [tr(key).format({
+		"min": "%.1f" % species.egg_heat_min, "max": "%.1f" % species.egg_heat_max,
+	})]
+	if _inventory != null:
+		for egg in _inventory.get_eggs():
+			if StringName(egg["species"]) == item.egg_species:
+				lines.append(tr("INV_EGG_STATE").format({
+					"percent": roundi(float(egg["incubation"]) / EggRules.HATCH_SECONDS * 100.0),
+					"integrity": roundi(float(egg["integrity"])),
+				}))
+	# Muitos ovos não podem estourar o painel: mostra os primeiros (são os que saem antes).
+	return "\n".join(lines.slice(0, 5))
 
 
 ## Dá para comer ou beber (fruta, carne, cantil).
@@ -488,8 +514,8 @@ func open_slot_menu(slot: InventorySlot, at: Vector2) -> bool:
 	select_item(slot.item)
 	_popup_item = slot.item
 	_popup.clear()
-	if slot.item.is_kit():
-		_popup.add_item(tr("INV_MENU_INSTALL"), POPUP_INSTALL)
+	if slot.item.is_placeable():
+		_popup.add_item(tr("INV_MENU_PLACE" if slot.item.is_egg() else "INV_MENU_INSTALL"), POPUP_INSTALL)
 	if slot.item.is_equippable():
 		_popup.add_item(tr("INV_UNEQUIP" if _is_equipped(slot.item) else "INV_EQUIP"), POPUP_EQUIP)
 	if _is_consumable(slot.item):
@@ -508,7 +534,7 @@ func _on_slot_context(item: ItemData, at: Vector2) -> void:
 
 func _on_popup_id(id: int) -> void:
 	if _popup_item != null and _inventory.get_amount(_popup_item) > 0:
-		if id == POPUP_INSTALL and _popup_item.is_kit():
+		if id == POPUP_INSTALL and _popup_item.is_placeable():
 			install_requested.emit(_popup_item)
 		elif id == POPUP_EQUIP and _popup_item.is_equippable():
 			equip_requested.emit(_popup_item)

@@ -1,10 +1,11 @@
 class_name FertileEgg
 extends Node3D
-## Ovo fértil no mundo. Não é item: não dá para pegar nem carregar, ele choca
-## onde caiu, se houver uma fonte de calor por perto (ver HEAT_GROUP).
+## Ovo fértil no mundo. Choca onde está, na temperatura ideal da espécie, que depende da
+## distância da fonte de calor acesa mais próxima (ver HEAT_GROUP e EggRules). Dá para
+## pegar ([E]) e colocar em outro lugar: aí ele vira item do inventário com o mesmo estado.
 ##
-## Com calor, a incubação avança até virar filhote. No frio, a integridade cai
-## até o ovo estragar. Passado spoil_seconds de idade, ele estraga de qualquer jeito.
+## Na temperatura ideal a incubação avança até virar filhote. Frio ou quente demais, a
+## integridade cai até o ovo estragar. Passado spoil_seconds de idade, estraga de qualquer jeito.
 ##
 ## Só quem hospeda roda a lógica (tick). Os outros computadores recebem a
 ## incubação e a integridade pelo StateSync e só mostram a placa.
@@ -17,16 +18,14 @@ signal spoiled
 ## Grupo das fontes de calor (a fogueira entra nele). Se a fonte tiver
 ## is_lit(), só conta acesa.
 const HEAT_GROUP: StringName = &"heat_source"
-## Distância máxima até uma fonte de calor, em metros.
-const HEAT_RADIUS: float = 6.0
-const MAX_OWNER_LENGTH: int = 20
+const TEMPERATURE_KEYS: Array[String] = ["EGG_COLD", "EGG_WARM", "EGG_HOT"]
 
 ## Segundos de incubação no calor até nascer.
-@export var hatch_seconds: float = 300.0
+@export var hatch_seconds: float = EggRules.HATCH_SECONDS
 ## Segundos de idade até estragar.
-@export var spoil_seconds: float = 900.0
-## Integridade perdida por segundo no frio (100 em 300 s).
-@export var integrity_loss_per_second: float = 100.0 / 300.0
+@export var spoil_seconds: float = EggRules.SPOIL_SECONDS
+## Integridade perdida por segundo no frio ou no calor demais (100 em 300 s).
+@export var integrity_loss_per_second: float = EggRules.BAD_TEMPERATURE_LOSS
 
 var species_id: StringName
 var child_points: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])
@@ -41,8 +40,8 @@ var age: float = 0.0
 var incubation: float = 0.0
 ## De 0 a 100.
 var integrity: float = 100.0
-## Se há calor por perto agora. Replicado só para a placa.
-var is_warm: bool = false
+## Temperatura agora. Replicada só para a placa.
+var temperature: EggRules.Temperature = EggRules.Temperature.COLD
 
 var _is_finished: bool = false
 
@@ -68,8 +67,8 @@ func tick(delta: float) -> void:
 	if _is_finished:
 		return
 	age += delta
-	is_warm = has_heat()
-	if is_warm:
+	temperature = read_temperature()
+	if temperature == EggRules.Temperature.IDEAL:
 		incubation += delta
 	else:
 		integrity = maxf(integrity - integrity_loss_per_second * delta, 0.0)
@@ -82,14 +81,22 @@ func tick(delta: float) -> void:
 		spoiled.emit()
 
 
-## Há uma fonte de calor acesa a até HEAT_RADIUS.
-func has_heat() -> bool:
+## A temperatura da espécie, pela fonte de calor acesa mais próxima.
+func read_temperature() -> EggRules.Temperature:
+	var nearest := INF
 	for source: Node3D in get_tree().get_nodes_in_group(HEAT_GROUP):
 		if source.has_method("is_lit") and not source.is_lit():
 			continue
-		if source.global_position.distance_to(global_position) <= HEAT_RADIUS:
-			return true
-	return false
+		nearest = minf(nearest, source.global_position.distance_to(global_position))
+	return EggRules.temperature_at(Catalog.get_species(species_id), nearest)
+
+
+## Só quem hospeda: o ovo vai para o inventário e sai do mundo, tudo no mesmo passo.
+func pick_up(player: Player) -> void:
+	if _is_finished or not is_multiplayer_authority():
+		return
+	if player.inventory.add_egg(get_save_data()):
+		_finish()
 
 
 func get_child_genes() -> DinoGenes:
@@ -115,21 +122,21 @@ func get_birth_data() -> Dictionary:
 ## Preenche o ovo com dados do pedido de spawn ou do save. É dado de fora, então
 ## cada campo é conferido e limitado. Devolve false se a espécie não existe.
 func load_data(data: Dictionary) -> bool:
-	var id := StringName(str(data.get("species", "")))
-	if not Catalog.has_species(id):
+	var egg := EggRules.sanitize(data)
+	if egg.is_empty():
 		return false
-	species_id = id
-	var genes := DinoGenes.from_dict(data.get("genes", {}))
+	species_id = StringName(egg["species"])
+	var genes := DinoGenes.from_dict(egg["genes"])
 	child_points = genes.points
 	child_values = genes.values
 	child_potential = genes.potential
 	child_sex = genes.sex
 	mutations = genes.mutations
 	mutated_attr = genes.mutated_attr
-	owner_name = str(data.get("owner", "")).strip_edges().left(MAX_OWNER_LENGTH)
-	age = _read_number(data.get("age"), 0.0, spoil_seconds)
-	incubation = _read_number(data.get("incubation"), 0.0, hatch_seconds)
-	integrity = _read_number(data.get("integrity"), 100.0, 100.0)
+	owner_name = egg["owner"]
+	age = minf(egg["age"], spoil_seconds)
+	incubation = minf(egg["incubation"], hatch_seconds)
+	integrity = egg["integrity"]
 	return true
 
 
@@ -164,14 +171,7 @@ func _paint() -> void:
 
 func _refresh_label() -> void:
 	_label.text = tr("EGG_LABEL").format({
-		"state": tr("EGG_WARM" if is_warm else "EGG_COLD"),
+		"state": tr(TEMPERATURE_KEYS[temperature]),
 		"percent": roundi(get_incubation_fraction() * 100.0),
 		"integrity": roundi(integrity),
 	})
-
-
-## Número vindo de fora: só finito e entre 0 e o máximo; senão, o padrão.
-func _read_number(value: Variant, fallback: float, maximum: float) -> float:
-	if (value is float or value is int) and is_finite(float(value)):
-		return clampf(float(value), 0.0, maximum)
-	return fallback

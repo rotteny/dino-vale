@@ -701,7 +701,8 @@ func _bind_campfire_panel(player: Player) -> void:
 
 ## Perecível do inventário apodreceu: "2 Carne crua apodreceram" no registro de atividades.
 func _on_item_spoiled(item: ItemData, amount: int) -> void:
-	_activity_log.push(tr("LOG_ROTTED").format({"n": amount, "item": tr(item.name_key)}), &"warn")
+	var key := "LOG_EGG_SPOILED" if item.is_egg() else "LOG_ROTTED"
+	_activity_log.push(tr(key).format({"n": amount, "item": tr(item.name_key)}), &"warn")
 
 
 ## Usar um item da mochila: narcótico vai ao aplicador (dino dormindo perto); o resto, comer ou beber.

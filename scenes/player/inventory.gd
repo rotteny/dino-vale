@@ -7,6 +7,8 @@ extends Node
 
 ## Teto de unidades de um item (a rede e o save nunca passam disso).
 const MAX_STORED: int = 100000
+## De quanto em quanto tempo o dono recebe a integridade dos ovos carregados.
+const EGG_REFRESH_SECONDS: float = 5.0
 
 ## Emitido quando qualquer quantidade muda.
 signal changed
@@ -35,22 +37,100 @@ var extra_weight: float = 0.0:
 var _items: Dictionary[ItemData, int] = {}
 ## Quantas unidades de cada perecível são "velhas" (subconjunto de `_items`; veja SpoilRules).
 var _old: Dictionary[ItemData, int] = {}
+## Estado de cada ovo fértil carregado (veja EggRules); um por unidade do item de ovo.
+var _eggs: Array[Dictionary] = []
+var _egg_refresh_left: float = EGG_REFRESH_SECONDS
 
 
 func _ready() -> void:
 	add_to_group(SpoilClock.GROUP)
+	set_physics_process(multiplayer.is_server())
+
+
+func _physics_process(delta: float) -> void:
+	tick_eggs(delta)
+
+
+## Só quem hospeda: os ovos guardados envelhecem, sem chocar. Público para os testes.
+func tick_eggs(delta: float) -> void:
+	if _eggs.is_empty() or not multiplayer.is_server():
+		return
+	var spoiled_species := EggRules.tick_carried(_eggs, delta)
+	for species in spoiled_species:
+		var item := Catalog.find_egg_item(species)
+		_change_amount(item, -1)
+		spoiled.emit(item, 1)
+		if _has_remote_owner():
+			_receive_spoil.rpc_id(_get_owner_id(), item.id, 1)
+	_egg_refresh_left -= delta
+	if not spoiled_species.is_empty() or _egg_refresh_left <= 0.0:
+		_egg_refresh_left = EGG_REFRESH_SECONDS
+		_announce_change()
+
+
+## Só quem hospeda: guarda um ovo com todo o estado dele. Devolve falso se não coube.
+func add_egg(state: Dictionary) -> bool:
+	var egg := EggRules.sanitize(state)
+	if egg.is_empty():
+		return false
+	var item := Catalog.find_egg_item(StringName(egg["species"]))
+	if item == null:
+		return false
+	if _get_room_for(item) < 1:
+		_reject(item)
+		return false
+	_eggs.append(egg)
+	_change_amount(item, 1)
+	_announce_change()
+	return true
+
+
+## Só quem hospeda: tira o ovo mais antigo desta espécie e devolve o estado (vazio se não há).
+func take_egg(species: StringName) -> Dictionary:
+	for index in _eggs.size():
+		if StringName(_eggs[index]["species"]) == species:
+			var egg: Dictionary = _eggs.pop_at(index)
+			_change_amount(Catalog.find_egg_item(species), -1)
+			_announce_change()
+			return egg
+	return {}
+
+
+## Cópia dos ovos carregados (no dono, só o resumo).
+func get_eggs() -> Array[Dictionary]:
+	return _eggs.duplicate(true)
+
+
+## Os ovos com o estado inteiro, para o save (só o host tem).
+func get_egg_save_data() -> Array:
+	return _eggs.duplicate(true)
+
+
+## Só quem hospeda: restaura os ovos, depois de load_save_data. Não é ganho: não passa pelo peso.
+func load_egg_save_data(data: Variant) -> void:
+	for egg in _eggs:
+		var old_item := Catalog.find_egg_item(StringName(egg["species"]))
+		_items.erase(old_item)
+	_eggs.clear()
+	for egg in EggRules.sanitize_list(data):
+		var item := Catalog.find_egg_item(StringName(egg["species"]))
+		if item != null:
+			_eggs.append(egg)
+			_change_amount(item, 1)
+	_announce_change()
 
 
 ## Guarda o que couber e devolve quantas unidades entraram.
 func add_item(item: ItemData, amount: int) -> int:
+	# Ovo só entra com o estado dele (add_egg).
+	if item.is_egg():
+		return 0
 	var accepted := mini(amount, _get_room_for(item))
 	if accepted > 0:
 		_items[item] = get_amount(item) + accepted
 		_announce_change()
 	if accepted < amount:
-		item_rejected.emit(item)
-		if _has_remote_owner():
-			_receive_rejection.rpc_id(_get_owner_id(), item.id)
+		_reject(item)
 	return accepted
 
 
@@ -59,6 +139,8 @@ func spend(cost: Dictionary[ItemData, int]) -> bool:
 	if not has_items(cost):
 		return false
 	for item in cost:
+		if item.is_egg():
+			_drop_eggs(item.egg_species, cost[item])
 		SpoilRules.take(_items, _old, item, cost[item])
 	_announce_change()
 	return true
@@ -74,9 +156,7 @@ func add_item_aged(item: ItemData, amount: int, age_seconds: float) -> int:
 		SpoilRules.add_aged(_items, _old, item, item.spoils_into, accepted, age_seconds / item.spoil_epoch_seconds)
 		_announce_change()
 	if accepted < amount:
-		item_rejected.emit(item)
-		if _has_remote_owner():
-			_receive_rejection.rpc_id(_get_owner_id(), item.id)
+		_reject(item)
 	return accepted
 
 
@@ -168,6 +248,27 @@ func _get_room_for(item: ItemData) -> int:
 	return maxi(0, floori((max_weight - get_weight()) / item.weight + 0.001))
 
 
+func _change_amount(item: ItemData, delta: int) -> void:
+	var amount := get_amount(item) + delta
+	if amount > 0:
+		_items[item] = amount
+	else:
+		_items.erase(item)
+
+
+func _drop_eggs(species: StringName, amount: int) -> void:
+	for index in range(_eggs.size() - 1, -1, -1):
+		if amount > 0 and StringName(_eggs[index]["species"]) == species:
+			_eggs.remove_at(index)
+			amount -= 1
+
+
+func _reject(item: ItemData) -> void:
+	item_rejected.emit(item)
+	if _has_remote_owner():
+		_receive_rejection.rpc_id(_get_owner_id(), item.id)
+
+
 func _get_owner_id() -> int:
 	return get_parent().get_multiplayer_authority()
 
@@ -186,13 +287,17 @@ func _announce_change() -> void:
 	var aging: Dictionary[StringName, int] = {}
 	for item in _old:
 		aging[item.id] = _old[item]
-	_receive_items.rpc_id(_get_owner_id(), amounts, aging)
+	var eggs: Array = []
+	for egg in _eggs:
+		eggs.append({"species": egg["species"], "incubation": egg["incubation"], "integrity": egg["integrity"]})
+	_receive_items.rpc_id(_get_owner_id(), amounts, aging, eggs)
 
 
 @rpc("authority", "reliable")
-func _receive_items(amounts: Dictionary, aging: Dictionary) -> void:
+func _receive_items(amounts: Dictionary, aging: Dictionary, eggs: Array) -> void:
 	_items.clear()
 	_old.clear()
+	_eggs.assign(eggs)
 	for id: StringName in amounts:
 		var item := Catalog.find_item(id)
 		if item != null:
@@ -229,9 +334,11 @@ func load_save_data(data: Dictionary) -> void:
 	restored.emit()
 	_items.clear()
 	_old.clear()
+	_eggs.clear()
 	for id: String in data:
 		var item := Catalog.get_item(StringName(id))
-		if item and int(data[id]) > 0:
+		# Ovos voltam por load_egg_save_data, só no host.
+		if item and not item.is_egg() and int(data[id]) > 0:
 			# Soma: um item antigo (dardo) pode virar um que o save já tem.
 			_items[item] = _items.get(item, 0) + int(data[id])
 	changed.emit()

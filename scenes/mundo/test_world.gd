@@ -269,9 +269,15 @@ func _add_player(peer_id: int, wanted_name: String, gender: StringName) -> void:
 	}
 	# Quem já jogou neste mundo volta onde estava, com os mesmos itens.
 	if _player_saves.has(player_name):
-		data["save"] = _player_saves[player_name]
+		# Os ovos têm os genes (segredo do host): não vão no pedido de spawn, o host os
+		# devolve depois e o dono recebe só o resumo.
+		var public_save: Dictionary = (_player_saves[player_name] as Dictionary).duplicate()
+		public_save.erase("eggs")
+		data["save"] = public_save
 		data["position"] = SaveGame.to_vector(_player_saves[player_name]["position"])
-	_player_spawner.spawn(data)
+	var player := _player_spawner.spawn(data) as Player
+	if player != null and _player_saves.has(player_name):
+		player.inventory.load_egg_save_data((_player_saves[player_name] as Dictionary).get("eggs"))
 	if peer_id != 1:
 		_chat.announce("CHAT_JOINED", player_name)
 
@@ -537,6 +543,7 @@ func _on_dino_tamed(dino: Dino) -> void:
 		owner_player.progress.award_tame(dino)
 
 
+## Um ovo novo no mundo: botado por uma fêmea ou colocado por um jogador.
 func _on_egg_laid(egg: Dictionary) -> void:
 	_egg_spawner.spawn(_secrets.hide(egg))
 
@@ -557,6 +564,7 @@ func _on_player_ready(player: Player) -> void:
 	if multiplayer.is_server():
 		player.builder.structure_built.connect(_on_structure_built.bind(player))
 		player.builder.structure_replaced.connect(_on_structure_replaced)
+		player.builder.egg_placed.connect(_on_egg_laid)
 		player.bow_shooter.arrow_shot.connect(_on_arrow_shot.bind(player))
 		_deaths.watch_player(player)
 
