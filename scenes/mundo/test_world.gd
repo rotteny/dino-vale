@@ -106,8 +106,8 @@ func _build_map() -> void:
 
 ## Só quem hospeda: liga a população por zona e semeia o que a cena e o save não trouxeram.
 ## Em save antigo, as zonas novas ganham seus selvagens; o que já vivia no mapa fica onde estava.
-func _start_population() -> void:
-	population = WildPopulation.new(layout, spawn_dino_by_id, _players)
+func _start_population(is_new_world: bool) -> void:
+	population.adopt_strays(get_tree(), is_new_world)
 	population.seed_zones(get_tree(), pending_respawns)
 
 
@@ -162,6 +162,7 @@ func _ready() -> void:
 		_player_hud.show_connecting()
 		multiplayer.connected_to_server.connect(_on_connected_to_server)
 		return
+	population = WildPopulation.new(layout, spawn_dino_by_id, _players)
 	var saved := SaveGame.read()
 	if saved.is_empty():
 		for data in _initial_dinos:
@@ -170,7 +171,7 @@ func _ready() -> void:
 			_pickup_spawner.spawn(data)
 	else:
 		_load_world(saved)
-	_start_population()
+	_start_population(saved.is_empty())
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	if Network.is_dedicated:
 		_player_hud.queue_free()
@@ -482,14 +483,14 @@ func _show_break(at: Vector3) -> void:
 
 ## Só quem hospeda: uma fêmea que botou um ovo cria o ovo no mundo.
 func _watch_dino(dino: Dino) -> void:
-	dino.wild_corpse_cleared.connect(_on_wild_corpse_cleared)
+	dino.wild_place_vacated.connect(_on_wild_place_vacated)
 	dino.breeding.egg_laid.connect(_on_egg_laid)
 	dino.taming.tamed.connect(_on_dino_tamed.bind(dino))
 
 
-## O corpo de um selvagem sumiu (acabou o saque ou apodreceu): a vaga volta depois do tempo da
-## espécie, contado daqui e uma vez só (o Dino avisa uma única vez por corpo).
-func _on_wild_corpse_cleared(species: DinoSpecies, home: Vector3) -> void:
+## Um bando acabou (o último corpo sumiu ou o último foi domado), ou um selvagem sem bando saiu:
+## a vaga volta depois do tempo da espécie, contado daqui e uma vez só.
+func _on_wild_place_vacated(species: DinoSpecies, home: Vector3) -> void:
 	if species.respawn_seconds <= 0.0:
 		return
 	pending_respawns.append({"species": String(species.id), "position": home, "left": species.respawn_seconds})
@@ -497,9 +498,6 @@ func _on_wild_corpse_cleared(species: DinoSpecies, home: Vector3) -> void:
 
 ## Avisa o dono (no log de atividades dele) que o dino foi domado.
 func _on_dino_tamed(dino: Dino) -> void:
-	# Selvagem domado abre vaga na zona dele (a população não encolhe com a doma).
-	if dino.species.respawn_seconds > 0.0:
-		pending_respawns.append({"species": String(dino.species.id), "position": dino.global_position, "left": dino.species.respawn_seconds})
 	var owner_player := dino.taming.get_tamer()
 	if owner_player:
 		owner_player.send_activity(&"gain", "LOG_TAMED", dino.species.name_key)
@@ -685,6 +683,7 @@ func save_world() -> void:
 		"eggs": eggs,
 		"loot_bags": _deaths.get_save_data(),
 		"respawns": _get_respawn_saves(),
+		"herd_targets": population.herd_targets,
 		"spoil": _spoil_clock.get_save_data(),
 	})
 
@@ -694,13 +693,14 @@ func _load_world(saved: Dictionary) -> void:
 	_player_saves = saved["players"]
 	for data: Dictionary in saved["dinos"]:
 		var at := Transform3D(Basis(Vector3.UP, data["yaw"]), SaveGame.to_vector(data["position"]))
-		_dino_spawner.spawn(_secrets.hide({
+		var dino := _dino_spawner.spawn(_secrets.hide({
 			"name": data["name"],
 			"species": StringName(data["species"]),
 			"level": 1,
 			"transform": at,
 			"save": data,
-		}))
+		})) as Dino
+		population.join_saved(dino, data.get("herd"))
 	_spawn_new_species(saved.get("map_species"))
 	for data: Dictionary in saved["pickups"]:
 		var at := Transform3D(Basis(Vector3.UP, data["yaw"]), SaveGame.to_vector(data["position"]))
@@ -727,6 +727,7 @@ func _load_world(saved: Dictionary) -> void:
 	_deaths.load_save_data(saved.get("loot_bags"))
 	_load_resources(saved.get("resources"))
 	_load_respawns(saved.get("respawns"))
+	population.load_herd_targets(saved.get("herd_targets"))
 	_spoil_clock.load_save_data(saved.get("spoil"))
 	for bush_name: String in saved["bushes"]:
 		var bush := $Bushes.get_node_or_null(bush_name) as Bush

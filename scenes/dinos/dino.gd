@@ -16,7 +16,7 @@ extends CharacterBody3D
 signal saddle_changed
 ## Só quem hospeda: o corpo de um selvagem sumiu (saque acabou ou apodreceu). O mundo repõe a vaga
 ## depois de `species.respawn_seconds`, contados daqui, uma vez só por corpo.
-signal wild_corpse_cleared(species: DinoSpecies, home: Vector3)
+signal wild_place_vacated(species: DinoSpecies, home: Vector3)
 ## Os genes mudaram (nível, pontos, treino): a interface refaz o que mostra do dino.
 signal genes_changed
 
@@ -213,6 +213,9 @@ var net_growth: int:
 	set(value):
 		# Arredonda para baixo: o estágio nunca chega antes da hora.
 		growth_age = clampf(float(value) * NET_GROWTH_STEP, 0.0, ADULT_SECONDS)
+
+## Bando do selvagem (só no host). Null: sozinho (domado, nascido de ovo, criado fora da população).
+var herd: Herd
 
 var _state: State = State.IDLE
 ## Última ordem do dono, para voltar a ela depois de uma luta.
@@ -980,7 +983,7 @@ func _remove_corpse() -> void:
 	_interaction.queue_free()
 	queue_free()
 	if was_wild:
-		wild_corpse_cleared.emit(species, _home)
+		leave_herd()
 
 
 ## Quanto o corpo se estende do centro até a borda, numa direção.
@@ -1162,10 +1165,40 @@ func _retarget_mounted_player() -> void:
 
 func _process_idle() -> void:
 	_stop()
-	if _state_time >= _idle_duration:
-		var offset := Vector2.from_angle(randf() * TAU) * randf_range(3.0, species.wander_radius)
-		_destination = _home + Vector3(offset.x, 0.0, offset.y)
+	var leader := _get_herd_leader()
+	# Quem ficou para trás não espera o fim do descanso para ir atrás do bando.
+	var is_left_behind := leader != null and _state_time > 0.5 \
+			and _flat(leader.global_position - global_position).length() > _get_herd_spread()
+	if _state_time >= _idle_duration or is_left_behind:
+		_destination = _next_wander_point(leader)
 		_enter(State.WANDER)
+
+
+## Quem guia este dino. Null se ele anda sozinho ou é o próprio líder.
+func _get_herd_leader() -> Dino:
+	if herd == null or taming.is_tamed():
+		return null
+	var leader := herd.get_leader()
+	return null if leader == self else leader
+
+
+## Distância que o bando tolera entre o líder e os outros.
+func _get_herd_spread() -> float:
+	return maxf(5.0, species.body_length * 2.0)
+
+
+## O líder (e o sozinho) escolhe em volta de casa; os outros, perto de para onde o líder vai.
+func _next_wander_point(leader: Dino) -> Vector3:
+	var nearest := 3.0
+	var farthest := species.wander_radius
+	var anchor := _home
+	if leader != null:
+		_home = leader._home
+		anchor = leader._destination if leader.get_state() == State.WANDER else leader.global_position
+		nearest = species.body_length * 0.9
+		farthest = _get_herd_spread()
+	var offset := Vector2.from_angle(randf() * TAU) * randf_range(nearest, farthest)
+	return anchor + Vector3(offset.x, 0.0, offset.y)
 
 
 func _process_wander(delta: float) -> void:
@@ -1173,7 +1206,15 @@ func _process_wander(delta: float) -> void:
 	if to_destination.length() < 1.5 or _state_time > WANDER_TIMEOUT:
 		_enter(State.IDLE)
 		return
-	_move_towards(to_destination, species.walk_speed, delta)
+	var speed := species.walk_speed
+	var leader := _get_herd_leader()
+	# Muito longe do líder, corre para alcançar.
+	if leader != null and _flat(leader.global_position - global_position).length() > _get_herd_spread() * 2.0:
+		speed = species.run_speed
+		_play("Run")
+	else:
+		_play("Walk")
+	_move_towards(to_destination, speed, delta)
 
 
 func _process_chase(delta: float) -> void:
@@ -1848,20 +1889,40 @@ func _can_pair() -> bool:
 	return not health.is_dead() and not taming.is_asleep() and get_growth_stage() != GrowthStage.BABY
 
 
-## Chama os da mesma espécie que estão por perto e tranquilos.
+## Chama os companheiros de bando que estão por perto e tranquilos.
 func _call_herd(attacker: Node3D) -> void:
-	if species.herd_radius <= 0.0 or taming.is_tamed():
+	if herd == null or taming.is_tamed():
 		return
 	if attacker is Dino and (attacker as Dino).species == species:
 		return
-	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
-		var dino := being as Dino
-		if dino == null or dino == self or dino.species != species or dino.taming.is_tamed():
+	for dino in herd.get_members():
+		if dino == self or dino.taming.is_tamed():
 			continue
-		if dino.health.is_dead() or dino.taming.is_asleep() or not dino.get_state() in [State.IDLE, State.WANDER]:
+		if dino.health.is_dead() or dino.taming.is_asleep() \
+				or not dino.get_state() in [State.IDLE, State.WANDER, State.EAT]:
 			continue
-		if dino.global_position.distance_to(global_position) <= species.herd_radius:
+		if dino.global_position.distance_to(global_position) <= Herd.ALERT_RANGE:
 			dino._react_to(attacker, false)
+
+
+## Só no host: entra num bando. A placa se refaz porque o sexo pode ter sido escolhido agora.
+func join_herd(new_herd: Herd) -> void:
+	herd = new_herd
+	new_herd.add(self)
+	_refresh_nameplate()
+
+
+## Só no host: sai do bando (doma, corpo que some). A vaga só abre quando o bando acaba;
+## selvagem sem bando abre a vaga dele mesmo.
+func leave_herd() -> void:
+	var left := herd
+	herd = null
+	if left != null:
+		left.remove(self)
+		if not left.is_empty():
+			return
+	var spot := left.home if left != null and not left.zone_id.is_empty() else _home
+	wild_place_vacated.emit(species, spot)
 
 
 func _on_health_changed(_current: float, _maximum: float) -> void:
@@ -1904,6 +1965,7 @@ func _on_knocked_out() -> void:
 
 ## A eficiência da doma vira níveis extras, com pontos sorteados.
 func _on_tamed() -> void:
+	leave_herd()
 	# Comeu durante a doma: começa com a barriga pela metade.
 	food = species.max_food * 0.5
 	genes.add_random_points(taming.get_tamed_level() - genes.get_level())
@@ -2029,6 +2091,7 @@ func get_save_data() -> Dictionary:
 		"saddle_level": saddle_level,
 		"behavior": Defender.mode_name(behavior),
 		"bag": bag.get_save_data() if bag != null else {},
+		"herd": herd.to_dict() if herd != null else {},
 	}
 	if health.is_dead():
 		data["dead"] = true

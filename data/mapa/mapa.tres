@@ -7,17 +7,20 @@
 [sub_resource type="Resource" id="Resource_2apnt"]
 script = ExtResource("3_6lspy")
 species_id = &"compsognathus"
-target = 4
+herds_min = 1
+herds_max = 1
 
 [sub_resource type="Resource" id="Resource_058sc"]
 script = ExtResource("3_6lspy")
 species_id = &"triceratops"
-target = 3
+herds_min = 3
+herds_max = 3
 
 [sub_resource type="Resource" id="Resource_m8hqa"]
 script = ExtResource("3_6lspy")
 species_id = &"deinonychus"
-target = 2
+herds_min = 1
+herds_max = 1
 
 [sub_resource type="Resource" id="Resource_bovst"]
 script = ExtResource("2_kujo7")
@@ -31,7 +34,8 @@ scene_seeded = true
 [sub_resource type="Resource" id="Resource_qm5wb"]
 script = ExtResource("3_6lspy")
 species_id = &"parasaurolophus"
-target = 4
+herds_min = 1
+herds_max = 5
 
 [sub_resource type="Resource" id="Resource_2qkuc"]
 script = ExtResource("2_kujo7")
@@ -47,7 +51,8 @@ bushes = 14
 [sub_resource type="Resource" id="Resource_larlq"]
 script = ExtResource("3_6lspy")
 species_id = &"stegosaurus"
-target = 3
+herds_min = 1
+herds_max = 5
 
 [sub_resource type="Resource" id="Resource_ry5yn"]
 script = ExtResource("2_kujo7")
@@ -62,7 +67,8 @@ bushes = 14
 [sub_resource type="Resource" id="Resource_52xh1"]
 script = ExtResource("3_6lspy")
 species_id = &"triceratops"
-target = 3
+herds_min = 1
+herds_max = 6
 level_min = 5
 level_max = 20
 
@@ -79,7 +85,8 @@ flat = true
 [sub_resource type="Resource" id="Resource_llxxp"]
 script = ExtResource("3_6lspy")
 species_id = &"deinonychus"
-target = 3
+herds_min = 1
+herds_max = 4
 level_min = 8
 level_max = 25
 
@@ -98,7 +105,8 @@ ground_gravel = 0.3
 [sub_resource type="Resource" id="Resource_olev0"]
 script = ExtResource("3_6lspy")
 species_id = &"carnotaurus"
-target = 2
+herds_min = 1
+herds_max = 4
 level_min = 8
 level_max = 25
 
@@ -117,7 +125,8 @@ ground_dirt = 0.3
 [sub_resource type="Resource" id="Resource_yvf7s"]
 script = ExtResource("3_6lspy")
 species_id = &"compsognathus"
-target = 4
+herds_min = 2
+herds_max = 6
 
 [sub_resource type="Resource" id="Resource_54in4"]
 script = ExtResource("2_kujo7")

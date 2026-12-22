@@ -73,9 +73,10 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 ## Segundos sem apanhar de quem persegue até desistir da briga. Vale só para
 ## quem não caça (sight_range 0). Com 0, nunca desiste.
 @export var calm_seconds: float = 10.0
-## Quem está a esta distância, da mesma espécie, entra na briga para ajudar.
-## Com 0, a espécie não anda em bando.
-@export var herd_radius: float = 0.0
+## Quantos selvagens nascem juntos num bando (sorteado nesta faixa). A quantidade de bandos
+## é da zona (ZoneSpawn). Bando passeia e reage a ataque junto.
+@export_range(1, 16) var herd_size_min: int = 1
+@export_range(1, 16) var herd_size_max: int = 1
 ## Distância em que caça outros seres. Com 0, nunca ataca primeiro.
 @export var sight_range: float = 0.0
 ## Segundos sem caçar depois de matar uma presa.
