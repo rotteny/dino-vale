@@ -44,6 +44,7 @@ func _physics_process(delta: float) -> void:
 	var next := global_position + _velocity * delta
 	var query := PhysicsRayQueryParameters3D.create(global_position, next, HIT_MASK)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	hit = _closer_hurtbox_hit(global_position, next, hit)
 	if hit.is_empty():
 		look_at(next, _up_for(_velocity))
 		global_position = next
@@ -54,6 +55,19 @@ func _physics_process(delta: float) -> void:
 		else:
 			missed.emit(item, hit.position)
 	_finish()
+
+
+## Os gigantes em pé têm uma área à parte (pescoço e traseiro). Vale o que a flecha tocar antes.
+func _closer_hurtbox_hit(from: Vector3, to: Vector3, hit: Dictionary) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(from, to, Dino.HURTBOX_LAYER)
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var area_hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if area_hit.is_empty():
+		return hit
+	if not hit.is_empty() and from.distance_squared_to(hit.position) <= from.distance_squared_to(area_hit.position):
+		return hit
+	return {"collider": (area_hit.collider as Node).get_parent(), "position": area_hit.position}
 
 
 ## Dano e torpor do item. Dino domado não é ferido por engano.

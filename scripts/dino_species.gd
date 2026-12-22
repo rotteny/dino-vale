@@ -110,8 +110,25 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 ## Caça também outros carnívoros (dieta "carnivore"). Sem isto, o caçador só persegue quem
 ## não é carnívoro: o Carnotauro selvagem deixa o Nychus, o Comp e os da própria dieta em paz.
 @export var hunts_carnivores: bool = false
+## Cosseno mínimo entre a frente e o alvo para o golpe pegar: 0,5 é o cone frontal de 120
+## graus; -1 é em volta toda (a pisada do Brontossauro). Não vale com strikes_behind.
+@export_range(-1.0, 1.0) var strike_arc: float = 0.5
+## Caçador selvagem só escolhe dino cuja Vida máxima está nesta faixa (0 = sem limite). Não
+## vale para jogador, nem para quem o atacou, está indefeso ou gravemente ferido (PreyRules).
+@export var prey_min_health: float = 0.0
+@export var prey_max_health: float = 0.0
+## Selvagem territorial: não passa deste raio do ponto de origem (o centro da zona do bando),
+## a não ser com o alvo colado nele. 0 = sem coleira.
+@export var leash_radius: float = 0.0
+## Selvagem que assusta: quem é arisco (foge ao ser atacado, ou evita porte maior) foge dele
+## a até esta distância, mesmo depois de ferido por ele. 0 = não assusta.
+@export var menace_radius: float = 0.0
+## Selvagem gigante não passeia a menos disto de uma fundação, e se afasta. 0 = não liga.
+@export var avoid_foundation_radius: float = 0.0
 
 @export_group("Doma")
+## Falso: a espécie é só selvagem. A flecha de sono ainda a derruba, mas a comida não doma.
+@export var tameable: bool = true
 ## Torpor necessário para dormir no nível 1 e o aumento por nível, em fração.
 @export var max_torpor: float = 100.0
 @export var torpor_per_level: float = 0.07
@@ -166,6 +183,24 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 ## Altura do chão ao ponto mais alto do modelo adulto, em metros. Decide se o dino passa por
 ## baixo de um teto (0 = o dobro de `body_radius`).
 @export var body_height: float = 0.0
+## Com valor maior que 0, o corpo físico é uma cápsula EM PÉ com este raio (gigante que não
+## pode "varrer" o que está em volta ao virar), e a flecha usa uma área deitada à parte.
+@export var footprint_radius: float = 0.0
+## Ponta do pescoço, no espaço do dino (Z negativo é para a frente): estende a área que a
+## flecha acerta. Vale só com footprint_radius; (0, 0, 0) = sem pescoço.
+@export var neck_tip: Vector3 = Vector3.ZERO
+## Que construções ele pode ferir: 1 palha e madeira, 2 também pedra. Metal, ninguém.
+## (O dano a estruturas ainda não existe; é o dado que ele vai usar.)
+@export_range(1, 2) var structure_tier: int = 1
+
+@export_group("Presença")
+## Com valor maior que 0, o passeio solta o rugido (som de ameaça), ouvido até esta distância.
+@export var roar_range: float = 0.0
+## Os passos tremem a câmera de quem está a até esta distância, em metros. 0 = não tremem.
+@export var step_shake_range: float = 0.0
+## Nome completo da animação de morte, quando o modelo não a traz com o animation_prefix
+## (o Apatosaurus do pacote veio com "Armature|Stegosaurus_Death"). Vazio = prefixo + Death.
+@export var death_animation: StringName
 
 
 @export_group("Montaria")

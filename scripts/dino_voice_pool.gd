@@ -25,8 +25,8 @@ static func speak(dino: Dino, kind: StringName) -> AudioStreamPlayer3D:
 	if not dino.is_inside_tree():
 		return null
 	var camera := dino.get_viewport().get_camera_3d()
-	if camera == null \
-			or camera.global_position.distance_squared_to(dino.global_position) > MAX_DISTANCE * MAX_DISTANCE:
+	var reach := maxf(MAX_DISTANCE, dino.species.roar_range)
+	if camera == null or camera.global_position.distance_squared_to(dino.global_position) > reach * reach:
 		return null
 	return _get_instance(dino.get_tree())._play(dino, kind)
 
@@ -73,6 +73,10 @@ func _play(dino: Dino, kind: StringName) -> AudioStreamPlayer3D:
 	player.stream = stream
 	player.pitch_scale = DinoVoices.pitch_for_scale(dino.get_growth_scale())
 	player.global_position = dino.global_position
+	# O rugido do caçador grande se ouve de longe; o tocador volta ao normal no próximo dono.
+	var reach := maxf(MAX_DISTANCE, dino.species.roar_range)
+	player.max_distance = reach
+	player.unit_size = UNIT_SIZE * pow(reach / MAX_DISTANCE, 1.5)
 	player.play()
 	return player
 

@@ -58,3 +58,4 @@ devour_meat_fraction = 0.25
 body_mass = 75.0
 never_hunts = Array[StringName]([&"compsognathus"])
 avoid_mass_ratio = 3.0
+prey_max_health = 450.0

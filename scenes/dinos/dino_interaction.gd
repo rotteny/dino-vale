@@ -47,6 +47,8 @@ func get_prompt() -> String:
 			if dino.get_growth_stage() == Dino.GrowthStage.BABY:
 				prompt += "\n" + tr("PROMPT_FEED_BABY")
 		return prompt + _get_mount_lines(is_mine)
+	if not dino.species.tameable:
+		return tr("NOTICE_TAME_NOT_YET")
 	if dino.taming.is_digesting():
 		return tr("PROMPT_DIGESTING").format({"dino": dino_name})
 	# Com a ração certa no inventário, o aviso mostra ela no lugar da comida comum.

@@ -27,14 +27,26 @@ static func is_much_bigger(hunter: DinoSpecies, other: DinoSpecies) -> bool:
 
 ## Vale como alvo? `attacked_hunter`: o alvo já atacou este caçador. `is_helpless`: nocauteado
 ## ou dormindo na doma. `health_fraction`: vida atual / máxima do alvo.
+## `max_health`: Vida máxima do alvo, para a faixa de presa do caçador (0 = não conferir).
 static func can_hunt(
-	hunter: DinoSpecies, prey: DinoSpecies, attacked_hunter: bool, is_helpless: bool, health_fraction: float
+	hunter: DinoSpecies, prey: DinoSpecies, attacked_hunter: bool, is_helpless: bool,
+	health_fraction: float, max_health: float = 0.0
 ) -> bool:
 	if hunter.never_hunts.has(prey.id):
 		return false
-	if not is_much_bigger(hunter, prey):
+	var is_opening := attacked_hunter or is_helpless or health_fraction < WEAK_HEALTH_FRACTION
+	if not is_opening and not is_in_prey_range(hunter, max_health):
+		return false
+	return is_opening or not is_much_bigger(hunter, prey)
+
+
+## A Vida máxima da presa cabe na faixa que este caçador procura?
+static func is_in_prey_range(hunter: DinoSpecies, max_health: float) -> bool:
+	if max_health <= 0.0:
 		return true
-	return attacked_hunter or is_helpless or health_fraction < WEAK_HEALTH_FRACTION
+	if hunter.prey_min_health > 0.0 and max_health < hunter.prey_min_health:
+		return false
+	return hunter.prey_max_health <= 0.0 or max_health <= hunter.prey_max_health
 
 
 ## Vale evitar (afastar-se de) este dino? Mesma regra da escolha de presa, só que o indefeso

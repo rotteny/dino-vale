@@ -18,6 +18,9 @@ SPECIES_TRICERATOPS,Trike,Trike
 SPECIES_STEGOSAURUS,Stego,Stego
 SPECIES_PARASAUROLOPHUS,Parasauro,Parasaur
 SPECIES_CARNOTAURUS,Carno,Carno
+SPECIES_TYRANNOSAURUS,Rex,Rex
+SPECIES_BRONTOSAURUS,Bronto,Bronto
+NOTICE_TAME_NOT_YET,Este animal ainda não pode ser domado,This animal can't be tamed yet
 NOTICE_DIED,Você morreu,You died
 ITEM_HERB,Planta venenosa,Poisonous plant
 PROMPT_FEED,[E] Alimentar {dino} ({item}),[E] Feed {dino} ({item})
