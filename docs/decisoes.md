@@ -400,3 +400,15 @@ DPS do Carnotauro 11,9 > 15,7 (Trike 13,4). Luta de selvagens, os dois batendo, 
 ## 2026-12-22: tempos de estrago de frutas e legumes são o máximo (bloco 104)
 
 O autor confirmou que "frutas em 20 min e legumes em 40 min" é o **máximo**. Como o estrago conta duas épocas (fresca → velha → estragada), a época caiu pela metade: frutas 600 s (estragam entre 10 e 20 min), legumes, assados e cozido 1200 s (entre 20 e 40 min). Na geladeira, 5x isso.
+
+## 2026-12-22: duração da comida por recipiente e comedouro com painel (bloco 105)
+
+**Estrago (regra do autor):** dentro da bolsa do dino a comida continua estragando e dura 2x mais que na mochila; no comedouro também dura 2x. Fatores: mochila 1x, bolsa 2x, comedouro 2x, geladeira 5x. Antes, nada estragava na bolsa (o item voltava fresco) e o comedouro estragava no ritmo normal.
+
+- O relógio de cada recipiente e a conta de fase que impede rejuvenescer ao mover ficaram num só lugar (`SpoilStore`); geladeira e comedouro compartilham o resto em `StorageBox` (estoque, pedidos ao host, save) e `StoragePanel` (tela).
+- A conta de fase arredonda contra o jogador: em trocas de muitas unidades ela pode envelhecer um pouco a mais, nunca a menos (comportamento que a geladeira já tinha).
+- O que estraga na bolsa fica lá como item estragado até o dono tirar (a tela mostra); não volta a entrar. Carne tirada de um corpo para a bolsa leva a idade do corpo, como já acontecia na mochila. O saque do corpo (`drain_to`) leva a idade junto.
+- **Sacolinha de morte:** o autor não falou; ficou no ritmo da mochila (1x). Antes a comida nela não estragava; agora o pacote guarda as velhas (`old`). Corpo e carcaça não mudaram. Item caído no chão por quebra de comedouro ou geladeira continua saindo fresco (como antes).
+- Save: a idade da bolsa vai em `bag_spoil`; comedouro ganhou `left` e `debt`. Em save antigo, o que está nas bolsas começa fresco.
+
+**Comedouro (regra do autor):** o [E] não despeja mais tudo; abre uma tela como a da geladeira, com mochila de um lado e cocho do outro, e o jogador escolhe o que e quanto (1, 10 ou tudo), e pode tirar de volta. Aceita só comida (`food_value > 0`); a estragada só sai. O host confere quem, distância, item, quantidade e espaço. Capacidade segue 60. Substitui a nota anterior de que o [E] passava toda a comida e que não havia como tirar.

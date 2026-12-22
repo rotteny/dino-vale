@@ -2,7 +2,7 @@ class_name LootRules
 extends RefCounted
 ## Regras dos pertences que o jogador deixa ao morrer. O "pacote" é um dicionário
 ## compatível com JSON: {"items": {id: quantidade}, "slots": [9 ids], "equipped": id,
-## "worn": {"chest": id, ...}, "restoring": bool, "eggs": [estado, ...] (um por unidade de ovo)}. "restoring" marca que o dono já começou a
+## "worn": {"chest": id, ...}, "old": {id: quantas são velhas, veja SpoilRules}, "restoring": bool, "eggs": [estado, ...] (um por unidade de ovo)}. "restoring" marca que o dono já começou a
 ## vestir de volta (uma pegada parcial não perde o que falta vestir na próxima).
 ## Os itens do jogo só têm quantidade (não há durabilidade):
 ## tudo o que cada item tem de estado é a quantidade e onde ele estava (barra, mão, corpo).
@@ -15,7 +15,7 @@ const WORN_KEYS: Array[String] = ["chest", "legs", "feet", "off_hand"]
 
 
 static func empty_pack() -> Dictionary:
-	return {"items": {}, "slots": [], "equipped": "", "worn": {}, "restoring": false, "eggs": []}
+	return {"items": {}, "old": {}, "slots": [], "equipped": "", "worn": {}, "restoring": false, "eggs": []}
 
 
 ## Pacote sem itens: não há o que guardar (barra e corpo só apontam para itens).
@@ -63,6 +63,9 @@ static func sanitize(raw: Variant) -> Dictionary:
 		items[egg_id] = int(items.get(egg_id, 0)) + 1
 	pack["eggs"] = eggs
 	pack["items"] = items
+	var raw_old: Variant = source.get("old")
+	if raw_old is Dictionary:
+		pack["old"] = SpoilRules.sanitize(items, raw_old)
 	pack["slots"] = _sanitize_slots(source.get("slots"))
 	var equipped := _sanitize_id(source.get("equipped"))
 	pack["equipped"] = equipped if (pack["slots"] as Array).has(equipped) else ""
@@ -86,6 +89,9 @@ static func take_all(player: Player) -> Dictionary:
 	var items: Dictionary[ItemData, int] = player.inventory.get_items()
 	for item in items:
 		(pack["items"] as Dictionary)[String(item.id)] = items[item]
+		var old := player.inventory.get_old_amount(item)
+		if old > 0:
+			(pack["old"] as Dictionary)[String(item.id)] = old
 	pack["eggs"] = player.inventory.get_egg_save_data()
 	var hotbar_data := player.hotbar.get_save_data()
 	pack["slots"] = hotbar_data["slots"]
@@ -108,6 +114,7 @@ static func take_all(player: Player) -> Dictionary:
 static func give_to(pack: Dictionary, player: Player, is_owner: bool) -> int:
 	var moved := 0
 	var items: Dictionary = pack["items"]
+	var old: Dictionary = pack.get("old", {})
 	var ids: Array = items.keys()
 	ids.sort()
 	for id: String in ids:
@@ -118,12 +125,10 @@ static func give_to(pack: Dictionary, player: Player, is_owner: bool) -> int:
 		if item.is_egg():
 			continue
 		var amount := int(items[id])
-		var accepted := player.inventory.add_item(item, amount)
+		var accepted := player.inventory.add_item_split(item, amount, SpoilRules.old_of(items, old, id))
 		moved += accepted
-		if accepted >= amount:
-			items.erase(id)
-		else:
-			items[id] = amount - accepted
+		# A velha saiu primeiro.
+		SpoilRules.take(items, old, id, accepted)
 	moved += _give_eggs(pack, player)
 	if is_owner:
 		_restore_gear(pack, player)

@@ -248,7 +248,8 @@ func _take_with_yield(body: Dino, kind: Carcass.Kind, item: ItemData, yield_mult
 	var bag := dino.bag
 	if count > bag.get_room_for(item) or not body.carcass.take_one(kind):
 		return false
-	if bag.add(item, count) != count:
+	# A carne leva a idade do corpo, como na mochila (os outros materiais não estragam).
+	if bag.add_aged(item, count, body.carcass.get_age_seconds()) != count:
 		# Não deve acontecer (a sobra foi conferida): se acontecer, o erro aparece em vez de sumir item.
 		push_error("StrikeGatherer: a carga recusou %d de %s depois de conferir o espaço" % [count, item.id])
 	_remainders[key] = maxf(total - float(count), 0.0)

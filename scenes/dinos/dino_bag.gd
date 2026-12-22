@@ -10,6 +10,9 @@ extends Node
 ## Mover item é uma troca no mesmo instante (gasta de um lado e soma no outro),
 ## então nada duplica nem se perde. O conteúdo vai no save do dino e, com ele
 ## morto, sai junto com o saque do corpo (Dino.harvest).
+##
+## A comida aqui dentro continua estragando, 2x mais devagar que na mochila (regra do autor,
+## SpoilStore). O que estraga fica na bolsa como item podre até alguém tirar.
 
 ## O conteúdo mudou (nos dois lados).
 signal changed
@@ -34,10 +37,16 @@ const MAX_STORED: int = 100000
 const CARGO_SEND_SECONDS: float = 0.5
 ## Segundos mínimos entre dois avisos de "carga cheia" ao cavaleiro.
 const FULL_NOTICE_SECONDS: float = 4.0
+## Quantas vezes mais devagar que na mochila a comida estraga aqui.
+const SPOIL_SLOWDOWN: float = 2.0
 
 var dino: Dino
 
 var _items: Dictionary[ItemData, int] = {}
+## Quantas unidades de cada perecível são velhas (só no host; veja SpoilRules).
+var _old: Dictionary[ItemData, int] = {}
+## Só no host: o relógio de estrago da bolsa.
+var _spoil := SpoilStore.new(SPOIL_SLOWDOWN)
 ## Quem hospeda: relógio, para espaçar o aviso de carga cheia e a linha de carga.
 var _clock: float = 0.0
 var _last_full_notice: float = -1000000.0
@@ -66,6 +75,7 @@ func _physics_process(delta: float) -> void:
 
 ## Faz o relógio andar `delta` segundos. Público para os testes não esperarem quadros.
 func tick(delta: float) -> void:
+	_tick_spoil(delta)
 	_clock += delta
 	if _clock < _next_cargo_send:
 		return
@@ -79,6 +89,27 @@ func tick(delta: float) -> void:
 		_cargo_dirty = false
 		_next_cargo_send = _clock + CARGO_SEND_SECONDS
 		_send_cargo(rider)
+
+
+## Só quem hospeda: a comida envelhece e estraga.
+func _tick_spoil(delta: float) -> void:
+	if not multiplayer.is_server():
+		return
+	var clock := SpoilStore.find_clock(get_tree())
+	var turned := false
+	for item: ItemData in _items.keys():
+		if not item.is_perishable():
+			continue
+		for i in _spoil.advance(item, delta, clock):
+			SpoilRules.turn(_items, _old, item, item.spoils_into)
+			turned = true
+	if turned:
+		_announce()
+
+
+## Quantas unidades do item são velhas (só no host).
+func get_old_amount(item: ItemData) -> int:
+	return SpoilRules.old_of(_items, _old, item)
 
 
 ## Id de par de quem está montado neste dino, ou 0 se ninguém. Só quem hospeda.
@@ -196,8 +227,27 @@ func add(item: ItemData, amount: int) -> int:
 		return 0
 	var accepted := clampi(mini(amount, get_room_for(item)), 0, MAX_STORED)
 	if accepted > 0:
+		if item.is_perishable() and get_amount(item) <= 0:
+			_spoil.start(item, SpoilStore.find_clock(get_tree()))
 		_items[item] = get_amount(item) + accepted
 		_announce()
+	return accepted
+
+
+## Como add, para o que já tem `age_seconds` de idade (carne tirada de um corpo): abaixo de
+## 1 época entra fresco, de 1 a 2 entra velho e acima de 2 entra podre, como na mochila.
+func add_aged(item: ItemData, amount: int, age_seconds: float) -> int:
+	if not item.is_perishable():
+		return add(item, amount)
+	if not multiplayer.is_server():
+		return 0
+	var accepted := clampi(mini(amount, get_room_for(item)), 0, MAX_STORED)
+	if accepted <= 0:
+		return 0
+	if get_amount(item) <= 0:
+		_spoil.start(item, SpoilStore.find_clock(get_tree()))
+	SpoilRules.add_aged(_items, _old, item, item.spoils_into, accepted, age_seconds / item.spoil_epoch_seconds)
+	_announce()
 	return accepted
 
 
@@ -207,9 +257,8 @@ func remove(item: ItemData, amount: int) -> int:
 		return 0
 	var taken := clampi(mini(amount, get_amount(item)), 0, MAX_STORED)
 	if taken > 0:
-		_items[item] -= taken
-		if _items[item] <= 0:
-			_items.erase(item)
+		# A velha sai primeiro.
+		SpoilRules.take(_items, _old, item, taken)
 		_announce()
 	return taken
 
@@ -217,8 +266,7 @@ func remove(item: ItemData, amount: int) -> int:
 ## Só quem hospeda. Passa tudo o que couber para o inventário (saque do corpo).
 func drain_to(inventory: Inventory) -> void:
 	for item: ItemData in get_items():
-		var got := inventory.add_item(item, get_amount(item))
-		remove(item, got)
+		_move_out(inventory, item, get_amount(item))
 
 
 ## Motivo (chave de aviso) pelo qual o jogador não pode mexer na bolsa agora, ou
@@ -286,7 +334,8 @@ func request_move(item_id: String, amount: int, into_bag: bool) -> void:
 		print("[bag] pedido descartado de %d: fora da faixa (quantidade %d, id com %d letras)" % [sender, amount, item_id.length()])
 		return
 	var item := Catalog.find_item(StringName(item_id))
-	if item == null or not is_allowed(item):
+	# Para dentro, só o que a espécie carrega. Para fora, também o que apodreceu aqui.
+	if item == null or (not is_allowed(item) and (into_bag or get_amount(item) <= 0)):
 		_reply(sender, "NOTICE_BAG_WRONG_ITEM")
 		return
 	if into_bag:
@@ -303,17 +352,46 @@ func _put(player: Player, item: ItemData, amount: int, sender: int) -> void:
 	if count <= 0:
 		_reply(sender, "NOTICE_BAG_FULL")
 		return
+	var old_part := mini(player.inventory.get_old_amount(item), count)
+	var had := get_amount(item) > 0
 	var cost: Dictionary[ItemData, int] = {item: count}
-	if player.inventory.spend(cost):
+	if not player.inventory.spend(cost):
+		return
+	if not item.is_perishable():
 		add(item, count)
+		return
+	var aged := _spoil.put(item, count, old_part, had, SpoilStore.find_clock(get_tree()))
+	if aged.x > 0:
+		_items[item.spoils_into] = get_amount(item.spoils_into) + aged.x
+	if aged.y + aged.z > 0:
+		_items[item] = get_amount(item) + aged.y + aged.z
+	if aged.y > 0:
+		_old[item] = get_old_amount(item) + aged.y
+	_announce()
 
 
 func _take(player: Player, item: ItemData, amount: int) -> void:
-	var count := mini(amount, get_amount(item))
+	_move_out(player.inventory, item, amount)
+
+
+## Passa da bolsa para a mochila, conservando a idade. Mochila sem espaço: só sai o que cabe,
+## o resto fica na bolsa (e o dono é avisado do peso).
+func _move_out(inventory: Inventory, item: ItemData, amount: int) -> void:
+	var count := mini(mini(amount, get_amount(item)), inventory.get_room_for(item))
 	if count <= 0:
 		return
-	# Inventário cheio: só sai o que cabe, o resto fica na bolsa (e o dono é avisado do peso).
-	remove(item, player.inventory.add_item(item, count))
+	if not item.is_perishable():
+		remove(item, inventory.add_item(item, count))
+		return
+	var old_part := mini(get_old_amount(item), count)
+	var aged := _spoil.leave(item, count, old_part, SpoilStore.find_clock(get_tree()))
+	SpoilRules.take(_items, _old, item, count)
+	var rotted := aged.x - inventory.add_item(item.spoils_into, aged.x)
+	# A comida estragada que não couber na mochila fica na bolsa.
+	if rotted > 0:
+		_items[item.spoils_into] = get_amount(item.spoils_into) + rotted
+	inventory.add_item_split(item, aged.y + aged.z, aged.y)
+	_announce()
 
 
 func _get_sender() -> int:
@@ -376,7 +454,7 @@ func _receive_contents(amounts: Dictionary, capacity: float, grant: bool) -> voi
 	_items.clear()
 	for id: Variant in amounts:
 		var item := Catalog.find_item(StringName(str(id)))
-		if item != null and is_allowed(item):
+		if item != null and (is_allowed(item) or SpoilStore.is_rotten_form(item)):
 			_items[item] = clampi(DinoGenes.to_int(amounts[id], 0), 0, MAX_STORED)
 	changed.emit()
 	if grant:
@@ -403,22 +481,41 @@ func get_save_data() -> Dictionary:
 	return data
 
 
+## Idade do conteúdo, à parte do save do conteúdo (save antigo não tem: tudo fresco).
+func get_spoil_save_data() -> Dictionary:
+	var old := {}
+	for item: ItemData in _old:
+		old[String(item.id)] = _old[item]
+	return {"old": old, "left": _spoil.get_left_data(), "debt": _spoil.get_debt_data()}
+
+
 ## Devolve o conteúdo do save. Dado de fora: ignora item desconhecido ou que a
 ## espécie não aceita, quantidade inválida, e corta o que passar da capacidade.
 ## Roda depois de os genes estarem prontos (a capacidade depende da Carga).
-func load_save_data(data: Variant) -> void:
+func load_save_data(data: Variant, spoil_data: Variant = null) -> void:
 	_items.clear()
+	_old.clear()
+	var spoil: Dictionary = spoil_data if spoil_data is Dictionary else {}
+	var saved_old: Variant = spoil.get("old")
 	if data is Dictionary:
 		for id: Variant in data:
 			if not (id is String or id is StringName):
 				continue
 			var item := Catalog.find_item(StringName(id))
-			if not is_allowed(item):
+			if item == null:
 				continue
 			var amount := mini(DinoGenes.to_int(data[id], 0), MAX_STORED)
-			amount = mini(amount, get_room_for(item))
-			if amount > 0:
-				_items[item] = amount
+			# O que apodreceu na bolsa volta mesmo não sendo coisa que a espécie carrega.
+			if is_allowed(item) or not SpoilStore.is_rotten_form(item):
+				amount = mini(amount, get_room_for(item))
+			if amount <= 0:
+				continue
+			_items[item] = amount
+			if item.is_perishable() and saved_old is Dictionary:
+				var old := clampi(DinoGenes.to_int((saved_old as Dictionary).get(String(item.id)), 0), 0, amount)
+				if old > 0:
+					_old[item] = old
+	_spoil.load_data(spoil.get("left"), spoil.get("debt"))
 	_band_cache = -1
 	changed.emit()
 

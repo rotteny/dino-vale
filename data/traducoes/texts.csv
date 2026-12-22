@@ -54,7 +54,7 @@ ITEM_FIBER,Fibra,Fiber
 PROMPT_PICK_BUSH,"[E] Colher arbusto ({items})","[E] Pick bush ({items})"
 MENU_NEW_WORLD,Começar um mundo novo (o atual vira cópia de segurança),Start a new world (the current one is kept as a backup)
 RECIPE_FEEDER,Comedouro,Feeder
-PROMPT_FILL_FEEDER,[E] Abastecer comedouro ({count}/{capacity}),[E] Fill feeder ({count}/{capacity})
+PROMPT_FILL_FEEDER,[E] Comedouro ({count}/{capacity}),[E] Feeder ({count}/{capacity})
 PROMPT_FOOD,Comida: {percent}%,Food: {percent}%
 ITEM_WOOD,Madeira,Wood
 ITEM_THATCH,Palha,Thatch
@@ -682,3 +682,11 @@ ITEM_SADDLE_ANKYLOSAURUS_2,Sela de couro de Anky,Leather Anky saddle
 RECIPE_SADDLE_ANKYLOSAURUS_2,Sela de couro de Anky,Leather Anky saddle
 ITEM_SADDLE_ANKYLOSAURUS_3,Sela reforçada de Anky,Reinforced Anky saddle
 RECIPE_SADDLE_ANKYLOSAURUS_3,Sela reforçada de Anky,Reinforced Anky saddle
+BAG_PUT_N,Pôr {n},Put {n}
+BAG_TAKE_N,Tirar {n},Take {n}
+FEEDER_TITLE,Comedouro,Feeder
+FEEDER_INSIDE_TITLE,No cocho {current}/{max},In the feeder {current}/{max}
+FEEDER_HINT,"Só comida. No cocho ela estraga 2x mais devagar.","Food only. In the feeder it spoils 2x slower."
+NOTICE_FEEDER_FULL,O comedouro está cheio,The feeder is full
+NOTICE_FEEDER_NOT_NOW,O comedouro não pode ser usado agora,The feeder can't be used right now
+NOTICE_FEEDER_SPOILED,Um pouco da comida estragou na troca,Some food spoiled while moving it

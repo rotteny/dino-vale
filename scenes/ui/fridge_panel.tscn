@@ -41,39 +41,45 @@ text = "SAWMILL_CLOSE_HINT"
 
 [node name="TitleSeparator" type="HSeparator" parent="Rows"]
 
-[node name="Columns" type="HBoxContainer" parent="Rows"]
+[node name="Scroll" type="ScrollContainer" parent="Rows"]
+custom_minimum_size = Vector2(0, 380)
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Columns" type="HBoxContainer" parent="Rows/Scroll"]
+size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
 theme_override_constants/separation = 14
 
-[node name="YouColumn" type="VBoxContainer" parent="Rows/Columns"]
+[node name="YouColumn" type="VBoxContainer" parent="Rows/Scroll/Columns"]
 custom_minimum_size = Vector2(320, 0)
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="YouTitle" type="Label" parent="Rows/Columns/YouColumn"]
+[node name="YouTitle" type="Label" parent="Rows/Scroll/Columns/YouColumn"]
 theme_override_font_sizes/font_size = 20
 text = "BAG_YOU_TITLE"
 
-[node name="YouList" type="VBoxContainer" parent="Rows/Columns/YouColumn"]
+[node name="YouList" type="VBoxContainer" parent="Rows/Scroll/Columns/YouColumn"]
 unique_name_in_owner = true
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="Separator" type="VSeparator" parent="Rows/Columns"]
+[node name="Separator" type="VSeparator" parent="Rows/Scroll/Columns"]
 
-[node name="MachineColumn" type="VBoxContainer" parent="Rows/Columns"]
+[node name="MachineColumn" type="VBoxContainer" parent="Rows/Scroll/Columns"]
 custom_minimum_size = Vector2(320, 0)
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="InsideTitle" type="Label" parent="Rows/Columns/MachineColumn"]
+[node name="InsideTitle" type="Label" parent="Rows/Scroll/Columns/MachineColumn"]
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 20
 
-[node name="InsideList" type="VBoxContainer" parent="Rows/Columns/MachineColumn"]
+[node name="InsideList" type="VBoxContainer" parent="Rows/Scroll/Columns/MachineColumn"]
 unique_name_in_owner = true
 mouse_filter = 2
 theme_override_constants/separation = 4

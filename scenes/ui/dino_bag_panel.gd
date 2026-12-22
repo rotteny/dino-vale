@@ -211,7 +211,13 @@ func _fill(list: VBoxContainer, amounts: Dictionary[ItemData, int], is_bag: bool
 		list.remove_child(child)
 		child.queue_free()
 	var shown := 0
-	for item in _dino.species.get_carry_items():
+	var listed: Array = _dino.species.get_carry_items().duplicate()
+	# O que apodreceu na bolsa não está na lista de carga, mas precisa poder sair.
+	if is_bag:
+		for item: ItemData in amounts:
+			if not listed.has(item):
+				listed.append(item)
+	for item: ItemData in listed:
 		var amount: int = amounts.get(item, 0)
 		if amount > 0:
 			list.add_child(_make_row(item, amount, is_bag))

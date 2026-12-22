@@ -4,7 +4,8 @@ extends Interactable
 ## estava vestido. Qualquer jogador pode pegar. Não some com o tempo; só some vazia.
 ##
 ## O conteúdo é do host: nunca vai pela rede (os outros computadores só sabem de quem é e
-## onde está). Quem hospeda vigia o lugar dela: se o chão sumir, ou ela ficar dentro de
+## onde está). A comida aqui dentro estraga no mesmo ritmo da mochila (grupo `spoilers`).
+## Quem hospeda vigia o lugar dela: se o chão sumir, ou ela ficar dentro de
 ## algo sólido ou fora do mapa, ela é posta de novo num lugar alcançável.
 
 const GROUP: StringName = &"loot_bags"
@@ -29,6 +30,7 @@ var _check_left: float = CHECK_SECONDS
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	add_to_group(SpoilClock.GROUP)
 	_build_visual()
 	set_physics_process(multiplayer.is_server())
 
@@ -59,6 +61,15 @@ func tick_eggs(delta: float) -> void:
 			items.erase(id)
 	if LootRules.is_empty(_pack):
 		queue_free()
+
+
+## Chamado pelo SpoilClock na virada de época: a comida velha da sacolinha estraga.
+func on_epoch_turned(item: ItemData) -> void:
+	if not multiplayer.is_server() or not item.is_perishable() or is_queued_for_deletion():
+		return
+	var old: Dictionary = _pack.get("old", {})
+	SpoilRules.turn(_pack["items"], old, String(item.id), String(item.spoils_into.id))
+	_pack["old"] = old
 
 
 func get_prompt() -> String:

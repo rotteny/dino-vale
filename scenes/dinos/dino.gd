@@ -2539,6 +2539,7 @@ func get_save_data() -> Dictionary:
 		"behavior": Defender.mode_name(behavior),
 		"watch": watch_mode,
 		"bag": bag.get_save_data() if bag != null else {},
+		"bag_spoil": bag.get_spoil_save_data() if bag != null else {},
 		"herd": herd.to_dict() if herd != null else {},
 	}
 	if health.is_dead():
@@ -2586,7 +2587,7 @@ func load_save_data(data: Dictionary) -> void:
 	food = data.get("food", species.max_food)
 	# Save antigo não tem bolsa: ela volta vazia. Depois dos genes, que dão a capacidade.
 	if bag != null:
-		bag.load_save_data(data.get("bag"))
+		bag.load_save_data(data.get("bag"), data.get("bag_spoil"))
 	if data.get("dead") == true or health.is_dead():
 		_restore_corpse(data)
 	elif taming.is_tamed():
