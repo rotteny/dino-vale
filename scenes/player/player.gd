@@ -413,7 +413,8 @@ func receive_alert(kind: int, bearing: int, distance: int) -> void:
 ## Numa briga enorme, o que passa do teto por segundo é descartado, menos os golpes dele mesmo.
 func send_hit_effect(point: Vector3, amount: float, kind: int, key: int, own: bool, sound: int = -1) -> void:
 	var owner_id := get_multiplayer_authority()
-	if owner_id != multiplayer.get_unique_id() and owner_id not in multiplayer.get_peers():
+	# Não confiável: quem está entrando ainda não tem este nó (ver ReadyPeers).
+	if not ReadyPeers.can_receive(self, owner_id):
 		return
 	var frame := Engine.get_physics_frames()
 	if frame - _effect_window_start >= Engine.physics_ticks_per_second:

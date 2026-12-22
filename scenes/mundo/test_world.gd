@@ -35,6 +35,7 @@ var _initial_pickups: Array[Dictionary] = []
 ## O que o save guarda de cada jogador, pelo nome, inclusive de quem saiu.
 var _player_saves: Dictionary = {}
 var _chat: ChatRelay
+var _ready_peers: ReadyPeers
 var _garden: GardenManager
 var _dung: DungManager
 ## Morte, sacolinha de pertences e renascimento (só quem hospeda decide).
@@ -64,6 +65,10 @@ var population: WildPopulation
 
 func _enter_tree() -> void:
 	add_to_group(Network.WORLD_GROUP)
+	_ready_peers = ReadyPeers.new()
+	_ready_peers.name = "ReadyPeers"
+	_ready_peers.players = $Players
+	add_child(_ready_peers)
 	_chat = ChatRelay.new()
 	_chat.name = "ChatRelay"
 	_chat.name_resolver = _get_player_name
@@ -192,6 +197,10 @@ func _ready() -> void:
 	if not multiplayer.is_server():
 		_player_hud.show_connecting()
 		multiplayer.connected_to_server.connect(_on_connected_to_server)
+		# Carga lenta: a conexão pode ter terminado antes de o mundo entrar na árvore, e o
+		# sinal já passou. Sem isto o pedido de entrada nunca saía.
+		if multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED:
+			_on_connected_to_server()
 		return
 	population = WildPopulation.new(layout, spawn_dino_by_id, _players)
 	var saved := SaveGame.read()
@@ -566,6 +575,8 @@ func _on_egg_hatched(birth: Dictionary, egg: FertileEgg) -> void:
 func _on_player_ready(player: Player) -> void:
 	if player.is_multiplayer_authority():
 		_player_hud.bind_player(player)
+		if not multiplayer.is_server():
+			_ready_peers.confirm()
 	if multiplayer.is_server():
 		player.builder.structure_built.connect(_on_structure_built.bind(player))
 		player.builder.structure_replaced.connect(_on_structure_replaced)

@@ -80,7 +80,7 @@ func attack() -> void:
 	if _cooldown_left > 0.0 or not player.stamina.spend_stamina(stamina):
 		return
 	_cooldown_left = tool.tool_cooldown if tool else cooldown
-	_show_swing.rpc()
+	ReadyPeers.send(self, &"_show_swing")
 	_request_hit.rpc_id(1, player.get_facing())
 
 
@@ -135,7 +135,7 @@ func _strike_resource(target: Node3D, tool: ItemData, direction: Vector3) -> voi
 	var gain := tool.get_tool_yield(group) if not group.is_empty() else null
 	if gain == null:
 		return
-	_show_hit.rpc(target.get_path(), direction)
+	ReadyPeers.send(self, &"_show_hit", [target.get_path(), direction])
 	# Trocar de ferramenta no mesmo alvo também zera a conta (cada uma tem a sua).
 	if gain != _hit_yield:
 		_hit_yield = gain

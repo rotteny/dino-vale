@@ -421,3 +421,13 @@ O autor confirmou que "frutas em 20 min e legumes em 40 min" é o **máximo**. C
 **Cuidado do Parasauro:** só com o modo vigilante ligado (autor; o "modo protetor" é ele), perto (4 m da borda do corpo) ou na mira de um Parasauro seu em condição de cuidar (o cuidado em si continua valendo sempre), aparecem o anel do raio dele (azul) e um ícone sobre os filhotes e jovens que ele cuida (`is_cared`, que já respeita o limite de 6). Com a tela do dino aberta o jogador está perto, então não há ligação com o HUD. No cliente, com dois Parasauros sobrepostos, o filhote cuidado por um pode mostrar o ícone ao olhar o outro (a rede não diz quem cuida).
 
 Tudo local e visual, sem rede nova; a conta roda a cada 0,3 s (`RangeMarks`).
+
+## 2026-12-22: entrada em rede sem "Node not found" (bloco 108)
+
+**Causa:** o jogador que entra recebe o mundo inteiro e o próprio personagem pelo canal confiável, que leva alguns quadros. Os RPCs não confiáveis (`Player.receive_hit_effect`, o braço em `MeleeAttack._show_swing` e a árvore que treme em `_show_hit`) vão por outro canal do ENet, que não espera essa fila: o efeito de uma briga perto do ponto de nascimento chegava antes do nó (`Node not found: TestWorld/Players/<id>`, em rajadas).
+
+**Correção:** `ReadyPeers` (`scripts/ready_peers.gd`). O cliente confirma quando o próprio jogador nasce (tudo enviado antes já chegou), o host registra e avisa os demais, e os RPCs não confiáveis de nó de jogador só vão para quem está nessa lista (`ReadyPeers.send` no lugar de `.rpc()`). Antes disso, quem entra só perde efeitos visuais. RPC confiável não precisa: chega em ordem com o spawn. **Regra para o futuro:** RPC não confiável em nó criado por `MultiplayerSpawner` passa pelo `ReadyPeers`. Trocar os efeitos para confiável foi descartado: numa briga grande, um pacote perdido atrasaria o resto do canal.
+
+**Limite conhecido:** a lista confirma o jogador de quem entra, não cada jogador criado depois para quem já estava; um terceiro que entra num PC muito atrasado poderia, em teoria, repetir a mensagem uma vez.
+
+**Junto, outra corrida da entrada:** se a conexão terminava antes de o mundo entrar na árvore (carga lenta), o sinal `connected_to_server` passava sem ninguém ouvir e o pedido de entrada nunca saía (o cliente ficava sem personagem). `TestWorld._ready` agora pede a entrada na hora quando a conexão já está de pé.
