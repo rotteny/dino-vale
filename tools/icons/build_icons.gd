@@ -212,14 +212,18 @@ func _icon_hide() -> void:
 
 
 func _icon_charcoal() -> void:
-	var coal := Color("34302d")
-	c.part(c.pts([7, 44, 12, 32, 24, 29, 33, 39, 30, 52, 16, 56]), coal)
-	c.part(c.pts([22, 25, 31, 10, 46, 12, 50, 28, 38, 36, 27, 34]), coal.lightened(0.08))
-	c.part(c.pts([32, 40, 44, 32, 57, 39, 56, 52, 43, 58, 33, 52]), coal)
-	for l: Array in [[31, 15, 40, 19, 43, 27], [13, 40, 21, 38, 25, 47], [40, 43, 49, 42, 50, 50]]:
-		c.line(l, 1.4, Color("7b746d"))
-	c.dot(31, 46, 2.0, FLAME)
-	c.dot(38, 28, 1.4, FLAME_CORE)
+	# Clara o bastante para não sumir no couro escuro do HUD, com a face de cima em cinza.
+	var coal := Color("645c57")
+	var face := Color("a39b94")
+	c.part(c.pts([4, 43, 10, 30, 24, 26, 34, 38, 31, 55, 14, 59]), coal)
+	c.part(c.pts([19, 24, 29, 6, 47, 8, 54, 28, 40, 38, 27, 34]), coal.lightened(0.1))
+	c.part(c.pts([31, 40, 44, 29, 60, 37, 59, 54, 44, 61, 32, 54]), coal)
+	for facet: Array in [[30, 9, 44, 10, 40, 18, 28, 18], [11, 32, 23, 29, 27, 36, 15, 39], [44, 33, 56, 38, 49, 43, 39, 39]]:
+		c.flat(c.pts(facet), face)
+	c.dot(30, 47, 3.6, FLAME)
+	c.dot(30, 47, 1.6, FLAME_CORE)
+	c.dot(40, 28, 3.0, FLAME)
+	c.dot(40, 28, 1.3, FLAME_CORE)
 
 
 func _icon_dung() -> void:
@@ -508,15 +512,26 @@ func _icon_axe() -> void:
 
 
 func _icon_pickaxe() -> void:
-	_handle()
-	c.part(c.pts([14, 11, 30, 7, 45, 12, 54, 21, 58, 37, 55, 49, 50, 35, 44, 27, 36, 20, 26, 15]), IRON)
-	c.part(c.seg(38, 17, 47, 26, 6.0), LEATHER)
+	_pick_head(Color("b9b4a8"), Color("e6e2d8"))
+	c.part(c.seg(37, 17, 47, 27, 8.0), LEATHER)
+
+
+## Cabo e cabeça de picareta: cabo grosso e claro e cabeça em meia-lua larga, que ainda se lê a
+## 32 px na barra rápida.
+func _pick_head(metal: Color, edge: Color) -> void:
+	c.part(c.seg(12, 55, 42, 23, 10.0), WOOD_LIGHT)
+	c.line([14, 49, 21, 56], 3.0, BARK)
+	c.part(c.pts([6, 15, 17, 6, 32, 4, 47, 10, 56, 20, 61, 34, 59, 56, 49, 43, 43, 33, 33, 24, 22, 18]), metal)
+	c.line([13, 14, 24, 9, 34, 9, 46, 15], 3.0, edge)
 
 
 func _icon_bow() -> void:
-	c.group(c.path([14, 8, 29, 9, 43, 16, 52, 27, 55, 40, 56, 52], 6.0), WOOD)
-	c.line([14, 9, 56, 52], 1.8, BONE)
-	c.part(c.seg(40, 15, 51, 27, 8.0), LEATHER)
+	c.line([13, 9, 55, 53], 3.6, Color("f4eedb"))
+	c.group(c.path([11, 9, 28, 6, 44, 13, 53, 24, 58, 40, 55, 55], 9.5), Color("c4813f"))
+	c.line([17, 7, 29, 7, 42, 13], 2.2, Color("ecbd7c"))
+	c.part(c.seg(42, 14, 52, 24, 12.0), RED)
+	c.line([42, 21, 49, 14], 1.8, Color("6e1f1a"))
+	c.line([46, 25, 53, 18], 1.8, Color("6e1f1a"))
 
 
 func _arrow(head: Color, feather: Color, pointed: bool) -> void:
@@ -541,11 +556,14 @@ func _icon_arrow_sleep() -> void:
 
 
 func _icon_canteen() -> void:
-	c.group(c.path([20, 27, 10, 14, 26, 6, 50, 12, 46, 28], 3.6), BARK)
-	c.part(c.seg(32, 21, 32, 12, 10.0), WOOD)
-	c.part(c.oval(32, 40, 21, 19), LEATHER)
-	c.part(c.oval(32, 40, 13, 12), LEATHER.lightened(0.14))
-	c.part(c.pts([32, 31, 38, 41, 36, 47, 28, 47, 26, 41]), WATER)
+	# Alça e couro claros: o couro escuro sumia no fundo do HUD.
+	c.group(c.path([15, 32, 9, 16, 22, 6, 42, 6, 55, 16, 49, 32], 6.0), Color("d8b47e"))
+	c.part(c.seg(32, 22, 32, 14, 14.0), WOOD_LIGHT)
+	c.part(c.seg(27, 11, 37, 11, 7.0), Color("e8dfc6"))
+	c.part(c.oval(32, 40, 23, 21), Color("c0773f"))
+	c.part(c.oval(32, 40, 15, 14), Color("e3a869"))
+	c.part(c.pts([32, 28, 41, 41, 38, 49, 32, 51, 26, 49, 23, 41]), Color("4fb4ee"))
+	c.dot(29, 43, 2.4, Color("e4f5ff"))
 
 
 func _icon_shirt_fiber() -> void:
@@ -667,12 +685,9 @@ func _icon_axe_hardened() -> void:
 
 
 func _icon_pickaxe_hardened() -> void:
-	var flint := Color("4a5058")
-	_handle()
-	c.part(c.pts([11, 11, 30, 5, 46, 10, 56, 20, 61, 39, 55, 53, 49, 36, 43, 28, 35, 20, 24, 15]), flint)
-	c.line([15, 11, 30, 8, 44, 12], 1.8, Color("c9d4dc"))
-	c.line([34, 17, 46, 30], 3.0, BONE)
-	c.line([39, 14, 50, 26], 3.0, BONE)
+	_pick_head(Color("5f7f9e"), Color("c4dcee"))
+	c.line([32, 17, 46, 31], 4.0, BONE)
+	c.line([39, 12, 52, 26], 4.0, BONE)
 
 
 ## A sela de couro: a mesma da espécie, com tachas de couro claro na manta.
@@ -701,54 +716,111 @@ func _icon_saddle_carnotaurus_2() -> void:
 	_studs()
 
 
-# --- Peças da grade: palha e madeira com a mesma forma ---
+# --- Peças da grade: mesma silhueta geral, material diferente ---
+# Palha: feixes em pé, bordas desfiadas e cordas. Madeira: tábuas largas, frestas escuras e
+# pregos. A 32 px a diferença está no contorno e na direção das linhas, não só na cor.
 
-func _weave(thatch: bool, values: Array) -> void:
-	for l: Array in values:
-		c.line(l, 1.6, STRAW_DARK if thatch else BARK)
+const BOARD := Color("a96f3d")
+const BOARD_GAP := Color("3a2414")
+const NAIL := Color("e6e2d8")
+
+
+## Feixe em pé com as duas pontas desfiadas.
+func _tuft(x: float, top: float, bottom: float, width: float, color: Color) -> void:
+	var half := width / 2.0
+	c.part(c.pts([
+		x - half, top + 6, x - half * 0.6, top, x - half * 0.15, top + 5, x + half * 0.35, top - 2, x + half * 0.6, top + 5,
+		x + half, top + 1, x + half, bottom - 5, x + half * 0.5, bottom + 1, x + half * 0.1, bottom - 5,
+		x - half * 0.4, bottom, x - half * 0.65, bottom - 5, x - half, bottom - 1,
+	]), color)
+	c.line([x, top + 9, x - 0.5, bottom - 8], 1.6, STRAW_DARK)
 
 
 func _floor(thatch: bool) -> void:
-	var color := STRAW if thatch else WOOD_LIGHT
+	var color := Color("edc55a") if thatch else BOARD
 	c.part(c.pts([4, 32, 32, 46, 32, 56, 4, 42]), color.darkened(0.3))
 	c.part(c.pts([60, 32, 32, 46, 32, 56, 60, 42]), color.darkened(0.42))
-	c.part(c.pts([4, 32, 32, 16, 60, 32, 32, 46]), color)
-	_weave(thatch, [[13, 27, 41, 41], [22, 22, 50, 37]])
 	if thatch:
-		_weave(true, [[18, 38, 45, 23], [30, 43, 55, 29], [9, 34, 33, 20]])
+		# Esteira trançada: quatro quadros com os talos cruzados, e talos soltos na beira.
+		c.part(c.pts([4, 32, 32, 16, 60, 32, 32, 46]), color)
+		c.part(c.pts([32, 16, 46, 24, 32, 31, 18, 24]), color.darkened(0.2))
+		c.part(c.pts([32, 31, 46, 39, 32, 46, 18, 39]), color.darkened(0.2))
+		for l: Array in [[13, 29, 23, 35], [18, 26, 28, 32], [42, 29, 52, 35], [37, 32, 47, 38]]:
+			c.line(l, 1.8, STRAW_DARK)
+		# Pontas desfiadas curtas na beira: serrilham o contorno sem parecer patas.
+		for x: float in [6.0, 13.0, 20.0, 27.0]:
+			for at: Vector2 in [Vector2(x, 42.0 + (x - 4.0) * 0.5 - 2.0), Vector2(64.0 - x, 42.0 + (x - 4.0) * 0.5 - 2.0)]:
+				c.part(c.pts([at.x - 3, at.y - 1, at.x + 3, at.y + 1, at.x, at.y + 8]), color.darkened(0.12))
+		for x: float in [11.0, 20.0, 44.0, 53.0]:
+			var y := 32.0 - (28.0 - absf(x - 32.0)) * 0.57
+			c.part(c.pts([x - 3, y + 2, x, y - 5, x + 3, y + 2]), color)
+	else:
+		for i in 4:
+			var from := Vector2(4, 32).lerp(Vector2(32, 16), i / 4.0)
+			var to := Vector2(4, 32).lerp(Vector2(32, 16), (i + 1) / 4.0)
+			var across := Vector2(28, 14)
+			c.part(c.pts([from.x, from.y, to.x, to.y, to.x + across.x, to.y + across.y, from.x + across.x, from.y + across.y]), BOARD.lightened(0.22 if i % 2 == 0 else 0.02))
+		for i in range(1, 4):
+			var from := Vector2(4, 32).lerp(Vector2(32, 16), i / 4.0)
+			c.line([from.x, from.y, from.x + 28, from.y + 14], 2.4, BOARD_GAP)
 
 
 func _wall_panel(thatch: bool) -> void:
 	if thatch:
-		c.part(c.pts([8, 12, 56, 12, 56, 56, 8, 56]), STRAW)
-		for x in [15, 23, 32, 41, 49]:
-			_weave(true, [[x, 15, x - 1, 53]])
-		c.part(c.seg(8, 24, 56, 24, 5.0), BARK)
-		c.part(c.seg(8, 45, 56, 45, 5.0), BARK)
+		for i in 5:
+			_tuft(11.0 + i * 10.5, 7.0 + 2.0 * (i % 2), 60.0, 12.0, Color("edc55a").darkened(0.1 * (i % 2)))
+		c.line([5, 23, 59, 23], 3.6, LEATHER)
+		c.line([5, 45, 59, 45], 3.6, LEATHER)
 	else:
 		for i in 4:
-			c.part(c.pts([8 + i * 12, 10, 20 + i * 12, 10, 20 + i * 12, 56, 8 + i * 12, 56]), WOOD_LIGHT.darkened(0.07 * (i % 2)))
-		c.part(c.seg(8, 18, 56, 18, 6.0), BARK)
-		c.part(c.seg(8, 48, 56, 48, 6.0), BARK)
+			var y := 9.0 + i * 12.0
+			c.part(c.pts([7, y, 57, y, 57, y + 11, 7, y + 11]), BOARD.lightened(0.2 if i % 2 == 0 else 0.02))
+		for i in range(1, 4):
+			c.line([8, 8.5 + i * 12, 56, 8.5 + i * 12], 2.6, BOARD_GAP)
+		for x: float in [9.0, 55.0]:
+			c.part(c.seg(x, 9, x, 57, 8.0), BARK)
+			for y: float in [15.0, 27.0, 39.0, 51.0]:
+				c.dot(x, y, 1.7, NAIL)
 
 
 func _door(thatch: bool) -> void:
 	_wall_panel(thatch)
-	c.part(c.pts([20, 58, 20, 27, 26, 21, 38, 21, 44, 27, 44, 58]), BARK)
-	c.part(c.pts([24, 56, 24, 29, 28, 25, 36, 25, 40, 29, 40, 56]), STRAW_DARK if thatch else WOOD)
-	c.line([32, 28, 32, 54], 1.4, BARK)
-	c.dot(36, 41, 2.4, Color("e0c26a"))
+	# Vão escuro em volta, para a porta se destacar da parede.
+	c.part(c.pts([18, 60, 18, 23, 25, 17, 39, 17, 46, 23, 46, 60]), BOARD_GAP)
+	if thatch:
+		# Cortina de palha amarrada no alto, desfiada embaixo.
+		for i in 3:
+			_tuft(25.0 + i * 7.0, 23.0, 58.0, 8.0, STRAW.darkened(0.12 * (i % 2)))
+		c.line([21, 31, 43, 31], 3.6, LEATHER)
+	else:
+		c.part(c.pts([23, 58, 23, 23, 41, 23, 41, 58]), BOARD.lightened(0.2))
+		c.line([29, 25, 29, 56], 1.8, BOARD_GAP)
+		c.line([35, 25, 35, 56], 1.8, BOARD_GAP)
+		c.line([25, 31, 39, 31, 25, 50, 39, 50], 3.4, BARK)
+		c.dot(37, 41, 2.8, Color("f2d06a"))
 
 
 func _roof(thatch: bool) -> void:
-	var color := STRAW if thatch else WOOD
-	c.part(c.pts([14, 36, 50, 36, 50, 56, 14, 56]), Color("5a4636"))
-	c.part(c.pts([32, 6, 61, 36, 57, 43, 32, 19, 7, 43, 3, 36]), color)
-	c.part(c.pts([32, 19, 52, 39, 12, 39]), color.darkened(0.2))
-	_weave(thatch, [[26, 15, 10, 33], [38, 15, 54, 33], [32, 24, 32, 37]])
+	c.part(c.pts([15, 36, 49, 36, 49, 58, 15, 58]), Color("6a5240"))
 	if thatch:
-		for x in [8, 15, 49, 56]:
-			c.line([x, 38, x, 47], 2.0, STRAW)
+		# Cobertura fofa, de cume redondo e beiral desfiado.
+		var color := Color("edc55a")
+		c.part(c.pts([25, 9, 32, 5, 39, 9, 56, 30, 63, 46, 57, 42, 55, 51, 50, 42, 45, 46, 40, 36, 32, 27, 24, 36, 19, 46, 14, 42, 9, 51, 7, 42, 1, 46, 8, 30]), color)
+		for l: Array in [[29, 11, 10, 37], [35, 11, 54, 37], [30, 18, 18, 36], [34, 18, 46, 36]]:
+			c.line(l, 1.8, STRAW_DARK)
+		c.line([22, 17, 42, 17], 3.6, LEATHER)
+	else:
+		# Duas águas de tábuas, com quinas retas e os degraus das fiadas.
+		c.part(c.pts([32, 19, 52, 39, 12, 39]), BOARD.darkened(0.2))
+		for i in 3:
+			var near := i / 3.0
+			var far := (i + 1) / 3.0
+			for side: float in [-1.0, 1.0]:
+				var a := Vector2(32, 5).lerp(Vector2(32 + 30 * side, 34), near)
+				var b := Vector2(32, 5).lerp(Vector2(32 + 30 * side, 34), far)
+				c.part(c.pts([a.x, a.y, b.x + 2 * side, b.y, b.x - 2 * side, b.y + 11, a.x, a.y + 12]), BOARD.lightened(0.2 if i % 2 == 0 else 0.0))
+		for l: Array in [[22, 14, 24, 25], [12, 24, 15, 34], [42, 14, 40, 25], [52, 24, 49, 34]]:
+			c.line(l, 2.6, BOARD_GAP)
 
 
 func _icon_kit_thatch_floor() -> void:
@@ -1028,10 +1100,8 @@ func _icon_axe_iron() -> void:
 
 
 func _icon_pickaxe_iron() -> void:
-	_handle()
-	c.part(c.pts([11, 11, 30, 5, 46, 10, 56, 20, 61, 39, 55, 53, 49, 36, 43, 28, 35, 20, 24, 15]), IRON_BRIGHT)
-	c.line([15, 11, 30, 8, 44, 12], 1.8, Color("f0f5f8"))
-	c.part(c.seg(37, 16, 47, 27, 6.0), IRON.darkened(0.3))
+	_pick_head(IRON_BRIGHT, Color("ffffff"))
+	c.part(c.seg(37, 17, 47, 27, 8.0), IRON.darkened(0.3))
 
 
 func _icon_arrow_iron() -> void:

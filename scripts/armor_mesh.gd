@@ -73,7 +73,8 @@ func _build_chest() -> void:
 func _build_legs() -> void:
 	var hip := _joint(&"pelvis")
 	_use_bone(&"pelvis")
-	_vertical_band(hip.y - 0.015, hip.y + 0.055, hip.z, -PI, PI, 12, 1, 0.03, 0.23)
+	# Raio folgado: atrás, o quadril passa de 23 cm do eixo e ficava fora do ajuste.
+	_vertical_band(hip.y - 0.015, hip.y + 0.055, hip.z, -PI, PI, 16, 1, 0.033, 0.3)
 	for side: float in [1.0, -1.0]:
 		var suffix := "l" if side > 0.0 else "r"
 		var thigh := _joint(StringName("thigh_" + suffix))
@@ -83,8 +84,16 @@ func _build_legs() -> void:
 		var right := Vector3.RIGHT
 		_use_bone(StringName("thigh_" + suffix))
 		_band(thigh.lerp(knee, 0.2), thigh.lerp(knee, 0.76), front, right, -1.25, 1.25, 5, 2, 0.02, 0.06, 0.12)
+		# Atrás da coxa, duas tiras que fecham a placa da frente.
+		for start: float in [0.3, 0.6]:
+			# Do lado de fora até pouco depois do meio: por dentro, as duas pernas virariam uma barra só.
+			var from := 1.2 if side > 0.0 else PI - 0.55
+			var to := PI + 0.55 if side > 0.0 else TAU - 1.2
+			_band(thigh.lerp(knee, start), thigh.lerp(knee, start + 0.09), front, right, from, to, 6, 1, 0.018, 0.06, 0.13)
 		_use_bone(StringName("calf_" + suffix))
-		_band(knee.lerp(ankle, 0.13), knee.lerp(ankle, 0.66), front, right, -1.5, 1.5, 6, 3, 0.034, 0.05, 0.11)
+		_band(knee.lerp(ankle, 0.13), knee.lerp(ankle, 0.66), front, right, -1.5, 1.5, 8, 5, 0.024, 0.05, 0.13)
+		# Panturrilha: uma placa curta atrás, antes do cano da bota, que ligada à da frente a prende.
+		_band(knee.lerp(ankle, 0.14), knee.lerp(ankle, 0.34), front, right, PI - 1.0, PI + 1.0, 5, 2, 0.016, 0.05, 0.12)
 		var at := knee + Vector3(0.0, -0.005, 0.0)
 		var reach := _radius(_near(at, at, 0.12), at, front, 0.05, 0.12)
 		_dome(at + front * (reach + 0.018), front, 0.072, 0.08, 0.045)
@@ -127,6 +136,20 @@ func _band(
 	var outer: Array[PackedVector3Array] = []
 	var inner: Array[PackedVector3Array] = []
 	var outward: Array[PackedVector3Array] = []
+	# Raios do corpo numa grade de meio passo, medidos uma vez só: vizinhos os dividem.
+	# Linha 0 a 2*rows; coluna -1 a 2*columns+1 (guardada a partir do índice 0).
+	var half_angle := step_angle / 2.0
+	var plane := zero.cross(quarter).normalized()
+	var radii: Array[PackedFloat32Array] = []
+	for half_row in rows * 2 + 1:
+		var near := a.lerp(b, float(half_row) / (rows * 2))
+		var slice := _slice(around, near, plane)
+		var line := PackedFloat32Array()
+		for half_column in range(-1, columns * 2 + 2):
+			var turned := from_angle + half_angle * half_column
+			var aim := zero * cos(turned) + quarter * sin(turned)
+			line.append(_radius(slice, near, aim, min_radius, max_radius))
+		radii.append(line)
 	for row in rows + 1:
 		var t := float(row) / rows
 		var center := a.lerp(b, t)
@@ -138,12 +161,10 @@ func _band(
 			var direction := zero * cos(angle) + quarter * sin(angle)
 			# O maior raio da vizinhança: senão o corpo fura a chapa entre dois pontos.
 			var radius := min_radius
-			for near_t: float in [-0.5, 0.0, 0.5]:
-				var near := a.lerp(b, clampf(t + near_t / rows, 0.0, 1.0))
-				for near_angle: float in [-0.5, 0.0, 0.5]:
-					var turned := angle + near_angle * step_angle
-					var aim := zero * cos(turned) + quarter * sin(turned)
-					radius = maxf(radius, _radius(around, near, aim, min_radius, max_radius))
+			for near_row: int in [-1, 0, 1]:
+				var line := radii[clampi(row * 2 + near_row, 0, rows * 2)]
+				for near_column in 3:
+					radius = maxf(radius, line[column * 2 + near_column])
 			outer_row.append(center + direction * (radius + margin))
 			inner_row.append(center + direction * (radius + margin - THICKNESS))
 			normal_row.append(direction)
@@ -267,6 +288,21 @@ func _near(a: Vector3, b: Vector3, reach: float) -> PackedVector3Array:
 			for corner in 3:
 				near.append(_triangles[index + corner])
 	return near
+
+
+## Só os triângulos que o plano dos raios atravessa (os outros nunca são atingidos).
+func _slice(triangles: PackedVector3Array, point: Vector3, normal: Vector3) -> PackedVector3Array:
+	var slice := PackedVector3Array()
+	var level := normal.dot(point)
+	for index in range(0, triangles.size(), 3):
+		var first := normal.dot(triangles[index]) - level
+		var second := normal.dot(triangles[index + 1]) - level
+		var third := normal.dot(triangles[index + 2]) - level
+		if minf(first, minf(second, third)) <= 0.0001 and maxf(first, maxf(second, third)) >= -0.0001:
+			slice.append(triangles[index])
+			slice.append(triangles[index + 1])
+			slice.append(triangles[index + 2])
+	return slice
 
 
 ## Distância do eixo até a face mais distante do corpo nesta direção, dentro do limite
