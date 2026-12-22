@@ -130,6 +130,7 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 - **Arco montado:** hoje só o dino ataca montado.
 - **Durabilidade das ferramentas** e **ferramentas melhores** (mais rendimento por golpe, menos vigor).
 - **Galhos extras ao golpear árvore:** hoje o machado só rende madeira.
+- **Energia a vapor da geladeira:** hoje a geladeira funciona sem combustível; quando o vapor entrar (gerador fixo na base), ela deve depender dele.
 - **Barra rápida com comida:** quando a fome do jogador existir, itens de comida poderão ser usados pela barra.
 - **Atribuir pelo controle:** só dá para pôr na barra com mouse e teclado por enquanto (o controle usa a barra, mas não monta).
 - **Therizinosaurus coletor de palha e fibra:** em escala (função principal única), junta palha e fibra dos arbustos e das árvores, como o Triceratops faz com a madeira.

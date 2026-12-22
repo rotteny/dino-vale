@@ -876,6 +876,19 @@ func _icon_kit_forge() -> void:
 	c.dot(32, 52, 3.0, FLAME_CORE)
 
 
+func _icon_kit_fridge() -> void:
+	c.part(c.pts([12, 56, 18, 56, 18, 60, 12, 60]), IRON)
+	c.part(c.pts([46, 56, 52, 56, 52, 60, 46, 60]), IRON)
+	c.part(c.pts([10, 12, 54, 12, 54, 56, 10, 56]), BARK)
+	c.part(c.pts([8, 6, 56, 6, 56, 13, 8, 13]), IRON)
+	c.part(c.pts([15, 18, 41, 18, 41, 51, 15, 51]), IRON.lightened(0.2))
+	c.part(c.pts([19, 22, 37, 22, 37, 47, 19, 47]), WATER.lightened(0.35))
+	c.line([33, 30, 33, 40], 3.0, IRON.darkened(0.4))
+	c.line([48, 16, 48, 52], 4.0, Color("c07038"))
+	c.part(c.oval(48, 28, 6, 6), Color("d8a840"))
+	c.dot(48, 28, 2.0, Color("6b4a1c"))
+
+
 func _icon_kit_sawmill() -> void:
 	var teeth := PackedVector2Array()
 	for i in 24:

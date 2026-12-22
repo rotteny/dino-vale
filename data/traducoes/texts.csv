@@ -633,6 +633,15 @@ FORGE_WORKING,Trabalhando: próximo em {seconds} s,Working: next in {seconds} s
 FORGE_INPUT_TITLE,Entrada: {list},Input: {list}
 FORGE_OUTPUT_TITLE,Saída: {item} {current}/{max},Output: {item} {current}/{max}
 PROMPT_FORGE,[E] Forja ({count} lingotes),[E] Forge ({count} ingots)
+ITEM_KIT_FRIDGE,Geladeira,Icebox
+RECIPE_FRIDGE,Geladeira,Icebox
+PROMPT_FRIDGE,[E] Geladeira ({count}/{capacity}),[E] Icebox ({count}/{capacity})
+FRIDGE_TITLE,Geladeira,Icebox
+FRIDGE_INSIDE_TITLE,Guardado {current}/{max},Stored {current}/{max}
+FRIDGE_HINT,"Só perecíveis. Aqui dentro estragam 5x mais devagar.","Perishables only. In here they spoil 5x slower."
+NOTICE_FRIDGE_FULL,A geladeira está cheia,The icebox is full
+NOTICE_FRIDGE_NOT_NOW,A geladeira não pode ser usada agora,The icebox can't be used right now
+NOTICE_FRIDGE_SPOILED,Um pouco da comida estragou na troca,Some food spoiled while moving it
 NOTICE_FORGE_FULL,A forja está cheia,The forge is full
 NOTICE_FORGE_NOT_NOW,A forja não pode ser usada agora,The forge can't be used right now
 NOTICE_NEEDS_STONE_FLOOR,Precisa de fundação de pedra,Needs a stone foundation

@@ -1,0 +1,216 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/mundo/fridge.gd" id="1"]
+
+[sub_resource type="SceneReplicationConfig" id="StateConfig"]
+properties/0/path = NodePath(".:stock")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+
+[sub_resource type="BoxShape3D" id="AreaShape"]
+size = Vector3(1.6, 1.9, 1.4)
+
+[sub_resource type="BoxShape3D" id="BodyShape"]
+size = Vector3(1.2, 1.7, 0.9)
+
+[sub_resource type="StandardMaterial3D" id="Wood"]
+albedo_color = Color(0.5, 0.33, 0.18, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Iron"]
+albedo_color = Color(0.52, 0.55, 0.58, 1)
+metallic = 0.6
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="Copper"]
+albedo_color = Color(0.74, 0.44, 0.24, 1)
+metallic = 0.7
+roughness = 0.4
+
+[sub_resource type="StandardMaterial3D" id="Brass"]
+albedo_color = Color(0.8, 0.64, 0.26, 1)
+metallic = 0.7
+roughness = 0.35
+
+[sub_resource type="BoxMesh" id="BoxBody"]
+material = SubResource("Wood")
+size = Vector3(1.2, 1.5, 0.85)
+
+[sub_resource type="BoxMesh" id="BoxFoot"]
+material = SubResource("Iron")
+size = Vector3(0.14, 0.14, 0.14)
+
+[sub_resource type="BoxMesh" id="BoxCap"]
+material = SubResource("Iron")
+size = Vector3(1.3, 0.09, 0.95)
+
+[sub_resource type="BoxMesh" id="BoxBand"]
+material = SubResource("Iron")
+size = Vector3(1.24, 0.08, 0.89)
+
+[sub_resource type="BoxMesh" id="BoxDoor"]
+material = SubResource("Wood")
+size = Vector3(0.82, 1.22, 0.07)
+
+[sub_resource type="BoxMesh" id="BoxRailV"]
+material = SubResource("Iron")
+size = Vector3(0.06, 1.28, 0.04)
+
+[sub_resource type="BoxMesh" id="BoxRailH"]
+material = SubResource("Iron")
+size = Vector3(0.88, 0.06, 0.04)
+
+[sub_resource type="BoxMesh" id="BoxHandle"]
+material = SubResource("Brass")
+size = Vector3(0.07, 0.36, 0.1)
+
+[sub_resource type="CylinderMesh" id="Pipe"]
+material = SubResource("Copper")
+top_radius = 0.055
+bottom_radius = 0.055
+height = 1.3
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="PipeShort"]
+material = SubResource("Copper")
+top_radius = 0.055
+bottom_radius = 0.055
+height = 0.5
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="Tank"]
+material = SubResource("Copper")
+top_radius = 0.19
+bottom_radius = 0.19
+height = 0.62
+radial_segments = 10
+
+[sub_resource type="TorusMesh" id="Valve"]
+material = SubResource("Brass")
+inner_radius = 0.09
+outer_radius = 0.14
+rings = 12
+ring_segments = 6
+
+[sub_resource type="BoxMesh" id="Spoke"]
+material = SubResource("Brass")
+size = Vector3(0.22, 0.03, 0.03)
+
+[sub_resource type="CylinderMesh" id="Gauge"]
+material = SubResource("Brass")
+top_radius = 0.09
+bottom_radius = 0.09
+height = 0.05
+radial_segments = 12
+
+[node name="Fridge" type="Area3D"]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.95, 0)
+shape = SubResource("AreaShape")
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body"]
+position = Vector3(0, 0.85, 0)
+shape = SubResource("BodyShape")
+
+[node name="Cabinet" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.89, 0)
+mesh = SubResource("BoxBody")
+
+[node name="FootA" type="MeshInstance3D" parent="."]
+position = Vector3(-0.5, 0.07, 0.32)
+mesh = SubResource("BoxFoot")
+
+[node name="FootB" type="MeshInstance3D" parent="."]
+position = Vector3(0.5, 0.07, 0.32)
+mesh = SubResource("BoxFoot")
+
+[node name="FootC" type="MeshInstance3D" parent="."]
+position = Vector3(-0.5, 0.07, -0.32)
+mesh = SubResource("BoxFoot")
+
+[node name="FootD" type="MeshInstance3D" parent="."]
+position = Vector3(0.5, 0.07, -0.32)
+mesh = SubResource("BoxFoot")
+
+[node name="Top" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.68, 0)
+mesh = SubResource("BoxCap")
+
+[node name="BandLow" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.2, 0)
+mesh = SubResource("BoxBand")
+
+[node name="Door" type="MeshInstance3D" parent="."]
+position = Vector3(-0.1, 0.9, 0.45)
+mesh = SubResource("BoxDoor")
+
+[node name="RailLeft" type="MeshInstance3D" parent="."]
+position = Vector3(-0.52, 0.9, 0.49)
+mesh = SubResource("BoxRailV")
+
+[node name="RailRight" type="MeshInstance3D" parent="."]
+position = Vector3(0.32, 0.9, 0.49)
+mesh = SubResource("BoxRailV")
+
+[node name="RailTop" type="MeshInstance3D" parent="."]
+position = Vector3(-0.1, 1.53, 0.49)
+mesh = SubResource("BoxRailH")
+
+[node name="RailBottom" type="MeshInstance3D" parent="."]
+position = Vector3(-0.1, 0.27, 0.49)
+mesh = SubResource("BoxRailH")
+
+[node name="Handle" type="MeshInstance3D" parent="."]
+position = Vector3(0.2, 1.0, 0.54)
+mesh = SubResource("BoxHandle")
+
+[node name="PipeFront" type="MeshInstance3D" parent="."]
+position = Vector3(0.48, 0.9, 0.5)
+mesh = SubResource("Pipe")
+
+[node name="Valve" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.48, 1.12, 0.59)
+mesh = SubResource("Valve")
+
+[node name="SpokeH" type="MeshInstance3D" parent="."]
+position = Vector3(0.48, 1.12, 0.59)
+mesh = SubResource("Spoke")
+
+[node name="SpokeV" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.48, 1.12, 0.59)
+mesh = SubResource("Spoke")
+
+[node name="Gauge" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.48, 1.47, 0.53)
+mesh = SubResource("Gauge")
+
+[node name="Tank" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 1.92, -0.1)
+mesh = SubResource("Tank")
+
+[node name="PipeTop" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0.38, 1.92, -0.1)
+mesh = SubResource("PipeShort")
+
+[node name="PipeDown" type="MeshInstance3D" parent="."]
+position = Vector3(0.63, 1.3, -0.1)
+mesh = SubResource("Pipe")
+
+[node name="CountLabel" type="Label3D" parent="."]
+position = Vector3(0, 2.4, 0)
+billboard = 1
+pixel_size = 0.004
+font_size = 48
+outline_size = 12
+text = "0/60"
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.1
+replication_config = SubResource("StateConfig")
