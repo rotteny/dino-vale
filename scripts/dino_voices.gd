@@ -5,7 +5,7 @@ extends RefCounted
 ## variações), AGGRO (ameaça ou ataque) e HURT (dor). Cada som é montado só quando é
 ## pedido pela primeira vez e fica guardado.
 ##
-## Uso (ainda não ligado ao comportamento dos dinos):
+## Quem toca é o DinoVoice, pelo DinoVoicePool. Uso direto:
 ##   var player := AudioStreamPlayer3D.new()
 ##   player.stream = DinoVoices.get_stream(species.id, DinoVoices.IDLE, randi())
 ##   player.pitch_scale = DinoVoices.pitch_for_scale(get_growth_scale())

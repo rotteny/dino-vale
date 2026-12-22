@@ -1,6 +1,6 @@
 class_name HitEffects
 extends Node
-## Efeitos de um golpe no computador do jogador: número de dano e respingo de sangue.
+## Efeitos de um golpe no computador do jogador: número de dano, respingo de sangue e o som.
 ##
 ## Quem hospeda decide o dano e avisa só os jogadores próximos (`report`); cada um mostra com o
 ## seu par de reservas de tamanho fixo. Com a reserva cheia, o efeito novo é descartado, então
@@ -13,6 +13,9 @@ const MAX_DISTANCE: float = 60.0
 const MAX_PER_SECOND: int = 60
 const MAX_NUMBERS: int = 24
 const MAX_SPLASHES: int = 16
+const MAX_SOUNDS: int = 8
+## Volume cheio até perto e sem som depois de MAX_DISTANCE.
+const SOUND_UNIT_SIZE: float = 8.0
 
 const NUMBER_SECONDS: float = 0.9
 const NUMBER_RISE: float = 0.8
@@ -50,6 +53,7 @@ class Splash:
 
 var _numbers: Array[FloatingNumber] = []
 var _splashes: Array[Splash] = []
+var _sounds: Array[AudioStreamPlayer3D] = []
 var _rng := RandomNumberGenerator.new()
 var _drop_mesh: SphereMesh
 
@@ -60,16 +64,40 @@ static func report(amount: float, source: Node3D, point: Vector3, victim: Node3D
 		return
 	var at := point if point.is_finite() else DamageRules.get_impact_point(victim, source)
 	var kind := DamageRules.get_kind(source, victim)
+	var sound := get_sound_code(source, point, victim)
 	for player: Player in victim.get_tree().get_nodes_in_group(Player.PLAYERS_GROUP):
 		if player.global_position.distance_squared_to(at) > MAX_DISTANCE * MAX_DISTANCE:
 			continue
 		var own := player == source or player == victim
-		player.send_hit_effect(at, amount, kind, victim.get_instance_id(), own)
+		player.send_hit_effect(at, amount, kind, victim.get_instance_id(), own, sound)
 
 
-## Mostra o sangue e, se o golpe tiver cor, o número. `key` identifica a vítima.
-func show_hit(point: Vector3, amount: float, kind: int, key: int) -> void:
+## O som do golpe num número só (tipo e tamanho do HitSounds), para viajar pela rede.
+## Dino: o golpe e o porte da espécie. Jogador: soco, ferramenta ou flecha (só a flecha
+## informa o ponto do impacto), no porte de quem apanha.
+static func get_sound_code(source: Node3D, point: Vector3, victim: Node3D) -> int:
+	var kind := HitSounds.HIT
+	var size := HitSounds.MEDIUM
+	if source is Dino:
+		var id := (source as Dino).species.id
+		kind = HitSounds.kind_for_species(id)
+		size = HitSounds.size_for_species(id)
+	else:
+		if source is Player:
+			if point.is_finite():
+				kind = HitSounds.ARROW
+			else:
+				kind = HitSounds.TOOL if (source as Player).hotbar.get_equipped_tool() else HitSounds.PUNCH
+		if victim is Dino:
+			size = HitSounds.size_for_species((victim as Dino).species.id)
+	return HitSounds.KINDS.find(kind) * HitSounds.SIZES.size() + HitSounds.SIZES.find(size)
+
+
+## Mostra o sangue, toca o som e, se o golpe tiver cor, mostra o número. `key` identifica a
+## vítima; `sound` vem de get_sound_code (negativo: sem som).
+func show_hit(point: Vector3, amount: float, kind: int, key: int, sound: int = -1) -> void:
 	_splash(point, amount)
+	_play_sound(point, sound)
 	if kind != DamageRules.Kind.NONE:
 		_show_number(point, amount, kind, key)
 
@@ -87,6 +115,14 @@ func get_active_splashes() -> Array[CPUParticles3D]:
 	for splash: Splash in _splashes:
 		if splash.particles.visible:
 			active.append(splash.particles)
+	return active
+
+
+func get_active_sounds() -> Array[AudioStreamPlayer3D]:
+	var active: Array[AudioStreamPlayer3D] = []
+	for player: AudioStreamPlayer3D in _sounds:
+		if player.playing:
+			active.append(player)
 	return active
 
 
@@ -124,6 +160,34 @@ func tick(delta: float) -> void:
 			continue
 		busy = true
 	set_process(busy)
+
+
+## Reserva fixa de tocadores; com todos ocupados, o golpe fica sem som.
+func _play_sound(point: Vector3, code: int) -> void:
+	var sizes := HitSounds.SIZES.size()
+	if code < 0 or code >= HitSounds.KINDS.size() * sizes:
+		return
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and camera.global_position.distance_to(point) > MAX_DISTANCE:
+		return
+	var free: AudioStreamPlayer3D = null
+	for player: AudioStreamPlayer3D in _sounds:
+		if not player.playing:
+			free = player
+			break
+	if free == null:
+		if _sounds.size() >= MAX_SOUNDS:
+			return
+		free = AudioStreamPlayer3D.new()
+		free.bus = UiSettings.BUS_SFX
+		free.unit_size = SOUND_UNIT_SIZE
+		free.max_distance = MAX_DISTANCE
+		add_child(free)
+		_sounds.append(free)
+	@warning_ignore("integer_division")
+	free.stream = HitSounds.get_stream(HitSounds.KINDS[code / sizes], HitSounds.SIZES[code % sizes], _rng.randi())
+	free.global_position = point
+	free.play()
 
 
 func _show_number(point: Vector3, amount: float, kind: int, key: int) -> void:

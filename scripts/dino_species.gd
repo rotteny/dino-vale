@@ -95,9 +95,18 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 @export var interest_seconds_max: float = 20.0
 ## Até onde ele passeia em volta do ponto de origem.
 @export var wander_radius: float = 8.0
-## Se maior que 0, o selvagem foge do jogador que chega a esta distância e
-## nunca revida. Vale só para bichos miúdos.
-@export var skittish_range: float = 0.0
+## Selvagem atacado foge em vez de revidar, e o bando foge junto (Parasaurolophus e Comp).
+@export var flees_when_attacked: bool = false
+## Se maior que 0, o selvagem é curioso: chega perto do jogador que está a até esta distância
+## e fica rondando (Comp). Não vale para domado.
+@export var curious_range: float = 0.0
+## Raio em que o curioso ronda o jogador, em metros.
+@export var curious_ring: float = 3.5
+## Com tantos curiosos da mesma espécie juntos perto do jogador, eles atacam. 0: nunca atacam.
+@export var pack_attack_size: int = 0
+## Segundos entre um chamado e outro no passeio (DinoVoice sorteia na faixa). Só som.
+@export var voice_interval_min: float = 15.0
+@export var voice_interval_max: float = 35.0
 ## Caça também outros carnívoros (dieta "carnivore"). Sem isto, o caçador só persegue quem
 ## não é carnívoro: o Carnotauro selvagem deixa o Nychus, o Comp e os da própria dieta em paz.
 @export var hunts_carnivores: bool = false

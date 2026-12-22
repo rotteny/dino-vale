@@ -3,7 +3,7 @@ extends RefCounted
 ## Sons de golpe e impacto gerados por código (sem arquivo de terceiros), no mesmo espírito
 ## do DinoVoices. Cada som é montado só quando é pedido pela primeira vez e fica guardado.
 ##
-## Uso (ainda não ligado aos golpes):
+## Quem toca é o HitEffects. Uso direto:
 ##   var player := AudioStreamPlayer3D.new()
 ##   player.stream = HitSounds.get_stream(HitSounds.BITE, HitSounds.size_for_species(id), randi())
 ##   player.bus = UiSettings.BUS_SFX

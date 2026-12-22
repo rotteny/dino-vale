@@ -411,7 +411,7 @@ func receive_alert(kind: int, bearing: int, distance: int) -> void:
 
 ## Só em quem hospeda: manda ao dono do jogador o efeito de um golpe que aconteceu perto dele.
 ## Numa briga enorme, o que passa do teto por segundo é descartado, menos os golpes dele mesmo.
-func send_hit_effect(point: Vector3, amount: float, kind: int, key: int, own: bool) -> void:
+func send_hit_effect(point: Vector3, amount: float, kind: int, key: int, own: bool, sound: int = -1) -> void:
 	var owner_id := get_multiplayer_authority()
 	if owner_id != multiplayer.get_unique_id() and owner_id not in multiplayer.get_peers():
 		return
@@ -422,16 +422,16 @@ func send_hit_effect(point: Vector3, amount: float, kind: int, key: int, own: bo
 	if _effects_sent >= HitEffects.MAX_PER_SECOND and not own:
 		return
 	_effects_sent += 1
-	receive_hit_effect.rpc_id(owner_id, point, amount, kind, key)
+	receive_hit_effect.rpc_id(owner_id, point, amount, kind, key, sound)
 
 
 ## Só efeito: perder um pacote não muda nada, por isso não é confiável.
 @rpc("any_peer", "call_local", "unreliable")
-func receive_hit_effect(point: Vector3, amount: float, kind: int, key: int) -> void:
+func receive_hit_effect(point: Vector3, amount: float, kind: int, key: int, sound: int = -1) -> void:
 	if multiplayer.get_remote_sender_id() not in [0, 1] or _hit_effects == null:
 		return
 	if DamageRules.is_valid(point, amount, kind):
-		_hit_effects.show_hit(point, amount, kind, key)
+		_hit_effects.show_hit(point, amount, kind, key, sound)
 
 
 ## Só em quem hospeda: avisa o dono que um dos dinos dele subiu de nível. Leva só a chave do nome

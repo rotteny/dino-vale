@@ -21,7 +21,7 @@ signal wild_place_vacated(species: DinoSpecies, home: Vector3)
 signal genes_changed
 
 ## Novos estados entram no fim: o save guarda a ordem pelo número.
-enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED, WORK, MATE, FORAGE, EAT }
+enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED, WORK, MATE, FORAGE, EAT, CURIOUS }
 
 ## Estágios de crescimento. Filhote (BABY) só segue e come; jovem (JUVENILE)
 ## trabalha e luta com dano reduzido; adulto (ADULT) faz tudo.
@@ -95,6 +95,22 @@ const EXACT_ANIMATION_STATES: Array[State] = [State.ATTACK, State.MOUNTED, State
 const REST_SKIP_TICKS: int = 9
 ## Segundos entre uma procura por presas e outra.
 const SCAN_INTERVAL: float = 0.5
+## Curiosidade (Comp): quem está a até isto do jogador conta para o ataque em grupo; atacando,
+## o grupo se mantém enquanto houver gente suficiente no dobro.
+const CURIOUS_PACK_RADIUS: float = 6.0
+## Depois de atacado, o que foge fica este tempo sem se aproximar de novo, em segundos.
+const WARY_SECONDS: float = 30.0
+## Longe de casa além disto, o curioso larga o jogador e volta.
+const CURIOUS_LEASH: float = 40.0
+## Raio do corpo do jogador e folga, para o alcance do golpe nunca ser menor que o encosto.
+const PLAYER_RADIUS: float = 0.4
+const REACH_SLACK: float = 0.1
+## Só alcances menores que isto recebem esse mínimo.
+const SMALL_REACH: float = 1.0
+## Passeio calmo: parado, às vezes pasta ou fareja por mais tempo e olha em volta.
+const GRAZE_CHANCE: float = 0.3
+const LOOK_CHANCE: float = 0.5
+const LOOK_SPEED: float = 1.2
 ## O bote para a esta fração do alcance do golpe, para não atropelar o alvo.
 const LUNGE_STOP: float = 0.7
 ## Abertura do golpe: 0.5 pega quem está até 60 graus para cada lado da frente.
@@ -284,7 +300,13 @@ var _work_left: float = 0.0
 var _work_spot: Vector3
 ## Segundos até trocar de ponto no anel do posto.
 var _work_spot_left: float = 0.0
-var _scare_left: float = 0.0
+## Curioso (Comp): quando conferir de novo e quanto falta para voltar a se aproximar.
+var _curious_left: float = 0.0
+var _wary_left: float = 0.0
+## Para onde olhar durante a pausa do passeio (NAN: não olha).
+var _look_yaw: float = NAN
+## Voz do dino neste computador. Null no servidor dedicado.
+var _voice: DinoVoice
 var _is_corpse: bool = false
 var _skeleton: Skeleton3D
 var _model: Node3D
@@ -352,6 +374,8 @@ func _ready() -> void:
 	_setup_body()
 	_setup_model()
 	health.changed.connect(_on_health_changed)
+	if not _is_dedicated_server():
+		_voice = DinoVoice.new(self)
 	carcass.changed.connect(_interaction.refresh)
 	if species.bag_capacity > 0.0:
 		bag = DinoBag.new()
@@ -407,6 +431,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_update_animation_lod(delta)
 	_update_saddle_pose()
+	if _voice != null:
+		_voice.tick(delta)
 
 
 func _physics_process(delta: float) -> void:
@@ -429,11 +455,13 @@ func _physics_process(delta: float) -> void:
 	_retarget_mounted_player()
 	if _state in [State.IDLE, State.WANDER]:
 		_look_for_prey(delta)
-		_look_for_scare(delta)
+		_look_for_curiosity(delta)
 		_look_for_big_threat(delta)
 	match _state:
 		State.IDLE:
-			_process_idle()
+			_process_idle(delta)
+		State.CURIOUS:
+			_process_curious(delta)
 		State.WANDER:
 			_process_wander(delta)
 		State.CHASE:
@@ -1050,29 +1078,96 @@ func _look_for_prey(delta: float) -> void:
 		_enter(State.CHASE)
 
 
-## Bicho arisco: foge do jogador que chega perto, sem esperar ser atacado.
-func _look_for_scare(delta: float) -> void:
-	_scare_left -= delta
-	if not _is_skittish() or _scare_left > 0.0:
+## Curioso (Comp): repara no jogador e vai até ele. Só olha os jogadores, então custa pouco.
+func _look_for_curiosity(delta: float) -> void:
+	_wary_left -= delta
+	_curious_left -= delta
+	if species.curious_range <= 0.0 or _curious_left > 0.0 or _wary_left > 0.0 or taming.is_tamed():
 		return
-	_scare_left = SCAN_INTERVAL
-	var nearest: Node3D = null
-	var nearest_distance := species.skittish_range
-	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
-		if not being is Player:
-			continue
-		var distance := global_position.distance_to(being.global_position)
-		if distance < nearest_distance and not Health.of(being).is_dead():
-			nearest = being
+	_curious_left = SCAN_INTERVAL
+	if get_growth_stage() == GrowthStage.BABY or _is_groggy() or _is_beyond_leash():
+		return
+	var nearest: Player = null
+	var nearest_distance := species.curious_range
+	for player: Player in get_tree().get_nodes_in_group(Player.PLAYERS_GROUP):
+		var distance := global_position.distance_to(player.global_position)
+		if distance < nearest_distance and not player.is_dead() and not player.rider.is_mounted():
+			nearest = player
 			nearest_distance = distance
 	if nearest:
 		_target = nearest
-		_enter(State.FLEE)
+		_enter(State.CURIOUS)
 
 
-## Selvagem de espécie arisca: nunca revida, só foge.
-func _is_skittish() -> bool:
-	return species.skittish_range > 0.0 and not taming.is_tamed()
+## Ronda o jogador: chega perto, anda em volta e para olhando. Em grupo, parte para o ataque.
+func _process_curious(delta: float) -> void:
+	var player: Player = _target as Player if is_instance_valid(_target) else null
+	if player == null or player.is_dead() or player.rider.is_mounted() or _is_beyond_leash() or taming.is_tamed() \
+			or global_position.distance_to(player.global_position) > species.curious_range * 1.5:
+		# Sem _calm_down: a casa não muda, então ele volta para o bando.
+		_target = null
+		_enter(State.IDLE)
+		return
+	_curious_left -= delta
+	if _curious_left <= 0.0:
+		_curious_left = SCAN_INTERVAL
+		if _is_pack_ready(player, CURIOUS_PACK_RADIUS):
+			_since_provoked = 0.0
+			_enter(State.CHASE)
+			return
+	var to_player := _flat(player.global_position - global_position)
+	var gap := to_player.length() - species.curious_ring
+	if gap > 3.0:
+		_play("Run")
+		_move_towards(to_player, species.run_speed, delta)
+	elif gap > 0.6:
+		_play("Walk")
+		_move_towards(to_player, species.walk_speed, delta)
+	elif fmod(_state_time + float(get_instance_id() % 50) * 0.1, 5.0) < 3.0:
+		# De lado, em círculo, corrigindo a distância; metade roda para cada lado.
+		var side := 1.0 if get_instance_id() % 2 == 0 else -1.0
+		var inward := to_player.normalized()
+		var around := inward.cross(Vector3.UP) * side + inward * clampf(gap, -1.0, 1.0)
+		_play("Walk")
+		_move_towards(around, species.walk_speed, delta)
+	else:
+		_stop()
+		_play("Idle")
+		_turn_to(to_player, delta)
+
+
+func _is_beyond_leash() -> bool:
+	return _flat(global_position - _home).length() > CURIOUS_LEASH
+
+
+## Há curiosos bastantes da mesma espécie, este incluído, a até `radius` do jogador?
+func _is_pack_ready(player: Node3D, radius: float) -> bool:
+	if species.pack_attack_size <= 0:
+		return false
+	var count := 0
+	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
+		var dino := being as Dino
+		if dino == null or dino.species != species or not dino.is_ready_to_mob():
+			continue
+		if dino.global_position.distance_to(player.global_position) > radius:
+			continue
+		count += 1
+		if count >= species.pack_attack_size:
+			return true
+	return false
+
+
+## Selvagem acordado, calmo ou já atacando, que conta para o grupo.
+func is_ready_to_mob() -> bool:
+	return (
+		not health.is_dead() and not taming.is_tamed() and not taming.is_asleep() and _wary_left <= 0.0
+		and _state in [State.IDLE, State.WANDER, State.CURIOUS, State.CHASE, State.ATTACK]
+	)
+
+
+## Selvagem de espécie que foge ao ser atacada.
+func _flees_from_attack() -> bool:
+	return species.flees_when_attacked and not taming.is_tamed()
 
 
 ## Caçador selvagem perde o interesse no alvo de tempos em tempos e procura
@@ -1189,8 +1284,9 @@ func _retarget_mounted_player() -> void:
 		_target = rider.get_mount()
 
 
-func _process_idle() -> void:
+func _process_idle(delta: float) -> void:
 	_stop()
+	_look_around(delta)
 	var leader := _get_herd_leader()
 	# Quem ficou para trás não espera o fim do descanso para ir atrás do bando.
 	var is_left_behind := leader != null and _state_time > 0.5 \
@@ -1198,6 +1294,17 @@ func _process_idle() -> void:
 	if _state_time >= _idle_duration or is_left_behind:
 		_destination = _next_wander_point(leader)
 		_enter(State.WANDER)
+
+
+## Na pausa do passeio, vira devagar para olhar em volta.
+func _look_around(delta: float) -> void:
+	if is_nan(_look_yaw) or _state_time < 1.0 or _ai_far:
+		return
+	rotation.y = rotate_toward(rotation.y, _look_yaw, LOOK_SPEED * delta)
+	# Parado, o dino pode pular o move_and_slide, então o rumo é publicado aqui.
+	net_yaw = rotation.y
+	if absf(angle_difference(rotation.y, _look_yaw)) < 0.02:
+		_look_yaw = NAN
 
 
 ## Quem guia este dino. Null se ele anda sozinho ou é o próprio líder.
@@ -1247,6 +1354,17 @@ func _process_chase(delta: float) -> void:
 	if _has_lost_target() or _has_given_up(delta) or _is_out_of_leash():
 		_calm_down()
 		return
+	# O curioso só ataca jogador e enquanto o grupo se mantém.
+	if species.curious_range > 0.0 and not taming.is_tamed():
+		_curious_left -= delta
+		if _curious_left <= 0.0:
+			_curious_left = SCAN_INTERVAL
+			if not _target is Player:
+				_calm_down()
+				return
+			if not _is_pack_ready(_target, CURIOUS_PACK_RADIUS * 2.0):
+				_enter(State.CURIOUS)
+				return
 	_update_interest(delta)
 	# O interesse esgotado pode ter largado a perseguição (alvo nulo, estado IDLE).
 	if _state != State.CHASE or _target == null:
@@ -1296,18 +1414,18 @@ func _lunge(delta: float) -> void:
 
 
 func _process_flee(delta: float) -> void:
-	# Para de fugir quando despista quem o ataca ou quando o torpor baixa. O
-	# arisco só para quando já está longe o bastante.
+	# Para de fugir quando despista quem o ataca ou quando o torpor baixa. A espécie que foge
+	# ao ser atacada só para quando despista (forget_distance).
 	if _has_lost_target() or not (_is_groggy() or _is_scared_of(_target)):
 		_calm_down()
 		return
 	_move_towards(_flat(global_position - _target.global_position), species.run_speed, delta)
 
 
-## O arisco ainda está perto demais de quem o assustou.
+## Ainda foge de quem persegue: a espécie que foge, sempre; o oportunista, enquanto perto.
 func _is_scared_of(other: Node3D) -> bool:
-	if _is_skittish():
-		return global_position.distance_to(other.global_position) < species.skittish_range * 1.5
+	if _flees_from_attack():
+		return true
 	# O oportunista foge do dino muito maior atÃ© se afastar 1,5 x a distÃ¢ncia de evitar.
 	return (
 		species.avoid_mass_ratio > 0.0
@@ -1586,13 +1704,18 @@ func _can_hurt(being: Node3D) -> bool:
 func _get_reach(target: Node3D, to_target: Vector3) -> float:
 	if target is Dino:
 		return species.attack_range + (target as Dino).get_extent(to_target)
-	return species.attack_range
+	# Bicho miúdo (Comp) encosta no jogador antes de chegar ao alcance: os dois corpos contam.
+	if species.attack_range >= SMALL_REACH:
+		return species.attack_range
+	return maxf(species.attack_range, get_extent(to_target) + PLAYER_RADIUS + REACH_SLACK)
 
 
 ## Um pacífico desiste de quem parou de atacar. Quem caça não desiste.
 func _has_given_up(delta: float) -> bool:
 	# Domado luta pela regra do modo (defensor), com o limite do Defender, não pelo cansaço.
-	if species.sight_range > 0.0 or species.calm_seconds <= 0.0 or taming.is_tamed():
+	# O curioso larga a briga quando o grupo se desfaz (_process_chase), não pelo cansaço.
+	if species.sight_range > 0.0 or species.curious_range > 0.0 or species.calm_seconds <= 0.0 \
+			or taming.is_tamed():
 		return false
 	_since_provoked += delta
 	return _since_provoked >= species.calm_seconds
@@ -1641,7 +1764,8 @@ func _enter(state: State) -> void:
 		State.FORAGE:
 			_play("Idle")
 		State.IDLE:
-			_idle_duration = randf_range(2.0, 5.0)
+			_idle_duration = randf_range(5.0, 9.0) if randf() < GRAZE_CHANCE else randf_range(2.0, 5.0)
+			_look_yaw = rotation.y + randf_range(-1.6, 1.6) if randf() < LOOK_CHANCE else NAN
 			_play("Idle")
 		State.WANDER:
 			_play("Walk")
@@ -1870,10 +1994,8 @@ func _react_to(attacker: Node3D, alert_herd: bool = true) -> void:
 		defender.begin_fight()
 	if alert_herd:
 		_call_herd(attacker)
-	if _is_skittish():
-		_enter(State.FLEE)
-		return
-	if _is_groggy():
+	if _flees_from_attack() or _is_groggy():
+		_wary_left = WARY_SECONDS
 		_enter(State.FLEE)
 	elif _state != State.ATTACK:
 		_enter(State.CHASE)
@@ -1966,11 +2088,17 @@ func _call_herd(attacker: Node3D) -> void:
 	for dino in herd.get_members():
 		if dino == self or dino.taming.is_tamed():
 			continue
-		if dino.health.is_dead() or dino.taming.is_asleep() \
-				or not dino.get_state() in [State.IDLE, State.WANDER, State.EAT]:
+		if dino.health.is_dead() or dino.taming.is_asleep() or not dino._can_answer_call():
 			continue
 		if dino.global_position.distance_to(global_position) <= Herd.ALERT_RANGE:
 			dino._react_to(attacker, false)
+
+
+## Atende ao chamado do bando: quem está calmo e, na espécie que foge, também quem já atacava.
+func _can_answer_call() -> bool:
+	if _state in [State.IDLE, State.WANDER, State.EAT, State.CURIOUS]:
+		return true
+	return _flees_from_attack() and _state in [State.CHASE, State.ATTACK]
 
 
 ## Só no host: entra num bando. A placa se refaz porque o sexo pode ter sido escolhido agora.

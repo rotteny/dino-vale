@@ -127,7 +127,8 @@ func _try_graze() -> void:
 		return
 	if dino.health.get_fraction() >= GRAZE_BELOW or dino.taming.is_asleep():
 		return
-	if dino.get_seconds_since_hit() < COMBAT_LOCK or not dino.get_state() in [Dino.State.IDLE, Dino.State.WANDER]:
+	if dino.get_seconds_since_hit() < COMBAT_LOCK \
+			or not dino.get_state() in [Dino.State.IDLE, Dino.State.WANDER, Dino.State.CURIOUS]:
 		return
 	if _is_player_within(GRAZE_INTERRUPT_RANGE):
 		return
