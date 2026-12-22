@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+
+[sub_resource type="StandardMaterial3D" id="Mat"]
+albedo_color = Color(0.45, 0.7, 0.4, 1)
+
+[sub_resource type="SphereMesh" id="Mesh"]
+material = SubResource("Mat")
+radius = 0.09
+height = 0.18
+
+[resource]
+script = ExtResource("1_item")
+id = &"memory_tea"
+name_key = "ITEM_MEMORY_TEA"
+weight = 0.2
+world_mesh = SubResource("Mesh")
+resets_points = true

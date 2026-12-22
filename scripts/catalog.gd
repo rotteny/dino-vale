@@ -60,6 +60,7 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/meat_rotten.tres",
 	"res://data/itens/charcoal.tres",
 	"res://data/itens/narcotic.tres",
+	"res://data/itens/memory_tea.tres",
 	"res://data/itens/match.tres",
 	"res://data/itens/kit_pestle.tres",
 	"res://data/itens/kit_wood_bed.tres",
@@ -109,6 +110,7 @@ const RECIPE_PATHS: PackedStringArray = [
 ## `gunpowder` e `mortar` ficam desligadas (enabled = false) até o autor liberar.
 const MIX_PATHS: PackedStringArray = [
 	"res://data/receitas/mistura/narcotic.tres",
+	"res://data/receitas/mistura/memory_tea.tres",
 	"res://data/receitas/mistura/match.tres",
 	"res://data/receitas/mistura/gunpowder.tres",
 	"res://data/receitas/mistura/mortar.tres",
