@@ -1,6 +1,6 @@
 class_name ResourceNode
 extends StaticBody3D
-## Fonte de recurso com reserva: árvore, rocha e grama alta. Cada unidade colhida gasta pontos da
+## Fonte de recurso com reserva: árvore, rocha, veio de minério e grama alta. Cada unidade colhida gasta pontos da
 ## reserva; quando ela chega a zero a fonte tomba (árvore) ou quebra (rocha), some e
 ## volta depois de um tempo, crescendo. Só uma fundação (piso) impede a volta; jogador,
 ## dino ou construção no lugar apenas adiam.
@@ -159,6 +159,17 @@ func consume(item: ItemData, from: Vector3, by: Node = null) -> bool:
 		(by as Player).send_activity(&"info", log_key)
 	exhausted.emit(by)
 	return true
+
+
+## Só quem hospeda, ao abrir um save de antes desta fonte existir: se há fundação no lugar,
+## ela começa sumida (e não volta enquanto a fundação estiver lá).
+func hide_if_built_over() -> void:
+	if state != State.STANDING or not is_multiplayer_authority() or not _is_under_foundation():
+		return
+	reserve = 0
+	_time = _growth_start()
+	_set_state(State.GONE)
+	set_physics_process(true)
 
 
 ## Segundos que faltam para a fonte voltar a estar de pé (0 se está de pé).
@@ -427,6 +438,7 @@ func _burst() -> void:
 		var piece := MeshInstance3D.new()
 		# Cada pedaço é a própria rocha em miniatura, achatada e girada.
 		piece.mesh = source.mesh
+		piece.material_override = source.material_override
 		piece.scale = Vector3(1.0, 0.7, 0.85) * (0.22 + 0.06 * float(i % 3)) * _base_scale.x
 		piece.rotation = Vector3(float(i) * 0.9, float(i) * 1.7, 0.0)
 		piece.position = Vector3(0.0, 0.4 * _base_scale.x, 0.0)

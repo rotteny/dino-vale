@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://scripts/tool_yield.gd" id="4_yield"]
 [ext_resource type="Resource" path="res://data/itens/stone.tres" id="7_stone"]
 
+[ext_resource type="Resource" path="res://data/itens/ore.tres" id="ore"]
+
 [sub_resource type="ArrayMesh" id="ToolMesh_1"]
 script = ExtResource("2_mesh")
 shape = &"pickaxe"
@@ -16,6 +18,12 @@ target_group = &"rocks"
 item = ExtResource("7_stone")
 hits = 7
 
+[sub_resource type="Resource" id="Yield_veins"]
+script = ExtResource("4_yield")
+target_group = &"ore_veins"
+item = ExtResource("ore")
+hits = 14
+
 [resource]
 script = ExtResource("1_item")
 id = &"pickaxe_hardened"
@@ -26,4 +34,4 @@ tool_kind = &"pickaxe"
 tool_damage = 12
 tool_cooldown = 0.7
 tool_stamina = 6.0
-tool_yields = Array[ExtResource("4_yield")]([SubResource("Yield_rocks")])
+tool_yields = Array[ExtResource("4_yield")]([SubResource("Yield_rocks"), SubResource("Yield_veins")])

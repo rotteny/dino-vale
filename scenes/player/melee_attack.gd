@@ -6,7 +6,7 @@ extends Node3D
 ## O dono do jogador gasta o Vigor e pede; quem hospeda decide se acertou.
 ##
 ## Com machado ou picareta equipados, o golpe também acha árvores (grupo `trees`)
-## e rochas (grupo `rocks`) no alcance. O host conta os golpes certos no alvo
+## rochas (grupo `rocks`) e veios (grupo `ore_veins`) no alcance. O host conta os golpes certos no alvo
 ## atual e, a cada `hits` do ToolYield da ferramenta para aquele tipo de alvo, entrega
 ## 1 unidade ao inventário (machado na árvore = madeira, machado na rocha = sílex,
 ## picareta na rocha = pedra). O machado também esfola carcaças: 1 couro a cada 3 golpes.
@@ -24,6 +24,9 @@ const DINO_MASK: int = 8
 const RESOURCE_MASK: int = 16
 const TREES_GROUP: StringName = &"trees"
 const ROCKS_GROUP: StringName = &"rocks"
+const VEINS_GROUP: StringName = &"ore_veins"
+## Fontes que a ferramenta golpeia; cada uma casa com o ToolYield do mesmo grupo.
+const RESOURCE_GROUPS: Array[StringName] = [TREES_GROUP, ROCKS_GROUP, VEINS_GROUP]
 ## Diferença de altura que o golpe ainda alcança numa carcaça, em metros.
 const CARCASS_HEIGHT: float = 1.5
 
@@ -128,9 +131,9 @@ func _strike_resource(target: Node3D, tool: ItemData, direction: Vector3) -> voi
 	# Fonte que já acabou (outro jogador deu o último golpe) não aceita golpe.
 	if target is ResourceNode and not (target as ResourceNode).is_harvestable():
 		return
-	var group := TREES_GROUP if target.is_in_group(TREES_GROUP) else ROCKS_GROUP
-	var gain := tool.get_tool_yield(group)
-	if not target.is_in_group(group) or gain == null:
+	var group := _get_resource_group(target)
+	var gain := tool.get_tool_yield(group) if not group.is_empty() else null
+	if gain == null:
 		return
 	_show_hit.rpc(target.get_path(), direction)
 	# Trocar de ferramenta no mesmo alvo também zera a conta (cada uma tem a sua).
@@ -224,9 +227,16 @@ func _find_dino(facing: Vector3) -> Dino:
 func _find_resource(facing: Vector3) -> Node3D:
 	for hit in _query_sphere(facing, RESOURCE_MASK):
 		var body := hit.collider as Node3D
-		if body and (body.is_in_group(TREES_GROUP) or body.is_in_group(ROCKS_GROUP)):
+		if body and not _get_resource_group(body).is_empty():
 			return body
 	return null
+
+
+func _get_resource_group(node: Node) -> StringName:
+	for group in RESOURCE_GROUPS:
+		if node.is_in_group(group):
+			return group
+	return &""
 
 
 ## A carcaça com couro mais perto do centro do golpe, ou null. Não usa física: o corpo

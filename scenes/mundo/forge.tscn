@@ -1,0 +1,133 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/mundo/forge.gd" id="1"]
+[ext_resource type="Resource" path="res://data/itens/ore.tres" id="2"]
+[ext_resource type="Resource" path="res://data/itens/wood.tres" id="3"]
+[ext_resource type="Resource" path="res://data/itens/charcoal.tres" id="4"]
+[ext_resource type="Resource" path="res://data/itens/iron_ingot.tres" id="5"]
+
+[sub_resource type="SceneReplicationConfig" id="StateConfig"]
+properties/0/path = NodePath(".:mode")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+properties/1/path = NodePath(".:ore")
+properties/1/spawn = true
+properties/1/replication_mode = 2
+properties/2/path = NodePath(".:wood")
+properties/2/spawn = true
+properties/2/replication_mode = 2
+properties/3/path = NodePath(".:coal")
+properties/3/spawn = true
+properties/3/replication_mode = 2
+properties/4/path = NodePath(".:ingots")
+properties/4/spawn = true
+properties/4/replication_mode = 2
+properties/5/path = NodePath(".:progress")
+properties/5/spawn = true
+properties/5/replication_mode = 2
+
+[sub_resource type="BoxShape3D" id="AreaShape"]
+size = Vector3(1.8, 1.8, 1.8)
+
+[sub_resource type="BoxShape3D" id="BodyShape"]
+size = Vector3(1.4, 1.2, 1.4)
+
+[sub_resource type="StandardMaterial3D" id="StoneMaterial"]
+albedo_color = Color(0.46, 0.43, 0.4, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="DarkMaterial"]
+albedo_color = Color(0.24, 0.22, 0.21, 1)
+
+[sub_resource type="StandardMaterial3D" id="LeatherMaterial"]
+albedo_color = Color(0.48, 0.3, 0.17, 1)
+
+[sub_resource type="BoxMesh" id="BaseMesh"]
+material = SubResource("StoneMaterial")
+size = Vector3(1.4, 1.0, 1.4)
+
+[sub_resource type="CylinderMesh" id="DomeMesh"]
+material = SubResource("StoneMaterial")
+top_radius = 0.35
+bottom_radius = 0.7
+height = 0.45
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="ChimneyMesh"]
+material = SubResource("DarkMaterial")
+size = Vector3(0.36, 0.8, 0.36)
+
+[sub_resource type="BoxMesh" id="MouthMesh"]
+size = Vector3(0.55, 0.4, 0.06)
+
+[sub_resource type="BoxMesh" id="BellowsMesh"]
+material = SubResource("LeatherMaterial")
+size = Vector3(0.3, 0.35, 0.6)
+
+[sub_resource type="BoxMesh" id="SmokeMesh"]
+material = SubResource("DarkMaterial")
+size = Vector3(0.14, 0.14, 0.14)
+
+[node name="Forge" type="Area3D"]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("1")
+ore_item = ExtResource("2")
+wood_item = ExtResource("3")
+coal_item = ExtResource("4")
+ingot_item = ExtResource("5")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("AreaShape")
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body"]
+position = Vector3(0, 0.6, 0)
+shape = SubResource("BodyShape")
+
+[node name="Base" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.5, 0)
+mesh = SubResource("BaseMesh")
+
+[node name="Dome" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.22, 0)
+mesh = SubResource("DomeMesh")
+
+[node name="Chimney" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.75, -0.2)
+mesh = SubResource("ChimneyMesh")
+
+[node name="Lamp" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.45, 0.71)
+mesh = SubResource("MouthMesh")
+
+[node name="Bellows" type="MeshInstance3D" parent="."]
+position = Vector3(0.82, 0.3, 0)
+mesh = SubResource("BellowsMesh")
+
+[node name="Smoke" type="CPUParticles3D" parent="."]
+position = Vector3(0, 2.2, -0.2)
+emitting = false
+amount = 16
+lifetime = 1.6
+mesh = SubResource("SmokeMesh")
+direction = Vector3(0, 1, 0)
+spread = 18.0
+initial_velocity_min = 0.4
+initial_velocity_max = 0.8
+gravity = Vector3(0, 0.3, 0)
+
+[node name="CountLabel" type="Label3D" parent="."]
+position = Vector3(0, 2.5, 0)
+billboard = 1
+pixel_size = 0.004
+font_size = 48
+outline_size = 12
+text = "0/20"
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.1
+replication_config = SubResource("StateConfig")

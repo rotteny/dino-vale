@@ -46,6 +46,14 @@ const ORANGE_ZONE: StringName = &"z5_floresta"
 const ORANGE_TREES: int = 6
 const ORANGE_GAP: float = 2.5
 
+## Veios de minério: no pé das montanhas. A faixa é a fração do raio da montanha.
+const ORE_SCENE: PackedScene = preload("res://scenes/mundo/ore_deposit.tscn")
+const ORE_VEINS: int = 12
+const ORE_BAND := Vector2(0.75, 1.0)
+const ORE_MAX_SLOPE: float = 30.0
+const ORE_GAP: float = 14.0
+const ORE_RESOURCE_GAP: float = 3.0
+
 var _layout: MapLayout
 var _rng := RandomNumberGenerator.new()
 var _taken: Array[Vector2] = []
@@ -286,6 +294,61 @@ func _orange_fits(here: Vector2, solids: Array[Vector2]) -> bool:
 			return false
 	for boulder in _boulders:
 		if here.distance_to(Vector2(boulder.x, boulder.y)) < boulder.z + ORANGE_GAP:
+			return false
+	return true
+
+
+## Os veios de minério, no pé das montanhas, um por montanha em rodízio. Gerador próprio e
+## chamado por último: os veios desviam do que já existe e nada desvia deles, então árvores,
+## rochas, arbustos, pedregulhos, flores e laranjeiras ficam onde os saves antigos os deixaram.
+## `solid_containers` são as fontes já postas. Devolve quantos entraram.
+func scatter_ores(container: Node3D, solid_containers: Array) -> int:
+	var mountains := _layout.relief.mountains
+	if mountains.is_empty():
+		return 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _layout.seed + 5
+	var solids: Array[Vector2] = []
+	for group: Node in solid_containers:
+		for node: Node in group.get_children():
+			var spot := (node as Node3D).position
+			solids.append(Vector2(spot.x, spot.z))
+	var placed: Array[Vector2] = []
+	for attempt in ORE_VEINS * MAX_TRIES * 20:
+		if placed.size() >= ORE_VEINS:
+			break
+		# Muitas tentativas seguidas numa montanha sem lugar não travam as outras.
+		var mountain := mountains[(placed.size() + attempt / (MAX_TRIES * 4)) % mountains.size()]
+		var reach := mountain.z * rng.randf_range(ORE_BAND.x, ORE_BAND.y)
+		var here := Vector2(mountain.x, mountain.y) + Vector2.from_angle(rng.randf() * TAU) * reach
+		if not _ore_fits(here, solids, placed):
+			continue
+		var vein := ORE_SCENE.instantiate() as ResourceNode
+		vein.name = "OreVein%d" % placed.size()
+		vein.position = _layout.ground_point(here.x, here.y)
+		vein.rotation.y = rng.randf() * TAU
+		container.add_child(vein)
+		placed.append(here)
+	return placed.size()
+
+
+func _ore_fits(here: Vector2, solids: Array[Vector2], placed: Array[Vector2]) -> bool:
+	var limit := _layout.half_size - EDGE_MARGIN
+	if absf(here.x) > limit or absf(here.y) > limit or here.length() < _layout.relief.protected_radius:
+		return false
+	if _layout.slope_at(here.x, here.y) > ORE_MAX_SLOPE or not is_good_ground(here.x, here.y, true):
+		return false
+	for zone in _layout.zones:
+		if (zone.keep_clear or zone.scene_seeded) and here.distance_to(zone.center) <= zone.radius:
+			return false
+	for other in placed:
+		if here.distance_to(other) < ORE_GAP:
+			return false
+	for solid in solids:
+		if here.distance_to(solid) < ORE_RESOURCE_GAP:
+			return false
+	for boulder in _boulders:
+		if here.distance_to(Vector2(boulder.x, boulder.y)) < boulder.z + ORE_RESOURCE_GAP:
 			return false
 	return true
 

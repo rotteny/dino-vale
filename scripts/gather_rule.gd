@@ -7,16 +7,17 @@ extends Resource
 ## De onde sai o material. Arbusto dá fruta e fibra por regras separadas; o item vem
 ## do próprio arbusto (cada um tem a sua fruta).
 ## Carcaça: o item vem do corpo (carne, couro e quitina, o que tiver mais sobrando primeiro).
-enum Source { TREE, BUSH_FRUIT, BUSH_FIBER, CARCASS }
+## Rocha dá sílex e veio dá minério; o item vem da regra, como na árvore.
+enum Source { TREE, BUSH_FRUIT, BUSH_FIBER, CARCASS, ROCK, VEIN }
 
 ## Cada ponto de Aptidão rende este bônus, até o teto (10 pontos).
 const APTITUDE_PER_POINT: float = 0.02
 const APTITUDE_MAX_BONUS: float = 0.20
 
 @export var source: Source = Source.TREE
-## O item entregue. Só vale para a árvore; no arbusto, vem do arbusto.
+## O item entregue. Vale para árvore, rocha e veio; no arbusto, vem do arbusto.
 @export var item: ItemData
-## Árvore: unidades por ponto de poder do golpe (k da spec). Carcaça: fração do corpo cheio
+## Árvore, rocha e veio: unidades por ponto de poder do golpe (k da spec). Carcaça: fração do corpo cheio
 ## por ponto de poder. Arbusto não usa: um golpe esvazia (StrikeGatherer).
 @export var per_strength: float = 0.0
 ## Rendimento por unidade tirada da fonte: cada unidade que sai da reserva entrega este tanto

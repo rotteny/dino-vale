@@ -27,9 +27,11 @@ const COLUMN: StringName = &"column"
 const STAIRS: StringName = &"stairs"
 const STAIRS_WIDE: StringName = &"stairs_wide"
 const KINDS: Array[StringName] = [&"floor", &"wall", &"door", &"roof", &"fence", &"gate", &"gate_giant", &"column", &"stairs", &"stairs_wide"]
-## Material da peça (`Structure.tier`). Só se sobe de material: palha para madeira.
+## Material da peça (`Structure.tier`). Só se sobe de material: palha, madeira, pedra (a pedra
+## só existe como fundação).
 const TIER_THATCH: int = 0
 const TIER_WOOD: int = 1
+const TIER_STONE: int = 2
 
 ## Lado da célula, em metros.
 const CELL: float = 2.0
@@ -643,6 +645,8 @@ static func _check_replacement(result: Placement, existing: Structure, tier: int
 		result.replaces = existing
 	elif tier < existing.tier:
 		result.reason = "NOTICE_STRUCT_NO_DOWNGRADE"
+	elif tier >= TIER_STONE:
+		result.reason = "NOTICE_STRUCT_ALREADY_STONE"
 	elif tier >= TIER_WOOD:
 		result.reason = "NOTICE_STRUCT_ALREADY_WOOD"
 	else:

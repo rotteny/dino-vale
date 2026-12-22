@@ -426,6 +426,8 @@ func _check_free_ground(spot: Vector3, kit: ItemData) -> Dictionary:
 	# Sobre a fundação não há fogo; sobre o teto que serve de piso, vale (andar de cima).
 	if collider is Structure and (collider as Structure).is_foundation() and kit != null and kit.has_fire:
 		return {"reason": "NOTICE_STRUCT_FIRE", "position": ground.position}
+	if kit != null and kit.min_foundation_tier > 0 and not (collider is Structure and (collider as Structure).is_foundation() and (collider as Structure).tier >= kit.min_foundation_tier):
+		return {"reason": "NOTICE_NEEDS_STONE_FLOOR", "position": ground.position}
 	if kit != null and kit.requires_foundation and not (collider is Structure and (collider as Structure).is_walkable()):
 		return {"reason": "NOTICE_STRUCT_NEEDS_FOUNDATION", "position": ground.position}
 	if not _is_clear(ground.position, EGG_CLEARANCE if kit != null and kit.is_egg() else clearance):
@@ -576,8 +578,9 @@ func _update_ghost_label(fit: StructureRules.Placement) -> void:
 		return
 	var text := ""
 	if fit.replaces != null:
-		text = tr("BUILD_REPLACE_WOOD" if _placing.grid_tier >= StructureRules.TIER_WOOD else "NOTICE_STRUCT_TAKEN")
-	elif fit.reason in ["NOTICE_STRUCT_ALREADY_WOOD", "NOTICE_STRUCT_NO_DOWNGRADE"]:
+		var replace_key := "BUILD_REPLACE_STONE" if _placing.grid_tier >= StructureRules.TIER_STONE else "BUILD_REPLACE_WOOD"
+		text = tr(replace_key if _placing.grid_tier >= StructureRules.TIER_WOOD else "NOTICE_STRUCT_TAKEN")
+	elif fit.reason in ["NOTICE_STRUCT_ALREADY_STONE", "NOTICE_STRUCT_ALREADY_WOOD", "NOTICE_STRUCT_NO_DOWNGRADE"]:
 		text = tr(fit.reason)
 	if fit.level > 0:
 		var storey := tr("BUILD_LEVEL") % fit.level

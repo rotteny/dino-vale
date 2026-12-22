@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/mundo/resource_node.gd" id="rn"]
+[ext_resource type="PackedScene" path="res://scenes/mundo/ore_vein.tscn" id="vein"]
+
+[sub_resource type="SphereShape3D" id="VeinShape"]
+radius = 0.9
+
+[sub_resource type="SceneReplicationConfig" id="StateConfig"]
+properties/0/path = NodePath(".:state")
+properties/0/spawn = true
+properties/0/replication_mode = 1
+properties/1/path = NodePath(".:reserve")
+properties/1/spawn = true
+properties/1/replication_mode = 1
+properties/2/path = NodePath(".:growth")
+properties/2/spawn = true
+properties/2/replication_mode = 1
+properties/3/path = NodePath(".:fall_yaw")
+properties/3/spawn = true
+properties/3/replication_mode = 1
+
+[node name="OreDeposit" type="StaticBody3D" groups=["ore_veins"]]
+collision_layer = 17
+script = ExtResource("rn")
+style = 1
+max_reserve = 36
+costs = {
+"ore": 2
+}
+regrow_seconds = 600.0
+grow_seconds = 30.0
+min_growth = 0.3
+fall_seconds = 1.4
+block_margin = 1.0
+margin_follows_size = false
+hit_radius = 1.0
+log_key = "LOG_VEIN_DEPLETED"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.4, 0)
+shape = SubResource("VeinShape")
+
+[node name="Visual" parent="." instance=ExtResource("vein")]
+transform = Transform3D(1.4, 0, 0, 0, 1.4, 0, 0, 0, 1.4, 0, 0, 0)
+amount = 0.45
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.5
+replication_config = SubResource("StateConfig")

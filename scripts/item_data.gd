@@ -68,6 +68,8 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 ## O kit só pode ser instalado sobre uma fundação (o piso de palha, hoje). Vale para
 ## bancadas e, no futuro, camas.
 @export var requires_foundation: bool = false
+## Material mínimo da fundação (Structure.tier: 2 = pedra, a forja). 0 = qualquer uma.
+@export var min_foundation_tier: int = 0
 
 ## Se preenchido, o item é o ovo fértil desta espécie (id da DinoSpecies). O estado de cada
 ## ovo (genes, dono, choco, integridade) fica no Inventory (ver EggRules).

@@ -19,7 +19,7 @@ const REFUND_RATIO: float = 0.4
 ## porque o kit aponta para esta cena e a referência dupla não carregaria.
 @export var kit_id: StringName = &""
 @export var max_health: float = 40.0
-## Material da construção (0 = palha, 1 = madeira; pedra e metal virão depois). É dado da cena.
+## Material da construção (0 = palha, 1 = madeira, 2 = pedra; metal virá depois). É dado da cena.
 ## Só se sobe de material (veja StructureRules.check) e a etapa B lerá o valor para o dano.
 @export var tier: int = 0
 

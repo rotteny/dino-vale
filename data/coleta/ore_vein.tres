@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="GatherRule" format=3]
+
+[ext_resource type="Script" path="res://scripts/gather_rule.gd" id="1_rule"]
+[ext_resource type="Resource" path="res://data/itens/ore.tres" id="2_item"]
+
+[resource]
+script = ExtResource("1_rule")
+source = 5
+item = ExtResource("2_item")
+per_strength = 0.04

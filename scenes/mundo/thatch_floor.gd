@@ -1,6 +1,6 @@
 class_name ThatchFloor
 extends Structure
-## Fundação de palha ou de madeira (o `tier` da cena escolhe a malha). Tem altura: o topo fica acima do chão e o corpo desce até
+## Fundação de palha, de madeira ou de pedra (o `tier` da cena escolhe a malha). Tem altura: o topo fica acima do chão e o corpo desce até
 ## enterrar no ponto mais baixo da célula, então cobre o terreno desnivelado.
 ##
 ## `depth` é quanto o corpo desce abaixo do topo. Vem do pedido validado pelo host,
@@ -69,6 +69,10 @@ static func _get_key(material_tier: int, body_depth: float) -> String:
 
 
 static func _build_mesh(material_tier: int, body_depth: float) -> ArrayMesh:
+	if material_tier >= StructureRules.TIER_STONE:
+		var stone := StonePieceMesh.new()
+		stone.depth = body_depth
+		return stone
 	if material_tier >= StructureRules.TIER_WOOD:
 		var wood := WoodPieceMesh.new()
 		wood.depth = body_depth

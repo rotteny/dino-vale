@@ -10,6 +10,12 @@ extends Node
 ## ferindo quem estiver no arco, e o mesmo golpe pode ferir e coletar.
 
 const MAX_TARGETS: int = 3
+## Fontes com reserva (ResourceNode) e o grupo de cada uma.
+const NODE_SOURCES: Dictionary = {
+	GatherRule.Source.TREE: MeleeAttack.TREES_GROUP,
+	GatherRule.Source.ROCK: MeleeAttack.ROCKS_GROUP,
+	GatherRule.Source.VEIN: MeleeAttack.VEINS_GROUP,
+}
 ## Folga contra erro de ponto flutuante ao arredondar unidades (0,03 x 20 x 10 golpes).
 const UNIT_EPSILON: float = 0.0001
 ## Menor número de golpes para esvaziar uma carcaça inteira: nenhum golpe tira mais que 1/3.
@@ -32,8 +38,10 @@ static func scan(from: Dino) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	var species := from.species
 	var tree := from.get_tree()
-	if species.has_gather_source(GatherRule.Source.TREE):
-		for node: Node in tree.get_nodes_in_group(Dino.TREES_GROUP):
+	for kind: GatherRule.Source in NODE_SOURCES:
+		if not species.has_gather_source(kind):
+			continue
+		for node: Node in tree.get_nodes_in_group(NODE_SOURCES[kind]):
 			var source := node as ResourceNode
 			if source != null and source.is_harvestable():
 				_add_if_reached(found, from, source, source.get_hit_radius())
@@ -108,17 +116,22 @@ func gather() -> Dictionary:
 		elif target is Dino:
 			_gather_carcass(target as Dino, share, gained)
 		else:
-			_gather_tree(target as ResourceNode, share, gained)
+			_gather_node(target as ResourceNode, share, gained)
 	return gained
 
 
-func _gather_tree(tree: ResourceNode, share: float, gained: Dictionary) -> void:
-	var rule := _find_rule(GatherRule.Source.TREE)
+## Árvore, rocha e veio: a regra da fonte diz o item e o rendimento.
+func _gather_node(node: ResourceNode, share: float, gained: Dictionary) -> void:
+	var rule: GatherRule = null
+	for kind: GatherRule.Source in NODE_SOURCES:
+		if node.is_in_group(NODE_SOURCES[kind]):
+			rule = _find_rule(kind)
+			break
 	if rule == null or rule.item == null:
 		return
 	var units := rule.get_units(dino.get_strike_power(), dino.genes.get_effective_points(DinoGenes.Attribute.APTITUDE)) * share
 	var item := rule.item
-	_deliver(tree, item, units, gained, tree.is_harvestable, func() -> void: tree.consume(item, dino.global_position, dino))
+	_deliver(node, item, units, gained, node.is_harvestable, func() -> void: node.consume(item, dino.global_position, dino))
 
 
 ## Um golpe esvazia o arbusto: sai de uma vez tudo o que a espécie coleta nele (Força,

@@ -4,7 +4,7 @@ extends Resource
 ##
 ## Uma ferramenta tem uma lista destas (ItemData.tool_yields), uma por tipo de alvo.
 
-## Grupo do alvo: "trees" (árvores) ou "rocks" (rochas).
+## Grupo do alvo: "trees" (árvores), "rocks" (rochas) ou "ore_veins" (veios).
 @export var target_group: StringName = &"trees"
 ## O que sai.
 @export var item: ItemData

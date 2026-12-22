@@ -620,3 +620,24 @@ RECIPE_SADDLE_CARNOTAURUS_2,Sela de couro de Carno,Leather Carno saddle
 SADDLE_LEVEL_2,Sela de couro,Leather saddle
 RECIPE_NEEDS_LEVEL,Nível {level},Level {level}
 NOTICE_LEVEL_TOO_LOW,Seu nível ainda não basta,Your level is too low
+ITEM_ORE,Minério de ferro,Iron ore
+ITEM_IRON_INGOT,Lingote de ferro,Iron ingot
+ITEM_KIT_STONE_FLOOR,Fundação de pedra,Stone foundation
+RECIPE_STONE_FLOOR,Fundação de pedra,Stone foundation
+ITEM_KIT_FORGE,Forja,Forge
+RECIPE_FORGE,Forja,Forge
+FORGE_TITLE,Forja,Forge
+FORGE_MODE_SMELT,Fundir,Smelt
+FORGE_MODE_CHARCOAL,Carvoejar,Burn charcoal
+FORGE_NEEDS,Parada: falta {item},Idle: missing {item}
+FORGE_FULL,Parada: saída cheia,Idle: output full
+FORGE_WORKING,Trabalhando: próximo em {seconds} s,Working: next in {seconds} s
+FORGE_INPUT_TITLE,Entrada: {list},Input: {list}
+FORGE_OUTPUT_TITLE,Saída: {item} {current}/{max},Output: {item} {current}/{max}
+PROMPT_FORGE,[E] Forja ({count} lingotes),[E] Forge ({count} ingots)
+NOTICE_FORGE_FULL,A forja está cheia,The forge is full
+NOTICE_FORGE_NOT_NOW,A forja não pode ser usada agora,The forge can't be used right now
+NOTICE_NEEDS_STONE_FLOOR,Precisa de fundação de pedra,Needs a stone foundation
+NOTICE_STRUCT_ALREADY_STONE,Já é de pedra,Already made of stone
+BUILD_REPLACE_STONE,Substituir por pedra,Replace with stone
+LOG_VEIN_DEPLETED,O veio se esgotou,The vein ran out

@@ -72,6 +72,9 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 ## Golpe de cauda, só de defesa: acerta quem está fora do cone frontal de 90 graus
 ## (atrás e dos lados) e, para isso, o dino vira as costas ao alvo antes de golpear.
 @export var strikes_behind: bool = false
+## Fere construção de pedra (Structure.tier 2)? Só Rex e mamute. O dano de dino em construção
+## ainda não existe: o dado já fica aqui para quando existir.
+@export var breaks_stone: bool = false
 ## Acima desta distância ele desiste de perseguir ou para de fugir.
 @export var forget_distance: float = 25.0
 ## Segundos sem apanhar de quem persegue até desistir da briga. Vale só para

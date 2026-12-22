@@ -821,6 +821,40 @@ func _icon_kit_feeder() -> void:
 	c.part(c.seg(49, 46, 53, 58, 6.0), BARK)
 
 
+func _icon_ore() -> void:
+	var rock := STONE.darkened(0.3)
+	var metal := Color("b8765a")
+	c.part(c.pts([8, 44, 14, 24, 30, 12, 46, 16, 58, 34, 52, 54, 28, 58, 12, 56]), rock)
+	c.flat(c.pts([14, 26, 29, 15, 33, 30, 20, 37]), rock.lightened(0.2))
+	for l: Array in [[18, 48, 30, 38, 36, 24], [34, 52, 44, 40, 52, 36]]:
+		c.line(l, 4.0, metal)
+	c.dot(42, 24, 3.6, metal.lightened(0.25))
+	c.dot(24, 30, 2.4, metal)
+
+
+func _icon_iron_ingot() -> void:
+	var iron := IRON.lightened(0.18)
+	c.part(c.pts([6, 40, 18, 26, 50, 26, 58, 40]), iron.lightened(0.18))
+	c.part(c.pts([6, 40, 58, 40, 54, 52, 10, 52]), iron.darkened(0.18))
+	c.line([20, 30, 44, 30], 2.0, iron.lightened(0.45))
+
+
+func _icon_kit_stone_floor() -> void:
+	c.part(c.pts([4, 32, 32, 46, 32, 56, 4, 42]), STONE.darkened(0.3))
+	c.part(c.pts([60, 32, 32, 46, 32, 56, 60, 42]), STONE.darkened(0.42))
+	c.part(c.pts([4, 32, 32, 16, 60, 32, 32, 46]), STONE.lightened(0.1))
+	c.line([18, 25, 46, 39], 1.6, STONE.darkened(0.35))
+	c.line([46, 25, 18, 39], 1.6, STONE.darkened(0.35))
+
+
+func _icon_kit_forge() -> void:
+	c.part(c.pts([38, 6, 48, 6, 48, 28, 38, 28]), STONE.darkened(0.45))
+	c.part(c.pts([8, 56, 8, 34, 18, 22, 46, 22, 56, 34, 56, 56]), STONE)
+	c.part(c.pts([20, 56, 20, 42, 26, 35, 38, 35, 44, 42, 44, 56]), SOIL.darkened(0.4))
+	c.flat(c.pts([24, 55, 27, 45, 31, 50, 35, 41, 40, 55]), FLAME)
+	c.dot(32, 52, 3.0, FLAME_CORE)
+
+
 func _icon_kit_sawmill() -> void:
 	var teeth := PackedVector2Array()
 	for i in 24:

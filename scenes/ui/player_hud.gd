@@ -10,6 +10,7 @@ const DEATH_SCENE: PackedScene = preload("res://scenes/ui/death_screen.tscn")
 const RESET_CONFIRM_SCENE: PackedScene = preload("res://scenes/ui/reset_confirm_panel.tscn")
 const DINO_SCREEN_SCENE: PackedScene = preload("res://scenes/ui/dino_screen.tscn")
 const SAWMILL_PANEL_SCENE: PackedScene = preload("res://scenes/ui/sawmill_panel.tscn")
+const FORGE_PANEL_SCENE: PackedScene = preload("res://scenes/ui/forge_panel.tscn")
 const CAMPFIRE_PANEL_SCENE: PackedScene = preload("res://scenes/ui/campfire_panel.tscn")
 ## Altura de uma linha do texto de interação, em pixels.
 const PROMPT_LINE_HEIGHT: float = 34.0
@@ -180,6 +181,7 @@ func bind_player(player: Player) -> void:
 	player.melee_attack.gathered.connect(_on_gathered)
 	_bind_dino_screen(player)
 	_bind_sawmill_panel(player)
+	_bind_forge_panel(player)
 	_bind_campfire_panel(player)
 	_bind_reset_confirm(player)
 	_taming_panel.bind_inventory(player.inventory)
@@ -602,6 +604,17 @@ func _bind_sawmill_panel(player: Player) -> void:
 	sawmill_panel.visibility_changed.connect(func() -> void:
 		_crosshair.visible = not sawmill_panel.visible
 		_set_prompt_visible(not sawmill_panel.visible))
+
+
+## Painel da forja: mesmo molde do da serraria.
+func _bind_forge_panel(player: Player) -> void:
+	var forge_panel := FORGE_PANEL_SCENE.instantiate() as ForgePanel
+	add_child(forge_panel)
+	forge_panel.bind_player(player)
+	forge_panel.notice.connect(_show_notice)
+	forge_panel.visibility_changed.connect(func() -> void:
+		_crosshair.visible = not forge_panel.visible
+		_set_prompt_visible(not forge_panel.visible))
 
 
 ## Aviso do equipamento ("Camisa equipada", "Guarda quebrada"...). O nome do item entra em {item}.

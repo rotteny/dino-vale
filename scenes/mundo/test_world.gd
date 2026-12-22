@@ -127,6 +127,11 @@ func _build_map() -> void:
 	oranges.name = "OrangeTrees"
 	add_child(oranges)
 	scatter.scatter_orange_trees(oranges, [$Trees, $Rocks, $Bushes, flowers])
+	# Por último, com gerador próprio: não muda o lugar de nenhuma fonte dos saves antigos.
+	var ores := Node3D.new()
+	ores.name = "Ores"
+	add_child(ores)
+	scatter.scatter_ores(ores, [$Trees, $Rocks, $Bushes, oranges])
 
 
 ## Só quem hospeda: liga a população por zona e semeia o que a cena e o save não trouxeram.
@@ -838,7 +843,7 @@ func _load_respawns(saved: Variant) -> void:
 ## Os grupos de nós do mapa que guardam fontes com reserva (árvores, rochas e grama).
 func _get_resource_containers() -> Array[Node]:
 	var containers: Array[Node] = []
-	for container_name in ["Trees", "Rocks", "Grass", "Flowers"]:
+	for container_name in ["Trees", "Rocks", "Grass", "Flowers", "Ores"]:
 		var container := get_node_or_null(container_name)
 		if container != null:
 			containers.append(container)
@@ -858,12 +863,21 @@ func _collect_resources() -> Dictionary:
 ## Devolve às fontes o que o save guardou. Save antigo não tem a chave (ou não tem a
 ## grama): tudo de pé e cheio. Dado malformado é ignorado e o resto vale.
 func _load_resources(saved: Variant) -> void:
+	_hide_new_veins_under_bases(saved)
 	if not saved is Dictionary:
 		return
 	for container: Node in _get_resource_containers():
 		for source: Node in container.get_children():
 			if source is ResourceNode and (saved as Dictionary).has(String(source.name)):
 				(source as ResourceNode).load_save_data((saved as Dictionary)[String(source.name)])
+
+
+## Save de antes dos veios: o que nasceria dentro de uma base fica escondido. As construções já
+## entraram no mundo quando isto roda.
+func _hide_new_veins_under_bases(saved: Variant) -> void:
+	for vein: ResourceNode in $Ores.get_children():
+		if not (saved is Dictionary and (saved as Dictionary).has(String(vein.name))):
+			vein.hide_if_built_over()
 
 
 ## Espécies que o mapa tem de fábrica, para o save saber quais este mundo já recebeu.
