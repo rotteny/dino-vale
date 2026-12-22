@@ -11,6 +11,7 @@ shape = 3
 script = ExtResource("1_item")
 id = &"corn_ear"
 name_key = "ITEM_CORN_EAR"
+food_value = 12.0
 weight = 0.25
 world_mesh = SubResource("Mesh_item")
 player_food = 5.0

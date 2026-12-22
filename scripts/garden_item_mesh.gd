@@ -1,8 +1,8 @@
 class_name GardenItemMesh
 extends ArrayMesh
-## Malha simples dos itens da horta (sementes e legumes), usada no chão e no ícone.
+## Malha simples dos itens da horta (sementes, legumes, esterco, adubo e ensopado), usada no chão e no ícone.
 
-enum Shape { SEEDS, TURNIP, POTATO, CORN, BAKED_POTATO, ROASTED_CORN, ORANGE }
+enum Shape { SEEDS, TURNIP, POTATO, CORN, BAKED_POTATO, ROASTED_CORN, ORANGE, DUNG, FERTILIZER, STEW }
 
 @export var shape: Shape = Shape.SEEDS:
 	set(value):
@@ -51,4 +51,19 @@ func _build() -> void:
 		Shape.ORANGE:
 			builder.blob(Vector3.ZERO, Vector3(0.14, 0.13, 0.14), GardenMesh.ORANGE)
 			builder.blob(Vector3(0.04, 0.14, 0.0), Vector3(0.07, 0.02, 0.04), GardenMesh.LEAF)
+		Shape.DUNG:
+			var brown := Color(0.3, 0.19, 0.08)
+			builder.blob(Vector3(0.0, -0.03, 0.0), Vector3(0.2, 0.08, 0.18), brown)
+			builder.blob(Vector3(0.02, 0.06, -0.01), Vector3(0.13, 0.07, 0.12), brown.lightened(0.08))
+			builder.blob(Vector3(0.0, 0.13, 0.0), Vector3(0.07, 0.05, 0.07), brown)
+		Shape.FERTILIZER:
+			# Saco de fibra com terra escura na boca.
+			builder.blob(Vector3.ZERO, Vector3(0.14, 0.16, 0.11), Color(0.72, 0.6, 0.38))
+			builder.blob(Vector3(0.0, 0.14, 0.0), Vector3(0.1, 0.05, 0.08), Color(0.2, 0.13, 0.07))
+			builder.blob(Vector3(0.03, 0.2, 0.0), Vector3(0.025, 0.05, 0.02), GardenMesh.LEAF)
+		Shape.STEW:
+			builder.blob(Vector3.ZERO, Vector3(0.19, 0.1, 0.19), Color(0.42, 0.27, 0.14))
+			builder.blob(Vector3(0.0, 0.07, 0.0), Vector3(0.16, 0.04, 0.16), Color(0.75, 0.42, 0.12))
+			builder.blob(Vector3(0.05, 0.11, 0.02), Vector3(0.04, 0.03, 0.04), Color(0.98, 0.88, 0.55))
+			builder.blob(Vector3(-0.05, 0.11, -0.03), Vector3(0.04, 0.03, 0.04), Color(0.93, 0.9, 0.86))
 	builder.fill(self, GardenMesh.get_material())

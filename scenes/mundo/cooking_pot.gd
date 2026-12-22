@@ -1,21 +1,22 @@
 class_name CookingPot
 extends Interactable
-## Panela: o jogador leva os ingredientes, ela cozinha uma ração em 20 s e
+## Panela: o jogador leva os ingredientes, ela cozinha uma ração ou o ensopado em 20 s e
 ## guarda o lote pronto até ele pegar. Um lote por vez, sem fila.
 ##
 ## Só quem hospeda altera o estado; os outros recebem pela rede.
 
-## Receitas de ração, na ordem em que a panela tenta cozinhar.
+## Receitas, na ordem em que a panela tenta cozinhar.
 @export var recipes: Array[RecipeData] = []
 ## Lenha gasta em cada lote, na hora de começar.
 @export var fuel_item: ItemData
 @export var fuel_amount: int = 1
 @export var cook_seconds: float = 20.0
 
-## Id da ração em preparo e o tempo que falta. Vazio: a panela está ociosa.
+## Receita em preparo (nome do arquivo dela, pois duas receitas podem dar a mesma ração) e o
+## tempo que falta. Vazio: a panela está ociosa.
 var cooking: String = ""
 var time_left: float = 0.0
-## Id da ração pronta esperando o jogador e quantas unidades.
+## Id do item pronto esperando o jogador e quantas unidades.
 var batch: String = ""
 var batch_amount: int = 0
 
@@ -43,7 +44,7 @@ func tick(delta: float) -> void:
 	time_left = maxf(time_left - delta, 0.0)
 	if time_left <= 0.0:
 		var recipe := _find_recipe(cooking)
-		batch = cooking
+		batch = String(recipe.result_item.id) if recipe else ""
 		batch_amount = recipe.result_amount if recipe else 0
 		cooking = ""
 	_refresh()
@@ -62,10 +63,10 @@ func has_ready_batch() -> bool:
 	return not batch.is_empty() and batch_amount > 0
 
 
-## A primeira receita (na ordem da lista) que o inventário cobre, ou null.
-func find_cookable(inventory: Inventory) -> RecipeData:
+## A primeira receita (na ordem da lista) que o inventário e o cantil cobrem, ou null.
+func find_cookable(player: Player) -> RecipeData:
 	for recipe in recipes:
-		if inventory.has_items(_get_cost(recipe)):
+		if player.inventory.has_items(_get_cost(recipe)) and player.needs.canteen_sips >= recipe.water_sips:
 			return recipe
 	return null
 
@@ -73,14 +74,14 @@ func find_cookable(inventory: Inventory) -> RecipeData:
 func get_prompt() -> String:
 	if has_ready_batch():
 		return tr("PROMPT_POT_TAKE").format({
-			"item": tr(_find_recipe(batch).result_item.name_key), "count": batch_amount,
+			"item": tr(_find_result(batch).result_item.name_key), "count": batch_amount,
 		})
 	if is_cooking():
 		return tr("PROMPT_POT_COOKING").format({
 			"item": tr(_find_recipe(cooking).result_item.name_key), "seconds": ceili(time_left),
 		})
 	var player := Player.get_local(get_tree())
-	var recipe := find_cookable(player.inventory) if player else null
+	var recipe := find_cookable(player) if player else null
 	if recipe:
 		return tr("PROMPT_POT_COOK").format({"item": tr(recipe.result_item.name_key)})
 	var lines: Array[String] = []
@@ -89,6 +90,8 @@ func get_prompt() -> String:
 		var cost := _get_cost(each)
 		for item: ItemData in cost:
 			parts.append("%d %s" % [cost[item], tr(item.name_key)])
+		if each.water_sips > 0:
+			parts.append(tr("POT_WATER_SIPS").format({"count": each.water_sips}))
 		lines.append("%s: %s" % [tr(each.result_item.name_key), ", ".join(parts)])
 	return tr("PROMPT_POT_MISSING") + "\n" + "\n".join(lines)
 
@@ -96,16 +99,18 @@ func get_prompt() -> String:
 ## Pega o lote pronto; se estiver ociosa, começa a cozinhar o que o jogador tem.
 func interact(player: Player) -> void:
 	if has_ready_batch():
-		var item := _find_recipe(batch).result_item
+		var item := _find_result(batch).result_item
 		batch_amount -= player.inventory.add_item(item, batch_amount)
 		if batch_amount <= 0:
 			batch = ""
 			batch_amount = 0
 	elif not is_cooking():
-		var recipe := find_cookable(player.inventory)
+		var recipe := find_cookable(player)
 		if recipe == null or not player.inventory.spend(_get_cost(recipe)):
 			return
-		cooking = String(recipe.result_item.id)
+		for sip in recipe.water_sips:
+			player.needs.spend_sip()
+		cooking = _key_of(recipe)
 		time_left = cook_seconds
 	_refresh()
 
@@ -126,9 +131,9 @@ func load_save_data(data: Dictionary) -> void:
 	if _find_recipe(saved_cooking):
 		cooking = saved_cooking
 		time_left = clampf(float(data.get("time_left", 0.0)), 0.0, cook_seconds)
-	if _find_recipe(saved_ready):
+	if _find_result(saved_ready):
 		batch = saved_ready
-		batch_amount = clampi(int(data.get("batch_amount", 0)), 0, _find_recipe(saved_ready).result_amount)
+		batch_amount = clampi(int(data.get("batch_amount", 0)), 0, _find_result(saved_ready).result_amount)
 		if batch_amount == 0:
 			batch = ""
 	_refresh()
@@ -141,19 +146,32 @@ func _get_cost(recipe: RecipeData) -> Dictionary[ItemData, int]:
 	return cost
 
 
-func _find_recipe(item_id: String) -> RecipeData:
-	if item_id.is_empty():
+func _find_recipe(key: String) -> RecipeData:
+	if key.is_empty():
 		return null
 	for recipe in recipes:
-		if String(recipe.result_item.id) == item_id:
+		if _key_of(recipe) == key:
 			return recipe
 	return null
+
+
+## A receita que dá este item (a de maior lote, para validar o que veio do save), ou null.
+func _find_result(item_id: String) -> RecipeData:
+	var found: RecipeData = null
+	for recipe in recipes:
+		if String(recipe.result_item.id) == item_id and (found == null or recipe.result_amount > found.result_amount):
+			found = recipe
+	return found
+
+
+func _key_of(recipe: RecipeData) -> String:
+	return recipe.resource_path.get_file().get_basename()
 
 
 func _refresh() -> void:
 	_fire.visible = is_cooking()
 	if has_ready_batch():
-		_status_label.text = "%s x%d" % [tr(_find_recipe(batch).result_item.name_key), batch_amount]
+		_status_label.text = "%s x%d" % [tr(_find_result(batch).result_item.name_key), batch_amount]
 	elif is_cooking():
 		_status_label.text = "%s %ds" % [tr(_find_recipe(cooking).result_item.name_key), ceili(time_left)]
 	else:

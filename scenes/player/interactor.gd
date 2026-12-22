@@ -41,6 +41,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_update_target()
 	if event.is_action_pressed("mate") and is_instance_valid(_target) and _target is GardenBed:
 		(_target as GardenBed).request_toggle_replant.rpc_id(1)
+	if event.is_action_pressed("feed_baby") and is_instance_valid(_target) and _target is GardenBed:
+		(_target as GardenBed).request_fertilize.rpc_id(1)
 	if event.is_action_pressed("mate") and is_instance_valid(_target) and _target is DinoInteraction:
 		_request_mate.rpc_id(1, _target.get_path())
 	if event.is_action_pressed("feed_baby") and is_instance_valid(_target) and _target is DinoInteraction:

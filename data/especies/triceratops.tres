@@ -1,5 +1,8 @@
 [gd_resource type="Resource" script_class="DinoSpecies" format=3]
 
+[ext_resource type="Resource" path="res://data/itens/turnip.tres" id="d_turnip"]
+[ext_resource type="Resource" path="res://data/itens/potato.tres" id="d_potato"]
+[ext_resource type="Resource" path="res://data/itens/corn_ear.tres" id="d_corn_ear"]
 [ext_resource type="Resource" path="res://data/itens/orange.tres" id="20_orange"]
 [ext_resource type="Resource" path="res://data/itens/meat.tres" id="1_1tp03"]
 [ext_resource type="Script" path="res://scripts/item_data.gd" id="1_wp8y5"]
@@ -40,7 +43,7 @@ voice_interval_max = 36.0
 herd_size_max = 3
 taming_food = ExtResource("4_1tp03")
 diet = &"herbivore"
-diet_foods = Array[ExtResource("1_wp8y5")]([ExtResource("4_1tp03"), ExtResource("3_64w5k"), ExtResource("4_g7nas")])
+diet_foods = Array[ExtResource("1_wp8y5")]([ExtResource("4_1tp03"), ExtResource("3_64w5k"), ExtResource("4_g7nas"), ExtResource("d_turnip"), ExtResource("d_potato"), ExtResource("d_corn_ear"), ExtResource("20_orange")])
 meat_item = ExtResource("1_1tp03")
 meat_amount = 8
 is_rideable = true

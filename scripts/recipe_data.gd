@@ -13,6 +13,8 @@ extends Resource
 ## Estação de trabalho que precisa estar por perto (veja CraftingStation).
 ## Vazio = dá para fazer na mão, em qualquer lugar.
 @export var requires_station: StringName = &""
+## Goles de água do cantil que a panela gasta junto dos ingredientes (ensopado).
+@export var water_sips: int = 0
 
 
 ## É a receita de um kit de construção?

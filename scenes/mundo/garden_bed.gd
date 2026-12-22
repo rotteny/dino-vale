@@ -3,7 +3,7 @@ extends Interactable
 ## Canteiro: uma célula de 2 m de terra, sem colisão. Guarda a cultura, o progresso e a água;
 ## quem faz crescer é o GardenManager, e quem decide tudo é o host. [E] vazio planta a semente
 ## (tela local), seco e crescendo rega com o cantil (cruz), maduro colhe e replanta; [C] liga e
-## desliga o replantio. A laranja vira uma árvore fixa (pomar): a colheita a deixa no lugar.
+## desliga o replantio, [V] aduba (e liga a adubação automática). A laranja vira uma árvore fixa (pomar): a colheita a deixa no lugar.
 
 const GARDEN_GROUP: StringName = &"garden_beds"
 ## Distância máxima, do jogador ao centro, para plantar e mexer no canteiro (m).
@@ -18,8 +18,10 @@ var stage: int = GardenMesh.EMPTY
 ## Segundos de crescimento já contados (só no host).
 var progress: float = 0.0
 var watered: bool = false
-## Adubo (bloco H5): o campo já existe no save e na rede.
+## Adubado nesta safra: rende mais (GardenConfig.fertilizer_yield_mult).
 var fertilized: bool = false
+## Ligada, cada plantio (e safra do pomar) gasta 1 adubo da mochila de quem plantou ou colheu.
+var auto_fertilize: bool = false
 var replant: bool = true
 ## Pomar: a árvore já se formou (já deu a 1ª safra).
 var formed: bool = false
@@ -55,22 +57,37 @@ func _exit_tree() -> void:
 func get_prompt() -> String:
 	var crop := GardenConfig.get_default().get_crop(crop_id)
 	var mode := tr("GARDEN_REPLANT_ON" if replant else "GARDEN_REPLANT_OFF")
+	var fertilizer := _get_fertilizer_line()
 	if crop == null:
-		return "%s\n%s" % [tr("PROMPT_GARDEN_PLANT"), mode]
+		return ("%s\n%s\n%s" % [tr("PROMPT_GARDEN_PLANT"), mode, fertilizer]).strip_edges()
 	var name_text := tr(crop.produce_item.name_key)
 	if crop.is_orchard():
 		# A árvore não replanta: sem a linha do replantio.
 		mode = ""
 	if stage == GardenMesh.MATURE:
-		return ("%s\n%s" % [tr("PROMPT_GARDEN_HARVEST").format({"item": name_text}), mode]).strip_edges()
+		return ("%s\n%s\n%s" % [tr("PROMPT_GARDEN_HARVEST").format({"item": name_text}), mode, fertilizer]).strip_edges()
 	var stage_text := tr("GARDEN_STAGE_SPROUT" if stage == GardenMesh.SPROUT else "GARDEN_STAGE_PLANT")
 	var water_text := tr("GARDEN_WET" if watered else "GARDEN_DRY")
 	if formed:
 		stage_text = tr("GARDEN_STAGE_FRUITING")
+	if fertilized:
+		water_text += ", " + tr("GARDEN_FERTILIZED")
 	var lines := "%s: %s (%s)" % [name_text, stage_text, water_text]
 	if not watered:
 		lines += "\n" + tr("PROMPT_GARDEN_WATER")
-	return (lines + "\n" + mode).strip_edges()
+	return ("%s\n%s\n%s" % [lines, mode, fertilizer]).strip_edges()
+
+
+## A linha do [V] só aparece quando serve para algo (tela limpa): há adubo na mochila deste
+## computador ou a adubação automática está ligada.
+func _get_fertilizer_line() -> String:
+	var local := Player.get_local(get_tree()) if is_inside_tree() else null
+	var has_some := local != null and local.inventory.get_amount(_fertilizer_item()) > 0
+	if has_some and crop_id != &"" and stage != GardenMesh.MATURE and not fertilized:
+		return tr("PROMPT_GARDEN_FERTILIZE")
+	if auto_fertilize:
+		return tr("GARDEN_FERTILIZE_ON")
+	return tr("GARDEN_FERTILIZE_OFF") if has_some else ""
 
 
 ## Vazio, o [E] abre a escolha da semente no computador de quem apertou.
@@ -131,7 +148,28 @@ func plant(player: Player, seed_id: StringName) -> bool:
 	if not player.inventory.spend(cost):
 		return false
 	_start(crop.id)
+	if auto_fertilize:
+		fertilize(player)
 	return true
+
+
+## Só no host: gasta 1 adubo da mochila no que está crescendo. Um por safra.
+func fertilize(player: Player) -> bool:
+	if crop_id == &"" or stage == GardenMesh.MATURE or fertilized:
+		return false
+	var cost: Dictionary[ItemData, int] = {_fertilizer_item(): 1}
+	if not player.inventory.spend(cost):
+		return false
+	fertilized = true
+	_changed()
+	return true
+
+
+## Unidades da safra, com o bônus do adubo.
+func get_yield(crop: CropData) -> int:
+	if not fertilized:
+		return crop.yield_amount
+	return ceili(crop.yield_amount * GardenConfig.get_default().fertilizer_yield_mult - 0.001)
 
 
 ## Só no host: colhe a safra madura. O que não couber fica no canteiro, sem replantar. Com o
@@ -142,7 +180,7 @@ func harvest(player: Player) -> bool:
 		return false
 	var manager := GardenManager.find(get_tree())
 	if pending_produce == 0 and pending_seeds == 0:
-		pending_produce = crop.yield_amount
+		pending_produce = get_yield(crop)
 		var extra := manager != null and manager.rng.randf() < crop.extra_seed_chance
 		# O pomar não devolve semente garantida: só a chance.
 		pending_seeds = (1 if extra else 0) if crop.is_orchard() else (2 if extra else 1)
@@ -159,11 +197,15 @@ func harvest(player: Player) -> bool:
 		return true
 	if crop.is_orchard():
 		_next_crop_of_orchard(crop)
+		if auto_fertilize:
+			fertilize(player)
 		return true
 	var again := replant and pending_seeds > 0
 	pending_seeds = 0
 	if again:
 		_start(crop.id)
+		if auto_fertilize:
+			fertilize(player)
 	else:
 		_start(&"")
 	return true
@@ -171,11 +213,11 @@ func harvest(player: Player) -> bool:
 
 ## Estado visível, para os outros computadores.
 func get_net_state() -> Array:
-	return [String(crop_id), stage, watered, fertilized, replant, formed]
+	return [String(crop_id), stage, watered, fertilized, replant, formed, auto_fertilize]
 
 
 func apply_remote(state: Array) -> void:
-	if state.size() != 6 or not state[0] is String or not state[1] is int:
+	if state.size() != 7 or not state[0] is String or not state[1] is int:
 		return
 	var crop := GardenConfig.get_default().get_crop(StringName(state[0] as String))
 	crop_id = crop.id if crop != null else &""
@@ -184,6 +226,7 @@ func apply_remote(state: Array) -> void:
 	fertilized = state[3] == true
 	replant = state[4] == true
 	formed = crop != null and crop.is_orchard() and state[5] == true
+	auto_fertilize = state[6] == true
 	_refresh_mesh()
 	prompt_changed.emit()
 
@@ -203,6 +246,20 @@ func request_toggle_replant() -> void:
 		_changed()
 
 
+## Pedido do [V]: aduba agora se der (e liga a automática); senão liga ou desliga a automática.
+@rpc("any_peer", "call_local", "reliable")
+func request_fertilize() -> void:
+	var player := _get_requester()
+	if player == null:
+		return
+	# Ligada antes do gasto: o estado enviado já sai completo.
+	var was := auto_fertilize
+	auto_fertilize = true
+	if not fertilize(player):
+		auto_fertilize = not was
+		_changed()
+
+
 func get_save_data() -> Dictionary:
 	return {
 		"crop": String(crop_id),
@@ -210,6 +267,7 @@ func get_save_data() -> Dictionary:
 		"watered": watered,
 		"fertilized": fertilized,
 		"replant": replant,
+		"auto_fertilize": auto_fertilize,
 		"formed": formed,
 		"left": pending_produce,
 		"seeds_left": pending_seeds,
@@ -226,7 +284,8 @@ func load_save_data(data: Variant) -> void:
 	crop_id = crop.id if crop != null else &""
 	progress = clampf(_number(saved.get("progress")), 0.0, crop.grow_seconds) if crop != null else 0.0
 	watered = crop != null and saved.get("watered") == true
-	fertilized = saved.get("fertilized") == true
+	fertilized = crop != null and saved.get("fertilized") == true
+	auto_fertilize = saved.get("auto_fertilize") == true
 	replant = saved.get("replant", true) != false
 	formed = crop != null and crop.is_orchard() and saved.get("formed") == true
 	pending_produce = int(clampf(_number(saved.get("left")), 0.0, float(MAX_PENDING))) if crop != null else 0
@@ -245,6 +304,10 @@ func release() -> void:
 	queue_free()
 
 
+func _fertilizer_item() -> ItemData:
+	return Catalog.get_item(&"fertilizer")
+
+
 func _number(value: Variant) -> float:
 	if (value is float or value is int) and is_finite(float(value)):
 		return float(value)
@@ -255,6 +318,7 @@ func _start(new_crop: StringName) -> void:
 	crop_id = new_crop
 	progress = 0.0
 	watered = false
+	fertilized = false
 	formed = false
 	pending_produce = 0
 	pending_seeds = 0
@@ -266,6 +330,7 @@ func _start(new_crop: StringName) -> void:
 func _next_crop_of_orchard(crop: CropData) -> void:
 	progress = maxf(crop.grow_seconds - crop.cycle_seconds, 0.0)
 	watered = false
+	fertilized = false
 	pending_produce = 0
 	pending_seeds = 0
 	formed = true

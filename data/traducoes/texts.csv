@@ -569,3 +569,14 @@ PROMPT_PICK_ORANGE,[E] Colher laranja x{n},[E] Pick orange x{n}
 PROMPT_ORANGE_TREE_EMPTY,Laranjeira sem laranjas,Orange tree with no fruit
 PROMPT_GARDEN_WATER,[E] Regar com o cantil,[E] Water with the canteen
 GARDEN_STAGE_FRUITING,dando fruto,bearing fruit
+ITEM_DUNG,Esterco,Dung
+ITEM_FERTILIZER,Adubo,Fertilizer
+ITEM_STEW,Ensopado,Stew
+ITEM_KIT_COMPOSTER,Composteira,Composter
+RECIPE_COMPOSTER,Composteira,Composter
+PROMPT_COMPOSTER,"[E] Composteira (esterco {dung}/{max}, adubo {ready})","[E] Composter (dung {dung}/{max}, fertilizer {ready})"
+PROMPT_GARDEN_FERTILIZE,[V] Adubar (+50%),[V] Fertilize (+50%)
+GARDEN_FERTILIZE_ON,[V] Adubação automática: ligada,[V] Auto fertilize: on
+GARDEN_FERTILIZE_OFF,[V] Adubação automática: desligada,[V] Auto fertilize: off
+GARDEN_FERTILIZED,adubado,fertilized
+POT_WATER_SIPS,{count} gole de água,{count} sip of water
