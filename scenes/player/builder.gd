@@ -233,9 +233,12 @@ func set_placement_spot(spot: Vector3) -> void:
 		_placement_ok = fit.is_ok()
 		_placement_replaces = fit.replaces != null
 		_placement_depth = fit.depth
+		var over_bed := _placement_ok and fit.kind == StructureRules.FLOOR and GardenRules.bed_at(get_tree(), fit.position) != null
+		if over_bed:
+			_placement_ok = false
 		_update_ghost_floor(fit.depth)
 		_update_ghost_stairs(fit)
-		_placement_reason = fit.reason
+		_placement_reason = "NOTICE_GARDEN_UNDER" if over_bed else fit.reason
 		_placement_ground = fit.position
 		_placement_request = fit.request_spot if fit.request_spot.is_finite() else fit.position
 		_placement_yaw = fit.yaw
@@ -248,13 +251,17 @@ func set_placement_spot(spot: Vector3) -> void:
 			_ghost_material.albedo_color = GHOST_REPLACE_COLOR
 		_update_ghost_label(fit)
 		return
-	var ground := _check_free_ground(spot, _placing)
+	var ground := _check_spot(spot, _placing)
 	_placement_reason = ground.reason
 	_placement_ok = ground.reason.is_empty()
 	if _placement_ok:
 		_placement_ground = ground.position
 	# Sem chão livre, a prévia fica onde a mira apontou, só que vermelha.
 	_ghost.global_position = _placement_ground if _placement_ok else spot
+	if GardenRules.is_garden_kit(_placing):
+		# O canteiro mostra a célula onde ficaria, mesmo vermelho, e não gira.
+		_ghost.global_position = ground.position
+		_yaw_degrees = 0.0
 	_ghost.rotation.y = deg_to_rad(_yaw_degrees)
 	_ghost_material.albedo_color = GHOST_OK_COLOR if _placement_ok else GHOST_BLOCKED_COLOR
 
@@ -296,7 +303,9 @@ func _request_build(kit_id: StringName, spot: Vector3, yaw: float, rise: float, 
 	if _is_grid_kit(kit):
 		_build_grid_piece(kit, spot, yaw, cost, rise, expects_replace)
 		return
-	var ground := _check_free_ground(spot, kit)
+	var ground := _check_spot(spot, kit)
+	if GardenRules.is_garden_kit(kit):
+		yaw = 0.0
 	if not ground.reason.is_empty():
 		_report_build_failed.rpc_id(get_multiplayer_authority(), ground.reason)
 		return
@@ -318,6 +327,9 @@ func _build_grid_piece(kit: ItemData, spot: Vector3, yaw: float, cost: Dictionar
 	)
 	if not fit.is_ok():
 		_report_build_failed.rpc_id(get_multiplayer_authority(), fit.reason)
+		return
+	if fit.kind == StructureRules.FLOOR and GardenRules.bed_at(get_tree(), fit.position) != null:
+		_report_build_failed.rpc_id(get_multiplayer_authority(), "NOTICE_GARDEN_UNDER")
 		return
 	# O jogador viu "Substituir" (ou viu uma peça nova) e clicou. Se, no meio do caminho, outro
 	# jogador mudou o lugar, a intenção não vale mais: recusa sem gastar nada.
@@ -371,6 +383,16 @@ func _get_aim_spot() -> Vector3:
 	var minimum := 0.0 if _is_grid_kit(_placing) else placement_min_distance
 	var distance := clampf(offset.length(), minimum, placement_max_distance)
 	return global_position + offset.normalized() * distance
+
+
+## O canteiro tem regra própria (célula da grade, só terra); o resto é mira livre.
+func _check_spot(spot: Vector3, kit: ItemData) -> Dictionary:
+	if GardenRules.is_garden_kit(kit):
+		return GardenRules.check(self, spot, player.global_position, MAX_REQUEST_DISTANCE)
+	var result := _check_free_ground(spot, kit)
+	if result.reason.is_empty() and GardenRules.bed_at(get_tree(), result.position) != null:
+		result.reason = "NOTICE_NO_SPACE"
+	return result
 
 
 ## Confere o ponto de uma construção de mira livre. Devolve {"reason", "position"}:

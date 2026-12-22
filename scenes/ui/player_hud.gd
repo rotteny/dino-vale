@@ -471,6 +471,13 @@ func _bind_dismantler(dismantler: Dismantler) -> void:
 	_dismantle_bar.offset_bottom = 68.0
 	add_child(_dismantle_bar)
 	dismantler.target_changed.connect(_on_dismantle_target)
+	dismantler.bed_target_changed.connect(func(bed: GardenBed) -> void:
+		# A mira pode ter passado do canteiro para uma peça: aí quem manda na dica é a peça.
+		if bed != null:
+			_dismantle_hint.visible = true
+			_dismantle_hint.text = tr("DISMANTLE_HINT")
+		elif dismantler.get_target() == null:
+			_dismantle_hint.visible = false)
 	dismantler.progress_changed.connect(_on_dismantle_progress)
 	dismantler.dismantle_notice.connect(_show_notice)
 
@@ -578,6 +585,10 @@ func _bind_dino_screen(player: Player) -> void:
 func _on_local_ui_requested(target: Interactable) -> void:
 	if target is DinoInteraction:
 		_dino_screen.open_for((target as DinoInteraction).dino)
+	elif target is GardenBed:
+		var notice := GardenSeedMenu.plant_or_ask(self, _player, target as GardenBed)
+		if not notice.is_empty():
+			_show_notice(notice)
 
 
 ## Painel da serraria: abre com [E] na máquina (ela chama o painel pelo grupo). Esconde

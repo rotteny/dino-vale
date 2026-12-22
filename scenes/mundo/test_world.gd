@@ -35,6 +35,7 @@ var _initial_pickups: Array[Dictionary] = []
 ## O que o save guarda de cada jogador, pelo nome, inclusive de quem saiu.
 var _player_saves: Dictionary = {}
 var _chat: ChatRelay
+var _garden: GardenManager
 ## Morte, sacolinha de pertences e renascimento (só quem hospeda decide).
 var _deaths: DeathManager
 ## Relógio global de estrago (carne apodrece). Só anda no host.
@@ -77,6 +78,9 @@ func _enter_tree() -> void:
 	_spoil_clock = SpoilClock.new()
 	_spoil_clock.name = "SpoilClock"
 	add_child(_spoil_clock)
+	_garden = GardenManager.new()
+	_garden.name = "GardenManager"
+	add_child(_garden)
 	$PlayerSpawner.spawn_function = _create_player
 	$DinoSpawner.spawn_function = _create_dino
 	$PickupSpawner.spawn_function = _create_pickup
@@ -107,6 +111,10 @@ func _build_map() -> void:
 	boulders.name = "Boulders"
 	add_child(boulders)
 	scatter.scatter_boulders(boulders)
+	var flowers := Node3D.new()
+	flowers.name = "Flowers"
+	add_child(flowers)
+	scatter.scatter_flowers(flowers, GardenConfig.get_default(), [$Trees, $Rocks])
 
 
 ## Só quem hospeda: liga a população por zona e semeia o que a cena e o save não trouxeram.
@@ -357,6 +365,8 @@ func _create_structure(data: Dictionary) -> Node:
 	structure.add_to_group(Bush.STRUCTURES_GROUP)
 	if structure is Structure:
 		_name_piece(structure as Structure, data)
+	elif structure is GardenBed:
+		structure.name = GardenRules.bed_name(StructureRules.cell_of(structure.position))
 	if data.has("save") and multiplayer.is_server():
 		# Save antigo de serraria: o que não cabe na entrada cai ao lado (nada se perde).
 		if structure is Sawmill:
@@ -610,6 +620,7 @@ func _request_join(wanted_name: String, gender: String) -> void:
 		get_tree().create_timer(REFUSED_GRACE).timeout.connect(_drop_peer.bind(peer_id))
 		return
 	_add_player(peer_id, wanted_name, StringName(gender))
+	_garden.send_full(peer_id)
 
 
 ## Só quem hospeda manda: a entrada foi recusada. Quem recebe volta ao menu com o motivo.
@@ -803,7 +814,7 @@ func _load_respawns(saved: Variant) -> void:
 ## Os grupos de nós do mapa que guardam fontes com reserva (árvores, rochas e grama).
 func _get_resource_containers() -> Array[Node]:
 	var containers: Array[Node] = []
-	for container_name in ["Trees", "Rocks", "Grass"]:
+	for container_name in ["Trees", "Rocks", "Grass", "Flowers"]:
 		var container := get_node_or_null(container_name)
 		if container != null:
 			containers.append(container)

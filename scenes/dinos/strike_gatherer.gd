@@ -133,7 +133,7 @@ func _gather_bush(bush: Bush, share: float, gained: Dictionary) -> void:
 	var item := bush.fruit_item if is_fruit else bush.fiber_item
 	var units := rule.get_units(dino.get_strike_power(), dino.genes.get_effective_points(DinoGenes.Attribute.APTITUDE)) * share
 	if is_fruit:
-		_deliver(bush, item, units, gained, func() -> bool: return bush.fruit_left > 0, func() -> void: bush.harvest_fruit(1))
+		_deliver(bush, item, units, gained, func() -> bool: return bush.fruit_left > 0, func() -> void: bush.harvest_fruit(1, dino.bag, gained))
 	else:
 		_deliver(bush, item, units, gained, func() -> bool: return bush.fiber_left > 0, func() -> void: bush.harvest_fiber(1))
 
