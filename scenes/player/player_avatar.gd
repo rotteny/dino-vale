@@ -89,6 +89,8 @@ var _shield_is_raised: bool = false
 var _shield_is_suspended: bool = false
 var _worn: Dictionary[EquipmentRules.Slot, ItemData] = {}
 var _body_hidden: bool = false
+## Placas de ferro vestidas, uma malha por peça (criada só quando a peça é de ferro).
+var _armor: Dictionary[EquipmentRules.Slot, MeshInstance3D] = {}
 var _is_aiming_pose: bool = false
 
 var _last_position: Vector3
@@ -131,7 +133,7 @@ func set_held_item(item: ItemData) -> void:
 
 ## A roupa que o boneco veste (null = a Peasant original, sem cor nova). A cor da peça
 ## troca a cor da roupa Peasant (a textura sai: multiplicada, a calça preta não mudaria de cor);
-## pele, cabelo e olhos ficam como estão.
+## pele, cabelo e olhos ficam como estão. Peça de ferro ganha também as placas (ArmorMesh).
 func set_worn(chest: ItemData, legs: ItemData, feet: ItemData) -> void:
 	_worn = {
 		EquipmentRules.Slot.CHEST: chest,
@@ -261,6 +263,7 @@ func _build_model() -> void:
 		_model.queue_free()
 		_model = null
 		_tree = null
+		_armor.clear()
 	if is_instance_valid(_shield_raised):
 		_shield_raised.queue_free()
 	_pose = &""
@@ -503,6 +506,38 @@ func _apply_worn() -> void:
 			tinted.albedo_texture = null
 			tinted.albedo_color = worn.worn_tint
 			mesh.set_surface_override_material(index, tinted)
+	_apply_armor()
+
+
+## Põe (ou tira) as placas das peças de ferro. A malha é pronta e dividida entre os
+## jogadores; aqui só entra o nó que a veste neste esqueleto.
+func _apply_armor() -> void:
+	var skeleton := get_skeleton()
+	if skeleton == null:
+		return
+	for slot: EquipmentRules.Slot in [EquipmentRules.Slot.CHEST, EquipmentRules.Slot.LEGS, EquipmentRules.Slot.FEET]:
+		var worn := _worn.get(slot) as ItemData
+		var plated := worn != null and worn.world_mesh is GearMesh and (worn.world_mesh as GearMesh).plated
+		if not plated:
+			if _armor.has(slot):
+				_armor[slot].free()
+				_armor.erase(slot)
+			continue
+		if _armor.has(slot):
+			continue
+		var covered: Array[MeshInstance3D] = []
+		covered.assign(_get_body_meshes().filter(
+			func(mesh: MeshInstance3D) -> bool: return WORN_PARTS.get(_part_of(mesh), -1) == slot))
+		if covered.is_empty():
+			continue
+		var armor := MeshInstance3D.new()
+		armor.name = "Armor%d" % slot
+		armor.mesh = ArmorMesh.build(skeleton, covered, slot, String(_gender))
+		armor.skin = covered[0].skin
+		skeleton.add_child(armor)
+		armor.skeleton = NodePath("..")
+		_armor[slot] = armor
+	_apply_body_hidden()
 
 
 func _apply_body_hidden() -> void:
