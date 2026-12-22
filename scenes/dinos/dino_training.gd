@@ -124,13 +124,13 @@ func on_gather(gained: Dictionary) -> void:
 
 ## Golpe de combate. `was_awake`: o alvo estava desperto antes do golpe. Selvagem de nível
 ## alto o bastante rende 1 por golpe (até 100 por alvo); o abate rende 15, fora desse limite.
-func on_strike(target: Node3D, was_awake: bool, killed: bool) -> void:
+func on_strike(target: Node3D, was_awake: bool, killed: bool, counts_hit: bool = true) -> void:
 	var wild := target as Dino
 	if wild == null or wild == dino or wild.taming.is_tamed():
 		return
 	if not TrainingRules.counts_as_target(dino.genes.get_level(), wild.genes.get_level()):
 		return
-	if was_awake:
+	if was_awake and counts_hit:
 		var key := wild.get_instance_id()
 		var earned: int = _target_xp.get(key, 0)
 		var room := TrainingRules.MAX_XP_PER_TARGET - earned

@@ -221,6 +221,9 @@ var _state_time: float = 0.0
 var _idle_duration: float = 2.0
 var _cooldown_left: float = 0.0
 var _has_hit: bool = false
+## Crédito de XP de golpe: cada golpe soma strike_power_scale e um ganho gasta 1, para o treino
+## não acelerar junto com a cadência.
+var _strike_xp_credit: float = 1.0
 var _has_killed_target: bool = false
 var _home: Vector3
 var _destination: Vector3
@@ -1397,15 +1400,22 @@ func _process_strike() -> void:
 ## Quem apanha por tabela também revida, então um golpe pode abrir outra briga.
 ## Dá para esquivar saindo da frente a tempo.
 func _strike_area() -> void:
+	_strike_xp_credit = minf(
+			_strike_xp_credit + species.strike_power_scale, 1.0 + species.strike_power_scale)
+	var gives_xp := _strike_xp_credit >= 0.9999
+	var spent_xp := false
 	# O mesmo golpe pode coletar de uma fonte e ferir quem está no arco.
 	if gatherer != null:
 		var gained := gatherer.gather()
-		training.on_gather(gained)
+		if gives_xp and not gained.is_empty():
+			training.on_gather(gained)
+			spent_xp = true
 		_report_gathered(gained)
 		if multiplayer.is_server() and not gained.is_empty():
 			PlayerProgress.on_dino_gathered(self, gained)
 	var damage := get_strike_power()
 	if damage <= 0.0:
+		_spend_strike_xp(spent_xp)
 		return
 	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
 		if not _can_hurt(being):
@@ -1418,21 +1428,30 @@ func _strike_area() -> void:
 			continue
 		var was_awake := not (being is Dino and (being as Dino).taming.is_asleep())
 		var killed := Health.of(being).take_damage(damage, self)
-		training.on_strike(being, was_awake, killed)
+		training.on_strike(being, was_awake, killed, gives_xp)
+		spent_xp = spent_xp or (gives_xp and was_awake)
 		if being == _target:
 			# Acertou: a briga renova o interesse. Só se cansa de quem não consegue morder.
 			_interest_target = null
 		if killed and being == _target:
 			_has_killed_target = true
 			_killed_victim = being as Dino
+	_spend_strike_xp(spent_xp)
 
 
-## Poder real do golpe: Força x estágio de crescimento x bônus de causar (BonusRules). É o
-## único ponto que diz quanto o golpe vale: o dano em combate e a coleta (StrikeGatherer)
-## usam este valor, então um bônus novo entra em get_cause_bonuses e vale nos dois. A defesa
-## do alvo, a Aptidão e o rendimento da espécie entram depois, em quem usa o valor.
+func _spend_strike_xp(spent: bool) -> void:
+	if spent:
+		_strike_xp_credit -= 1.0
+
+
+## Poder real do golpe: Força x peso do golpe (strike_power_scale) x estágio de crescimento x
+## bônus de causar (BonusRules). É o único ponto que diz quanto o golpe vale: o dano em combate
+## e a coleta (StrikeGatherer) usam este valor, então um bônus novo entra em get_cause_bonuses e
+## vale nos dois. A defesa do alvo, a Aptidão e o rendimento da espécie entram depois, em quem
+## usa o valor.
 func get_strike_power() -> float:
-	return _strength * get_damage_multiplier() * BonusRules.cause_multiplier(get_cause_bonuses())
+	return (_strength * species.strike_power_scale * get_damage_multiplier()
+			* BonusRules.cause_multiplier(get_cause_bonuses()))
 
 
 ## Bônus de causar de agora (+0,10 = +10%), que se somam com teto. Hoje só o casal; o vínculo
@@ -1879,7 +1898,8 @@ func _on_damaged(source: Node3D) -> void:
 	if taming.is_tamed() and source is Dino:
 		Defender.report_hurt(self, source)
 	if taming.is_asleep():
-		taming.register_hit()
+		# Golpe de dino mais rápido tira menos eficiência por golpe.
+		taming.register_hit((source as Dino).species.strike_power_scale if source is Dino else 1.0)
 	# Montado, ele espera a ordem do cavaleiro para revidar.
 	elif _state == State.MOUNTED:
 		return
