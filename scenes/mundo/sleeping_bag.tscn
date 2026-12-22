@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scenes/mundo/sleeping_bag.gd" id="1"]
 
 [sub_resource type="SceneReplicationConfig" id="StateConfig"]
-properties/0/path = NodePath(".:bound_name")
+properties/0/path = NodePath(".:bound_names")
 properties/0/spawn = true
 properties/0/replication_mode = 2
 

@@ -369,7 +369,7 @@ DEATH_NO_BELONGINGS,Você não tinha pertences para deixar,You had no belongings
 DEATH_OPT_BAG,Saco de dormir,Sleeping bag
 DEATH_OPT_RANDOM,Lugar aleatório,Random spot
 DEATH_OPT_QUIT,Sair para o menu,Exit to menu
-DEATH_NO_BAG,Você não tem um saco de dormir,You have no sleeping bag
+DEATH_NO_BAG,Você não tem saco de dormir nem cama,You have no sleeping bag or bed
 DEATH_WAIT,Aguarde um instante...,One moment...
 DEATH_REFUSED,Esse ponto não está mais disponível,That spot is no longer available
 PROMPT_LOOT_BAG,[E] Pegar pertences de {name},[E] Pick up {name}'s belongings
@@ -454,3 +454,9 @@ CHAT_TAB_CHAT,CHAT,CHAT
 CHAT_TAB_EVENTS,EVENTOS,EVENTS
 CHAT_ENTER_HINT,Enter ↵,Enter ↵
 HUD_DINO_LEVEL,NV. {level},LV. {level}
+ITEM_KIT_WOOD_BED,Cama de madeira,Wooden bed
+RECIPE_WOOD_BED,Cama de madeira,Wooden bed
+PROMPT_BED_FULL,Cama cheia ({name}),Bed full ({name})
+LOG_BED_FULL,Cama cheia,Bed full
+DEATH_OPT_BED,Cama,Bed
+DEATH_NO_BED,Você não está vinculado a uma cama,You are not linked to a bed
