@@ -182,7 +182,8 @@ func _strike_carcass(direction: Vector3, tool: ItemData) -> bool:
 
 ## Esquece o alvo que acabou: quando ele voltar, a contagem recomeça do zero.
 func _forget_spent_target() -> void:
-	if _hit_target != null and not is_instance_valid(_hit_target):
+	# Objeto liberado é igual a null na Godot 4: só is_instance_valid separa os dois casos.
+	if not is_instance_valid(_hit_target):
 		_hit_target = null
 		_hit_count = 0
 		return
