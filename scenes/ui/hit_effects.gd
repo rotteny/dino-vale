@@ -1,6 +1,7 @@
 class_name HitEffects
 extends Node
-## Efeitos de um golpe no computador do jogador: número de dano, respingo de sangue e o som.
+## Efeitos de um golpe no computador do jogador: número de dano, respingo de sangue, o som e as
+## folhas de um arbusto esvaziado.
 ##
 ## Quem hospeda decide o dano e avisa só os jogadores próximos (`report`); cada um mostra com o
 ## seu par de reservas de tamanho fixo. Com a reserva cheia, o efeito novo é descartado, então
@@ -32,6 +33,13 @@ const SPLASH_SECONDS: float = 0.5
 const MIN_DROPS: int = 4
 const MAX_DROPS: int = 16
 
+const MAX_LEAF_BURSTS: int = 8
+const LEAF_SECONDS: float = 0.9
+const LEAF_COUNT: int = 20
+## Altura de onde as folhas saem, em metros acima da base do arbusto.
+const LEAF_HEIGHT: float = 0.6
+
+const LEAF_COLOR := Color(0.42, 0.72, 0.2)
 const DEALT_COLOR := Color(0.45, 0.95, 0.4)
 const TAKEN_COLOR := Color(1.0, 0.3, 0.25)
 const BLOOD_COLOR := Color(0.35, 0.02, 0.02)
@@ -54,8 +62,18 @@ class Splash:
 var _numbers: Array[FloatingNumber] = []
 var _splashes: Array[Splash] = []
 var _sounds: Array[AudioStreamPlayer3D] = []
+var _leaves: Array[Splash] = []
 var _rng := RandomNumberGenerator.new()
+var _leaf_mesh: QuadMesh
 var _drop_mesh: SphereMesh
+
+
+## Um golpe de dino esvaziou um arbusto (`units` levadas): folhas voando. Só quem hospeda avisa.
+static func report_leaves(bush: Node3D, units: int) -> void:
+	if not bush.is_inside_tree() or not bush.multiplayer.is_server():
+		return
+	var at := bush.global_position + Vector3.UP * LEAF_HEIGHT
+	_send(bush.get_tree(), at, float(units), DamageRules.Kind.LEAVES, bush.get_instance_id(), [])
 
 
 ## Ligado ao `Health.struck` de cada ser vivo. Só quem hospeda avisa alguém.
@@ -65,11 +83,16 @@ static func report(amount: float, source: Node3D, point: Vector3, victim: Node3D
 	var at := point if point.is_finite() else DamageRules.get_impact_point(victim, source)
 	var kind := DamageRules.get_kind(source, victim)
 	var sound := get_sound_code(source, point, victim)
-	for player: Player in victim.get_tree().get_nodes_in_group(Player.PLAYERS_GROUP):
+	_send(victim.get_tree(), at, amount, kind, victim.get_instance_id(), [source, victim], sound)
+
+
+## Manda o efeito aos jogadores próximos; `own` são os que passam do teto por segundo.
+static func _send(tree: SceneTree, at: Vector3, amount: float, kind: int, key: int, own: Array,
+		sound: int = -1) -> void:
+	for player: Player in tree.get_nodes_in_group(Player.PLAYERS_GROUP):
 		if player.global_position.distance_squared_to(at) > MAX_DISTANCE * MAX_DISTANCE:
 			continue
-		var own := player == source or player == victim
-		player.send_hit_effect(at, amount, kind, victim.get_instance_id(), own, sound)
+		player.send_hit_effect(at, amount, kind, key, player in own, sound)
 
 
 ## O som do golpe num número só (tipo e tamanho do HitSounds), para viajar pela rede.
@@ -93,9 +116,12 @@ static func get_sound_code(source: Node3D, point: Vector3, victim: Node3D) -> in
 	return HitSounds.KINDS.find(kind) * HitSounds.SIZES.size() + HitSounds.SIZES.find(size)
 
 
-## Mostra o sangue, toca o som e, se o golpe tiver cor, mostra o número. `key` identifica a
-## vítima; `sound` vem de get_sound_code (negativo: sem som).
+## Mostra o sangue, toca o som e, se o golpe tiver cor, mostra o número; LEAVES mostra só folhas.
+## `key` identifica a vítima; `sound` vem de get_sound_code (negativo: sem som).
 func show_hit(point: Vector3, amount: float, kind: int, key: int, sound: int = -1) -> void:
+	if kind == DamageRules.Kind.LEAVES:
+		_burst_leaves(point)
+		return
 	_splash(point, amount)
 	_play_sound(point, sound)
 	if kind != DamageRules.Kind.NONE:
@@ -123,6 +149,14 @@ func get_active_sounds() -> Array[AudioStreamPlayer3D]:
 	for player: AudioStreamPlayer3D in _sounds:
 		if player.playing:
 			active.append(player)
+	return active
+
+
+func get_active_leaves() -> Array[CPUParticles3D]:
+	var active: Array[CPUParticles3D] = []
+	for burst: Splash in _leaves:
+		if burst.particles.visible:
+			active.append(burst.particles)
 	return active
 
 
@@ -157,6 +191,14 @@ func tick(delta: float) -> void:
 		splash.age += delta
 		if splash.age >= SPLASH_SECONDS + 0.1:
 			splash.particles.visible = false
+			continue
+		busy = true
+	for burst: Splash in _leaves:
+		if not burst.particles.visible:
+			continue
+		burst.age += delta
+		if burst.age >= LEAF_SECONDS + 0.1:
+			burst.particles.visible = false
 			continue
 		busy = true
 	set_process(busy)
@@ -293,3 +335,66 @@ func _get_drop_mesh() -> SphereMesh:
 		_drop_mesh.rings = 2
 		_drop_mesh.material = material
 	return _drop_mesh
+
+
+## Folhas de um arbusto: reserva própria, para não roubar a vez do sangue numa briga.
+func _burst_leaves(point: Vector3) -> void:
+	var free: Splash = null
+	for burst: Splash in _leaves:
+		if not burst.particles.visible:
+			free = burst
+			break
+	if free == null:
+		if _leaves.size() >= MAX_LEAF_BURSTS:
+			return
+		free = _create_leaf_burst()
+	free.age = 0.0
+	free.particles.global_position = point
+	free.particles.visible = true
+	free.particles.restart()
+	set_process(true)
+
+
+func _create_leaf_burst() -> Splash:
+	var particles := CPUParticles3D.new()
+	particles.emitting = false
+	particles.one_shot = true
+	particles.explosiveness = 0.95
+	particles.amount = LEAF_COUNT
+	particles.lifetime = LEAF_SECONDS
+	particles.mesh = _get_leaf_mesh()
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	particles.emission_sphere_radius = 0.4
+	particles.direction = Vector3.UP
+	particles.spread = 80.0
+	particles.initial_velocity_min = 1.5
+	particles.initial_velocity_max = 3.5
+	# Folha cai devagar e gira no ar.
+	particles.gravity = Vector3(0.0, -4.0, 0.0)
+	particles.damping_min = 0.5
+	particles.damping_max = 1.5
+	particles.particle_flag_rotate_y = true
+	particles.angle_min = -180.0
+	particles.angle_max = 180.0
+	particles.angular_velocity_min = -360.0
+	particles.angular_velocity_max = 360.0
+	particles.scale_amount_min = 0.7
+	particles.scale_amount_max = 1.3
+	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(particles)
+	var burst := Splash.new()
+	burst.particles = particles
+	_leaves.append(burst)
+	return burst
+
+
+## Uma malha só para todas as folhas: um quadrado pequeno, visível dos dois lados.
+func _get_leaf_mesh() -> QuadMesh:
+	if _leaf_mesh == null:
+		var material := StandardMaterial3D.new()
+		material.albedo_color = LEAF_COLOR
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_leaf_mesh = QuadMesh.new()
+		_leaf_mesh.size = Vector2(0.18, 0.12)
+		_leaf_mesh.material = material
+	return _leaf_mesh

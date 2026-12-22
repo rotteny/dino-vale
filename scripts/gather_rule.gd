@@ -16,10 +16,9 @@ const APTITUDE_MAX_BONUS: float = 0.20
 @export var source: Source = Source.TREE
 ## O item entregue. Só vale para a árvore; no arbusto, vem do arbusto.
 @export var item: ItemData
-## Unidades por ponto de Força e por golpe (k da spec). Com 0, usa só fixed_units.
+## Árvore: unidades por ponto de poder do golpe (k da spec). Carcaça: fração do corpo cheio
+## por ponto de poder. Arbusto não usa: um golpe esvazia (StrikeGatherer).
 @export var per_strength: float = 0.0
-## Unidades por golpe que não dependem da Força (arbusto: 1).
-@export var fixed_units: float = 0.0
 ## Rendimento por unidade tirada da fonte: cada unidade que sai da reserva entrega este tanto
 ## de itens (carcaça do Carnotauro: 1,25 = 25% a mais de carne e de couro). A reserva gasta é a
 ## mesma; o resto fracionário fica guardado para a unidade seguinte (StrikeGatherer). Só a
@@ -27,11 +26,10 @@ const APTITUDE_MAX_BONUS: float = 0.20
 @export_range(1.0, 2.0, 0.05) var yield_mult: float = 1.0
 
 
-## Unidades que um golpe inteiro rende (antes de dividir entre os alvos).
+## O que um golpe inteiro rende (antes de dividir entre os alvos): unidades na árvore, fração
+## do corpo na carcaça.
 func get_units(strength: float, aptitude_points: float) -> float:
-	if per_strength > 0.0:
-		return strength * per_strength * (1.0 + get_aptitude_bonus(aptitude_points))
-	return fixed_units
+	return strength * per_strength * (1.0 + get_aptitude_bonus(aptitude_points))
 
 
 static func get_aptitude_bonus(aptitude_points: float) -> float:

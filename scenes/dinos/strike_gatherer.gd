@@ -12,6 +12,8 @@ extends Node
 const MAX_TARGETS: int = 3
 ## Folga contra erro de ponto flutuante ao arredondar unidades (0,03 x 20 x 10 golpes).
 const UNIT_EPSILON: float = 0.0001
+## Menor número de golpes para esvaziar uma carcaça inteira: nenhum golpe tira mais que 1/3.
+const CARCASS_MIN_STRIKES: int = 3
 ## Quantos restos guardar antes de esquecer todos (fontes que sumiram não voltam).
 const MAX_REMAINDERS: int = 128
 
@@ -20,8 +22,6 @@ var dino: Dino
 ## Resto fracionário por fonte (id da instância): o que sobra de um golpe soma ao seguinte
 ## na mesma fonte. Não vai ao save (perde-se menos de 1 unidade ao recarregar).
 var _remainders: Dictionary[String, float] = {}
-## Arbusto com dois materiais (Parasauro): a cada golpe de arbusto troca fruta e fibra.
-var _bush_turn: int = 0
 
 
 ## Fontes que a espécie coleta ao alcance do golpe: {node, distance, in_arc}, da mais
@@ -102,17 +102,13 @@ func gather() -> Dictionary:
 		return gained
 	# A potência do golpe se divide entre os alvos: agrupar não rende mais, só poupa a mira.
 	var share := 1.0 / float(targets.size())
-	var touched_bush := false
 	for target in targets:
 		if target is Bush:
-			touched_bush = true
-			_gather_bush(target as Bush, share, gained)
+			_gather_bush(target as Bush, gained)
 		elif target is Dino:
 			_gather_carcass(target as Dino, share, gained)
 		else:
 			_gather_tree(target as ResourceNode, share, gained)
-	if touched_bush:
-		_bush_turn += 1
 	return gained
 
 
@@ -125,34 +121,34 @@ func _gather_tree(tree: ResourceNode, share: float, gained: Dictionary) -> void:
 	_deliver(tree, item, units, gained, tree.is_harvestable, func() -> void: tree.consume(item, dino.global_position, dino))
 
 
-func _gather_bush(bush: Bush, share: float, gained: Dictionary) -> void:
-	var rule := _pick_bush_rule(bush)
-	if rule == null:
-		return
-	var is_fruit := rule.source == GatherRule.Source.BUSH_FRUIT
-	var item := bush.fruit_item if is_fruit else bush.fiber_item
-	var units := rule.get_units(dino.get_strike_power(), dino.genes.get_effective_points(DinoGenes.Attribute.APTITUDE)) * share
-	# Unidades fixas não passam pela Força: levam o peso do golpe aqui.
-	if rule.per_strength <= 0.0:
-		units *= dino.species.strike_power_scale
-	if is_fruit:
-		_deliver(bush, item, units, gained, func() -> bool: return bush.fruit_left > 0, func() -> void: bush.harvest_fruit(1))
-	else:
-		_deliver(bush, item, units, gained, func() -> bool: return bush.fiber_left > 0, func() -> void: bush.harvest_fiber(1))
-
-
-## Fruta e fibra alternam a cada golpe; se o material da vez acabou no arbusto, vai o outro.
-func _pick_bush_rule(bush: Bush) -> GatherRule:
-	var rules: Array[GatherRule] = []
+## Um golpe esvazia o arbusto: sai de uma vez tudo o que a espécie coleta nele (Força,
+## Aptidão e divisão entre alvos não contam). O que a carga não comporta fica no arbusto.
+func _gather_bush(bush: Bush, gained: Dictionary) -> void:
+	var bag := dino.bag
+	var total := 0
 	for rule in dino.species.gather_rules:
-		if rule != null and rule.source in [GatherRule.Source.BUSH_FRUIT, GatherRule.Source.BUSH_FIBER]:
-			rules.append(rule)
-	for i in rules.size():
-		var rule := rules[(_bush_turn + i) % rules.size()]
-		var left := bush.fruit_left if rule.source == GatherRule.Source.BUSH_FRUIT else bush.fiber_left
-		if left > 0:
-			return rule
-	return null
+		if rule == null or not rule.source in [GatherRule.Source.BUSH_FRUIT, GatherRule.Source.BUSH_FIBER]:
+			continue
+		var is_fruit := rule.source == GatherRule.Source.BUSH_FRUIT
+		var item := bush.fruit_item if is_fruit else bush.fiber_item
+		var left := bush.fruit_left if is_fruit else bush.fiber_left
+		if left <= 0 or not bag.is_allowed(item):
+			continue
+		var count := mini(left, bag.get_room_for(item))
+		if count > 0:
+			count = bag.add(item, count)
+		if count < left:
+			bag.notify_full()
+		if count <= 0:
+			continue
+		if is_fruit:
+			bush.harvest_fruit(count)
+		else:
+			bush.harvest_fiber(count)
+		gained[item] = int(gained.get(item, 0)) + count
+		total += count
+	if total > 0:
+		HitEffects.report_leaves(bush, total)
 
 
 ## Põe na carga e tira da fonte, uma unidade por vez. Carga sem espaço: nada entra, nada
@@ -189,6 +185,9 @@ func _find_rule(source: GatherRule.Source) -> GatherRule:
 	return null
 
 
+## Cada golpe tira uma fração da carcaça cheia (carne + couro + quitina) proporcional ao poder
+## do golpe (GatherRule.per_strength = fração por ponto de poder), nunca mais que 1/3: o mais
+## forte leva CARCASS_MIN_STRIKES golpes e os fracos, mais.
 ## Carnívoro domado golpeando uma carcaça (do selvagem, do domado ou do que ele mesmo matou):
 ## tira carne, couro e quitina, sempre o tipo que tem mais sobrando que a carga aceita e que
 ## cabe. O corpo pode acabar no meio do golpe (outro dino ou jogador levou o resto): cada
@@ -199,7 +198,8 @@ func _gather_carcass(body: Dino, share: float, gained: Dictionary) -> void:
 	if rule == null:
 		return
 	var bag := dino.bag
-	var units := rule.get_units(dino.get_strike_power(), dino.genes.get_effective_points(DinoGenes.Attribute.APTITUDE)) * share
+	var fraction := rule.get_units(dino.get_strike_power(), dino.genes.get_effective_points(DinoGenes.Attribute.APTITUDE))
+	var units := body.carcass.get_full_total() * minf(fraction, 1.0 / CARCASS_MIN_STRIKES) * share
 	var key := "%d:carcass" % body.get_instance_id()
 	if _remainders.size() > MAX_REMAINDERS:
 		_remainders.clear()
