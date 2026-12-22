@@ -54,6 +54,8 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/kit_wood_wall.tres",
 	"res://data/itens/kit_wood_door.tres",
 	"res://data/itens/kit_wood_roof.tres",
+	"res://data/itens/canteen.tres",
+	"res://data/itens/kit_well.tres",
 ]
 ## Receitas feitas à mão. A posição na lista é o número que viaja pela rede no pedido.
 const RECIPE_PATHS: PackedStringArray = [
@@ -85,6 +87,8 @@ const RECIPE_PATHS: PackedStringArray = [
 	"res://data/receitas/wood_wall.tres",
 	"res://data/receitas/wood_door.tres",
 	"res://data/receitas/wood_roof.tres",
+	"res://data/receitas/canteen.tres",
+	"res://data/receitas/well.tres",
 ]
 ## Itens que saíram do jogo e o que os substitui. Saves antigos ainda citam o id velho;
 ## quem lê id de save passa por find_item, que já devolve o substituto (1 para 1).

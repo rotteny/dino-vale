@@ -90,6 +90,7 @@ var _was_dead: bool = false
 @onready var stance: Stance = $Stance
 @onready var dismantler: Dismantler = $Dismantler
 @onready var progress: PlayerProgress = $Progress
+@onready var needs: PlayerNeeds = $Needs
 @onready var _camera_rig: CameraRig = $CameraRig
 @onready var _visual: Node3D = $Visual
 @onready var _avatar: PlayerAvatar = $Visual/Avatar
@@ -116,7 +117,7 @@ static func find_by_name(tree: SceneTree, wanted: String) -> Player:
 ## Antes do _ready dos filhos, que já perguntam quem manda neste personagem.
 func _enter_tree() -> void:
 	set_multiplayer_authority(maxi(String(name).to_int(), 1))
-	for node: Node in [$Health, $Inventory, $StateSync, $Progress]:
+	for node: Node in [$Health, $Inventory, $StateSync, $Progress, $Needs]:
 		node.set_multiplayer_authority(1)
 
 
@@ -349,6 +350,7 @@ func _receive_respawn_refused(reason_key: String) -> void:
 ## Só no host: revive o jogador num lugar, com vida e Vigor cheios.
 func revive_at(spot: Vector3) -> void:
 	health.reset(health.max_health)
+	needs.reset_for_respawn()
 	_receive_revive.rpc()
 	move_to(spot)
 
@@ -491,6 +493,7 @@ func get_save_data() -> Dictionary:
 		"hotbar": hotbar.get_save_data(),
 		"equipment": equipment.get_save_data(),
 		"progress": progress.get_save_data(),
+		"needs": needs.get_save_data(),
 	}
 
 

@@ -20,6 +20,13 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 @export var world_mesh: Mesh
 ## Quanto este item mata a fome de um dino. Com 0, não é comida.
 @export var food_value: float = 0.0
+## Quanta fome de jogador comer uma unidade repõe (veja PlayerNeeds). Com 0, o jogador não come.
+@export var player_food: float = 0.0
+## Quanta sede de jogador uma unidade repõe ao ser comida (as frutas).
+@export var player_thirst: float = 0.0
+## Se maior que 0, o item é um cantil. Cada cantil leva até estes goles de água (o estado dos goles
+## fica no PlayerNeeds, não no item).
+@export var canteen_sips: int = 0
 ## É uma fruta: o Parasauro só colhe até metade da bolsa em frutas (Forager).
 @export var is_fruit: bool = false
 ## Se não vazio, o item é uma ração da dieta indicada ("herbivore",
@@ -92,6 +99,15 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 @export var ammo_torpor: float = 0.0
 ## Se o projétil que erra vira um item no chão, no ponto do impacto.
 @export var ammo_recoverable: bool = false
+
+
+func is_canteen() -> bool:
+	return canteen_sips > 0
+
+
+## O jogador pode comer esta unidade (repõe fome ou sede).
+func is_edible_by_player() -> bool:
+	return player_food > 0.0 or player_thirst > 0.0
 
 
 func is_kit() -> bool:

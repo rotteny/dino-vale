@@ -50,6 +50,9 @@ var log_grace_msec: int = 1500
 ## Dica e barra de desmontar peças da grade (criadas em _bind_dismantler).
 var _dismantle_hint: Label
 var _dismantle_bar: ProgressBar
+## Barras finas de fome e sede, acima da vida (criadas em _build_need_bars).
+var _hunger_bar: ProgressBar
+var _thirst_bar: ProgressBar
 
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _stamina_bar: ProgressBar = %StaminaBar
@@ -66,6 +69,7 @@ var _dismantle_bar: ProgressBar
 
 func _ready() -> void:
 	_build_damage_flash()
+	_build_need_bars()
 	_ammo_label = AmmoLabel.new()
 	add_child(_ammo_label)
 	_activity_log = ActivityLog.new()
@@ -90,6 +94,49 @@ func _ready() -> void:
 	_activity_log.message_submitted.connect(_on_chat_submitted)
 	# O chat continua usável com a tela de morte aberta: fica por cima dela.
 	move_child(_activity_log, -1)
+
+
+## Duas barras finas e discretas (fome ocre, sede azul) acima da barra de vida: tela limpa.
+func _build_need_bars() -> void:
+	_hunger_bar = _make_need_bar(24.0, Color(0.72, 0.5, 0.2, 0.9))
+	_thirst_bar = _make_need_bar(148.0, Color(0.3, 0.6, 0.85, 0.9))
+
+
+func _make_need_bar(left: float, color: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.anchor_top = 1.0
+	bar.anchor_bottom = 1.0
+	bar.offset_left = left
+	bar.offset_right = left + 116.0
+	bar.offset_top = -76.0
+	bar.offset_bottom = -70.0
+	bar.show_percentage = false
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.max_value = 1.0
+	bar.step = 0.0
+	var background := StyleBoxFlat.new()
+	background.bg_color = Color(0, 0, 0, 0.45)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = color
+	bar.add_theme_stylebox_override("background", background)
+	bar.add_theme_stylebox_override("fill", fill)
+	add_child(bar)
+	return bar
+
+
+func _on_needs_changed() -> void:
+	if _player == null:
+		return
+	_hunger_bar.value = _player.needs.get_hunger_fraction()
+	_thirst_bar.value = _player.needs.get_thirst_fraction()
+	# Em 0 a barra avisa em vermelho (a vida está caindo).
+	_paint_need_bar(_hunger_bar, _player.needs.hunger <= 0.0, Color(0.72, 0.5, 0.2, 0.9))
+	_paint_need_bar(_thirst_bar, _player.needs.thirst <= 0.0, Color(0.3, 0.6, 0.85, 0.9))
+
+
+func _paint_need_bar(bar: ProgressBar, empty: bool, normal: Color) -> void:
+	var fill := bar.get_theme_stylebox("fill") as StyleBoxFlat
+	fill.bg_color = Color(0.9, 0.2, 0.2, 0.9) if empty else normal
 
 
 ## Moldura vermelha que pisca na borda da tela quando o jogador leva dano com o
@@ -153,7 +200,11 @@ func bind_player(player: Player) -> void:
 	_inventory_panel.set_station_check(player.is_near_station)
 	_inventory_panel.bind_hotbar(player.hotbar)
 	_inventory_panel.bind_equipment(player.equipment)
-	_inventory_panel.bind_player_stats(player.health, player.stamina, player.equipment, player.progress, player.inventory)
+	_inventory_panel.bind_player_stats(player.health, player.stamina, player.equipment, player.progress, player.inventory, player.needs)
+	_inventory_panel.use_requested.connect(player.needs.request_use)
+	player.needs.changed.connect(_on_needs_changed)
+	player.needs.notice.connect(_show_notice)
+	_on_needs_changed()
 	_inventory_panel.equip_requested.connect(player.equipment.toggle_item)
 	_inventory_panel.unequip_requested.connect(player.equipment.unequip_slot)
 	player.equipment.notice.connect(_on_equipment_notice)

@@ -795,6 +795,8 @@ func _restore_player(player: Player, saved: Dictionary) -> void:
 	# O equipamento também vem depois do inventário e da barra: só vale o que o jogador ainda tem.
 	var equipment_data: Variant = saved.get("equipment", {})
 	player.equipment.load_save_data(equipment_data if equipment_data is Dictionary else {})
+	# Fome, sede e goles: depois do inventário (os goles dependem dos cantis). Save antigo: cheios.
+	player.needs.load_save_data(saved.get("needs"))
 	if multiplayer.is_server():
 		player.health.set_health(saved["health"])
 

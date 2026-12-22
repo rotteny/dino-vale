@@ -20,6 +20,8 @@ signal craft_requested(recipe: RecipeData)
 signal hotbar_assign_requested(index: int, item: ItemData)
 ## O jogador quer equipar (ou tirar, se já está equipado) este item.
 signal equip_requested(item: ItemData)
+## O jogador quer comer ou beber este item (fruta, carne, cantil).
+signal use_requested(item: ItemData)
 ## O jogador quer tirar o que está neste slot de equipamento.
 signal unequip_requested(slot: EquipmentRules.Slot)
 
@@ -46,6 +48,7 @@ const POPUP_INSTALL: int = 0
 const POPUP_CANCEL: int = 1
 const POPUP_TO_BAR: int = 2
 const POPUP_EQUIP: int = 3
+const POPUP_USE: int = 4
 
 ## Abas da lista "Criar".
 enum Tab { BUILDINGS, TOOLS, ITEMS }
@@ -77,6 +80,7 @@ var _stats_health: Health
 var _stats_stamina: Stamina
 var _stats_progress: PlayerProgress
 var _stats_inventory: Inventory
+var _stats_needs: PlayerNeeds
 ## Diz se há uma estação deste id ao alcance do jogador. Sem ligação, nunca há.
 var _station_check: Callable = func(_id: StringName) -> bool: return false
 var _station_timer: float = 0.0
@@ -327,11 +331,13 @@ func _update_detail() -> void:
 	var item := _selected
 	_detail_empty.visible = item == null
 	_detail_content.visible = item != null
-	_install_button.visible = item != null and (item.is_kit() or item.is_equippable())
+	_install_button.visible = item != null and (item.is_kit() or item.is_equippable() or _is_consumable(item))
 	if item != null and item.is_kit():
 		_install_button.text = tr("INV_INSTALL_BUTTON").format({"name": tr(item.name_key)})
 	elif item != null and item.is_equippable():
 		_install_button.text = tr("INV_UNEQUIP" if _is_equipped(item) else "INV_EQUIP")
+	elif item != null and _is_consumable(item):
+		_install_button.text = tr("BTN_DRINK" if item.is_canteen() else "BTN_EAT")
 	if item == null:
 		return
 	var amount := _inventory.get_amount(item) if _inventory else 0
@@ -386,8 +392,25 @@ func _describe_effect(item: ItemData) -> String:
 				"speed": "%.1f" % item.taming_speed,
 			})
 		ItemData.Kind.FOOD:
-			return tr("INV_EFFECT_FOOD").format({"value": "%.0f" % item.food_value})
+			var text := tr("INV_EFFECT_FOOD").format({"value": "%.0f" % item.food_value})
+			if item.is_edible_by_player():
+				text += "\n" + _describe_player_food(item)
+			return text
+	if item.is_canteen():
+		return tr("INV_EFFECT_CANTEEN").format({"sips": item.canteen_sips, "value": "%.0f" % NeedsConfig.get_default().sip_value})
+	if item.is_edible_by_player():
+		return _describe_player_food(item)
 	return tr("INV_EFFECT_RESOURCE")
+
+
+## "Você come: repõe 6 de fome e 8 de sede."
+func _describe_player_food(item: ItemData) -> String:
+	var parts: PackedStringArray = []
+	if item.player_food > 0.0:
+		parts.append(tr("INV_EFFECT_PLAYER_FOOD").format({"value": "%.0f" % item.player_food}))
+	if item.player_thirst > 0.0:
+		parts.append(tr("INV_EFFECT_PLAYER_THIRST").format({"value": "%.0f" % item.player_thirst}))
+	return "; ".join(parts)
 
 
 func _on_slot_pressed(slot: InventorySlot) -> void:
@@ -401,6 +424,8 @@ func _on_slot_activated(item: ItemData) -> void:
 		install_requested.emit(item)
 	elif item.is_equippable():
 		equip_requested.emit(item)
+	elif _is_consumable(item):
+		use_requested.emit(item)
 
 
 func _on_install_pressed() -> void:
@@ -408,6 +433,13 @@ func _on_install_pressed() -> void:
 		install_requested.emit(_selected)
 	elif _selected and _selected.is_equippable():
 		equip_requested.emit(_selected)
+	elif _selected and _is_consumable(_selected):
+		use_requested.emit(_selected)
+
+
+## Dá para comer ou beber (fruta, carne, cantil).
+func _is_consumable(item: ItemData) -> bool:
+	return item.is_canteen() or item.is_edible_by_player()
 
 
 ## Foco inicial: o primeiro slot com item (ou o primeiro slot), para o teclado e o controle.
@@ -443,6 +475,8 @@ func open_slot_menu(slot: InventorySlot, at: Vector2) -> bool:
 		_popup.add_item(tr("INV_MENU_INSTALL"), POPUP_INSTALL)
 	if slot.item.is_equippable():
 		_popup.add_item(tr("INV_UNEQUIP" if _is_equipped(slot.item) else "INV_EQUIP"), POPUP_EQUIP)
+	if _is_consumable(slot.item):
+		_popup.add_item(tr("BTN_DRINK" if slot.item.is_canteen() else "BTN_EAT"), POPUP_USE)
 	_popup.add_item(tr("INV_MENU_TO_BAR"), POPUP_TO_BAR)
 	_popup.add_item(tr("INV_MENU_CANCEL"), POPUP_CANCEL)
 	_popup.popup(Rect2i(Vector2i(at), Vector2i.ZERO))
@@ -461,6 +495,8 @@ func _on_popup_id(id: int) -> void:
 			install_requested.emit(_popup_item)
 		elif id == POPUP_EQUIP and _popup_item.is_equippable():
 			equip_requested.emit(_popup_item)
+		elif id == POPUP_USE and _is_consumable(_popup_item):
+			use_requested.emit(_popup_item)
 		elif id == POPUP_TO_BAR:
 			hotbar_assign_requested.emit(-1, _popup_item)
 	_popup_item = null
@@ -530,13 +566,17 @@ func _process(delta: float) -> void:
 
 ## Liga a coluna de atributos à vida, ao vigor, ao equipamento, à progressão e à carga do jogador (e a refaz quando mudam).
 func bind_player_stats(
-	health: Health, stamina: Stamina, equipment: Equipment, progress: PlayerProgress = null, inventory: Inventory = null
+	health: Health, stamina: Stamina, equipment: Equipment, progress: PlayerProgress = null, inventory: Inventory = null,
+	needs: PlayerNeeds = null
 ) -> void:
 	_stats_health = health
 	_stats_stamina = stamina
 	_equipment = equipment
 	_stats_progress = progress
 	_stats_inventory = inventory
+	_stats_needs = needs
+	if needs != null:
+		needs.changed.connect(_refresh_player_stats)
 	if progress != null:
 		progress.changed.connect(_refresh_player_stats)
 		_player_stats.spend_requested.connect(progress.request_spend_point)
@@ -555,7 +595,7 @@ func get_player_stats() -> PlayerStatsColumn:
 
 func _refresh_player_stats() -> void:
 	if visible:
-		_player_stats.set_rows(PlayerStatsColumn.build_rows(_stats_health, _stats_stamina, _equipment, _stats_progress, _stats_inventory))
+		_player_stats.set_rows(PlayerStatsColumn.build_rows(_stats_health, _stats_stamina, _equipment, _stats_progress, _stats_inventory, _stats_needs))
 
 
 ## Liga a faixa e os selos ao equipamento do jogador.

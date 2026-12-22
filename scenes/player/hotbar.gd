@@ -7,6 +7,7 @@ extends Node
 ## - ferramenta: equipa (usar de novo desequipa);
 ## - kit de construção: entra no modo de posicionamento (Builder.start_placement);
 ## - flecha: vira a munição ativa do arco (get_active_ammo);
+## - comida e cantil: comem ou bebem (PlayerNeeds);
 ## - outros itens: nada por enquanto.
 ## Slot cujo item não está no inventário fica "apagado" (a interface mostra esmaecido).
 ##
@@ -182,6 +183,9 @@ func use_slot(index: int) -> void:
 	elif item.is_ammo():
 		ammo_id = item.id
 		changed.emit()
+	elif item.is_canteen() or item.is_edible_by_player():
+		# Comer e beber: o host confere e gasta (PlayerNeeds).
+		player.needs.request_use(item)
 
 
 ## Põe a ferramenta na mão pela mochila, sem passar pela tecla: se ela não está na barra,

@@ -21,6 +21,15 @@ signal restored
 ## Desligado, o inventário recusa o que passa do peso máximo.
 @export var allow_overweight: bool = true
 
+## Peso que não é de item: a água do cantil (PlayerNeeds põe aqui). Conta na Carga.
+var extra_weight: float = 0.0:
+	set(value):
+		value = maxf(value, 0.0)
+		if is_equal_approx(extra_weight, value):
+			return
+		extra_weight = value
+		changed.emit()
+
 var _items: Dictionary[ItemData, int] = {}
 
 
@@ -66,7 +75,7 @@ func get_items() -> Dictionary[ItemData, int]:
 
 
 func get_weight() -> float:
-	var total := 0.0
+	var total := extra_weight
 	for item in _items:
 		total += item.weight * _items[item]
 	return total

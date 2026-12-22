@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="Resource" path="res://data/itens/hide.tres" id="2_hide"]
+[ext_resource type="Resource" path="res://data/itens/fiber.tres" id="3_fiber"]
+[ext_resource type="Resource" path="res://data/itens/canteen.tres" id="4_result"]
+[ext_resource type="Script" path="res://scripts/recipe_data.gd" id="5_recipe"]
+
+[resource]
+script = ExtResource("5_recipe")
+name_key = "RECIPE_CANTEEN"
+ingredients = Dictionary[ExtResource("1_item"), int]({
+ExtResource("2_hide"): 2,
+ExtResource("3_fiber"): 4
+})
+result_item = ExtResource("4_result")
+requires_station = &"rustic_workbench"

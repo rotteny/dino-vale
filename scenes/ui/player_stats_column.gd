@@ -84,7 +84,8 @@ func get_bar_value(index: int) -> float:
 ## proteção da roupa; com ele, o nível, a barra de XP, os três atributos com "+", a Carga com cor
 ## e os pontos livres. Pura: recebe os nós e devolve dados.
 static func build_rows(
-	health: Health, stamina: Stamina, equipment: Equipment, progress: PlayerProgress = null, inventory: Inventory = null
+	health: Health, stamina: Stamina, equipment: Equipment, progress: PlayerProgress = null, inventory: Inventory = null,
+	needs: PlayerNeeds = null
 ) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	if progress != null:
@@ -97,6 +98,9 @@ static func build_rows(
 		var carry := _attribute_row("ATTR_CARRY", "%.1f / %.0f kg" % [inventory.get_weight(), inventory.max_weight], progress, ProgressionConfig.ATTR_CARRY)
 		carry["color"] = color_for_band(inventory.get_load_band())
 		rows.append(carry)
+	if needs != null:
+		rows.append(_need_row("HUD_HUNGER", needs.hunger, needs.get_config().max_hunger, needs.get_config().warn_at))
+		rows.append(_need_row("HUD_THIRST", needs.thirst, needs.get_config().max_thirst, needs.get_config().warn_at))
 	if equipment != null:
 		rows.append({"name": "PLAYER_STAT_ARMOR", "value": "%d%%" % roundi(equipment.get_armor_reduction() * 100.0)})
 	if progress != null and progress.free_points > 0:
@@ -112,6 +116,16 @@ static func color_for_band(band: CarryRules.Band) -> Color:
 		CarryRules.Band.OVERLOADED:
 			return OVERLOADED_COLOR
 	return VALUE_COLOR
+
+
+## Linha de fome ou sede: amarela quando baixa, vermelha em 0, sem botão.
+static func _need_row(name_key: String, value: float, maximum: float, warn_at: float) -> Dictionary:
+	var row := {"name": name_key, "value": "%d / %d" % [roundi(value), roundi(maximum)]}
+	if value <= 0.0:
+		row["color"] = OVERLOADED_COLOR
+	elif value <= warn_at:
+		row["color"] = HEAVY_COLOR
+	return row
 
 
 static func _build_level_rows(progress: PlayerProgress) -> Array[Dictionary]:

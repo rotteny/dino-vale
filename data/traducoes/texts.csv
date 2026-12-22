@@ -423,3 +423,26 @@ PLAYER_CAPPED,Máx.,Max.
 LOG_LEVEL_UP,Nível {name},Level {name}
 LOG_WHISTLE_OVERLOADED,Esse dino está pesado demais para andar,This dino is too heavy to walk
 LOG_WHISTLE_OVERLOADED_GROUP,{name} dinos pesados demais para andar não seguiram,{name} dinos too heavy to walk did not follow
+HUD_HUNGER,Fome,Hunger
+HUD_THIRST,Sede,Thirst
+NOTICE_HUNGRY,Com fome,Hungry
+NOTICE_STARVING,Faminto: coma algo,Starving: eat something
+NOTICE_THIRSTY,Com sede,Thirsty
+NOTICE_DEHYDRATED,Desidratado: beba água,Dehydrated: drink water
+NOTICE_NOT_HUNGRY,Sem fome,Not hungry
+NOTICE_NOT_THIRSTY,Sem sede,Not thirsty
+NOTICE_NOT_EDIBLE,Não dá para usar isto,Can't use this
+NOTICE_CANTEEN_EMPTY,Cantil vazio,Canteen is empty
+NOTICE_CANTEEN_FULL,Cantil cheio,Canteen is full
+NOTICE_WELL_WAIT,O poço ainda está enchendo,The well is still filling
+NOTICE_WAIT,Calma,Slow down
+PROMPT_WELL,[E] Encher o cantil (poço),[E] Fill the canteen (well)
+BTN_EAT,Comer,Eat
+BTN_DRINK,Beber,Drink
+INV_EFFECT_PLAYER_FOOD,Você come: repõe {value} de fome,You eat it: restores {value} hunger
+INV_EFFECT_PLAYER_THIRST,Repõe {value} de sede,Restores {value} thirst
+INV_EFFECT_CANTEEN,Leva {sips} goles de água; cada gole repõe {value} de sede. Encha no poço.,Holds {sips} sips of water; each restores {value} thirst. Fill it at a well.
+ITEM_CANTEEN,Cantil,Canteen
+ITEM_KIT_WELL,Poço rústico,Rustic well
+RECIPE_CANTEEN,Cantil,Canteen
+RECIPE_WELL,Poço rústico,Rustic well

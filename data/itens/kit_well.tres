@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_kit"]
+[ext_resource type="PackedScene" path="res://scenes/mundo/well.tscn" id="2_kit"]
+
+[sub_resource type="StandardMaterial3D" id="Material_kit"]
+albedo_color = Color(0.45, 0.45, 0.47, 1)
+
+[sub_resource type="CylinderMesh" id="Mesh_kit"]
+material = SubResource("Material_kit")
+top_radius = 0.25
+bottom_radius = 0.25
+height = 0.3
+radial_segments = 8
+
+[resource]
+script = ExtResource("1_kit")
+id = &"kit_well"
+name_key = "ITEM_KIT_WELL"
+weight = 8.0
+world_mesh = SubResource("Mesh_kit")
+placed_scene = ExtResource("2_kit")
+requires_foundation = true
