@@ -151,6 +151,8 @@ const SPECIES: Array[DinoSpecies] = [
 	preload("res://data/especies/stegosaurus.tres"),
 	preload("res://data/especies/parasaurolophus.tres"),
 	preload("res://data/especies/carnotaurus.tres"),
+	preload("res://data/especies/tyrannosaurus.tres"),
+	preload("res://data/especies/brontosaurus.tres"),
 ]
 
 static var _items: Array[ItemData] = []

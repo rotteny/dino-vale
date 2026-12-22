@@ -27,6 +27,7 @@ var _hurt_left: float = 0.0
 var _age: float = 0.0
 var _last_state: Dino.State = Dino.State.IDLE
 var _last_health: float = 0.0
+var _step_left: float = 0.0
 
 
 func _init(dino: Dino) -> void:
@@ -41,6 +42,7 @@ func tick(delta: float) -> void:
 	_aggro_left -= delta
 	_hurt_left -= delta
 	_idle_left -= delta
+	_tick_steps(delta)
 	var state := _dino.get_state()
 	if state != _last_state:
 		if state in AGGRO_STATES and not _last_state in AGGRO_STATES and _aggro_left <= 0.0:
@@ -51,7 +53,22 @@ func tick(delta: float) -> void:
 		return
 	_idle_left = randf_range(_dino.species.voice_interval_min, _dino.species.voice_interval_max)
 	if state in IDLE_STATES and not _dino.health.is_dead():
-		DinoVoicePool.speak(_dino, DinoVoices.IDLE)
+		# Quem ruge patrulhando (Rex) solta a ameaça no lugar do chamado calmo.
+		var kind := DinoVoices.AGGRO if _dino.species.roar_range > 0.0 else DinoVoices.IDLE
+		DinoVoicePool.speak(_dino, kind)
+
+
+## Passo pesado: treme a câmera de quem está perto de um gigante andando.
+func _tick_steps(delta: float) -> void:
+	var reach := _dino.species.step_shake_range
+	if reach <= 0.0:
+		return
+	_step_left -= delta
+	var action := _dino.get_action()
+	if _step_left > 0.0 or (action != "Walk" and action != "Run") or _dino.health.is_dead():
+		return
+	_step_left = 0.45 if action == "Run" else 0.8
+	CameraShake.step(_dino.get_viewport().get_camera_3d(), _dino.global_position, reach)
 
 
 func _on_health_changed(current: float, maximum: float) -> void:

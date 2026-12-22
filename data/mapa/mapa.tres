@@ -68,9 +68,17 @@ bushes = 14
 script = ExtResource("3_6lspy")
 species_id = &"triceratops"
 herds_min = 1
-herds_max = 6
+herds_max = 3
 level_min = 5
 level_max = 20
+
+[sub_resource type="Resource" id="Resource_bronto"]
+script = ExtResource("3_6lspy")
+species_id = &"brontosaurus"
+herds_min = 1
+herds_max = 2
+level_min = 10
+level_max = 30
 
 [sub_resource type="Resource" id="Resource_c2fhl"]
 script = ExtResource("2_kujo7")
@@ -78,7 +86,7 @@ id = &"z2_planicie"
 name_key = "ZONE_Z2_PLANICIE"
 center = Vector2(-150, 110)
 radius = 45.0
-spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_52xh1")])
+spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_52xh1"), SubResource("Resource_bronto")])
 keep_clear = true
 flat = true
 
@@ -86,9 +94,17 @@ flat = true
 script = ExtResource("3_6lspy")
 species_id = &"deinonychus"
 herds_min = 1
-herds_max = 4
+herds_max = 2
 level_min = 8
 level_max = 25
+
+[sub_resource type="Resource" id="Resource_rex"]
+script = ExtResource("3_6lspy")
+species_id = &"tyrannosaurus"
+herds_min = 1
+herds_max = 2
+level_min = 15
+level_max = 30
 
 [sub_resource type="Resource" id="Resource_lqeo5"]
 script = ExtResource("2_kujo7")
@@ -96,7 +112,7 @@ id = &"z3_vale_predadores"
 name_key = "ZONE_Z3_VALE_PREDADORES"
 center = Vector2(125, -125)
 radius = 65.0
-spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_llxxp")])
+spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_llxxp"), SubResource("Resource_rex")])
 trees = 14
 rocks = 10
 bushes = 6

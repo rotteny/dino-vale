@@ -15,19 +15,27 @@ const CHECKED: Array[StringName] = [
 ## Todas as espécies que devem ter ficha.
 const ALL_SPECIES: Array[StringName] = [
 	&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus",
+	&"tyrannosaurus", &"brontosaurus",
 ]
 ## Ordem crescente da base de cada atributo (a do porte, com as exceções da spec: na Vida o
 ## Stego é o maior, depois o Trike, e o Carnotauro fica abaixo deles, pedido do autor;
 ## o Parasaur tem Força menor que a do Nychus e mais Vigor que o Stego, por ser montaria;
 ## o Vigor do Carnotauro empata com o do Trike, 200, e por isso ele fica fora dessa ordem).
 const ORDER: Dictionary = {
-	&"max_health": [&"compsognathus", &"deinonychus", &"parasaurolophus", &"carnotaurus", &"triceratops", &"stegosaurus"],
+	&"max_health": [&"compsognathus", &"deinonychus", &"parasaurolophus", &"carnotaurus", &"triceratops", &"stegosaurus", &"tyrannosaurus", &"brontosaurus"],
 	&"strength": [&"compsognathus", &"parasaurolophus", &"deinonychus", &"stegosaurus", &"triceratops", &"carnotaurus"],
-	&"max_stamina": [&"compsognathus", &"deinonychus", &"stegosaurus", &"parasaurolophus", &"triceratops"],
-	&"max_torpor": [&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus"],
+	&"max_stamina": [&"compsognathus", &"deinonychus", &"stegosaurus", &"parasaurolophus", &"triceratops", &"tyrannosaurus", &"brontosaurus"],
+	&"max_torpor": [&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus", &"tyrannosaurus", &"brontosaurus"],
 }
 ## Valores que coincidem com o padrão de propósito: espécie -> atributo -> motivo.
 const ALLOWED: Dictionary = {
+	&"tyrannosaurus": {
+		&"health_per_level": "0,02 é o ritmo de Vida de referência (médio)",
+		&"health_per_point": "0,05 é o ritmo de Vida de referência (médio)",
+	},
+	&"brontosaurus": {
+		&"strength_per_point": "0,05 é o ritmo de Força da referência (dano baixo, pedido do autor)",
+	},
 	&"triceratops": {
 		&"max_torpor": "100 é o padrão e é o que se quer: 4 flechas de sono",
 		&"strength_per_point": "0,05 é o ritmo de Força da referência (defesa)",
@@ -52,6 +60,7 @@ const ALLOWED: Dictionary = {
 ## o Parasauro vigia (alert_radius) e não dispara.
 const ALERT_LEVELS: Dictionary = {
 	&"compsognathus": 1, &"triceratops": 1, &"stegosaurus": 1, &"deinonychus": 2, &"parasaurolophus": 0, &"carnotaurus": 2,
+	&"tyrannosaurus": 2, &"brontosaurus": 2,
 }
 var _fails: int = 0
 
@@ -109,6 +118,10 @@ func _check(condition: bool, what: String) -> void:
 ## Montável exige sela da própria espécie; sem corpo suficiente, nem sela.
 func _check_rideable(s: DinoSpecies) -> void:
 	var big_enough: bool = s.body_length >= DinoSpecies.RIDE_MIN_BODY_LENGTH
+	# Só selvagem (Rex e Bronto até a fase 3): a sela e a montaria entram com a doma.
+	if not s.tameable:
+		_check(not s.is_rideable and s.saddle == null, "%s: só selvagem, sem montaria e sem sela" % s.id)
+		return
 	_check(s.is_rideable == big_enough, "%s: montável = corpo >= %s m (corpo %s, montável %s)" % [s.id, DinoSpecies.RIDE_MIN_BODY_LENGTH, s.body_length, s.is_rideable])
 	_check(not s.is_rideable or s.saddle != null, "%s: montável tem sela" % s.id)
 	_check(s.is_rideable or s.saddle == null, "%s: sem montaria, sem sela" % s.id)

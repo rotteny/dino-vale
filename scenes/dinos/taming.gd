@@ -127,7 +127,7 @@ func add_torpor(amount: float) -> void:
 ## A ração da dieta desta espécie que o jogador tem, ou null. Ração de outra
 ## dieta não conta: não é "comida ruim", é como se não existisse.
 func find_ration(player: Player) -> ItemData:
-	if player == null or _species.diet.is_empty():
+	if player == null or _species.diet.is_empty() or not _species.tameable:
 		return null
 	for item: ItemData in player.inventory.get_items().keys():
 		if item.ration_diet == _species.diet and player.inventory.get_amount(item) > 0:
@@ -137,7 +137,7 @@ func find_ration(player: Player) -> ItemData:
 
 ## Dá uma ração (se o jogador tiver) ou a comida comum. Devolve false se não deu.
 func feed(player: Player) -> bool:
-	if not _is_asleep or is_digesting():
+	if not _species.tameable or not _is_asleep or is_digesting():
 		return false
 	var ration := find_ration(player)
 	var speed := 1.0

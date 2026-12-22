@@ -23,6 +23,9 @@ static func spawn_around(world: Node3D, player: Player) -> Array[Dino]:
 	var tree := world.get_tree()
 	var dinos: Array[Dino] = []
 	for species in Catalog.SPECIES:
+		# Espécie só selvagem não vem domada no mundo de teste.
+		if not species.tameable:
+			continue
 		# Dois quadros: o dino anterior também já precisa ocupar o lugar dele.
 		await tree.physics_frame
 		await tree.physics_frame

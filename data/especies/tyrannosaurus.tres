@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="DinoSpecies" format=3]
+
+[ext_resource type="Resource" path="res://data/itens/meat.tres" id="1_meat"]
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="PackedScene" path="res://assets/models/dinos/trex.fbx" id="2_model"]
+[ext_resource type="Script" path="res://scripts/dino_species.gd" id="3_species"]
+[ext_resource type="Resource" path="res://data/itens/hide.tres" id="5_hide"]
+
+[resource]
+script = ExtResource("3_species")
+id = &"tyrannosaurus"
+name_key = "SPECIES_TYRANNOSAURUS"
+model = ExtResource("2_model")
+model_scale = 0.4086
+animation_prefix = "Armature|TRex_"
+body_radius = 1.3
+body_length = 7.5
+nameplate_offset = 6.6
+body_height = 5.0
+structure_tier = 2
+max_health = 500.0
+strength = 40.0
+strength_per_point = 0.08
+max_stamina = 300.0
+walk_speed = 2.0
+run_speed = 6.0
+attack_range = 5.0
+attack_hit_time = 0.45
+attack_cooldown = 0.13
+attack_lunge = true
+forget_distance = 45.0
+sight_range = 30.0
+hunt_rest = 120.0
+interest_seconds_min = 15.0
+interest_seconds_max = 25.0
+wander_radius = 40.0
+hunts_carnivores = true
+prey_min_health = 70.0
+prey_max_health = 700.0
+never_hunts = Array[StringName]([&"compsognathus", &"brontosaurus"])
+leash_radius = 65.0
+menace_radius = 22.0
+herd_size_min = 1
+herd_size_max = 2
+voice_interval_min = 25.0
+voice_interval_max = 40.0
+roar_range = 120.0
+step_shake_range = 25.0
+tameable = false
+max_torpor = 240.0
+taming_food = ExtResource("1_meat")
+diet = &"carnivore"
+diet_foods = Array[ExtResource("1_item")]([ExtResource("1_meat")])
+meat_item = ExtResource("1_meat")
+meat_amount = 14
+hide_item = ExtResource("5_hide")
+hide_amount = 10
+respawn_seconds = 1800.0
+egg_color = Color(0.62, 0.55, 0.4, 1)
+alert_level = 2
+regen_per_second = 0.0015
+devour_meat_fraction = 0.25
+body_mass = 8000.0

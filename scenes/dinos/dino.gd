@@ -107,14 +107,21 @@ const PLAYER_RADIUS: float = 0.4
 const REACH_SLACK: float = 0.1
 ## Só alcances menores que isto recebem esse mínimo.
 const SMALL_REACH: float = 1.0
+## Com o alvo a menos disto, o territorial não o larga mesmo fora do território.
+const LEASH_GRAPPLE: float = 10.0
+## Camada de física só das áreas que a flecha acerta nos gigantes em pé (footprint_radius).
+const HURTBOX_LAYER: int = 256
+## Gigante em pé quase não fica parado, e passeio que não anda é trocado por outro.
+const GIANT_IDLE_MIN: float = 1.5
+const GIANT_IDLE_MAX: float = 3.5
+const STUCK_SECONDS: float = 2.5
+const STUCK_DISTANCE: float = 0.5
 ## Passeio calmo: parado, às vezes pasta ou fareja por mais tempo e olha em volta.
 const GRAZE_CHANCE: float = 0.3
 const LOOK_CHANCE: float = 0.5
 const LOOK_SPEED: float = 1.2
 ## O bote para a esta fração do alcance do golpe, para não atropelar o alvo.
 const LUNGE_STOP: float = 0.7
-## Abertura do golpe: 0.5 pega quem está até 60 graus para cada lado da frente.
-const STRIKE_ARC: float = 0.5
 ## Cone da frente que o golpe de cauda não alcança: 90 graus, o cosseno de 45.
 const TAIL_BLIND_ARC: float = 0.7071
 ## Ritmos de Vida que toda espécie tinha antes de cada uma ter o seu. Só servem
@@ -347,6 +354,9 @@ var _shown_speed: float = 0.0
 var _nameplate_tamed: bool = false
 ## Quadros seguidos parado no chão (veja _can_skip_slide).
 var _rest_ticks: int = 0
+var _foundation_check_left: float = 0.0
+var _stuck_left: float = STUCK_SECONDS
+var _stuck_spot: Vector3
 ## LOD (DinoLod). Animação: passo atual (0 = a cada quadro), tempo acumulado e quando reavaliar.
 var _anim_step: float = 0.0
 var _anim_accum: float = 0.0
@@ -1074,8 +1084,8 @@ func _look_for_prey(delta: float) -> void:
 	if get_growth_stage() == GrowthStage.BABY:
 		return
 	_scan_left = SCAN_INTERVAL
-	# Zonzo demais para caçar.
-	if _is_groggy():
+	# Zonzo demais para caçar. Fora do território, primeiro volta.
+	if _is_groggy() or _is_out_of_territory():
 		return
 	var prey := _find_prey(null, hunt_range)
 	if prey:
@@ -1217,6 +1227,10 @@ func _find_prey(ignored: Node3D, max_distance: float) -> Node3D:
 		var distance := global_position.distance_to(being.global_position)
 		if distance >= nearest_distance:
 			continue
+		# Territorial não começa caçada fora do território, a não ser que esteja colado nele.
+		if _is_leashed() and distance > LEASH_GRAPPLE \
+				and _flat(being.global_position - get_leash_origin()).length() > species.leash_radius:
+			continue
 		if being is Dino and (being as Dino).species == species:
 			continue
 		if being is Dino and not _is_valid_dino_prey(being as Dino):
@@ -1238,7 +1252,9 @@ func _find_prey(ignored: Node3D, max_distance: float) -> Node3D:
 func _is_valid_dino_prey(other: Dino) -> bool:
 	if taming.is_tamed():
 		return true
-	return PreyRules.can_hunt(species, other.species, _was_attacked_by(other), other.is_helpless(), other.health.get_fraction())
+	return PreyRules.can_hunt(
+			species, other.species, _was_attacked_by(other), other.is_helpless(), other.health.get_fraction(),
+			other.health.max_health)
 
 
 ## Este dino o atacou hÃ¡ pouco (sÃ³ quem tem `avoid_mass_ratio` lembra)?
@@ -1256,23 +1272,41 @@ func _remember_attacker(attacker: Node3D) -> void:
 ## perto, ele se afasta em vez de ficar rondando. SÃ³ em IDLE ou WANDER, a cada SCAN_INTERVAL.
 func _look_for_big_threat(delta: float) -> void:
 	_threat_left -= delta
-	if species.avoid_mass_ratio <= 0.0 or taming.is_tamed() or _threat_left > 0.0:
+	if not _is_skittish() or _threat_left > 0.0:
 		return
 	if not _state in [State.IDLE, State.WANDER]:
 		return
 	_threat_left = SCAN_INTERVAL
 	var nearest: Dino = null
-	var nearest_distance := species.avoid_distance
+	var nearest_distance := INF
 	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
 		if being == self or not being is Dino:
 			continue
-		var distance := global_position.distance_to(being.global_position)
-		if distance < nearest_distance and _should_avoid(being as Dino):
-			nearest = being as Dino
+		var other := being as Dino
+		var distance := global_position.distance_to(other.global_position)
+		if distance >= nearest_distance:
+			continue
+		var is_near_bigger := species.avoid_mass_ratio > 0.0 and distance < species.avoid_distance and _should_avoid(other)
+		if is_near_bigger or (distance < other.species.menace_radius and _is_terrified_of(other)):
+			nearest = other
 			nearest_distance = distance
 	if nearest:
 		_target = nearest
 		_enter(State.FLEE)
+
+
+## Selvagem arisco: foge de quem assusta, e o oportunista também evita porte maior.
+func _is_skittish() -> bool:
+	return not taming.is_tamed() and (species.avoid_mass_ratio > 0.0 or species.flees_when_attacked)
+
+
+## Um caçador de meter medo (menace_radius), solto, vivo e acordado. Sem contar distância.
+func _is_terrified_of(other: Node3D) -> bool:
+	var dino := other as Dino
+	return (
+		dino != null and dino.species != species and dino.species.menace_radius > 0.0 and _is_skittish()
+		and not dino.taming.is_tamed() and not dino.health.is_dead() and not dino.taming.is_asleep()
+	)
 
 
 func _should_avoid(other: Dino) -> bool:
@@ -1297,6 +1331,9 @@ func _process_idle(delta: float) -> void:
 	# Quem ficou para trás não espera o fim do descanso para ir atrás do bando.
 	var is_left_behind := leader != null and _state_time > 0.5 \
 			and _flat(leader.global_position - global_position).length() > _get_herd_spread()
+	# Fora do território ou perto demais de uma base: não espera o fim do descanso.
+	if _state_time > 0.5 and (_is_out_of_territory() or _is_crowding_base(delta)):
+		is_left_behind = true
 	if _state_time >= _idle_duration or is_left_behind:
 		_destination = _next_wander_point(leader)
 		_enter(State.WANDER)
@@ -1337,12 +1374,100 @@ func _next_wander_point(leader: Dino) -> Vector3:
 		nearest = species.body_length * 0.9
 		farthest = _get_herd_spread()
 	var offset := Vector2.from_angle(randf() * TAU) * randf_range(nearest, farthest)
-	return anchor + Vector3(offset.x, 0.0, offset.y)
+	return _limit_wander_point(anchor + Vector3(offset.x, 0.0, offset.y))
+
+
+## O destino do passeio respeita o território e a distância das bases.
+func _limit_wander_point(point: Vector3) -> Vector3:
+	if _is_leashed():
+		if _is_out_of_territory():
+			return get_leash_origin()
+		var origin := get_leash_origin()
+		var from_origin := _flat(point - origin)
+		var limit := species.leash_radius * 0.9
+		if from_origin.length() > limit:
+			point = origin + from_origin.normalized() * limit + Vector3.UP * (point.y - origin.y)
+	if species.avoid_foundation_radius <= 0.0 or taming.is_tamed():
+		return point
+	for foundation in _get_foundations():
+		var base := _flat(foundation - global_position)
+		var gap := base.length()
+		var closest := Geometry2D.get_closest_point_to_segment(
+				Vector2(base.x, base.z), Vector2.ZERO, Vector2(point.x - global_position.x, point.z - global_position.z))
+		# O caminho não pode entrar no raio (nem chegar mais perto, se ele já está dentro).
+		if closest.distance_to(Vector2(base.x, base.z)) < minf(species.avoid_foundation_radius + 2.0, gap - 0.5):
+			return global_position - base.normalized() * 15.0
+	return point
+
+
+func _get_foundations() -> Array[Vector3]:
+	var found: Array[Vector3] = []
+	var reach := species.avoid_foundation_radius + species.wander_radius * 2.0
+	for node: Node in get_tree().get_nodes_in_group(Bush.STRUCTURES_GROUP):
+		var piece := node as Structure
+		if piece != null and piece.is_foundation() and piece.global_position.distance_to(global_position) < reach:
+			found.append(piece.global_position)
+	return found
+
+
+## Gigante selvagem com uma fundação dentro do raio de afastamento. Confere 1 vez por segundo.
+func _is_crowding_base(delta: float) -> bool:
+	if species.avoid_foundation_radius <= 0.0 or taming.is_tamed():
+		return false
+	_foundation_check_left -= delta
+	if _foundation_check_left > 0.0:
+		return false
+	_foundation_check_left = 1.0
+	for foundation in _get_foundations():
+		if _flat(foundation - global_position).length() < species.avoid_foundation_radius + 2.0:
+			return true
+	return false
+
+
+func _is_leashed() -> bool:
+	return species.leash_radius > 0.0 and not taming.is_tamed()
+
+
+## O ponto de origem do território: o centro da zona do bando, ou onde ele nasceu.
+func get_leash_origin() -> Vector3:
+	if herd != null and not herd.zone_id.is_empty():
+		return herd.home
+	return _home
+
+
+func _is_out_of_territory() -> bool:
+	return _is_leashed() and _flat(global_position - get_leash_origin()).length() > species.leash_radius
+
+
+## Larga a perseguição e volta andando para o território.
+func _return_to_territory() -> void:
+	_interest_target = null
+	_target = null
+	_destination = get_leash_origin()
+	_enter(State.WANDER)
+
+
+## Gigante que ficou empacado no passeio troca de destino, em vez de empurrar.
+func _is_stuck(delta: float) -> bool:
+	if species.footprint_radius <= 0.0:
+		return false
+	_stuck_left -= delta
+	if _stuck_left > 0.0:
+		return false
+	var moved := _flat(global_position - _stuck_spot).length()
+	_stuck_spot = global_position
+	_stuck_left = STUCK_SECONDS
+	return _state_time > STUCK_SECONDS and moved < STUCK_DISTANCE
 
 
 func _process_wander(delta: float) -> void:
+	if _is_crowding_base(delta):
+		_destination = _limit_wander_point(_destination)
+	if _is_stuck(delta):
+		_enter(State.IDLE)
+		return
 	var to_destination := _flat(_destination - global_position)
-	if to_destination.length() < 1.5 or _state_time > WANDER_TIMEOUT:
+	if to_destination.length() < 1.5 or (_state_time > WANDER_TIMEOUT and not _is_out_of_territory()):
 		_enter(State.IDLE)
 		return
 	var speed := species.walk_speed
@@ -1359,6 +1484,9 @@ func _process_wander(delta: float) -> void:
 func _process_chase(delta: float) -> void:
 	if _has_lost_target() or _has_given_up(delta) or _is_out_of_leash():
 		_calm_down()
+		return
+	if _is_out_of_territory() and _flat(_target.global_position - global_position).length() > LEASH_GRAPPLE:
+		_return_to_territory()
 		return
 	# O curioso só ataca jogador e enquanto o grupo se mantém.
 	if species.curious_range > 0.0 and not taming.is_tamed():
@@ -1382,10 +1510,12 @@ func _process_chase(delta: float) -> void:
 		return
 	_stop()
 	_play("Idle")
-	# Quem golpeia com a cauda vira as costas ao alvo em vez de encará-lo.
+	# Quem golpeia com a cauda vira as costas ao alvo em vez de encará-lo. A pisada pega em volta.
 	var aim := -to_target if species.strikes_behind else to_target
-	_turn_to(aim, delta)
-	if _cooldown_left <= 0.0 and _is_facing(aim):
+	var is_all_around := species.strike_arc <= -1.0 and not species.strikes_behind
+	if not is_all_around:
+		_turn_to(aim, delta)
+	if _cooldown_left <= 0.0 and (is_all_around or _is_facing(aim)):
 		_enter(State.ATTACK)
 
 
@@ -1432,6 +1562,8 @@ func _process_flee(delta: float) -> void:
 func _is_scared_of(other: Node3D) -> bool:
 	if _flees_from_attack():
 		return true
+	if other is Dino and _is_terrified_of(other):
+		return global_position.distance_to(other.global_position) < (other as Dino).species.menace_radius * 1.5
 	# O oportunista foge do dino muito maior atÃ© se afastar 1,5 x a distÃ¢ncia de evitar.
 	return (
 		species.avoid_mass_ratio > 0.0
@@ -1687,7 +1819,7 @@ func _is_in_strike_arc(to_being: Vector3) -> bool:
 	var facing := (-global_basis.z).dot(to_being.normalized())
 	if species.strikes_behind:
 		return facing < TAIL_BLIND_ARC
-	return facing >= STRIKE_ARC
+	return species.strike_arc <= -1.0 or facing >= species.strike_arc
 
 
 ## Quem o golpe pode ferir. O alvo sempre pode; os outros dependem do lado.
@@ -1743,8 +1875,9 @@ func _is_out_of_leash() -> bool:
 func _calm_down() -> void:
 	_target = null
 	defender.end_fight()
-	# Passa a morar onde parou, em vez de atravessar o mapa de volta.
-	_home = global_position
+	# Passa a morar onde parou, em vez de atravessar o mapa de volta. O territorial não muda.
+	if not _is_leashed():
+		_home = global_position
 	_enter(_order if taming.is_tamed() else State.IDLE)
 
 
@@ -1772,9 +1905,13 @@ func _enter(state: State) -> void:
 			_play("Idle")
 		State.IDLE:
 			_idle_duration = randf_range(5.0, 9.0) if randf() < GRAZE_CHANCE else randf_range(2.0, 5.0)
+			if species.footprint_radius > 0.0:
+				_idle_duration = randf_range(GIANT_IDLE_MIN, GIANT_IDLE_MAX)
 			_look_yaw = rotation.y + randf_range(-1.6, 1.6) if randf() < LOOK_CHANCE else NAN
 			_play("Idle")
 		State.WANDER:
+			_stuck_spot = global_position
+			_stuck_left = STUCK_SECONDS
 			_play("Walk")
 		State.FLEE, State.CHASE:
 			_play("Run")
@@ -1859,6 +1996,12 @@ func _is_clear(direction: Vector3) -> bool:
 	var start := global_position + Vector3.UP * LOW_RAY_HEIGHT
 	if not _hits_solid(start, start + direction * look_ahead).is_empty() and not _can_walk_over(direction):
 		return false
+	# O corpo largo do gigante em pé também confere as duas bordas.
+	if species.footprint_radius > 0.0:
+		var side := direction.cross(Vector3.UP) * species.footprint_radius * 0.9
+		for edge: Vector3 in [start + side + Vector3.UP, start - side + Vector3.UP]:
+			if not _hits_solid(edge, edge + direction * look_ahead).is_empty():
+				return false
 	return _has_ground(global_position + direction * look_ahead)
 
 
@@ -1909,10 +2052,48 @@ func _setup_body() -> void:
 	capsule.height = species.body_length * size
 	_shape.shape = capsule
 	_shape.position.y = capsule.radius
+	if species.footprint_radius > 0.0:
+		var standing := CapsuleShape3D.new()
+		standing.radius = species.footprint_radius * size
+		standing.height = maxf(species.body_height, species.footprint_radius * 2.0) * size
+		_shape.shape = standing
+		_shape.rotation = Vector3.ZERO
+		_shape.position.y = standing.height * 0.5
+		_build_hurtbox(capsule, size)
 	_interaction_shape.shape = capsule
 	_interaction_shape.position.y = capsule.radius
 	_nameplate.position.y = species.get_nameplate_height() * size
 	_visual.scale = Vector3.ONE * size
+
+
+## A área que a flecha acerta no gigante em pé: o corpo deitado e o pescoço. Não bloqueia nem
+## detecta nada; só a flecha a procura (HURTBOX_LAYER).
+func _build_hurtbox(body: CapsuleShape3D, size: float) -> void:
+	var area := get_node_or_null(^"Hurtbox") as Area3D
+	if area != null:
+		return
+	area = Area3D.new()
+	area.name = "Hurtbox"
+	area.collision_layer = HURTBOX_LAYER
+	area.collision_mask = 0
+	area.monitoring = false
+	add_child(area)
+	var trunk := CollisionShape3D.new()
+	trunk.shape = body
+	trunk.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+	trunk.position.y = body.radius
+	area.add_child(trunk)
+	if species.neck_tip == Vector3.ZERO:
+		return
+	var chest := Vector3(0.0, body.radius * 1.5, -body.height * 0.3)
+	var tip := species.neck_tip * size
+	var neck_shape := CapsuleShape3D.new()
+	neck_shape.radius = body.radius * 0.45
+	neck_shape.height = chest.distance_to(tip) + neck_shape.radius * 2.0
+	var neck := CollisionShape3D.new()
+	neck.shape = neck_shape
+	neck.transform = Transform3D(Basis(Quaternion(Vector3.UP, (tip - chest).normalized())), (chest + tip) * 0.5)
+	area.add_child(neck)
 
 
 func _setup_model() -> void:
@@ -1923,10 +2104,11 @@ func _setup_model() -> void:
 	_wounds.setup(model)
 	_apply_mutation_tint()
 	_animation = model.get_node("AnimationPlayer") as AnimationPlayer
-	if species.strikes_behind:
+	if species.strikes_behind or species.strike_arc <= -1.0:
 		_strike_warning = StrikeWarning.new()
 		add_child(_strike_warning)
-		_strike_warning.setup(species.attack_range + 0.5, TAIL_BLIND_ARC)
+		# A pisada desenha o círculo inteiro; a cauda deixa a frente livre.
+		_strike_warning.setup(species.attack_range + 0.5, TAIL_BLIND_ARC if species.strikes_behind else 1.0)
 		_animation.animation_started.connect(_on_animation_started)
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	DinoHorns.attach(model, _skeleton, species)
@@ -1936,7 +2118,7 @@ func _setup_model() -> void:
 		_lod_visual = true
 		_anim_eval_left = randf() * DinoLod.ANIM_EVAL_SECONDS
 	for action: String in ["Idle", "Walk", "Run"]:
-		_animation.get_animation(species.animation_prefix + action).loop_mode = Animation.LOOP_LINEAR
+		_animation.get_animation(_get_clip(action)).loop_mode = Animation.LOOP_LINEAR
 	_refresh_saddle()
 
 
@@ -1976,7 +2158,18 @@ func _play(action: String, speed_scale: float = 1.0) -> void:
 	_action = action
 	_action_speed = speed_scale
 	# O segundo valor é a mistura: 0.2 s de transição entre uma animação e outra.
-	_animation.play(species.animation_prefix + action, 0.2, speed_scale)
+	_animation.play(_get_clip(action), 0.2, speed_scale)
+
+
+func _get_clip(action: String) -> StringName:
+	if action == "Death" and not species.death_animation.is_empty():
+		return species.death_animation
+	return species.animation_prefix + action
+
+
+## A ação da animação de agora (Idle, Walk, Run...), que chega igual em todo computador.
+func get_action() -> String:
+	return _action
 
 
 ## Em todos os computadores: ao armar o golpe de cauda, acende o aviso no chão.
@@ -2000,7 +2193,7 @@ func _on_state_received() -> void:
 	if _shown_action != _action or not is_equal_approx(_shown_speed, _action_speed):
 		_shown_action = _action
 		_shown_speed = _action_speed
-		_animation.play(species.animation_prefix + _action, 0.2, _action_speed)
+		_animation.play(_get_clip(_action), 0.2, _action_speed)
 	health.notify_changed()
 	stamina.notify_changed()
 	taming.changed.emit()
@@ -2034,7 +2227,7 @@ func _react_to(attacker: Node3D, alert_herd: bool = true) -> void:
 		defender.begin_fight()
 	if alert_herd:
 		_call_herd(attacker)
-	if _flees_from_attack() or _is_groggy():
+	if _flees_from_attack() or _is_groggy() or _is_terrified_of(attacker):
 		_wary_left = WARY_SECONDS
 		_enter(State.FLEE)
 	elif _state != State.ATTACK:
@@ -2170,7 +2363,7 @@ func _on_damaged(source: Node3D) -> void:
 	end_forage()
 	if source != null:
 		_since_hit = 0.0
-		if source is Dino and species.avoid_mass_ratio > 0.0:
+		if source is Dino and (species.avoid_mass_ratio > 0.0 or species.prey_max_health > 0.0):
 			_remember_attacker(source)
 	# Dino domado ferido por outro dino chama os defensores do dono que estão perto.
 	if taming.is_tamed() and source is Dino:
@@ -2275,6 +2468,9 @@ func _on_died() -> void:
 func _become_corpse() -> void:
 	_is_corpse = true
 	collision_layer = 0
+	var hurtbox := get_node_or_null(^"Hurtbox") as Area3D
+	if hurtbox != null:
+		hurtbox.collision_layer = 0
 	collision_mask = WORLD_MASK
 	if _animation.is_playing():
 		await _animation.animation_finished
@@ -2292,10 +2488,12 @@ func _fit_shape_to_body() -> void:
 	var box := BoxShape3D.new()
 	# Cauda e chifres esticados ficam de fora: o volume é o do tronco.
 	var footprint := bounds.size * 0.75
+	# Pescoço e cauda compridos não passam do comprimento do corpo.
+	var longest := species.body_length * get_growth_scale()
 	box.size = Vector3(
-		maxf(footprint.x, species.body_radius),
+		clampf(footprint.x, species.body_radius, longest),
 		minf(maxf(bounds.size.y, 0.3), CORPSE_MAX_HEIGHT),
-		maxf(footprint.z, species.body_radius)
+		clampf(footprint.z, species.body_radius, longest)
 	)
 	_shape.shape = box
 	_shape.rotation = Vector3.ZERO
