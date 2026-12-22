@@ -39,6 +39,8 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 @export var canteen_sips: int = 0
 ## É uma fruta: o Parasauro só colhe até metade da bolsa em frutas (Forager).
 @export var is_fruit: bool = false
+## Semente de horta: a carga de qualquer dino aceita (a fruta colhida no golpe pode dar uma).
+@export var is_seed: bool = false
 ## Se não vazio, o item é uma ração da dieta indicada ("herbivore",
 ## "carnivore") e serve na doma no lugar da comida comum.
 @export var ration_diet: StringName

@@ -30,6 +30,21 @@ const MAX_BOULDER_SLOPE: float = 40.0
 const BOULDER_EDGE: float = 8.0
 ## Meia largura da malha do pedregulho com escala 1, em metros.
 const BOULDER_HALF_WIDTH: float = 0.85
+const FLOWER_SCENE: PackedScene = preload("res://scenes/mundo/flower.tscn")
+## Folga de uma flor para outra e para árvore e rocha, e a inclinação máxima.
+const FLOWER_SPACING: float = 2.5
+const FLOWER_RESOURCE_GAP: float = 2.0
+const FLOWER_MAX_SLOPE: float = 25.0
+## Na clareira as flores ficam à vista do início: neste anel em volta do centro.
+const CLEARING_ZONE: StringName = &"z0_clareira"
+const CLEARING_RING := Vector2(7.0, 30.0)
+## Cantos que a flor evita (x, z, raio): o chão irregular do mapa de teste.
+const FLOWER_AVOID: Array[Vector3] = [Vector3(-30.0, -30.0, 15.0)]
+
+const ORANGE_TREE_SCENE: PackedScene = preload("res://scenes/mundo/orange_tree.tscn")
+const ORANGE_ZONE: StringName = &"z5_floresta"
+const ORANGE_TREES: int = 6
+const ORANGE_GAP: float = 2.5
 
 var _layout: MapLayout
 var _rng := RandomNumberGenerator.new()
@@ -230,3 +245,114 @@ func _lowest_ground(point: Vector2, half: float) -> float:
 	for offset: Vector2 in [Vector2(half, 0), Vector2(-half, 0), Vector2(0, half), Vector2(0, -half)]:
 		lowest = minf(lowest, _layout.height_at(point.x + offset.x * 0.7, point.y + offset.y * 0.7))
 	return lowest
+
+
+## As laranjeiras silvestres: poucas e só na floresta. Gerador próprio, então nada mais muda de
+## lugar. `solid_containers` são as fontes já postas, que elas evitam. Devolve quantas entraram.
+func scatter_orange_trees(container: Node3D, solid_containers: Array) -> int:
+	var zone := _layout.get_zone(ORANGE_ZONE)
+	if zone == null:
+		push_warning("Zona das laranjeiras desconhecida: %s" % ORANGE_ZONE)
+		return 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _layout.seed + 4
+	var solids: Array[Vector2] = []
+	for group: Node in solid_containers:
+		for node: Node in group.get_children():
+			var spot := (node as Node3D).position
+			solids.append(Vector2(spot.x, spot.z))
+	var count := 0
+	for attempt in ORANGE_TREES * MAX_TRIES * 4:
+		if count >= ORANGE_TREES:
+			break
+		var here := zone.center + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * zone.radius * 0.95
+		if not _orange_fits(here, solids):
+			continue
+		var tree := ORANGE_TREE_SCENE.instantiate() as OrangeTree
+		tree.name = "OrangeTree%d" % count
+		tree.position = _layout.ground_point(here.x, here.y)
+		tree.rotation.y = rng.randf() * TAU
+		container.add_child(tree)
+		solids.append(here)
+		count += 1
+	return count
+
+
+func _orange_fits(here: Vector2, solids: Array[Vector2]) -> bool:
+	if not is_good_ground(here.x, here.y, true):
+		return false
+	for solid in solids:
+		if here.distance_to(solid) < ORANGE_GAP:
+			return false
+	for boulder in _boulders:
+		if here.distance_to(Vector2(boulder.x, boulder.y)) < boulder.z + ORANGE_GAP:
+			return false
+	return true
+
+
+## Espalha as flores (coletável sem colisão). Usa gerador próprio, então não muda o lugar de
+## nenhuma outra fonte. Chamar depois de `scatter_boulders`. `solid_containers` são os grupos de
+## árvores e rochas (as da cena também), que a flor evita. Devolve quantas entraram.
+func scatter_flowers(container: Node3D, config: GardenConfig, solid_containers: Array) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _layout.seed + 3
+	var solids: Array[Vector2] = []
+	for group: Node in solid_containers:
+		for node: Node in group.get_children():
+			var spot := (node as Node3D).position
+			solids.append(Vector2(spot.x, spot.z))
+	var placed: Array[Vector2] = []
+	var legacy_rng := _rng
+	var legacy_taken := _taken.duplicate()
+	_rng = rng
+	_taken.clear()
+	for kind: String in ["red", "yellow", "lilac"]:
+		var spawns: Dictionary = config.flower_spawns.get(kind, {})
+		for zone_id: String in spawns:
+			var zone := _layout.get_zone(StringName(zone_id)) if zone_id != "rest" else null
+			if zone == null and zone_id != "rest":
+				push_warning("Zona de flores desconhecida: %s" % zone_id)
+				continue
+			var wanted := int(spawns[zone_id])
+			for attempt in wanted * MAX_TRIES:
+				if wanted <= 0:
+					break
+				var point := _flower_point(zone)
+				if not point.is_finite() or not _flower_fits(Vector2(point.x, point.z), solids, placed):
+					continue
+				var flower := FLOWER_SCENE.instantiate() as Flower
+				flower.name = "Flower%d" % placed.size()
+				flower.kind = StringName(kind)
+				flower.position = point
+				flower.rotation.y = rng.randf() * TAU
+				container.add_child(flower)
+				placed.append(Vector2(point.x, point.z))
+				wanted -= 1
+	_rng = legacy_rng
+	_taken = legacy_taken
+	return placed.size()
+
+
+func _flower_point(zone: ZoneData) -> Vector3:
+	if zone != null and zone.id == CLEARING_ZONE:
+		var point := zone.center + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(CLEARING_RING.x, CLEARING_RING.y)
+		return _layout.ground_point(point.x, point.y)
+	return _find_point(zone, FLOWER_SPACING)
+
+
+func _flower_fits(here: Vector2, solids: Array[Vector2], placed: Array[Vector2]) -> bool:
+	if _layout.slope_at(here.x, here.y) > FLOWER_MAX_SLOPE:
+		return false
+	for spot in FLOWER_AVOID:
+		if here.distance_to(Vector2(spot.x, spot.y)) < spot.z:
+			return false
+	for other in placed:
+		if here.distance_to(other) < FLOWER_SPACING:
+			return false
+	for solid in solids:
+		if here.distance_to(solid) < FLOWER_RESOURCE_GAP:
+			return false
+	for boulder in _boulders:
+		if here.distance_to(Vector2(boulder.x, boulder.y)) < boulder.z + 1.0:
+			return false
+	return true

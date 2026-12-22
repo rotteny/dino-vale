@@ -46,8 +46,8 @@ static var _default: ProgressionConfig
 @export var craft_base_xp: int = 4
 @export var craft_tier_xp: int = 2
 @export var first_craft_xp: int = 50
-## XP de uma peça posta, pelo material (prefixo do nome da cena: thatch_, wood_, stone_).
-@export var build_xp: Dictionary[String, int] = {"thatch": 3, "wood": 6, "stone": 10}
+## XP de uma peça posta, pelo material (prefixo do nome da cena: thatch_, wood_, stone_, garden_).
+@export var build_xp: Dictionary[String, int] = {"thatch": 3, "wood": 6, "stone": 10, "garden": 3}
 @export var tame_base_xp: int = 80
 @export var tame_per_level_xp: int = 6
 @export var kill_base_xp: int = 10

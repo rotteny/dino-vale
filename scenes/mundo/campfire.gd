@@ -1,9 +1,9 @@
 class_name Campfire
 extends Interactable
-## Fogueira: queima por um tempo, assa carne e, com madeira, deixa carvão vegetal.
+## Fogueira: queima por um tempo, assa carne e legumes e, com madeira, deixa carvão vegetal.
 ##
-## O [E] abre o painel (CampfirePanel): combustível (palha e madeira), comida (só carne crua, até
-## `queue_capacity`) e a saída (carne assada, carvão e o que apodreceu). O combustível soma segundos
+## O [E] abre o painel (CampfirePanel): combustível (palha e madeira), comida (carne crua e o que há
+## em `recipes`, na mesma fila, até `queue_capacity`) e a saída (assados, carvão e o que apodreceu). O combustível soma segundos
 ## no mesmo reservatório (teto `max_seconds`); palha só acende, madeira também dá carvão (1 a cada 3).
 ## Só o fogo aceso assa: apagou, o assado pausa sem perder o progresso, a comida nem o que já saiu.
 ##
@@ -22,6 +22,8 @@ const PANEL_GROUP: StringName = &"campfire_panels"
 const KIND_FUEL_PREFIX: String = "fuel:"
 const KIND_MEAT: String = "meat"
 const KIND_ALL: String = "all"
+## Comida de `recipes`: "cook:<id>" (a carne usa KIND_MEAT).
+const KIND_COOK_PREFIX: String = "cook:"
 const MAX_REQUEST_AMOUNT: int = 1000
 
 ## Combustíveis aceitos.
@@ -33,9 +35,11 @@ const MAX_REQUEST_AMOUNT: int = 1000
 @export var raw_item: ItemData
 @export var cooked_item: ItemData
 @export var charcoal_item: ItemData
+## Outras receitas de assar: cru -> assado (batata, milho). Mesma fila e mesmo tempo da carne.
+@export var recipes: Dictionary[ItemData, ItemData] = {}
 ## Segundos de fogo para assar uma unidade (em fila, só com fogo aceso).
 @export var cook_seconds: float = 15.0
-## Quantas unidades de carne cabem esperando para assar.
+## Quantas unidades de comida cabem esperando para assar.
 @export var queue_capacity: int = 6
 ## Quantas unidades somadas cabem na saída (assada, carvão e podre). Cheia: pausa o assado e o carvão.
 @export var output_capacity: int = 12
@@ -43,7 +47,7 @@ const MAX_REQUEST_AMOUNT: int = 1000
 @export var wood_per_charcoal: int = 3
 
 var _seconds_left: float = 0.0
-## Carne crua esperando para assar e saída, como {id: quantidade}. Só o host altera.
+## Comida crua esperando para assar (em ordem de chegada do tipo) e saída, como {id: quantidade}. Só o host altera.
 var queue: Dictionary = {}
 var output: Dictionary = {}
 ## Quantas de cada são velhas (só no host; veja SpoilRules).
@@ -157,8 +161,29 @@ func get_fuels() -> Array[FuelEntry]:
 	return list
 
 
-## Pedido do jogador: pôr combustível ou carne crua (`into_fire`), tirar carne crua ou pegar a saída.
-## `kind`: "fuel:<id>", "meat", id de algo da saída, ou "all" (pegar tudo). Tudo é conferido aqui.
+## Tudo o que a fogueira assa: a carne e as receitas.
+func get_raw_items() -> Array[ItemData]:
+	var list: Array[ItemData] = [raw_item]
+	for item: ItemData in recipes:
+		if item != null and recipes[item] != null and item != raw_item:
+			list.append(item)
+	return list
+
+
+## O que sai do fogo a partir deste cru, ou null se não se assa.
+func get_cooked(raw: ItemData) -> ItemData:
+	if raw == raw_item:
+		return cooked_item
+	return recipes.get(raw)
+
+
+## O tipo de pedido de um cru.
+func get_kind_of(raw: ItemData) -> String:
+	return KIND_MEAT if raw == raw_item else KIND_COOK_PREFIX + String(raw.id)
+
+
+## Pedido do jogador: pôr combustível ou comida crua (`into_fire`), tirar comida crua ou pegar a saída.
+## `kind`: "fuel:<id>", "meat", "cook:<id>", id de algo da saída, ou "all" (pegar tudo). Tudo é conferido aqui.
 @rpc("any_peer", "call_local", "reliable")
 func request_move(kind: String, amount: int, into_fire: bool) -> void:
 	if not multiplayer.is_server():
@@ -184,8 +209,12 @@ func apply_move(player: Player, kind: String, amount: int, into_fire: bool) -> S
 		if not into_fire:
 			return ""
 		return _put_fuel(player, StringName(kind.trim_prefix(KIND_FUEL_PREFIX)), amount)
-	if kind == KIND_MEAT:
-		return _put_meat(player, amount) if into_fire else _take_from(player, queue, queue_old, String(raw_item.id), amount, true)
+	if kind == KIND_MEAT or kind.begins_with(KIND_COOK_PREFIX):
+		for raw in get_raw_items():
+			if get_kind_of(raw) == kind:
+				return _put_food(player, raw, amount) if into_fire else _take_from(player, queue, queue_old, String(raw.id), amount, true)
+		print("[campfire] pedido descartado: %s não se assa" % kind)
+		return ""
 	if into_fire:
 		print("[campfire] pedido descartado: tipo %s não entra" % kind)
 		return ""
@@ -217,27 +246,27 @@ func _put_fuel(player: Player, id: StringName, amount: int) -> String:
 	return ""
 
 
-func _put_meat(player: Player, amount: int) -> String:
-	var have := player.inventory.get_amount(raw_item)
+func _put_food(player: Player, raw: ItemData, amount: int) -> String:
+	var have := player.inventory.get_amount(raw)
 	if have < 1:
 		return "NOTICE_MISSING_ITEMS"
 	var count := mini(mini(amount, have), queue_capacity - get_queue_total())
 	if count <= 0:
 		return "NOTICE_CAMPFIRE_QUEUE_FULL"
-	var old_part := mini(player.inventory.get_old_amount(raw_item), count)
-	var cost: Dictionary[ItemData, int] = {raw_item: count}
+	var old_part := mini(player.inventory.get_old_amount(raw), count)
+	var cost: Dictionary[ItemData, int] = {raw: count}
 	if not player.inventory.spend(cost):
 		return "NOTICE_MISSING_ITEMS"
 	var new_queue := queue.duplicate()
 	var new_old := queue_old.duplicate()
-	var id := String(raw_item.id)
+	var id := String(raw.id)
 	SpoilRules.add_fresh(new_queue, id, count)
 	if old_part > 0:
 		new_old[id] = SpoilRules.old_of(new_queue, new_old, id) + old_part
 	queue = new_queue
 	queue_old = new_old
 	_changed()
-	# Sem fogo, a carne entra e espera.
+	# Sem fogo, a comida entra e espera.
 	return "" if is_lit() else "NOTICE_CAMPFIRE_NEEDS_FIRE"
 
 
@@ -300,16 +329,16 @@ func _cook(seconds: float) -> void:
 		_changed()
 
 
-## A carne que estava há mais tempo (a velha primeiro) sai assada e fresca: assar renova a carne.
+## O primeiro tipo da fila (a velha primeiro) sai assado e fresco: assar renova a comida.
 func _finish_one() -> void:
 	var new_queue := queue.duplicate()
 	var new_old := queue_old.duplicate()
-	var raw_id := String(raw_item.id)
+	var raw_id: String = new_queue.keys()[0]
 	SpoilRules.take(new_queue, new_old, raw_id, 1)
 	queue = new_queue
 	queue_old = new_old
 	var new_output := output.duplicate()
-	SpoilRules.add_fresh(new_output, String(cooked_item.id), 1)
+	SpoilRules.add_fresh(new_output, String(get_cooked(Catalog.find_item(StringName(raw_id))).id), 1)
 	output = new_output
 
 
@@ -370,9 +399,13 @@ func get_save_data() -> Dictionary:
 ## sem fila nem saída.
 func load_save_data(data: Dictionary) -> void:
 	_seconds_left = clampf(_read_float(data.get("seconds_left")), 0.0, max_seconds)
-	queue = _read_counts(data.get("queue"), queue_capacity, [raw_item])
+	var raws := get_raw_items()
+	var made: Array = [charcoal_item, raw_item.spoils_into]
+	for raw in raws:
+		made.append(get_cooked(raw))
+	queue = _read_counts(data.get("queue"), queue_capacity, raws)
 	queue_old = SpoilRules.sanitize(queue, _read_counts(data.get("queue_old"), queue_capacity, [raw_item]))
-	output = _read_counts(data.get("output"), output_capacity + 12, [cooked_item, charcoal_item, raw_item.spoils_into])
+	output = _read_counts(data.get("output"), output_capacity + 12, made)
 	output_old = SpoilRules.sanitize(output, _read_counts(data.get("output_old"), output_capacity + 12, [cooked_item, raw_item.spoils_into]))
 	cook_progress = clampf(_read_float(data.get("cook_progress")), 0.0, cook_seconds)
 	charcoal_acc = clampi(DinoGenes.to_int(data.get("charcoal_acc"), 0), 0, 1000)

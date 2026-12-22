@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CropData" format=3]
+
+[ext_resource type="Script" path="res://scripts/crop_data.gd" id="1_crop"]
+[ext_resource type="Resource" path="res://data/itens/seed_corn.tres" id="2_seed"]
+[ext_resource type="Resource" path="res://data/itens/corn_ear.tres" id="3_prod"]
+
+[resource]
+script = ExtResource("1_crop")
+id = &"corn"
+seed_item = ExtResource("2_seed")
+produce_item = ExtResource("3_prod")
+grow_seconds = 1800.0
+yield_amount = 4
+extra_seed_chance = 0.25

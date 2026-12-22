@@ -92,6 +92,9 @@ func interact(player: Player) -> void:
 	var fruits := player.inventory.add_item(fruit_item, fruit_left)
 	fiber_left -= fibers
 	fruit_left -= fruits
+	var manager := GardenManager.find(get_tree())
+	if manager != null:
+		manager.roll_fruit_seeds(fruit_item, fruits, func(seed_item: ItemData) -> int: return player.inventory.add_item(seed_item, 1))
 	player.progress.award_gather(fiber_item, fibers, false)
 	player.progress.award_gather(fruit_item, fruits, false)
 	_wait_if_empty()
@@ -100,11 +103,21 @@ func interact(player: Player) -> void:
 
 ## Colhe só frutas, sem jogador (o Parasauro, ver Forager). Devolve quantas saíram.
 ## A fibra fica para o jogador e as frutas voltam sozinhas; o arbusto só some sem nada.
-func harvest_fruit(amount: int) -> int:
+## Com `seed_bag` (golpe de dino), a fruta pode dar semente para a carga; `gained` soma o que veio.
+func harvest_fruit(amount: int, seed_bag: DinoBag = null, gained: Dictionary = {}) -> int:
 	var taken := clampi(amount, 0, fruit_left)
 	if taken == 0 or not is_multiplayer_authority():
 		return 0
 	fruit_left -= taken
+	var manager := GardenManager.find(get_tree())
+	if seed_bag != null and manager != null:
+		manager.roll_fruit_seeds(fruit_item, taken, func(seed_item: ItemData) -> int:
+			var added := seed_bag.add(seed_item, 1)
+			if added == 0:
+				seed_bag.notify_full()
+			else:
+				gained[seed_item] = int(gained.get(seed_item, 0)) + added
+			return added)
 	_wait_if_empty()
 	_refresh()
 	return taken
@@ -146,6 +159,11 @@ func _is_blocked() -> bool:
 		var offset := piece.global_position - global_position
 		if absf(offset.x) <= half and absf(offset.z) <= half:
 			return true
+	# Canteiro em cima (ou na borda): o arbusto também espera.
+	for x: float in [-FOUNDATION_MARGIN, FOUNDATION_MARGIN]:
+		for z: float in [-FOUNDATION_MARGIN, FOUNDATION_MARGIN]:
+			if GardenRules.bed_at(get_tree(), global_position + Vector3(x, 0.0, z)) != null:
+				return true
 	var shape := SphereShape3D.new()
 	shape.radius = 0.4
 	var query := PhysicsShapeQueryParameters3D.new()

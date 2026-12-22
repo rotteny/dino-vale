@@ -1,7 +1,7 @@
 class_name CampfirePanel
 extends PanelContainer
 ## Painel da fogueira: à esquerda o que o jogador carrega e serve à fogueira (palha, madeira, carne
-## crua); à direita o fogo, a comida esperando para assar e a saída (assada, carvão, podre). Os botões
+## crua, batata, milho); à direita o fogo, a comida esperando para assar e a saída (assada, carvão, podre). Os botões
 ## pedem ao host (Campfire.request_move), que confere tudo; aqui só se mostra o que ele replicou.
 ##
 ## Abre quando o jogador aperta E na fogueira (ela chama `open_for` pelo grupo).
@@ -138,8 +138,11 @@ func _refresh() -> void:
 	_clear(_you_list)
 	for entry in _campfire.get_fuels():
 		_add_you_row(entry.item, Campfire.KIND_FUEL_PREFIX + String(entry.item.id))
-	_add_you_row(_campfire.raw_item, Campfire.KIND_MEAT)
-	_fill(_food_list, _campfire.queue, Campfire.KIND_MEAT, true)
+	for raw in _campfire.get_raw_items():
+		# A carne aparece sempre; os legumes só para quem os carrega.
+		if raw == _campfire.raw_item or _player.inventory.get_amount(raw) > 0:
+			_add_you_row(raw, _campfire.get_kind_of(raw))
+	_fill(_food_list, _campfire.queue, "", true)
 	_fill(_output_list, _campfire.output, "", false)
 	_take_all_button.disabled = _campfire.get_output_total() <= 0
 
@@ -158,7 +161,8 @@ func _add_you_row(item: ItemData, kind: String) -> void:
 	_you_list.add_child(row)
 
 
-## Linhas dos itens de `counts` (ou "Vazio"). `fixed_kind` vazio: o tipo é o próprio id (saída).
+## Linhas dos itens de `counts` (ou "Vazio"). `fixed_kind` vazio: o tipo é o próprio id (saída) ou,
+## na fila de comida, o pedido daquele cru.
 func _fill(list: VBoxContainer, counts: Dictionary, fixed_kind: String, is_food: bool) -> void:
 	_clear(list)
 	var any := false
@@ -168,6 +172,8 @@ func _fill(list: VBoxContainer, counts: Dictionary, fixed_kind: String, is_food:
 			continue
 		any = true
 		var kind := fixed_kind if not fixed_kind.is_empty() else id
+		if is_food:
+			kind = _campfire.get_kind_of(item)
 		list.add_child(_make_row(tr(item.name_key), int(counts[id]), [
 			[tr("BAG_TAKE_ONE"), kind, 1, false], [tr("BAG_TAKE_ALL"), kind, ALL_AMOUNT, false],
 		]))

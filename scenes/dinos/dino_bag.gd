@@ -143,7 +143,7 @@ func _compute_capacity() -> float:
 
 
 func is_allowed(item: ItemData) -> bool:
-	return item != null and dino != null and dino.species.accepts_cargo(item)
+	return item != null and dino != null and (item.is_seed or dino.species.accepts_cargo(item))
 
 
 func get_amount(item: ItemData) -> int:

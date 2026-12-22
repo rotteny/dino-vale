@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="DinoSpecies" format=3]
 
+[ext_resource type="Resource" path="res://data/itens/orange.tres" id="20_orange"]
 [ext_resource type="Resource" path="res://data/itens/meat.tres" id="1_meat"]
 [ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
 [ext_resource type="PackedScene" path="res://assets/models/dinos/parasaurolophus.fbx" id="1_model"]
@@ -60,7 +61,7 @@ ride_speed = 5.0
 cares_for_young = true
 bag_capacity = 20.0
 alert_radius = 40.0
-bag_items = Array[ExtResource("1_item")]([ExtResource("3_red"), ExtResource("4_lilac"), ExtResource("4_yellow"), ExtResource("1_meat"), ExtResource("9_fiber_item")])
+bag_items = Array[ExtResource("1_item")]([ExtResource("3_red"), ExtResource("4_lilac"), ExtResource("4_yellow"), ExtResource("1_meat"), ExtResource("9_fiber_item"), ExtResource("20_orange")])
 gathers_fruit = false
 gather_rules = Array[ExtResource("6_rule")]([ExtResource("7_fruit"), ExtResource("8_fiber")])
 hide_item = ExtResource("9_hide")

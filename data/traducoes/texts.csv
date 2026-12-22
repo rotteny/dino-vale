@@ -477,13 +477,13 @@ CAMPFIRE_STATUS_OUT,apagada,out
 PROMPT_CAMPFIRE_OPEN,"[E] Fogueira {status}, {n} assando","[E] Campfire {status}, {n} cooking"
 CAMPFIRE_TITLE,Fogueira,Campfire
 CAMPFIRE_FUEL,Combustível: fogo {time},Fuel: fire {time}
-CAMPFIRE_FOOD,Comida: carne crua {current}/{max},Food: raw meat {current}/{max}
+CAMPFIRE_FOOD,Na fila do fogo {current}/{max},Cooking queue {current}/{max}
 CAMPFIRE_OUTPUT,Pronto {current}/{max},Ready {current}/{max}
 CAMPFIRE_STATE_FULL,Parada: saída cheia; recolha o que está pronto,Paused: output full; take what is ready
 CAMPFIRE_NEEDS_FIRE,Acenda para assar,Light it to cook
 NOTICE_CAMPFIRE_NEEDS_FIRE,Acenda para assar,Light it to cook
 NOTICE_CAMPFIRE_FULL,Fogueira cheia,Campfire full
-NOTICE_CAMPFIRE_QUEUE_FULL,Não cabe mais carne para assar,No room for more meat to cook
+NOTICE_CAMPFIRE_QUEUE_FULL,Não cabe mais comida para assar,No room for more food to cook
 NOTICE_CAMPFIRE_NOT_NOW,A fogueira não pode ser usada agora,The campfire can't be used right now
 BTN_TAKE_ALL,Pegar tudo,Take all
 INV_AGING,"Frescas {fresh}, velhas {old} (apodrecem em até {min} min)","Fresh {fresh}, old {old} (rot within {min} min)"
@@ -534,3 +534,38 @@ NOTICE_STRUCT_STAIR,A escada precisa desse espaço,The stairs need that space
 NOTICE_STRUCT_STAIR_HEIGHT,Falta um piso na altura certa na ponta da escada,No floor at the right height at the top of the stairs
 NOTICE_STRUCT_STAIR_ROOF,Há um teto no caminho da escada,A roof is in the way of the stairs
 NOTICE_STRUCT_REMOVE_WALL_ABOVE,Retire a parede ou coluna de cima antes,Remove the wall or column above first
+ITEM_SEED_POTATO,Semente de batata,Potato seed
+ITEM_SEED_TURNIP,Semente de nabo,Turnip seed
+ITEM_SEED_CORN,Semente de milho,Corn seed
+ITEM_SEED_ORANGE,Semente de laranja,Orange seed
+ITEM_TURNIP,Nabo,Turnip
+ITEM_POTATO,Batata,Potato
+ITEM_CORN_EAR,Espiga de milho,Corn ear
+ITEM_KIT_GARDEN_BED,Canteiro,Garden bed
+RECIPE_GARDEN_BED,Canteiro,Garden bed
+PROMPT_PICK_FLOWER_RED,"[E] Colher flor vermelha","[E] Pick red flower"
+PROMPT_PICK_FLOWER_YELLOW,"[E] Colher flor amarela","[E] Pick yellow flower"
+PROMPT_PICK_FLOWER_LILAC,"[E] Colher flor lilás","[E] Pick lilac flower"
+LOG_NO_SEED,Sem semente,No seed
+PROMPT_GARDEN_PLANT,"[E] Plantar no canteiro","[E] Plant in garden bed"
+PROMPT_GARDEN_HARVEST,"[E] Colher {item}","[E] Harvest {item}"
+GARDEN_REPLANT_ON,"[C] Replantio: ligado","[C] Replant: on"
+GARDEN_REPLANT_OFF,"[C] Replantio: desligado","[C] Replant: off"
+GARDEN_STAGE_SPROUT,broto,sprout
+GARDEN_STAGE_PLANT,crescendo,growing
+GARDEN_WET,regado,watered
+GARDEN_DRY,sem água,dry
+GARDEN_PICK_SEED,O que plantar?,What to plant?
+GARDEN_CANCEL,Cancelar,Cancel
+NOTICE_GARDEN_NO_SEED,Você não tem semente para plantar,You have no seed to plant
+NOTICE_GARDEN_SOIL,O canteiro só vai na terra,The garden bed only goes on soil
+NOTICE_GARDEN_SLOPE,O chão é inclinado demais para o canteiro,The ground is too steep for a garden bed
+NOTICE_GARDEN_TAKEN,Já há um canteiro aqui,There is already a garden bed here
+NOTICE_GARDEN_UNDER,Desmonte o canteiro antes de construir o piso,Remove the garden bed before building the floor
+ITEM_POTATO_BAKED,Batata assada,Baked potato
+ITEM_CORN_ROASTED,Milho assado,Roasted corn
+ITEM_ORANGE,Laranja,Orange
+PROMPT_PICK_ORANGE,[E] Colher laranja x{n},[E] Pick orange x{n}
+PROMPT_ORANGE_TREE_EMPTY,Laranjeira sem laranjas,Orange tree with no fruit
+PROMPT_GARDEN_WATER,[E] Regar com o cantil,[E] Water with the canteen
+GARDEN_STAGE_FRUITING,dando fruto,bearing fruit

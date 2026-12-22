@@ -123,6 +123,7 @@ func _gather_tree(tree: ResourceNode, share: float, gained: Dictionary) -> void:
 
 ## Um golpe esvazia o arbusto: sai de uma vez tudo o que a espécie coleta nele (Força,
 ## Aptidão e divisão entre alvos não contam). O que a carga não comporta fica no arbusto.
+## A fruta levada pode dar semente para a carga.
 func _gather_bush(bush: Bush, gained: Dictionary) -> void:
 	var bag := dino.bag
 	var total := 0
@@ -142,7 +143,7 @@ func _gather_bush(bush: Bush, gained: Dictionary) -> void:
 		if count <= 0:
 			continue
 		if is_fruit:
-			bush.harvest_fruit(count)
+			bush.harvest_fruit(count, dino.bag, gained)
 		else:
 			bush.harvest_fiber(count)
 		gained[item] = int(gained.get(item, 0)) + count

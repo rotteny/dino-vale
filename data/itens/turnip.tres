@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="Script" path="res://scripts/garden_item_mesh.gd" id="2_mesh"]
+
+[sub_resource type="ArrayMesh" id="Mesh_item"]
+script = ExtResource("2_mesh")
+shape = 1
+
+[resource]
+script = ExtResource("1_item")
+id = &"turnip"
+name_key = "ITEM_TURNIP"
+weight = 0.3
+world_mesh = SubResource("Mesh_item")
+player_food = 8.0
+player_thirst = 4.0

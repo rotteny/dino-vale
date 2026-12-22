@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="GardenConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/garden_config.gd" id="1_cfg"]
+[ext_resource type="Script" path="res://scripts/crop_data.gd" id="2_cropscript"]
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="3_itemscript"]
+[ext_resource type="Resource" path="res://data/horta/nabo.tres" id="4_turnip"]
+[ext_resource type="Resource" path="res://data/horta/batata.tres" id="5_potato"]
+[ext_resource type="Resource" path="res://data/horta/milho.tres" id="6_corn"]
+[ext_resource type="Resource" path="res://data/itens/seed_potato.tres" id="7_sp"]
+[ext_resource type="Resource" path="res://data/itens/seed_corn.tres" id="8_sc"]
+[ext_resource type="Resource" path="res://data/itens/seed_turnip.tres" id="9_st"]
+[ext_resource type="Resource" path="res://data/horta/laranja.tres" id="10_orange"]
+[ext_resource type="Resource" path="res://data/itens/seed_orange.tres" id="11_so"]
+
+[resource]
+script = ExtResource("1_cfg")
+crops = Array[ExtResource("2_cropscript")]([ExtResource("4_turnip"), ExtResource("5_potato"), ExtResource("6_corn"), ExtResource("10_orange")])
+flower_seeds = Dictionary[StringName, ExtResource("3_itemscript")]({
+&"lilac": ExtResource("9_st"),
+&"red": ExtResource("7_sp"),
+&"yellow": ExtResource("8_sc")
+})
+flower_spawns = {
+"lilac": {
+"z0_clareira": 2,
+"z1_campina": 8,
+"z5_floresta": 8
+},
+"red": {
+"rest": 6,
+"z0_clareira": 2,
+"z1_campina": 8
+},
+"yellow": {
+"rest": 6,
+"z0_clareira": 2,
+"z1b_campina_leste": 8
+}
+}
+fruit_seeds = Dictionary[StringName, ExtResource("3_itemscript")]({
+&"lilac_berry": ExtResource("9_st"),
+&"orange": ExtResource("11_so"),
+&"red_berry": ExtResource("7_sp"),
+&"yellow_berry": ExtResource("8_sc")
+})
+fruit_seed_chances = Dictionary[StringName, float]({
+&"orange": 0.35
+})
