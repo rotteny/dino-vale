@@ -478,3 +478,12 @@ Pedido do autor. `strike_power_scale` 0,54 > 0,675 (golpe de nível 1: 21,6 > 27
 **Armadura de ferro:** tiras atrás das coxas e uma placa curta atrás da panturrilha. O "pontinho" no cinto e na caneleira vinha da barra da túnica e do cano da bota (malhas de outras peças), que não entravam no ajuste, e do raio máximo curto demais; agora entram.
 
 **Engasgo:** o `ArmorMesh` mede os raios numa grade dividida entre vértices vizinhos e só testa os triângulos cortados pelo plano dos raios (mesma malha, cerca de 8x mais rápido), e o `PlayerAvatar` monta as três peças ao carregar o modelo (`_warm_armor`). Total medido em headless: cerca de 0,07 s no carregamento, contra 0,3 a 0,45 s na primeira vez em jogo antes.
+## 2026-12-22: entrada em rede sem "Node not found" (bloco 108)
+
+**Causa:** o jogador que entra recebe o mundo inteiro e o próprio personagem pelo canal confiável, que leva alguns quadros. Os RPCs não confiáveis (`Player.receive_hit_effect`, o braço em `MeleeAttack._show_swing` e a árvore que treme em `_show_hit`) vão por outro canal do ENet, que não espera essa fila: o efeito de uma briga perto do ponto de nascimento chegava antes do nó (`Node not found: TestWorld/Players/<id>`, em rajadas).
+
+**Correção:** `ReadyPeers` (`scripts/ready_peers.gd`). O cliente confirma quando o próprio jogador nasce (tudo enviado antes já chegou), o host registra e avisa os demais, e os RPCs não confiáveis de nó de jogador só vão para quem está nessa lista (`ReadyPeers.send` no lugar de `.rpc()`). Antes disso, quem entra só perde efeitos visuais. RPC confiável não precisa: chega em ordem com o spawn. **Regra para o futuro:** RPC não confiável em nó criado por `MultiplayerSpawner` passa pelo `ReadyPeers`. Trocar os efeitos para confiável foi descartado: numa briga grande, um pacote perdido atrasaria o resto do canal.
+
+**Limite conhecido:** a lista confirma o jogador de quem entra, não cada jogador criado depois para quem já estava; um terceiro que entra num PC muito atrasado poderia, em teoria, repetir a mensagem uma vez.
+
+**Junto, outra corrida da entrada:** se a conexão terminava antes de o mundo entrar na árvore (carga lenta), o sinal `connected_to_server` passava sem ninguém ouvir e o pedido de entrada nunca saía (o cliente ficava sem personagem). `TestWorld._ready` agora pede a entrada na hora quando a conexão já está de pé.
