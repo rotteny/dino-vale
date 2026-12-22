@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://data/itens/hide.tres" id="5_hide"]
 [ext_resource type="Script" path="res://scripts/gather_rule.gd" id="6_rule"]
 [ext_resource type="Resource" path="res://data/coleta/carcass_carnotaurus.tres" id="7_carcass"]
+[ext_resource type="Resource" path="res://data/itens/meat_cooked.tres" id="d_meat_cooked"]
 
 [resource]
 script = ExtResource("3_species")
@@ -43,7 +44,7 @@ wander_radius = 30.0
 max_torpor = 110.0
 taming_food = ExtResource("1_meat")
 diet = &"carnivore"
-diet_foods = Array[ExtResource("1_item")]([ExtResource("1_meat")])
+diet_foods = Array[ExtResource("1_item")]([ExtResource("1_meat"), ExtResource("d_meat_cooked")])
 taming_food_amount = 6
 meat_item = ExtResource("1_meat")
 meat_amount = 10

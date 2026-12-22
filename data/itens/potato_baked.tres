@@ -11,6 +11,7 @@ shape = 4
 script = ExtResource("1_item")
 id = &"potato_baked"
 name_key = "ITEM_POTATO_BAKED"
+food_value = 10.0
 weight = 0.3
 world_mesh = SubResource("Mesh_item")
 player_food = 18.0

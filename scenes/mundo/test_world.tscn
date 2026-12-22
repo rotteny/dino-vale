@@ -28,9 +28,6 @@
 [ext_resource type="Texture2D" path="res://assets/textures/ground/ground_gravel.jpg" id="ground_gravel"]
 [ext_resource type="Script" path="res://scripts/ground_splat.gd" id="ground_splat"]
 [ext_resource type="Script" path="res://scripts/terrain.gd" id="terrain"]
-[ext_resource type="PackedScene" path="res://scenes/mundo/scale_model.tscn" id="scale_model"]
-[ext_resource type="PackedScene" path="res://assets/models/dinos/apatosaurus.fbx" id="apatosaurus_fbx"]
-[ext_resource type="PackedScene" path="res://assets/models/dinos/trex.fbx" id="trex_fbx"]
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial"]
 shader = ExtResource("sky_shader")
@@ -627,23 +624,3 @@ position = Vector3(26.5, 0, 9.0)
 
 [node name="Grass32" parent="Grass" instance=ExtResource("grass")]
 position = Vector3(27.0, 0, 6.0)
-
-[node name="ScaleModels" type="Node3D" parent="."]
-
-[node name="Brontosaurus" parent="ScaleModels" instance=ExtResource("scale_model")]
-position = Vector3(-13, 0, -35)
-rotation = Vector3(0, 1.5707964, 0)
-model = ExtResource("apatosaurus_fbx")
-target_length_m = 22.0
-body_height_m = 4.5
-idle_animation = &"Armature|Apatosaurus_Idle"
-label_key = "SCALE_BRONTOSAURUS"
-
-[node name="TRex" parent="ScaleModels" instance=ExtResource("scale_model")]
-position = Vector3(12.2, 0, -35)
-rotation = Vector3(0, 1.5707964, 0)
-model = ExtResource("trex_fbx")
-target_length_m = 12.3
-body_height_m = 3.9
-idle_animation = &"Armature|TRex_Idle"
-label_key = "SCALE_TREX"

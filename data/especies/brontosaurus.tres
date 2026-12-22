@@ -10,6 +10,9 @@
 [ext_resource type="Resource" path="res://data/itens/potato.tres" id="d_potato"]
 [ext_resource type="Resource" path="res://data/itens/corn_ear.tres" id="d_corn_ear"]
 [ext_resource type="Resource" path="res://data/itens/orange.tres" id="d_orange"]
+[ext_resource type="Resource" path="res://data/itens/potato_baked.tres" id="d_potato_baked"]
+[ext_resource type="Resource" path="res://data/itens/corn_roasted.tres" id="d_corn_roasted"]
+[ext_resource type="Resource" path="res://data/itens/stew.tres" id="d_stew"]
 
 [resource]
 script = ExtResource("3_species")
@@ -50,7 +53,7 @@ tameable = false
 max_torpor = 300.0
 taming_food = ExtResource("4_red")
 diet = &"herbivore"
-diet_foods = Array[ExtResource("1_item")]([ExtResource("4_red"), ExtResource("d_turnip"), ExtResource("d_potato"), ExtResource("d_corn_ear"), ExtResource("d_orange")])
+diet_foods = Array[ExtResource("1_item")]([ExtResource("4_red"), ExtResource("d_turnip"), ExtResource("d_potato"), ExtResource("d_corn_ear"), ExtResource("d_orange"), ExtResource("d_potato_baked"), ExtResource("d_corn_roasted"), ExtResource("d_stew")])
 meat_item = ExtResource("1_meat")
 meat_amount = 20
 hide_item = ExtResource("5_hide")

@@ -177,8 +177,6 @@ LOG_WHISTLE_WORKING,Esse dino está trabalhando,This dino is working
 LOG_WHISTLE_CARED,Esse filhote está sendo cuidado,This baby is being looked after
 LOG_ROCK_BROKEN,A pedra se partiu,The rock broke
 PROMPT_USE_STATION,[E] Usar {station},[E] Use {station}
-SCALE_BRONTOSAURUS,Brontossauro — ~22 m,Brontosaurus — ~22 m
-SCALE_TREX,T-Rex — ~12 m,T-Rex — ~12 m
 MENU_TEST_WORLD,Mundo de teste,Test world
 MENU_TEST_WORLD_HINT,Um dino de cada espécie já domado e com sela. Não mexe no seu mundo salvo.,One tamed and saddled dino of each species. Your saved world is not touched.
 MENU_PLAY,Jogar,Play

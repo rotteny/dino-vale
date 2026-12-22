@@ -357,7 +357,7 @@ Mantém a razão de `recursos-esgotam` (porte maior demora mais): Compy 300, Nyc
 
 - Mudança de comportamento atual: o Nychus passa a ignorar bichos de mais de 450 de Vida (Trike de nível alto). Sem isso, um Nychus atacaria o Rex ou o Bronto. Fica por 450 para manter a caça ao Trike nos níveis até ~25.
 - Rex caça a **montaria quando o jogador está montado** (regra existente: o alvo é a montaria).
-- Rex x Trike em bando (`herd_radius` 15): 1 Rex (500, Força 40) contra 3 Trikes (Força 25 cada, golpe a cada 1,5 s): ~50 de dano por segundo contra os 3 versus 40 por mordida a cada 2,2 s, ~18/s: o bando de Trike vence um Rex solitário se agir junto. **Precisa jogar:** é o efeito de "Rex é ameaça, mas não é invencível".
+- Rex x Trike em bando (`herd_radius` 15): **decisão do autor (2026-12-22): o Rex vence um bando de 3 Trikes; são precisos 5 para vencê-lo.** Substitui a previsão anterior desta spec (3 Trikes vencendo). Nenhum número mudou.
 
 ## 12. Blocos de implementação, do mais simples ao mais pesado
 
@@ -433,7 +433,7 @@ Alerta: `ALERT_LIGHT` "Algo se move {dir}"; `ALERT_PREDATOR` "PERIGO: predador {
 ## 17. Calculado e a jogar
 
 - **Calculado:** atributos, flechas, mordidas, velocidades e alcances, Vigor montado, tempos de coleta das selas, folgas das zonas, ritmo do cuidado, antecedência do alerta (26 m contra o Nychus, 10 m contra o Rex), cobertura do círculo de 50 m (4,9%).
-- **Precisa jogar:** se o Rex a 6,0 é fugível sem virar certeza; se 112 m de coleira dão o susto sem frustrar; se o mapa de 400 m cansa; o desempenho com ~100 árvores e 24 dinos; se o Bronto trava mesmo com a pegada em pé; se o alerta incomoda (intervalos 60 s e 30 s) ou fica mudo demais; se o cuidado x1,5 é percebido; o tempo real de doma do Parasaur (3 flechas) e de coleta de 10 fibras; o vencedor entre bando de Trikes e o Rex; hurtbox do Bronto.
+- **Precisa jogar:** se o Rex a 6,0 é fugível sem virar certeza; se 112 m de coleira dão o susto sem frustrar; se o mapa de 400 m cansa; o desempenho com ~100 árvores e 24 dinos; se o Bronto trava mesmo com a pegada em pé; se o alerta incomoda (intervalos 60 s e 30 s) ou fica mudo demais; se o cuidado x1,5 é percebido; o tempo real de doma do Parasaur (3 flechas) e de coleta de 10 fibras; hurtbox do Bronto.
 
 Run result: N/A (spec de design; nada executado no jogo).
 

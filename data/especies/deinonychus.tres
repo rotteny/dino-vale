@@ -9,6 +9,7 @@
 
 [ext_resource type="Script" path="res://scripts/gather_rule.gd" id="10_rule"]
 [ext_resource type="Resource" path="res://data/coleta/carcass.tres" id="11_carcass"]
+[ext_resource type="Resource" path="res://data/itens/meat_cooked.tres" id="d_meat_cooked"]
 
 [resource]
 script = ExtResource("3_wofnp")
@@ -36,7 +37,7 @@ sight_range = 14.0
 max_torpor = 50.0
 taming_food = ExtResource("1_a5mwh")
 diet = &"carnivore"
-diet_foods = Array[ExtResource("1_frb2l")]([ExtResource("1_a5mwh")])
+diet_foods = Array[ExtResource("1_frb2l")]([ExtResource("1_a5mwh"), ExtResource("d_meat_cooked")])
 taming_food_amount = 4
 follow_distance = 3.5
 meat_item = ExtResource("1_a5mwh")

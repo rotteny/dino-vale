@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://assets/models/dinos/trex.fbx" id="2_model"]
 [ext_resource type="Script" path="res://scripts/dino_species.gd" id="3_species"]
 [ext_resource type="Resource" path="res://data/itens/hide.tres" id="5_hide"]
+[ext_resource type="Resource" path="res://data/itens/meat_cooked.tres" id="d_meat_cooked"]
 
 [resource]
 script = ExtResource("3_species")
@@ -50,7 +51,7 @@ tameable = false
 max_torpor = 240.0
 taming_food = ExtResource("1_meat")
 diet = &"carnivore"
-diet_foods = Array[ExtResource("1_item")]([ExtResource("1_meat")])
+diet_foods = Array[ExtResource("1_item")]([ExtResource("1_meat"), ExtResource("d_meat_cooked")])
 meat_item = ExtResource("1_meat")
 meat_amount = 14
 hide_item = ExtResource("5_hide")
