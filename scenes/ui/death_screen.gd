@@ -181,13 +181,18 @@ func _refresh_options() -> void:
 		return
 	var locked := _lock_left > 0.0 or _pending_left > 0.0
 	var focus_lost := false
+	# Tela limpa: só aparece a linha do ponto que o jogador tem; sem nenhum, só a do primeiro tipo.
+	var has_any := not RespawnRules.get_available_kinds(get_tree(), _player.player_name).is_empty()
+	var first_kind: StringName = RespawnRules.POINT_KINDS[0]["kind"]
 	for kind in _point_buttons:
 		var has_point := RespawnRules.find_point(get_tree(), kind, _player.player_name) != null
 		var button := _point_buttons[kind]
 		var disabled := locked or not has_point
 		focus_lost = focus_lost or (disabled and button.has_focus())
 		button.disabled = disabled
-		_point_reasons[kind].visible = not has_point
+		var shown := has_point or (not has_any and kind == first_kind)
+		button.visible = shown
+		_point_reasons[kind].visible = shown and not has_point
 	focus_lost = focus_lost or (locked and _random_button.has_focus())
 	_random_button.disabled = locked
 	_quit_button.disabled = _lock_left > 0.0

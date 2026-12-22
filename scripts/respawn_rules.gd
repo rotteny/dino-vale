@@ -3,16 +3,19 @@ extends RefCounted
 ## Regras do renascimento: que pontos de renascimento existem para um jogador e onde cai
 ## o sorteio de um lugar aleatório. É genérico: qualquer nó no grupo `GROUP` que responda
 ## a `get_respawn_kind()`, `get_respawn_owner()` e `get_respawn_position()` vira uma opção
-## da tela de morte, bastando listar o tipo em `POINT_KINDS`. A cama entrará assim.
+## da tela de morte, bastando listar o tipo em `POINT_KINDS` (saco de dormir e cama).
+## Um ponto com mais de um dono (a cama) responde também a `is_respawn_owner(nome)`.
 
 ## Grupo dos nós que servem de ponto de renascimento.
 const GROUP: StringName = &"respawn_points"
 const KIND_SLEEPING_BAG: StringName = &"sleeping_bag"
+const KIND_BED: StringName = &"bed"
 const KIND_RANDOM: StringName = &"random"
 ## Tipos de ponto com dono, na ordem em que a tela os mostra: o tipo, a chave do texto do
 ## botão e a chave do motivo quando o jogador não tem um.
 const POINT_KINDS: Array[Dictionary] = [
 	{"kind": &"sleeping_bag", "label": "DEATH_OPT_BAG", "missing": "DEATH_NO_BAG"},
+	{"kind": &"bed", "label": "DEATH_OPT_BED", "missing": "DEATH_NO_BED"},
 ]
 ## Tentativas do sorteio antes de voltar ao ponto de início.
 const MAX_ATTEMPTS: int = 40
@@ -38,7 +41,11 @@ static func find_point(tree: SceneTree, kind: StringName, owner_name: String) ->
 		var point := node as Node3D
 		if point == null or point.is_queued_for_deletion() or not point.has_method("get_respawn_kind"):
 			continue
-		if point.call("get_respawn_kind") == kind and point.call("get_respawn_owner") == owner_name:
+		if point.call("get_respawn_kind") != kind:
+			continue
+		var is_owner: bool = point.call("is_respawn_owner", owner_name) if point.has_method("is_respawn_owner") \
+			else point.call("get_respawn_owner") == owner_name
+		if is_owner:
 			return point
 	return null
 

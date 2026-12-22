@@ -37,7 +37,8 @@ func _enter_tree() -> void:
 	base_y = position.y
 	locate_on_grid()
 	add_to_group(StructureRules.GROUP)
-	_notify_pieces_changed.call_deferred()
+	StructureRules.invalidate_index()
+	_queue_notify(global_position)
 	# Com vida zerada de fábrica, quem hospeda enche. Quem recebe já tem o valor do spawn.
 	if health <= 0.0:
 		health = max_health
@@ -112,18 +113,38 @@ func load_save_data(data: Dictionary) -> void:
 
 
 func _exit_tree() -> void:
+	StructureRules.invalidate_index()
 	if is_inside_tree():
-		get_tree().call_group_flags(SceneTree.GROUP_CALL_DEFERRED, StructureRules.GROUP, "on_pieces_changed")
+		_queue_notify(global_position)
 
 
-## Ganchos para peças que dependem das vizinhas (a rampa da porta).
-func on_pieces_changed() -> void:
+## Ganchos para peças que dependem das vizinhas (a rampa da porta). `changed` traz onde as
+## peças entraram ou saíram desde o último aviso; vazio quer dizer "confira tudo".
+func on_pieces_changed(_changed: PackedVector3Array = PackedVector3Array()) -> void:
 	pass
 
 
-func _notify_pieces_changed() -> void:
-	if is_inside_tree():
-		get_tree().call_group(StructureRules.GROUP, "on_pieces_changed")
+## Peças que mudaram neste quadro. O aviso às vizinhas sai uma vez só, no fim do quadro:
+## antes cada peça avisava todas as outras (N x N chamadas ao carregar uma base, e, ao sair
+## do mundo, milhões de chamadas na fila, que estourava a memória dela e fechava o jogo).
+static var _changed_points: PackedVector3Array = PackedVector3Array()
+static var _notify_pending: bool = false
+
+
+func _queue_notify(at: Vector3) -> void:
+	_changed_points.append(at)
+	if _notify_pending:
+		return
+	_notify_pending = true
+	_flush_notify.call_deferred(get_tree())
+
+
+static func _flush_notify(tree: SceneTree) -> void:
+	_notify_pending = false
+	var points := _changed_points
+	_changed_points = PackedVector3Array()
+	if is_instance_valid(tree):
+		tree.call_group(StructureRules.GROUP, "on_pieces_changed", points)
 
 
 ## Descobre a célula ou a borda a partir da posição e do giro. Público porque o mundo

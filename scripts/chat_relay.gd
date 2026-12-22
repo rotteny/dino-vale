@@ -33,8 +33,21 @@ func announce(text_key: String, player_name: String) -> void:
 	if not multiplayer.is_server():
 		return
 	var clean_name := ChatRules.sanitize(player_name)
-	_receive_notice.rpc(text_key, clean_name)
+	# Um por um e só para quem ainda está conectado: dois clientes saindo juntos faziam o host
+	# mandar para quem já estava saindo ("Unable to send packet on channel 0").
+	for peer_id in multiplayer.get_peers():
+		if _is_reachable(peer_id):
+			_receive_notice.rpc_id(peer_id, text_key, clean_name)
 	notice_received.emit(text_key, clean_name)
+
+
+## O par ainda aceita pacotes? (Fora da ENet, vale a lista de pares.)
+func _is_reachable(peer_id: int) -> bool:
+	var enet := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if enet == null:
+		return true
+	var connection := enet.get_peer(peer_id)
+	return connection != null and connection.get_state() == ENetPacketPeer.STATE_CONNECTED
 
 
 ## Quem saiu deixa de ocupar memória no limitador.

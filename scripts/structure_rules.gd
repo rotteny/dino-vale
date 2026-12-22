@@ -59,8 +59,10 @@ const BODY_MASK: int = 11
 ## Folga tirada de cada lado da caixa de teste, em metros.
 const SHRINK: float = 0.05
 
-## Limite de peças da grade no mundo.
-static var max_pieces: int = 600
+## Limite de peças da grade no mundo. 0 = sem limite (regra do autor: bases gigantes, nunca
+## criar teto; quem limita é o hardware). Quem hospeda em máquina fraca pode definir um valor.
+## Medido (bloco 47): 5.000 peças rendem ~59 FPS no cliente; 10.000, ~37 FPS.
+static var max_pieces: int = 0
 
 
 ## O que `check` devolve: o ponto já encaixado e, se não cabe, a chave do motivo.
@@ -163,9 +165,34 @@ static func piece_name(kind: StringName, cell: Vector2i, edge: Vector3i) -> Stri
 	return "%s_%d_%d" % [String(kind).capitalize(), cell.x, cell.y]
 
 
+## Índice guardado: o mesmo serve até uma peça entrar ou sair da árvore (Structure avisa por
+## `invalidate_index`). Antes, cada conferência, cada porta e o corte de teto (a cada 0,15 s)
+## percorriam todas as peças; com milhares de peças isso custava milissegundos por chamada.
+## Quem recebe o índice só lê: não altere.
+static var _cached_index: Index = null
+static var _index_version: int = 0
+static var _cached_version: int = -1
+
+
+## Chamado por Structure quando uma peça entra ou sai da árvore.
+static func invalidate_index() -> void:
+	_index_version += 1
+	_cached_index = null
+
+
 ## Monta o índice das peças vivas. `ignored` (uma peça) sai do índice: serve para
-## perguntar "e se esta peça não existisse?".
+## perguntar "e se esta peça não existisse?" (esse caso nunca usa o guardado).
 static func build_index(tree: SceneTree, ignored: Structure = null) -> Index:
+	if ignored == null and _cached_index != null and _cached_version == _index_version:
+		return _cached_index
+	var index := _scan_index(tree, ignored)
+	if ignored == null:
+		_cached_index = index
+		_cached_version = _index_version
+	return index
+
+
+static func _scan_index(tree: SceneTree, ignored: Structure) -> Index:
 	var index := Index.new()
 	for node: Node in tree.get_nodes_in_group(GROUP):
 		var piece := node as Structure
@@ -229,7 +256,7 @@ static func check(
 		# A peça nova ocupa o mesmo corpo da velha: não conta no limite do mundo nem
 		# há corpo "no lugar" (quem está sobre o piso ou no vão da porta continua lá).
 		return result
-	elif index.count >= max_pieces:
+	elif max_pieces > 0 and index.count >= max_pieces:
 		result.reason = "NOTICE_STRUCT_LIMIT"
 	else:
 		result.reason = _find_body_reason(context, kind, result.position, result.yaw)

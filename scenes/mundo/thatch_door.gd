@@ -97,11 +97,29 @@ var ramp_state: StringName = &"none"
 var ramp_length: float = 0.0
 
 
-func on_pieces_changed() -> void:
+## Até onde (em metros, no plano) uma peça que entra ou sai pode mudar a rampa desta porta:
+## as duas células da borda e o espaço da rampa. Começa infinito para a primeira conta sempre rodar.
+var _reach: float = INF
+
+
+func on_pieces_changed(changed: PackedVector3Array = PackedVector3Array()) -> void:
 	if _ramp_pending:
+		return
+	# Peça longe demais não muda a rampa: sem este corte, cada peça posta refazia a rampa
+	# de todas as portas do mundo.
+	if not changed.is_empty() and not _is_any_within_reach(changed):
 		return
 	_ramp_pending = true
 	_update_ramp.call_deferred()
+
+
+func _is_any_within_reach(points: PackedVector3Array) -> bool:
+	var here := Vector2(global_position.x, global_position.z)
+	var reach_squared := _reach * _reach
+	for point in points:
+		if here.distance_squared_to(Vector2(point.x, point.z)) <= reach_squared:
+			return true
+	return false
 
 
 func has_ramp() -> bool:
@@ -114,6 +132,7 @@ func _update_ramp() -> void:
 		return
 	var outside := _find_outside_dir()
 	if outside == Vector3.ZERO:
+		_reach = StructureRules.CELL * 3.0
 		_set_ramp(null, 0.0, 0.0, Vector3.ZERO)
 		ramp_state = &"none"
 		return
@@ -126,6 +145,7 @@ func _update_ramp() -> void:
 	spot = global_position + outside * length
 	drop = maxf(top - StructureRules._ground_at(self, spot, top), 0.05)
 	length = maxf(drop / tan_max, RAMP_MIN_LENGTH)
+	_reach = length + StructureRules.CELL * 3.0
 	var state: StringName = &"full"
 	var usable := length
 	while usable >= RAMP_MIN_LENGTH and not _ramp_space_free(outside, usable, top):
