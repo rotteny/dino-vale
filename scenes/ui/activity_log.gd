@@ -72,8 +72,8 @@ func _ready() -> void:
 	anchor_bottom = 1.0
 	offset_left = 24.0
 	offset_right = 24.0 + BOX_WIDTH
-	offset_bottom = -72.0
-	offset_top = -72.0
+	offset_bottom = -84.0  # acima das barras de fome e sede
+	offset_top = -84.0
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_build_typing_parts()
 
