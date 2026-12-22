@@ -6,6 +6,10 @@
 [ext_resource type="Script" path="res://scripts/dino_species.gd" id="3_species"]
 [ext_resource type="Resource" path="res://data/itens/hide.tres" id="5_hide"]
 [ext_resource type="Resource" path="res://data/itens/red_berry.tres" id="4_red"]
+[ext_resource type="Resource" path="res://data/itens/turnip.tres" id="d_turnip"]
+[ext_resource type="Resource" path="res://data/itens/potato.tres" id="d_potato"]
+[ext_resource type="Resource" path="res://data/itens/corn_ear.tres" id="d_corn_ear"]
+[ext_resource type="Resource" path="res://data/itens/orange.tres" id="d_orange"]
 
 [resource]
 script = ExtResource("3_species")
@@ -46,7 +50,7 @@ tameable = false
 max_torpor = 300.0
 taming_food = ExtResource("4_red")
 diet = &"herbivore"
-diet_foods = Array[ExtResource("1_item")]([ExtResource("4_red")])
+diet_foods = Array[ExtResource("1_item")]([ExtResource("4_red"), ExtResource("d_turnip"), ExtResource("d_potato"), ExtResource("d_corn_ear"), ExtResource("d_orange")])
 meat_item = ExtResource("1_meat")
 meat_amount = 20
 hide_item = ExtResource("5_hide")
