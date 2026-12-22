@@ -2,8 +2,8 @@ class_name Structure
 extends StaticBody3D
 ## Peça da grade de construção (piso, parede, porta ou teto, de palha ou de madeira).
 ##
-## É só dado e lugar na grade: vida e `tier` (o material: 0 = palha, 1 = madeira) ficam prontos para a etapa B
-## (dano e reparo), mas nada causa dano ainda. Quem hospeda decide tudo; os outros
+## Dado e lugar na grade. Vida e `tier` (o material: 0 = palha, 1 = madeira, 2 = pedra): só dino
+## selvagem fere (StructureDamage) e ainda não há reparo. Quem hospeda decide tudo; os outros
 ## computadores recebem a vida e o dono pela sincronização.
 ##
 ## A posição e o giro vêm do spawn (o mundo põe antes de a peça entrar na árvore).
@@ -20,7 +20,7 @@ const REFUND_RATIO: float = 0.4
 @export var kit_id: StringName = &""
 @export var max_health: float = 40.0
 ## Material da construção (0 = palha, 1 = madeira, 2 = pedra; metal virá depois). É dado da cena.
-## Só se sobe de material (veja StructureRules.check) e a etapa B lerá o valor para o dano.
+## Só se sobe de material (veja StructureRules.check); o dano de dino também o lê.
 @export var tier: int = 0
 
 ## Vida atual. Replicada pela rede.

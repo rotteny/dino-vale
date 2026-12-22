@@ -1411,6 +1411,100 @@ static func check_dismantle(tree: SceneTree, piece: Structure) -> String:
 	return ""
 
 
+## As peças que ficariam no ar sem esta (as mesmas regras do desmonte, devolvendo quais são):
+## serve à destruição, que derruba em cadeia. Só olha a vizinhança no índice.
+static func get_dependents(tree: SceneTree, piece: Structure) -> Array[Structure]:
+	var index := build_index(tree)
+	var found: Array[Structure] = []
+	match piece.kind:
+		FLOOR:
+			_collect_held(index, piece, 0, found)
+		ROOF:
+			if piece.is_walkable():
+				_collect_held(index, piece, piece.level + 1, found)
+		WALL, DOOR, COLUMN:
+			_collect_stacked(index, piece, found)
+			_collect_orphan_roofs(index, piece, found)
+		GATE, GATE_GIANT:
+			_collect_over_gate(index, piece, found)
+			_collect_orphan_roofs(index, piece, found)
+	return found
+
+
+static func _collect(found: Array[Structure], other: Variant) -> void:
+	if other != null and not found.has(other):
+		found.append(other)
+
+
+static func _collect_over_gate(index: Index, piece: Structure, found: Array[Structure]) -> void:
+	var level := gate_first_level(piece.kind)
+	for edge in gate_edges(piece.kind, piece.edge):
+		var above: Structure = index.edges.get(edge_key(edge, level))
+		if above == null:
+			continue
+		var held := false
+		for cell in edge_cells(edge):
+			held = held or not is_nan(_support_base(index, cell, level))
+		if not held:
+			_collect(found, above)
+
+
+static func _collect_stacked(index: Index, piece: Structure, found: Array[Structure]) -> void:
+	if _holds_stacked(index, piece):
+		_collect(found, index.columns.get(cell_key(piece.cell, piece.level + 1)) if piece.kind == COLUMN
+				else index.edges.get(edge_key(piece.edge, piece.level + 1)))
+
+
+## O par de `_holds_something`, devolvendo as peças.
+static func _collect_held(index: Index, piece: Structure, level: int, found: Array[Structure]) -> void:
+	var cell := piece.cell
+	for edge in cell_edges(cell):
+		var cells := edge_cells(edge)
+		var other := cells[1] if cells[0] == cell else cells[0]
+		if not is_nan(_support_base(index, other, level, piece)):
+			continue
+		var key := edge_key(edge, level)
+		_collect(found, index.edges.get(key))
+		var barrier: Structure = index.fences.get(key)
+		if barrier != null and (level > 0 or absf(barrier.base_y - piece.base_y) <= LEVEL_EPSILON):
+			_collect(found, barrier)
+	for corner in cell_corners(cell):
+		var column: Structure = index.columns.get(cell_key(corner, level))
+		if column == null:
+			continue
+		var held := false
+		for near in corner_cells(corner):
+			held = held or not is_nan(_support_base(index, near, level, piece))
+		if not held:
+			_collect(found, column)
+	var key := cell_key(cell, level)
+	for stairs: Structure in index.landings.get(key, []):
+		_collect(found, stairs)
+	var stairs_on: WoodStairs = index.stair_cells.get(key)
+	if stairs_on != null and absf(stairs_on.base_y - surface_of(piece)) <= 0.05:
+		_collect(found, stairs_on)
+
+
+## O par de `_would_orphan_roof`, devolvendo os tetos.
+static func _collect_orphan_roofs(index: Index, piece: Structure, found: Array[Structure]) -> void:
+	var touched: Array[Vector2i] = []
+	var levels: Array = [piece.level]
+	if piece.kind == COLUMN:
+		touched = corner_cells(piece.cell)
+	elif gate_span(piece.kind) > 0:
+		for edge in gate_edges(piece.kind, piece.edge):
+			touched.append_array(edge_cells(edge))
+		levels = range(1, index.top_level + 1)
+	else:
+		touched = edge_cells(piece.edge)
+	for level: int in levels:
+		for cell in touched:
+			for near in _cells_within(cell, SUPPORT_REACH):
+				var roof: Structure = index.roofs.get(cell_key(near, level))
+				if roof != null and has_roof_support(index, near, level) and not has_roof_support(index, near, level, piece):
+					_collect(found, roof)
+
+
 ## Há parede sobre a verga deste portão que ficaria no ar (sem piso no andar dela)?
 static func _holds_wall_over_gate(index: Index, piece: Structure) -> bool:
 	var level := gate_first_level(piece.kind)

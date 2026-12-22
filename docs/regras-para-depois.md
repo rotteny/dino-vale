@@ -120,6 +120,15 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 - **Ícones com arte própria:** feito (bloco 89). Os PNGs de `assets/ui/icons/items/` saem de `tools/icons/build_icons.gd`; item novo precisa de um `_icon_<id>` lá, senão usa a malha renderizada.
 - **Pesos dos kits:** os valores (3/4/5/6/8 kg) são provisórios, para balancear.
 
+## Dano em construção: ficou para depois (bloco 109, 2026-12-22)
+
+- **Reparo pelo jogador:** não existe. Hoje só desmontar (devolve 40% dos ingredientes) ou melhorar o material.
+- **Parede protege de mordida:** o dino que não fere a peça (ex.: Bronto contra pedra) ainda acerta quem está do outro lado dentro do alcance do golpe, como antes. Decidir se a parede bloqueia o golpe.
+- **Flecha e ferramenta em construção:** jogador não fere peça.
+- **Escada e teto** não são golpeados.
+- **Aviso de base atacada** e som próprio de madeira/pedra quebrando.
+- **Dino de cauda em vão estreito** (ex.: Anky) pode ficar girando sem acertar o alvo do outro lado.
+
 ## Progressão por estações: ficou para depois (bancada rústica e ferramentas feitas em 2026-12-20)
 
 - **Tiers seguintes:** bancada de carpinteiro (depende da serraria), forno, forja e mesa de ferreiro (dependem de minério do Ankylosaurus) e, depois, vapor.

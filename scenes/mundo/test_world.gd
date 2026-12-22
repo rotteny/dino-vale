@@ -588,6 +588,26 @@ func _on_structure_built(scene: PackedScene, at: Vector3, yaw: float, depth: flo
 	_structure_spawner.spawn(data)
 
 
+## Só quem hospeda: a peça quebrada por um dino sai do mundo, com o que está sobre ela e as
+## peças que ficariam no ar (StructureRules.get_dependents, peça a peça: nada de varrer a base).
+## Devolve quantas peças caíram.
+func destroy_structure(broken: Structure) -> int:
+	var fallen := 0
+	var pending: Array[Structure] = [broken]
+	while not pending.is_empty():
+		var piece: Structure = pending.pop_back()
+		if not is_instance_valid(piece) or not piece.is_inside_tree() or piece.is_queued_for_deletion():
+			continue
+		var dependents := StructureRules.get_dependents(get_tree(), piece)
+		if piece.is_walkable():
+			break_items_on(piece)
+		_show_break.rpc(piece.global_position + Vector3.UP * 0.5)
+		piece.release()
+		fallen += 1
+		pending.append_array(dependents)
+	return fallen
+
+
 ## Só quem hospeda: troca uma peça por outra de material melhor, no mesmo lugar. A nova herda
 ## posição, giro, dono, profundidade e porta aberta ou fechada (`get_inherited_state`). Nada
 ## sobre a peça velha quebra nem se move: não passa por `break_items_on`, e a peça nova

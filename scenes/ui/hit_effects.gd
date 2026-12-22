@@ -40,6 +40,8 @@ const LEAF_COUNT: int = 20
 const LEAF_HEIGHT: float = 0.6
 
 const LEAF_COLOR := Color(0.42, 0.72, 0.2)
+const WOOD_CHIP_COLOR := Color(0.7, 0.55, 0.3)
+const STONE_CHIP_COLOR := Color(0.6, 0.6, 0.62)
 const DEALT_COLOR := Color(0.45, 0.95, 0.4)
 const TAKEN_COLOR := Color(1.0, 0.3, 0.25)
 const BLOOD_COLOR := Color(0.35, 0.02, 0.02)
@@ -86,6 +88,17 @@ static func report(amount: float, source: Node3D, point: Vector3, victim: Node3D
 	_send(victim.get_tree(), at, amount, kind, victim.get_instance_id(), [source, victim], sound)
 
 
+## Um dino golpeou uma construção: lascas e o som da pancada, sem sangue nem número. Só quem
+## hospeda avisa.
+static func report_chips(dino: Dino, point: Vector3, amount: float, kind: int) -> void:
+	if not dino.is_inside_tree() or not dino.multiplayer.is_server() or not point.is_finite():
+		return
+	var sound_kind := HitSounds.HIT if kind == DamageRules.Kind.CHIPS_STONE else HitSounds.TOOL
+	var sound := (HitSounds.KINDS.find(sound_kind) * HitSounds.SIZES.size()
+			+ HitSounds.SIZES.find(HitSounds.size_for_species(dino.species.id)))
+	_send(dino.get_tree(), point, amount, kind, dino.get_instance_id(), [], sound)
+
+
 ## Manda o efeito aos jogadores próximos; `own` são os que passam do teto por segundo.
 static func _send(tree: SceneTree, at: Vector3, amount: float, kind: int, key: int, own: Array,
 		sound: int = -1) -> void:
@@ -120,7 +133,11 @@ static func get_sound_code(source: Node3D, point: Vector3, victim: Node3D) -> in
 ## `key` identifica a vítima; `sound` vem de get_sound_code (negativo: sem som).
 func show_hit(point: Vector3, amount: float, kind: int, key: int, sound: int = -1) -> void:
 	if kind == DamageRules.Kind.LEAVES:
-		_burst_leaves(point)
+		_burst_leaves(point, LEAF_COLOR)
+		return
+	if kind == DamageRules.Kind.CHIPS_WOOD or kind == DamageRules.Kind.CHIPS_STONE:
+		_burst_leaves(point, STONE_CHIP_COLOR if kind == DamageRules.Kind.CHIPS_STONE else WOOD_CHIP_COLOR)
+		_play_sound(point, sound)
 		return
 	_splash(point, amount)
 	_play_sound(point, sound)
@@ -338,7 +355,8 @@ func _get_drop_mesh() -> SphereMesh:
 
 
 ## Folhas de um arbusto: reserva própria, para não roubar a vez do sangue numa briga.
-func _burst_leaves(point: Vector3) -> void:
+## Folhas do arbusto ou lascas de construção: a mesma reserva, mudando a cor.
+func _burst_leaves(point: Vector3, color: Color) -> void:
 	var free: Splash = null
 	for burst: Splash in _leaves:
 		if not burst.particles.visible:
@@ -351,6 +369,7 @@ func _burst_leaves(point: Vector3) -> void:
 	free.age = 0.0
 	free.particles.global_position = point
 	free.particles.visible = true
+	free.particles.color = color
 	free.particles.restart()
 	set_process(true)
 
@@ -392,7 +411,7 @@ func _create_leaf_burst() -> Splash:
 func _get_leaf_mesh() -> QuadMesh:
 	if _leaf_mesh == null:
 		var material := StandardMaterial3D.new()
-		material.albedo_color = LEAF_COLOR
+		material.vertex_color_use_as_albedo = true
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_leaf_mesh = QuadMesh.new()
 		_leaf_mesh.size = Vector2(0.18, 0.12)

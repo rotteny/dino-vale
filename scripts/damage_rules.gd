@@ -4,8 +4,8 @@ extends RefCounted
 ## além disso, para dar para testar sozinho.
 
 ## Que efeito aparece. NONE: sangue sem número; DEALT e TAKEN: sangue e número; LEAVES: folhas
-## de um arbusto esvaziado.
-enum Kind { NONE, DEALT, TAKEN, LEAVES }
+## de um arbusto esvaziado; CHIPS_WOOD e CHIPS_STONE: lascas de uma construção golpeada.
+enum Kind { NONE, DEALT, TAKEN, LEAVES, CHIPS_WOOD, CHIPS_STONE }
 
 ## Altura do ponto de impacto no jogador e a meia largura do corpo dele, em metros.
 const PLAYER_HEIGHT: float = 1.2
@@ -45,7 +45,7 @@ static func get_impact_point(victim: Node3D, source: Node3D) -> Vector3:
 ## O efeito que chegou pela rede faz sentido?
 static func is_valid(point: Vector3, amount: float, kind: int) -> bool:
 	return (point.is_finite() and is_finite(amount) and amount > 0.0 and amount <= MAX_AMOUNT
-			and kind >= Kind.NONE and kind <= Kind.LEAVES)
+			and kind >= Kind.NONE and kind <= Kind.CHIPS_STONE)
 
 
 ## Texto do número: inteiro, e um golpe fraco nunca vira zero.

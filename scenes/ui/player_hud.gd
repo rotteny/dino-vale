@@ -62,6 +62,8 @@ var log_grace_msec: int = 1500
 ## Dica e barra de desmontar peças da grade (criadas em _bind_dismantler).
 var _dismantle_hint: Label
 var _dismantle_bar: ProgressBar
+## Vida da peça mirada (só aparece quando ela está ferida).
+var _piece_health_bar: ProgressBar
 
 @onready var _prompt_label: Label = %PromptLabel
 @onready var _prompt_detail_label: Label = %PromptDetailLabel
@@ -477,6 +479,11 @@ func _bind_dismantler(dismantler: Dismantler) -> void:
 	_dismantle_bar.offset_top = 58.0
 	_dismantle_bar.offset_bottom = 68.0
 	add_child(_dismantle_bar)
+	_piece_health_bar = _dismantle_bar.duplicate() as ProgressBar
+	_piece_health_bar.offset_top = 72.0
+	_piece_health_bar.offset_bottom = 78.0
+	_piece_health_bar.modulate = Color(1.0, 0.45, 0.35)
+	add_child(_piece_health_bar)
 	dismantler.target_changed.connect(_on_dismantle_target)
 	dismantler.bed_target_changed.connect(func(bed: GardenBed) -> void:
 		# A mira pode ter passado do canteiro para uma peça: aí quem manda na dica é a peça.
@@ -496,6 +503,16 @@ func _on_dismantle_target(piece: Structure) -> void:
 		return
 	var breaks := not StructureRules.get_items_on(get_tree(), piece).is_empty()
 	_dismantle_hint.text = tr("DISMANTLE_HINT_BREAKS" if breaks else "DISMANTLE_HINT")
+
+
+func _update_piece_health() -> void:
+	if _piece_health_bar == null or _player == null:
+		return
+	var piece := _player.dismantler.get_target()
+	var is_hurt := is_instance_valid(piece) and piece.health < piece.max_health - 0.001
+	_piece_health_bar.visible = is_hurt
+	if is_hurt:
+		_piece_health_bar.value = piece.health / piece.max_health
 
 
 func _on_dismantle_progress(ratio: float) -> void:
@@ -695,6 +712,7 @@ func _refresh_dino_card() -> void:
 ## O dino mirado pode ficar longe sem a mira avisar (a lista de sobreposição demora): de
 ## tempos em tempos o cartão confere a distância.
 func _process(delta: float) -> void:
+	_update_piece_health()
 	_card_clock += delta
 	if _card_clock >= 0.25:
 		_card_clock = 0.0

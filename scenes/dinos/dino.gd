@@ -342,6 +342,10 @@ var _ride_wants_run: bool = false
 var _ride_current_speed: float = 0.0
 var _is_striking: bool = false
 var _strike_warning: StrikeWarning
+## A peça de construção que barra a perseguição (só selvagem, só em quem hospeda) e onde batê-la.
+var _obstacle: Structure
+var _obstacle_point: Vector3
+var _obstacle_left: float = 0.0
 ## Animação atual, também enviada pela rede.
 var _action: String = "Idle"
 var _action_speed: float = 1.0
@@ -1512,6 +1516,10 @@ func _process_chase(delta: float) -> void:
 	if _state != State.CHASE or _target == null:
 		return
 	var to_target := _flat(_target.global_position - global_position)
+	_update_obstacle(delta, _get_reach(_target, to_target))
+	if _obstacle != null:
+		_process_obstacle(delta)
+		return
 	if to_target.length() > _get_reach(_target, to_target):
 		_play("Run")
 		_move_towards(to_target, species.run_speed, delta)
@@ -1527,16 +1535,74 @@ func _process_chase(delta: float) -> void:
 		_enter(State.ATTACK)
 
 
+## Confere de tempos em tempos se uma construção barra o caminho até o alvo (StructureDamage).
+func _update_obstacle(delta: float, target_reach: float) -> void:
+	_obstacle_left -= delta
+	if not _has_obstacle():
+		_obstacle = null
+	if _obstacle_left > 0.0:
+		return
+	_obstacle_left = StructureDamage.SCAN_SECONDS
+	var found := StructureDamage.find_obstacle(self, _target, target_reach)
+	_obstacle = found.get("piece")
+	_obstacle_point = found.get("point", Vector3.ZERO)
+
+
+func _has_obstacle() -> bool:
+	return is_instance_valid(_obstacle) and _obstacle.is_inside_tree() and not taming.is_tamed()
+
+
+## Vai direto à peça (sem contornar) e, encostado, golpeia como golpearia o alvo.
+func _process_obstacle(delta: float) -> void:
+	var to_piece := _flat(_obstacle_point - global_position)
+	if to_piece.length() > StructureDamage.get_reach(self):
+		var band := get_carry_band()
+		_turn_to(to_piece.normalized(), delta)
+		var forward := -global_basis.z
+		if not CarryRules.can_walk(band) or not _has_headroom(forward):
+			_stop()
+			_play("Idle")
+			return
+		_play("Run")
+		var speed := species.run_speed if CarryRules.can_run(band) else species.walk_speed
+		velocity.x = forward.x * speed
+		velocity.z = forward.z * speed
+		return
+	_stop()
+	_play("Idle")
+	var aim := -to_piece if species.strikes_behind else to_piece
+	var is_all_around := species.strike_arc <= -1.0 and not species.strikes_behind
+	if not is_all_around:
+		_turn_to(aim, delta)
+	if _cooldown_left <= 0.0 and (is_all_around or _is_facing(aim)):
+		_enter(State.ATTACK)
+
+
+## O golpe na peça: o mesmo golpe e a mesma cadência, mas só a construção é ferida.
+func _strike_obstacle() -> void:
+	if not _has_obstacle():
+		return
+	var to_piece := _flat(_obstacle_point - global_position)
+	if to_piece.length() > StructureDamage.get_reach(self) + 0.5 or not _is_in_strike_arc(to_piece):
+		return
+	if StructureDamage.strike(self, _obstacle, _obstacle_point) > 0.0:
+		# Quem ainda derruba a parede não se cansou do alvo.
+		_interest_target = null
+
+
 func _process_attack(delta: float) -> void:
 	_stop()
-	if species.attack_lunge and not _has_hit:
+	if species.attack_lunge and not _has_hit and _obstacle == null:
 		_lunge(delta)
 	_since_provoked += delta
 	if not _has_hit and _state_time >= species.attack_hit_time:
 		_has_hit = true
 		_has_killed_target = false
 		_killed_victim = null
-		_strike_area()
+		if _obstacle != null:
+			_strike_obstacle()
+		else:
+			_strike_area()
 		if _has_killed_target:
 			_hunt_rest_left = species.hunt_rest
 			_calm_down()
@@ -1893,6 +1959,9 @@ func _enter(state: State) -> void:
 	var previous := _state
 	_state = state
 	_state_time = 0.0
+	if state != State.CHASE and state != State.ATTACK:
+		_obstacle = null
+		_obstacle_left = 0.0
 	if forager != null:
 		# Qualquer saída da colheita (ordem, montaria, ferida, nocaute, morte) solta o arbusto.
 		if previous == State.FORAGE and state != State.FORAGE:
