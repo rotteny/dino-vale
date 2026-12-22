@@ -67,7 +67,8 @@ static func report_hurt(victim: Node3D, attacker: Node3D) -> void:
 	for node: Node in victim.get_tree().get_nodes_in_group(GROUP):
 		var defender := node as Dino
 		# Quem apanha ele mesmo já revida por conta própria (Dino._on_damaged).
-		if defender != null and defender != victim and defender.defender != null:
+		# Só defensor entra na conta; a checagem barata vem antes da chamada (200 domados = 1,6 ms por golpe).
+		if defender != null and defender != victim and defender.behavior == Mode.DEFENDER and defender.defender != null:
 			defender.defender.consider(victim, attacker as Dino)
 
 
@@ -90,7 +91,10 @@ func is_ally(being: Node3D) -> bool:
 
 ## O aliado `victim` foi ferido por `foe`: o defensor decide se entra na briga.
 func consider(victim: Node3D, foe: Dino) -> void:
-	if dino.behavior != Mode.DEFENDER or not is_ally(victim) or foe == dino:
+	if dino.behavior != Mode.DEFENDER or foe == dino:
+		return
+	# A distância do aliado é a conta mais barata e descarta quase todos.
+	if dino.global_position.distance_to(victim.global_position) > HELP_RADIUS or not is_ally(victim):
 		return
 	if foe.health.is_dead() or is_ally(foe) or not dino.can_defend():
 		return
