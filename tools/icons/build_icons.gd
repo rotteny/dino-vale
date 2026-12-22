@@ -957,3 +957,89 @@ func _icon_kit_composter() -> void:
 	_leaf(22, 19, 16, -125, LEAF_LIGHT)
 	_leaf(38, 17, 17, -45, LEAF)
 	c.part(c.oval(31, 16, 6, 5), ORANGE)
+
+
+# --- Ferro (mesa de ferreiro) ---
+
+const IRON_BRIGHT := Color("b4c0cc")
+
+
+func _icon_kit_smith_table() -> void:
+	# Bigorna sobre um toco, com o martelo.
+	c.part(c.pts([20, 42, 44, 42, 46, 60, 18, 60]), BARK)
+	c.part(c.pts([4, 24, 18, 22, 54, 22, 54, 30, 42, 33, 40, 38, 46, 44, 18, 44, 24, 38, 22, 32, 12, 30]), IRON)
+	c.line([20, 25, 50, 25], 2.0, IRON_BRIGHT)
+	c.part(c.seg(30, 20, 50, 12, 4.0), WOOD)
+	c.part(c.seg(45, 9, 54, 19, 9.0), IRON.darkened(0.2))
+
+
+func _icon_axe_iron() -> void:
+	_handle()
+	c.part(c.pts([28, 17, 37, 6, 47, 5, 51, 17, 61, 23, 58, 35, 47, 42, 43, 29, 36, 24]), IRON_BRIGHT)
+	c.line([58, 25, 56, 34, 48, 39], 2.4, Color("f0f5f8"))
+	c.part(c.seg(36, 17, 46, 27, 5.0), IRON.darkened(0.3))
+
+
+func _icon_pickaxe_iron() -> void:
+	_handle()
+	c.part(c.pts([11, 11, 30, 5, 46, 10, 56, 20, 61, 39, 55, 53, 49, 36, 43, 28, 35, 20, 24, 15]), IRON_BRIGHT)
+	c.line([15, 11, 30, 8, 44, 12], 1.8, Color("f0f5f8"))
+	c.part(c.seg(37, 16, 47, 27, 6.0), IRON.darkened(0.3))
+
+
+func _icon_arrow_iron() -> void:
+	_arrow(IRON_BRIGHT, Color("3b5f86"), true)
+	c.line([52, 11, 46, 17], 2.0, Color("f0f5f8"))
+
+
+func _icon_chest_iron() -> void:
+	c.part(c.pts([20, 8, 26, 8, 32, 14, 38, 8, 44, 8, 58, 18, 54, 30, 47, 28, 46, 56, 18, 56, 17, 28, 10, 30, 6, 18]), IRON_BRIGHT)
+	c.line([32, 16, 32, 54], 2.0, IRON.darkened(0.3))
+	c.line([19, 44, 45, 44], 4.0, LEATHER)
+	for x: float in [22.0, 42.0]:
+		c.dot(x, 22, 2.4, IRON.darkened(0.3))
+
+
+func _icon_legs_iron() -> void:
+	c.part(c.pts([15, 6, 49, 6, 53, 56, 39, 58, 32, 28, 25, 58, 11, 56]), IRON_BRIGHT)
+	c.part(c.pts([15, 6, 49, 6, 50, 15, 14, 15]), LEATHER)
+	c.part(c.oval(20, 37, 7, 6), IRON)
+	c.part(c.oval(44, 37, 7, 6), IRON)
+
+
+func _icon_boots_iron() -> void:
+	for offset: Vector2 in [Vector2(18, -5), Vector2(0, 5)]:
+		c.xf = Transform2D(0.0, offset)
+		c.part(c.pts([10, 12, 26, 12, 27, 36, 39, 41, 41, 52, 9, 52]), IRON_BRIGHT)
+		c.part(c.pts([8, 50, 42, 50, 40, 56, 10, 56]), BARK)
+		c.part(c.pts([8, 9, 28, 9, 28, 18, 8, 18]), LEATHER)
+		c.line([12, 30, 25, 30], 2.0, IRON.darkened(0.3))
+		c.line([29, 43, 28, 51], 2.0, IRON.darkened(0.3))
+	c.xf = Transform2D.IDENTITY
+
+
+## A sela reforçada: a da espécie com placas de ferro na manta.
+func _plates() -> void:
+	for x: float in [13.0, 23.0, 41.0, 51.0]:
+		c.part(c.oval(x, 45, 4.6, 4.6), IRON_BRIGHT)
+		c.dot(x, 45, 1.4, IRON.darkened(0.4))
+
+
+func _icon_saddle_triceratops_3() -> void:
+	_icon_saddle_triceratops()
+	_plates()
+
+
+func _icon_saddle_stegosaurus_3() -> void:
+	_icon_saddle_stegosaurus()
+	_plates()
+
+
+func _icon_saddle_parasaurolophus_3() -> void:
+	_icon_saddle_parasaurolophus()
+	_plates()
+
+
+func _icon_saddle_carnotaurus_3() -> void:
+	_icon_saddle_carnotaurus()
+	_plates()

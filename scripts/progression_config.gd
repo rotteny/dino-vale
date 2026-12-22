@@ -63,12 +63,13 @@ static var _default: ProgressionConfig
 @export var discovery_radius: float = 30.0
 ## Tier pelo material do resultado (palavra no id do item fabricado): vale mais que os ingredientes,
 ## porque a parede de palha também leva madeira.
-@export var material_tiers: Dictionary[String, int] = {"thatch": 1, "wood": 2, "stone": 3}
+@export var material_tiers: Dictionary[String, int] = {"thatch": 1, "wood": 2, "stone": 3, "iron": 4}
 ## Tier de material de cada ingrediente, quando o resultado não diz o material.
 @export var item_tiers: Dictionary[String, int] = {
 	"fiber": 1, "thatch": 1, "herb": 1, "hide": 1,
 	"wood": 2, "plank": 2,
 	"stone": 3, "flint": 3,
+	"iron_ingot": 4,
 }
 
 @export_group("XP: cotas por hora de jogo")

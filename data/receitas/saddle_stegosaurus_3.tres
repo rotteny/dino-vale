@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="Script" path="res://scripts/recipe_data.gd" id="2_recipe"]
+[ext_resource type="Resource" path="res://data/itens/saddle_stegosaurus_3.tres" id="3_result"]
+[ext_resource type="Resource" path="res://data/itens/saddle_stegosaurus_2.tres" id="i1"]
+[ext_resource type="Resource" path="res://data/itens/iron_ingot.tres" id="i2"]
+[ext_resource type="Resource" path="res://data/itens/tanned_hide.tres" id="i3"]
+
+[resource]
+script = ExtResource("2_recipe")
+name_key = "RECIPE_SADDLE_STEGOSAURUS_3"
+ingredients = Dictionary[ExtResource("1_item"), int]({
+ExtResource("i1"): 1,
+ExtResource("i2"): 8,
+ExtResource("i3"): 2
+})
+result_item = ExtResource("3_result")
+requires_station = &"smith_table"
+required_level = 18

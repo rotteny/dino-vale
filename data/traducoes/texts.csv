@@ -641,3 +641,27 @@ NOTICE_NEEDS_STONE_FLOOR,Precisa de fundação de pedra,Needs a stone foundation
 NOTICE_STRUCT_ALREADY_STONE,Já é de pedra,Already made of stone
 BUILD_REPLACE_STONE,Substituir por pedra,Replace with stone
 LOG_VEIN_DEPLETED,O veio se esgotou,The vein ran out
+ITEM_KIT_SMITH_TABLE,Mesa de ferreiro,Smithing table
+RECIPE_SMITH_TABLE,Mesa de ferreiro,Smithing table
+STATION_SMITH_TABLE,Precisa de mesa de ferreiro,Requires a smithing table
+ITEM_AXE_IRON,Machado de ferro,Iron axe
+RECIPE_AXE_IRON,Machado de ferro,Iron axe
+ITEM_PICKAXE_IRON,Picareta de ferro,Iron pickaxe
+RECIPE_PICKAXE_IRON,Picareta de ferro,Iron pickaxe
+ITEM_ARROW_IRON,Flecha de ferro,Iron arrow
+RECIPE_ARROW_IRON,Flechas de ferro (8),Iron arrows (8)
+ITEM_CHEST_IRON,Peitoral de ferro,Iron chestplate
+RECIPE_CHEST_IRON,Peitoral de ferro,Iron chestplate
+ITEM_LEGS_IRON,Grevas de ferro,Iron greaves
+RECIPE_LEGS_IRON,Grevas de ferro,Iron greaves
+ITEM_BOOTS_IRON,Botas de ferro,Iron boots
+RECIPE_BOOTS_IRON,Botas de ferro,Iron boots
+ITEM_SADDLE_TRICERATOPS_3,Sela reforçada de Trike,Reinforced Trike saddle
+RECIPE_SADDLE_TRICERATOPS_3,Sela reforçada de Trike,Reinforced Trike saddle
+ITEM_SADDLE_STEGOSAURUS_3,Sela reforçada de Stego,Reinforced Stego saddle
+RECIPE_SADDLE_STEGOSAURUS_3,Sela reforçada de Stego,Reinforced Stego saddle
+ITEM_SADDLE_PARASAUROLOPHUS_3,Sela reforçada de Parasauro,Reinforced Parasaur saddle
+RECIPE_SADDLE_PARASAUROLOPHUS_3,Sela reforçada de Parasauro,Reinforced Parasaur saddle
+ITEM_SADDLE_CARNOTAURUS_3,Sela reforçada de Carno,Reinforced Carno saddle
+RECIPE_SADDLE_CARNOTAURUS_3,Sela reforçada de Carno,Reinforced Carno saddle
+SADDLE_LEVEL_3,Sela reforçada,Reinforced saddle

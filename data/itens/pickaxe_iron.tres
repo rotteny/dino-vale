@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="Script" path="res://scripts/tool_mesh.gd" id="2_mesh"]
+[ext_resource type="Script" path="res://scripts/tool_yield.gd" id="4_yield"]
+[ext_resource type="Resource" path="res://data/itens/stone.tres" id="y0"]
+[ext_resource type="Resource" path="res://data/itens/ore.tres" id="y1"]
+
+[sub_resource type="ArrayMesh" id="ToolMesh_1"]
+script = ExtResource("2_mesh")
+shape = &"pickaxe"
+head_color = Color(0.68, 0.72, 0.78, 1)
+
+[sub_resource type="Resource" id="Yield_rocks"]
+script = ExtResource("4_yield")
+target_group = &"rocks"
+item = ExtResource("y0")
+hits = 5
+
+[sub_resource type="Resource" id="Yield_ore_veins"]
+script = ExtResource("4_yield")
+target_group = &"ore_veins"
+item = ExtResource("y1")
+hits = 10
+
+[resource]
+script = ExtResource("1_item")
+id = &"pickaxe_iron"
+name_key = "ITEM_PICKAXE_IRON"
+weight = 3.0
+world_mesh = SubResource("ToolMesh_1")
+tool_kind = &"pickaxe"
+tool_damage = 12
+tool_cooldown = 0.7
+tool_stamina = 5.0
+tool_yields = Array[ExtResource("4_yield")]([SubResource("Yield_rocks"), SubResource("Yield_ore_veins")])

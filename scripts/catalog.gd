@@ -105,6 +105,17 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/iron_ingot.tres",
 	"res://data/itens/kit_stone_floor.tres",
 	"res://data/itens/kit_forge.tres",
+	"res://data/itens/kit_smith_table.tres",
+	"res://data/itens/axe_iron.tres",
+	"res://data/itens/pickaxe_iron.tres",
+	"res://data/itens/arrow_iron.tres",
+	"res://data/itens/chest_iron.tres",
+	"res://data/itens/legs_iron.tres",
+	"res://data/itens/boots_iron.tres",
+	"res://data/itens/saddle_triceratops_3.tres",
+	"res://data/itens/saddle_stegosaurus_3.tres",
+	"res://data/itens/saddle_parasaurolophus_3.tres",
+	"res://data/itens/saddle_carnotaurus_3.tres",
 ]
 ## Receitas feitas à mão. A posição na lista é o número que viaja pela rede no pedido.
 const RECIPE_PATHS: PackedStringArray = [
@@ -158,6 +169,17 @@ const RECIPE_PATHS: PackedStringArray = [
 	"res://data/receitas/saddle_carnotaurus_2.tres",
 	"res://data/receitas/stone_floor.tres",
 	"res://data/receitas/forge.tres",
+	"res://data/receitas/smith_table.tres",
+	"res://data/receitas/axe_iron.tres",
+	"res://data/receitas/pickaxe_iron.tres",
+	"res://data/receitas/arrow_iron.tres",
+	"res://data/receitas/chest_iron.tres",
+	"res://data/receitas/legs_iron.tres",
+	"res://data/receitas/boots_iron.tres",
+	"res://data/receitas/saddle_triceratops_3.tres",
+	"res://data/receitas/saddle_stegosaurus_3.tres",
+	"res://data/receitas/saddle_parasaurolophus_3.tres",
+	"res://data/receitas/saddle_carnotaurus_3.tres",
 ]
 ## Receitas de mistura do pilão (e da futura bancada química). Não são feitas na mochila; a ordem é a do pilão.
 ## `gunpowder` e `mortar` ficam desligadas (enabled = false) até o autor liberar.

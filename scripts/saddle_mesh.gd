@@ -13,6 +13,7 @@ const TRIM: Color = Color(0.86, 0.76, 0.54)
 const LEATHER: Color = Color(0.4, 0.25, 0.14)
 const ROPE: Color = Color(0.74, 0.6, 0.38)
 const THATCH: Color = Color(0.82, 0.7, 0.4)
+const IRON: Color = Color(0.66, 0.7, 0.76)
 ## Quanto as abas da manta abrem para fora, em radianos, acompanhando a barriga.
 const FLAP_ANGLE: float = 0.3
 
@@ -53,6 +54,12 @@ const FLAP_ANGLE: float = 0.3
 		has_roll = value
 		_build()
 
+## Sela reforçada (nível 3): placas de ferro nas abas e nos arções.
+@export var plated: bool = false:
+	set(value):
+		plated = value
+		_build()
+
 var _vertices := PackedVector3Array()
 var _normals := PackedVector3Array()
 var _colors := PackedColorArray()
@@ -86,6 +93,9 @@ func _build() -> void:
 		for z: float in [-strap_z, strap_z]:
 			var strap_center := top_edge + flap_basis * Vector3(0.0, -flap_length * 0.5, 0.0) + Vector3(side * 0.03, 0.0, z)
 			_add_box(Vector3(0.06, flap_length + 0.08, 0.07), strap_center, ROPE, flap_basis)
+		if plated:
+			var plate_center := top_edge + flap_basis * Vector3(0.0, -flap_length * 0.5, 0.0) + Vector3(side * 0.035, 0.0, 0.0)
+			_add_box(Vector3(0.06, flap_length * 0.7, strap_z * 1.4), plate_center, IRON, flap_basis)
 	for z: float in [-strap_z, strap_z]:
 		_add_box(Vector3(half_width * 2.0 + 0.06, 0.04, 0.07), Vector3(0.0, 0.0, z), ROPE)
 	# Assento de couro, com arção atrás e na frente.
@@ -93,6 +103,9 @@ func _build() -> void:
 	_add_box(Vector3(0.7, 0.12, 0.8) * k, Vector3(0.0, 0.06, 0.05) * k, LEATHER)
 	_add_box(Vector3(0.7, 0.3, 0.1) * k, Vector3(0.0, 0.2, 0.45) * k, LEATHER)
 	_add_box(Vector3(0.3, 0.22, 0.1) * k, Vector3(0.0, 0.17, -0.4) * k, LEATHER)
+	if plated:
+		_add_box(Vector3(0.72, 0.06, 0.12) * k, Vector3(0.0, 0.37, 0.45) * k, IRON)
+		_add_box(Vector3(0.32, 0.06, 0.12) * k, Vector3(0.0, 0.3, -0.4) * k, IRON)
 	if has_roll:
 		# Rolo de palha atrás, de lado a lado.
 		var roll := CylinderMesh.new()

@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="Script" path="res://scripts/tool_mesh.gd" id="2_mesh"]
+[ext_resource type="Script" path="res://scripts/tool_yield.gd" id="4_yield"]
+[ext_resource type="Resource" path="res://data/itens/wood.tres" id="y0"]
+[ext_resource type="Resource" path="res://data/itens/flint.tres" id="y1"]
+[ext_resource type="Resource" path="res://data/itens/hide.tres" id="y2"]
+
+[sub_resource type="ArrayMesh" id="ToolMesh_1"]
+script = ExtResource("2_mesh")
+shape = &"axe"
+head_color = Color(0.68, 0.72, 0.78, 1)
+
+[sub_resource type="Resource" id="Yield_trees"]
+script = ExtResource("4_yield")
+target_group = &"trees"
+item = ExtResource("y0")
+hits = 5
+
+[sub_resource type="Resource" id="Yield_rocks"]
+script = ExtResource("4_yield")
+target_group = &"rocks"
+item = ExtResource("y1")
+hits = 5
+
+[sub_resource type="Resource" id="Yield_carcasses"]
+script = ExtResource("4_yield")
+target_group = &"carcasses"
+item = ExtResource("y2")
+hits = 3
+
+[resource]
+script = ExtResource("1_item")
+id = &"axe_iron"
+name_key = "ITEM_AXE_IRON"
+weight = 3.0
+world_mesh = SubResource("ToolMesh_1")
+tool_kind = &"axe"
+tool_damage = 22
+tool_cooldown = 0.8
+tool_stamina = 5.0
+tool_yields = Array[ExtResource("4_yield")]([SubResource("Yield_trees"), SubResource("Yield_rocks"), SubResource("Yield_carcasses")])

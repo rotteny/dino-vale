@@ -16,6 +16,13 @@ extends ArrayMesh
 		color = value
 		_build()
 
+## Peça de ferro: a mesma forma, com placas por cima (ícone caído e item no chão).
+@export var plated: bool = false:
+	set(value):
+		plated = value
+		_build()
+
+const METAL: Color = Color(0.72, 0.76, 0.82)
 const WOOD: Color = Color(0.45, 0.3, 0.17)
 const WOOD_LIGHT: Color = Color(0.58, 0.4, 0.22)
 const BAND: Color = Color(0.3, 0.2, 0.12)
@@ -36,6 +43,25 @@ func _build() -> void:
 			_build_shield()
 		_:
 			_build_shirt()
+	if plated:
+		_build_plates()
+
+
+## Placas de ferro na frente da peça (+Z).
+func _build_plates() -> void:
+	match shape:
+		&"pants":
+			for side: float in [1.0, -1.0]:
+				_add_box(Vector3(0.18, 0.26, 0.04), Vector3(side * 0.13, 0.08, 0.13), METAL)
+				_add_box(Vector3(0.16, 0.1, 0.07), Vector3(side * 0.13, -0.12, 0.13), METAL.darkened(0.15))
+		&"boots":
+			for side: float in [1.0, -1.0]:
+				_add_box(Vector3(0.21, 0.07, 0.12), Vector3(side * 0.14, -0.02, 0.2), METAL)
+				_add_box(Vector3(0.21, 0.05, 0.21), Vector3(side * 0.14, 0.17, 0.0), METAL.darkened(0.15))
+		&"shirt":
+			_add_box(Vector3(0.38, 0.34, 0.04), Vector3(0.0, 0.02, 0.14), METAL)
+			for side: float in [1.0, -1.0]:
+				_add_box(Vector3(0.22, 0.07, 0.27), Vector3(side * 0.35, 0.3, 0.0), METAL.darkened(0.15))
 
 
 ## Camisa: tronco e duas mangas curtas.
