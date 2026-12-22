@@ -1,7 +1,7 @@
 class_name ItemIconView
 extends Control
-## Mostra o ícone de um item: a imagem gerada por ItemIcons ou, se o item não
-## tem malha, um quadrado colorido com as iniciais do nome.
+## Mostra o ícone de um item: a imagem de ItemIcons ou, se o item não
+## tem arte nem malha, um quadrado colorido com as iniciais do nome.
 ##
 ## Os filhos são criados no código porque o widget é pequeno e usado em vários
 ## lugares (slot, receita, detalhe). Ele não recebe cliques: quem está em volta responde.
@@ -17,7 +17,7 @@ func _init() -> void:
 	_texture_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_texture_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_texture_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_texture_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_texture_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_fallback = ColorRect.new()
 	_fallback.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_initials = Label.new()

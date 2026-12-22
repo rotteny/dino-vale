@@ -18,6 +18,9 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 @export var weight: float = 1.0
 ## Forma mostrada quando o item está no chão.
 @export var world_mesh: Mesh
+## Ícone desenhado. Vazio: usa assets/ui/icons/items/<id>.png e, sem ele, a malha renderizada
+## (veja ItemIcons).
+@export var icon: Texture2D
 ## Quanto este item mata a fome de um dino. Com 0, não é comida.
 @export var food_value: float = 0.0
 ## Quanta fome de jogador comer uma unidade repõe (veja PlayerNeeds). Com 0, o jogador não come.

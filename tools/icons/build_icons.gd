@@ -1,0 +1,813 @@
+extends SceneTree
+## Gera os ícones dos itens em assets/ui/icons/items/<id>.png. Arte própria, desenhada por código.
+##
+## Rodar na raiz do projeto:  godot --headless --script tools/icons/build_icons.gd
+## Para refazer só alguns:    godot --headless --script tools/icons/build_icons.gd -- meat hide
+## Depois: godot --headless --import
+
+const Canvas := preload("res://tools/icons/icon_canvas.gd")
+const OUT_DIR: String = "res://assets/ui/icons/items/"
+
+const WOOD := Color("9a6a3c")
+const WOOD_LIGHT := Color("c79a5e")
+const BARK := Color("6e4a2c")
+const STRAW := Color("d9b04c")
+const STRAW_DARK := Color("a87f2c")
+const LEAF := Color("5e8a34")
+const LEAF_LIGHT := Color("8db04a")
+const STONE := Color("8d8a82")
+const IRON := Color("767d84")
+const LEATHER := Color("8a5a36")
+const HIDE := Color("b88a5a")
+const CLOTH := Color("cbb78a")
+const BONE := Color("e8dfc6")
+const CLAY := Color("b0643c")
+const WATER := Color("5fa8d0")
+const FLAME := Color("e8702a")
+const FLAME_CORE := Color("f8d34a")
+const RED := Color("c23a30")
+const ORANGE := Color("ee8a1e")
+const SOIL := Color("4e3521")
+
+var c: Canvas
+
+
+func _initialize() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
+	var only := OS.get_cmdline_user_args()
+	var count := 0
+	for item in Catalog.get_items():
+		var id := String(item.id)
+		if not only.is_empty() and not only.has(id):
+			continue
+		c = Canvas.new()
+		var method := "_icon_" + id
+		if not has_method(method):
+			print("sem desenho (fica a malha): ", id)
+			continue
+		call(method)
+		var error := c.finish().save_png(OUT_DIR + id + ".png")
+		if error != OK:
+			push_error("Não salvou %s: %s" % [id, error_string(error)])
+		count += 1
+	print(count, " ícones gerados em ", OUT_DIR)
+	quit()
+
+
+# --- Peças repetidas ---
+
+func _leaf(x: float, y: float, length: float, degrees: float, color: Color = LEAF) -> void:
+	var turn := Transform2D(deg_to_rad(degrees), Vector2(x, y))
+	var shape := PackedVector2Array()
+	for p: Vector2 in [Vector2(0, 0), Vector2(0.25, -0.22), Vector2(0.6, -0.24), Vector2(1, 0), Vector2(0.6, 0.24), Vector2(0.25, 0.22)]:
+		shape.append(turn * (p * length))
+	c.part(shape, color)
+	var tip := turn * Vector2(length * 0.75, 0)
+	c.line([x, y, tip.x, tip.y], 1.0, color.darkened(0.4))
+
+
+## Tora deitada, com o topo cortado à esquerda.
+func _log(x0: float, y0: float, x1: float, y1: float, width: float) -> void:
+	c.part(c.seg(x0, y0, x1, y1, width), BARK)
+	var across := width * 0.5
+	var angle := rad_to_deg(Vector2(x1 - x0, y1 - y0).angle())
+	c.part(c.oval(x0, y0, across * 0.66, across, angle), WOOD_LIGHT)
+	c.flat(c.oval(x0, y0, across * 0.3, across * 0.5, angle), WOOD)
+
+
+func _board(values: Array, color: Color = WOOD_LIGHT) -> void:
+	c.part(c.pts(values), color)
+
+
+## Feixe de talos amarrado no meio.
+func _sheaf(stalk: Color, tie: Color, heads: bool) -> void:
+	var tops := [Vector2(10, 10), Vector2(20, 7), Vector2(31, 5), Vector2(43, 7), Vector2(54, 11)]
+	var bottoms := [Vector2(48, 56), Vector2(40, 58), Vector2(32, 59), Vector2(23, 58), Vector2(15, 56)]
+	for i in 5:
+		var mid := Vector2(26 + i * 3, 34)
+		c.group([c.seg(tops[i].x, tops[i].y, mid.x, mid.y, 5.5), c.seg(mid.x, mid.y, bottoms[4 - i].x, bottoms[4 - i].y, 5.5)], stalk.darkened(0.08 * (i % 2)))
+		if heads:
+			c.part(c.oval(tops[i].x, tops[i].y + 1, 3.4, 6.0, -30 + i * 15), stalk.lightened(0.15))
+	c.part(c.seg(23, 34, 41, 34, 8.0), tie)
+
+
+## Cabeça de ferramenta com cabo em diagonal.
+func _handle() -> void:
+	c.part(c.seg(14, 55, 44, 20, 7.0), WOOD)
+	c.line([17, 51, 23, 45], 2.0, LEATHER)
+
+
+func _round_fruit(x: float, y: float, r: float, color: Color) -> void:
+	c.part(c.oval(x, y, r, r), color)
+	c.flat(c.oval(x - r * 0.35, y - r * 0.4, r * 0.22, r * 0.16, -30), color.lightened(0.55))
+
+
+func _bowl(color: Color, content: Color) -> void:
+	c.part(c.pts([6, 32, 58, 32, 52, 49, 42, 57, 22, 57, 12, 49]), color)
+	c.part(c.oval(32, 32, 26, 8), color.lightened(0.12))
+	c.flat(c.oval(32, 32, 21, 5.5), content)
+
+
+func _bottle(liquid: Color, cork: Color) -> void:
+	var glass := Color("c8dccf")
+	c.part(c.pts([26, 12, 38, 12, 38, 24, 50, 34, 52, 50, 45, 58, 19, 58, 12, 50, 14, 34, 26, 24]), glass)
+	c.flat(c.pts([15, 37, 49, 37, 49, 50, 44, 55, 20, 55, 15, 50]), liquid)
+	c.line([15, 37, 49, 37], 1.6, liquid.lightened(0.35))
+	c.line([19, 40, 19, 49], 2.6, Color(1, 1, 1, 0.65))
+	c.part(c.pts([24, 5, 40, 5, 38, 14, 26, 14]), cork)
+
+
+## Pedaço de carne com osso, na cor do ponto.
+func _meat(flesh: Color, fat: Color) -> void:
+	c.group([c.seg(40, 24, 52, 12, 7.0), c.oval(55, 14, 4.6, 4.6), c.oval(50, 9, 4.6, 4.6)], BONE)
+	c.part(c.pts([8, 38, 14, 24, 28, 17, 42, 22, 49, 32, 44, 47, 32, 56, 18, 55, 9, 49]), flesh)
+	c.line([15, 33, 22, 25, 33, 23], 3.0, fat)
+
+
+func _potato_shape(skin: Color) -> void:
+	c.part(c.pts([9, 36, 13, 24, 25, 16, 40, 16, 52, 24, 56, 37, 49, 49, 35, 54, 20, 51]), skin)
+	for at: Vector2 in [Vector2(21, 29), Vector2(38, 24), Vector2(45, 38), Vector2(28, 43)]:
+		c.flat(c.oval(at.x, at.y, 2.6, 1.6, -20), skin.darkened(0.42))
+
+
+func _turnip_shape() -> void:
+	_leaf(32, 22, 20, -125)
+	_leaf(32, 22, 20, -55, LEAF_LIGHT)
+	_leaf(32, 22, 17, -90)
+	c.part(c.pts([14, 30, 20, 21, 32, 18, 44, 21, 50, 30, 47, 43, 37, 50, 33, 61, 29, 50, 17, 43]), Color("ece6da"))
+	c.flat(c.pts([17, 31, 21, 24, 32, 21, 43, 24, 47, 31, 40, 34, 32, 31, 23, 35]), Color("8e418f"))
+
+
+func _corn_shape(kernel: Color) -> void:
+	c.part(c.pts([32, 4, 41, 12, 44, 28, 41, 46, 32, 54, 23, 46, 20, 28, 23, 12]), kernel)
+	for y in [15, 23, 31, 39]:
+		c.line([23, y, 32, y + 2, 41, y], 1.2, kernel.darkened(0.35))
+	c.line([27, 10, 27, 44], 1.2, kernel.darkened(0.35))
+	c.line([36, 10, 36, 44], 1.2, kernel.darkened(0.35))
+	c.part(c.pts([30, 60, 18, 50, 12, 34, 13, 22, 22, 34, 28, 48]), LEAF_LIGHT)
+	c.part(c.pts([34, 60, 46, 50, 52, 34, 51, 22, 42, 34, 36, 48]), LEAF)
+	c.part(c.seg(32, 52, 32, 60, 6.0), LEAF)
+
+
+func _orange_shape() -> void:
+	_round_fruit(32, 36, 22, ORANGE)
+	for at: Vector2 in [Vector2(40, 42), Vector2(33, 47), Vector2(45, 33), Vector2(25, 41)]:
+		c.dot(at.x, at.y, 1.2, ORANGE.darkened(0.25))
+	c.part(c.seg(32, 16, 31, 9, 4.0), BARK)
+	_leaf(33, 13, 21, -12)
+
+
+# --- Matérias-primas ---
+
+func _icon_wood() -> void:
+	_log(15, 25, 51, 15, 15)
+	_log(13, 43, 52, 36, 16)
+	_log(19, 54, 50, 52, 10)
+
+
+func _icon_plank() -> void:
+	for i in 3:
+		var y := 8 + i * 17
+		var x := 4 + (i % 2) * 5
+		_board([x, y + 4, x + 50, y, x + 52, y + 13, x + 2, y + 17], WOOD_LIGHT.darkened(0.06 * i))
+		c.line([x + 8, y + 10, x + 30, y + 8], 1.2, WOOD)
+		c.dot(x + 43, y + 6, 1.8, BARK)
+
+
+func _icon_stone() -> void:
+	c.part(c.pts([6, 44, 10, 30, 22, 22, 35, 27, 39, 45, 29, 55, 13, 53]), STONE.darkened(0.1))
+	c.part(c.pts([24, 26, 33, 12, 48, 11, 58, 24, 55, 42, 42, 48, 28, 40]), STONE.lightened(0.08))
+	c.line([36, 18, 43, 27, 41, 34], 1.4, STONE.darkened(0.4))
+	c.part(c.pts([34, 50, 40, 42, 52, 44, 55, 53, 45, 58, 36, 57]), STONE)
+
+
+func _icon_flint() -> void:
+	var color := Color("4a5058")
+	c.part(c.pts([46, 5, 53, 22, 47, 40, 34, 58, 18, 49, 12, 34, 22, 20]), color)
+	c.flat(c.pts([46, 8, 38, 28, 22, 23]), color.lightened(0.32))
+	c.flat(c.pts([38, 28, 47, 39, 34, 55]), color.lightened(0.14))
+	c.line([46, 7, 38, 28, 22, 22], 1.2, Color("c9d4dc"))
+	c.line([38, 28, 34, 55], 1.2, Color("aab6c0"))
+
+
+func _icon_fiber() -> void:
+	var green := Color("7ea03c")
+	for blade: Array in [[20, 46, 9, 26, 7, 10], [27, 46, 22, 24, 24, 5], [34, 46, 36, 22, 43, 5], [40, 46, 49, 28, 58, 16], [30, 46, 30, 28, 33, 14]]:
+		c.group(c.path(blade, 5.0), green)
+		green = green.lightened(0.06)
+	for blade: Array in [[30, 46, 20, 58], [34, 46, 34, 59], [37, 46, 47, 57]]:
+		c.group(c.path(blade, 5.0), Color("6b8a34"))
+	c.part(c.seg(22, 45, 42, 45, 8.0), HIDE)
+
+
+func _icon_thatch() -> void:
+	_sheaf(STRAW, LEATHER, false)
+
+
+func _icon_hide() -> void:
+	c.part(c.pts([10, 8, 21, 14, 32, 10, 43, 14, 54, 8, 57, 20, 50, 27, 51, 39, 59, 51, 50, 57, 40, 51, 32, 55, 24, 51, 14, 57, 5, 51, 13, 39, 14, 27, 7, 20]), HIDE)
+	c.flat(c.pts([21, 22, 32, 19, 43, 22, 42, 40, 32, 45, 22, 40]), HIDE.lightened(0.14))
+	for at: Vector2 in [Vector2(26, 27), Vector2(37, 31), Vector2(30, 38)]:
+		c.flat(c.oval(at.x, at.y, 3, 2, 25), HIDE.darkened(0.22))
+
+
+func _icon_charcoal() -> void:
+	var coal := Color("34302d")
+	c.part(c.pts([7, 44, 12, 32, 24, 29, 33, 39, 30, 52, 16, 56]), coal)
+	c.part(c.pts([22, 25, 31, 10, 46, 12, 50, 28, 38, 36, 27, 34]), coal.lightened(0.08))
+	c.part(c.pts([32, 40, 44, 32, 57, 39, 56, 52, 43, 58, 33, 52]), coal)
+	for l: Array in [[31, 15, 40, 19, 43, 27], [13, 40, 21, 38, 25, 47], [40, 43, 49, 42, 50, 50]]:
+		c.line(l, 1.4, Color("7b746d"))
+	c.dot(31, 46, 2.0, FLAME)
+	c.dot(38, 28, 1.4, FLAME_CORE)
+
+
+func _icon_dung() -> void:
+	var brown := Color("6b4520")
+	c.part(c.oval(32, 47, 25, 10), brown)
+	c.part(c.oval(31, 36, 18, 9), brown.lightened(0.07))
+	c.part(c.oval(33, 26, 12, 8), brown.lightened(0.12))
+	c.part(c.pts([27, 22, 33, 10, 41, 16, 36, 23]), brown.lightened(0.16))
+	for x in [14, 46]:
+		c.line([x, 24, x - 3, 18, x + 1, 13, x - 2, 7], 2.2, Color("a9b85a"))
+
+
+func _icon_fertilizer() -> void:
+	c.part(c.pts([17, 20, 47, 20, 55, 48, 49, 58, 15, 58, 9, 48]), CLOTH.darkened(0.12))
+	c.part(c.oval(32, 20, 17, 6), CLOTH)
+	c.part(c.pts([18, 20, 25, 12, 33, 10, 42, 13, 46, 20, 32, 23]), SOIL)
+	c.part(c.seg(32, 45, 32, 33, 3.5), LEAF)
+	_leaf(32, 36, 13, -158, LEAF_LIGHT)
+	_leaf(32, 34, 13, -28, LEAF_LIGHT)
+	c.line([22, 49, 42, 49], 2.0, SOIL)
+
+
+func _icon_herb() -> void:
+	c.group(c.path([32, 59, 31, 38, 34, 20], 3.6), Color("3f6630"))
+	var sick := Color("4f7a3a")
+	_leaf(31, 49, 23, -160, sick)
+	_leaf(31, 41, 23, -22, sick.lightened(0.1))
+	_leaf(31, 31, 20, -152, sick.lightened(0.05))
+	_leaf(32, 27, 18, -35, sick)
+	for at: Vector2 in [Vector2(34, 15), Vector2(27, 12), Vector2(40, 10)]:
+		_round_fruit(at.x, at.y, 5, Color("6b2a70"))
+
+
+func _icon_gunpowder() -> void:
+	c.part(c.pts([9, 54, 20, 42, 32, 36, 44, 42, 55, 54, 44, 59, 20, 59]), Color("4a474a"))
+	for at: Vector2 in [Vector2(22, 51), Vector2(31, 44), Vector2(38, 52), Vector2(45, 50), Vector2(29, 55)]:
+		c.dot(at.x, at.y, 1.6, Color("9a9498"))
+	c.part(c.pts([32, 5, 36, 18, 48, 12, 41, 24, 51, 29, 38, 29, 32, 34, 27, 27, 14, 30, 23, 22, 17, 12, 28, 18]), FLAME)
+	c.flat(c.pts([32, 15, 35, 22, 41, 24, 35, 27, 32, 30, 29, 25, 23, 25, 29, 22]), FLAME_CORE)
+
+
+func _icon_cement_paste() -> void:
+	c.part(c.pts([13, 26, 51, 26, 47, 58, 17, 58]), WOOD)
+	c.line([15, 44, 49, 44], 3.0, IRON)
+	c.part(c.oval(32, 26, 19, 7), Color("b9b4aa"))
+	c.part(c.pts([22, 25, 27, 17, 38, 16, 43, 24, 33, 28]), Color("c6c1b6"))
+	c.part(c.seg(36, 22, 51, 7, 5.0), WOOD_LIGHT)
+
+
+func _icon_match() -> void:
+	# Um fósforo apagado atrás e um aceso na frente.
+	c.part(c.seg(20, 58, 52, 36, 6.0), WOOD_LIGHT)
+	c.part(c.oval(52, 36, 8.0, 6.0, -35), RED)
+	c.part(c.seg(9, 55, 33, 27, 6.5), WOOD_LIGHT)
+	c.part(c.pts([36, 2, 44, 12, 46, 22, 40, 30, 31, 29, 27, 21, 31, 17, 32, 9]), FLAME)
+	c.flat(c.pts([37, 13, 41, 21, 37, 27, 32, 23]), FLAME_CORE)
+	c.part(c.oval(34, 27, 6.0, 8.0, 40), Color("5a1e16"))
+
+
+func _icon_narcotic() -> void:
+	_bottle(Color("7a3f8f"), WOOD)
+	c.part(c.oval(32, 46, 9, 9), BONE)
+	c.line([28, 42, 36, 42, 28, 50, 36, 50], 2.2, Color("4a2358"))
+
+
+func _icon_memory_tea() -> void:
+	c.group(c.path([47, 34, 56, 36, 55, 46, 45, 49], 5.0), CLAY)
+	c.part(c.pts([9, 30, 49, 30, 45, 50, 37, 58, 21, 58, 13, 50]), CLAY)
+	c.part(c.oval(29, 30, 20, 6), CLAY.lightened(0.15))
+	c.flat(c.oval(29, 30, 15.5, 4), Color("4fae9a"))
+	for x in [22, 36]:
+		c.line([x, 22, x + 4, 17, x, 11, x + 4, 5], 2.6, Color("bfe8da"))
+	_leaf(22, 45, 14, -10, LEAF_LIGHT)
+
+
+func _icon_compy_egg() -> void:
+	c.part(c.pts([32, 6, 41, 10, 48, 21, 52, 35, 50, 47, 42, 56, 32, 59, 22, 56, 14, 47, 12, 35, 16, 21, 23, 10]), Color("e4d9b4"))
+	for at: Vector3 in [Vector3(26, 22, 3.2), Vector3(40, 30, 4.0), Vector3(23, 40, 4.4), Vector3(37, 47, 3.0), Vector3(34, 15, 2.0)]:
+		c.dot(at.x, at.y, at.z, Color("8a9a54"))
+
+
+# --- Comida ---
+
+func _icon_red_berry() -> void:
+	_leaf(32, 16, 22, -160)
+	_leaf(32, 16, 22, -15)
+	c.line([32, 16, 20, 34], 2.0, BARK)
+	c.line([32, 16, 44, 33], 2.0, BARK)
+	_round_fruit(20, 39, 13, RED)
+	_round_fruit(44, 38, 13, RED)
+	_round_fruit(33, 48, 13, RED.lightened(0.06))
+
+
+func _icon_lilac_berry() -> void:
+	var lilac := Color("9566c4")
+	c.part(c.seg(32, 14, 34, 5, 3.5), BARK)
+	_leaf(33, 9, 19, -8)
+	for at: Vector2 in [Vector2(21, 21), Vector2(33, 19), Vector2(45, 22), Vector2(26, 32), Vector2(39, 32), Vector2(21, 37), Vector2(32, 43), Vector2(44, 40), Vector2(33, 54)]:
+		_round_fruit(at.x, at.y, 8, lilac)
+
+
+func _icon_yellow_berry() -> void:
+	var gold := Color("e6b81e")
+	c.group(c.path([20, 22, 32, 10, 46, 24], 3.0), BARK)
+	_leaf(32, 10, 22, 8)
+	c.part(c.oval(20, 39, 10.5, 18, 15), gold)
+	c.flat(c.oval(16, 32, 2.4, 4, 15), gold.lightened(0.55))
+	c.part(c.oval(45, 40, 10.5, 18, -15), gold.lightened(0.08))
+	c.flat(c.oval(41, 33, 2.4, 4, -15), gold.lightened(0.6))
+
+
+func _icon_meat() -> void:
+	_meat(Color("c4453f"), Color("f0d9cc"))
+
+
+func _icon_meat_cooked() -> void:
+	_meat(Color("96511f"), Color("d99a4a"))
+	for l: Array in [[18, 49, 36, 31], [27, 53, 43, 37], [13, 42, 24, 31]]:
+		c.line(l, 3.0, Color("47230d"))
+
+
+func _icon_meat_rotten() -> void:
+	_meat(Color("7d8248"), Color("b5ad7a"))
+	for at: Vector3 in [Vector3(20, 40, 4.5), Vector3(36, 32, 3.5), Vector3(31, 48, 3.0)]:
+		c.dot(at.x, at.y, at.z, Color("44502a"))
+	c.part(c.oval(11, 13, 5, 3.4, -20), Color("33332e"))
+	c.flat(c.oval(9, 8, 3, 2, 40), Color("dfe6e4"))
+	c.flat(c.oval(15, 8, 3, 2, -40), Color("dfe6e4"))
+
+
+func _icon_turnip() -> void:
+	_turnip_shape()
+
+
+func _icon_potato() -> void:
+	_potato_shape(Color("c49656"))
+
+
+func _icon_potato_baked() -> void:
+	_potato_shape(Color("8a5426"))
+	c.part(c.pts([17, 30, 26, 24, 33, 29, 41, 23, 49, 31, 40, 38, 32, 35, 24, 38]), Color("f4d67c"))
+	c.part(c.pts([28, 28, 36, 26, 38, 32, 30, 34]), Color("fbe9a0"))
+	for x in [23, 41]:
+		c.line([x, 17, x + 4, 12, x, 6], 2.4, BONE)
+
+
+func _icon_corn_ear() -> void:
+	_corn_shape(Color("f4c828"))
+
+
+func _icon_corn_roasted() -> void:
+	_corn_shape(Color("c98a1c"))
+	for at: Vector3 in [Vector3(28, 18, 3.2), Vector3(37, 27, 3.6), Vector3(29, 36, 3.0), Vector3(36, 42, 2.6)]:
+		c.dot(at.x, at.y, at.z, Color("4c2a0e"))
+	c.line([48, 17, 52, 12, 48, 6], 2.4, BONE)
+
+
+func _icon_orange() -> void:
+	_orange_shape()
+
+
+func _icon_stew() -> void:
+	for x in [22, 40]:
+		c.line([x, 23, x + 4, 17, x, 11, x + 4, 5], 2.6, BONE)
+	_bowl(WOOD, Color("a85a22"))
+	c.part(c.oval(22, 30, 6, 4), Color("e8c060"))
+	c.part(c.oval(35, 31, 6, 4), Color("7c3018"))
+	c.part(c.oval(45, 29, 4.5, 3.5), LEAF_LIGHT)
+
+
+func _icon_ration_herbivore() -> void:
+	_leaf(30, 34, 28, -140)
+	_leaf(32, 32, 28, -92, LEAF_LIGHT)
+	_leaf(34, 34, 28, -40)
+	_bowl(Color("5c7c3a"), Color("3f5a22"))
+	_leaf(32, 47, 16, -150, LEAF_LIGHT)
+	_leaf(32, 47, 16, -30, LEAF_LIGHT)
+
+
+func _icon_ration_carnivore() -> void:
+	c.group([c.seg(36, 26, 50, 10, 6.0), c.oval(52, 12, 4, 4), c.oval(48, 7, 4, 4)], BONE)
+	c.part(c.oval(27, 26, 16, 11, -15), Color("c4453f"))
+	c.line([17, 25, 26, 20, 35, 21], 2.4, Color("f0d9cc"))
+	_bowl(Color("8c3a2c"), Color("5a1e16"))
+	c.part(c.pts([22, 42, 27, 52, 30, 43]), BONE)
+	c.part(c.pts([34, 43, 37, 52, 42, 42]), BONE)
+
+
+# --- Sementes: saquinho com o desenho da planta na frente ---
+
+func _seed_bag(crop: Callable, seed_color: Color, tie: Color) -> void:
+	c.part(c.pts([17, 17, 39, 17, 49, 34, 50, 50, 43, 57, 13, 57, 6, 50, 7, 34]), CLOTH)
+	c.part(c.pts([15, 4, 22, 8, 28, 3, 35, 8, 41, 4, 38, 18, 18, 18]), CLOTH.darkened(0.1))
+	c.part(c.seg(17, 17, 39, 17, 5.0), tie)
+	c.xf = Transform2D(0.0, Vector2(0.54, 0.54), 0.0, Vector2(29, 24))
+	crop.call()
+	c.xf = Transform2D.IDENTITY
+	for at: Vector2 in [Vector2(10, 58), Vector2(19, 59), Vector2(14, 53)]:
+		c.part(c.oval(at.x, at.y, 5, 3.6, -30), seed_color)
+
+
+func _icon_seed_potato() -> void:
+	_seed_bag(_potato_shape.bind(Color("b9813f")), Color("d8ab6a"), BARK)
+
+
+func _icon_seed_turnip() -> void:
+	_seed_bag(_turnip_shape, Color("a860b0"), Color("8e418f"))
+
+
+func _icon_seed_corn() -> void:
+	_seed_bag(_corn_shape.bind(Color("f4c828")), Color("f4c828"), LEAF)
+
+
+func _icon_seed_orange() -> void:
+	_seed_bag(_orange_shape, Color("f3e2a8"), ORANGE)
+
+
+# --- Ferramentas, armas e equipamento ---
+
+func _icon_axe() -> void:
+	_handle()
+	c.part(c.pts([30, 17, 38, 8, 46, 7, 49, 18, 58, 24, 56, 34, 46, 39, 43, 29, 36, 24]), IRON)
+	c.line([56, 26, 54, 33, 47, 37], 2.0, Color("dce3e8"))
+	c.part(c.seg(36, 17, 46, 27, 5.0), LEATHER)
+
+
+func _icon_pickaxe() -> void:
+	_handle()
+	c.part(c.pts([14, 11, 30, 7, 45, 12, 54, 21, 58, 37, 55, 49, 50, 35, 44, 27, 36, 20, 26, 15]), IRON)
+	c.part(c.seg(38, 17, 47, 26, 6.0), LEATHER)
+
+
+func _icon_bow() -> void:
+	c.group(c.path([14, 8, 29, 9, 43, 16, 52, 27, 55, 40, 56, 52], 6.0), WOOD)
+	c.line([14, 9, 56, 52], 1.8, BONE)
+	c.part(c.seg(40, 15, 51, 27, 8.0), LEATHER)
+
+
+func _arrow(head: Color, feather: Color, pointed: bool) -> void:
+	c.part(c.seg(13, 51, 46, 18, 4.0), WOOD_LIGHT)
+	c.part(c.pts([8, 45, 19, 42, 24, 40, 17, 49]), feather)
+	c.part(c.pts([19, 56, 22, 45, 24, 40, 15, 47]), feather.darkened(0.15))
+	if pointed:
+		c.part(c.pts([59, 5, 53, 25, 47, 18, 39, 11]), head)
+	else:
+		c.part(c.oval(48, 16, 10, 7, -45), head)
+		c.part(c.pts([52, 12, 60, 4, 55, 16]), IRON)
+
+
+func _icon_arrow() -> void:
+	_arrow(Color("7b838c"), RED, true)
+
+
+func _icon_arrow_sleep() -> void:
+	_arrow(Color("8a4aa8"), Color("9a62c4"), false)
+	c.line([9, 9, 20, 9, 9, 20, 20, 20], 3.0, Color("cdb2f0"))
+	c.line([24, 22, 31, 22, 24, 29, 31, 29], 2.4, Color("cdb2f0"))
+
+
+func _icon_canteen() -> void:
+	c.group(c.path([20, 27, 10, 14, 26, 6, 50, 12, 46, 28], 3.6), BARK)
+	c.part(c.seg(32, 21, 32, 12, 10.0), WOOD)
+	c.part(c.oval(32, 40, 21, 19), LEATHER)
+	c.part(c.oval(32, 40, 13, 12), LEATHER.lightened(0.14))
+	c.part(c.pts([32, 31, 38, 41, 36, 47, 28, 47, 26, 41]), WATER)
+
+
+func _icon_shirt_fiber() -> void:
+	var cloth := Color("b9c078")
+	c.part(c.pts([22, 8, 32, 14, 42, 8, 56, 17, 61, 31, 50, 36, 47, 29, 48, 57, 16, 57, 17, 29, 14, 36, 3, 31, 8, 17]), cloth)
+	c.line([26, 11, 32, 24, 38, 11], 2.4, cloth.darkened(0.4))
+	c.line([17, 46, 47, 46], 4.0, LEATHER)
+
+
+func _icon_pants_fiber() -> void:
+	var cloth := Color("a89464")
+	c.part(c.pts([15, 6, 49, 6, 55, 56, 39, 59, 32, 28, 25, 59, 9, 56]), cloth)
+	c.part(c.pts([15, 6, 49, 6, 50, 15, 14, 15]), LEATHER)
+	c.line([32, 16, 32, 28], 1.8, cloth.darkened(0.4))
+	c.line([12, 49, 24, 51], 2.0, cloth.darkened(0.35))
+	c.line([40, 51, 52, 49], 2.0, cloth.darkened(0.35))
+
+
+func _icon_boots_thatch() -> void:
+	for offset: Vector2 in [Vector2(18, -5), Vector2(0, 5)]:
+		c.xf = Transform2D(0.0, offset)
+		c.part(c.pts([10, 12, 26, 12, 27, 36, 39, 41, 41, 52, 9, 52]), STRAW)
+		c.part(c.pts([8, 50, 42, 50, 40, 56, 10, 56]), BARK)
+		c.part(c.pts([8, 9, 28, 9, 28, 18, 8, 18]), STRAW_DARK)
+		c.line([12, 27, 24, 31], 2.0, LEATHER)
+		c.line([12, 37, 24, 33], 2.0, LEATHER)
+	c.xf = Transform2D.IDENTITY
+
+
+func _icon_shield_wood() -> void:
+	c.part(c.pts([9, 9, 32, 5, 55, 9, 54, 34, 45, 50, 32, 60, 19, 50, 10, 34]), IRON)
+	c.part(c.pts([14, 13, 32, 10, 50, 13, 49, 33, 42, 46, 32, 54, 22, 46, 15, 33]), WOOD)
+	c.line([24, 13, 24, 45], 1.6, BARK)
+	c.line([40, 13, 40, 45], 1.6, BARK)
+	c.part(c.oval(32, 29, 8, 8), IRON.lightened(0.1))
+
+
+# --- Selas: a mesma sela, manta e marca de cada espécie ---
+
+func _saddle(blanket: Color) -> void:
+	c.part(c.pts([7, 34, 57, 34, 60, 52, 45, 49, 32, 54, 19, 49, 4, 52]), blanket)
+	c.part(c.pts([9, 20, 18, 18, 25, 29, 40, 29, 48, 15, 56, 19, 52, 37, 41, 43, 22, 43, 12, 36]), LEATHER)
+	c.group(c.path([32, 42, 32, 56], 4.0), BARK)
+	c.part(c.oval(32, 57, 6, 4.5), IRON)
+
+
+func _icon_saddle_triceratops() -> void:
+	_saddle(Color("5f7f3a"))
+	c.part(c.pts([20, 26, 23, 6, 28, 25]), BONE)
+	c.part(c.pts([36, 25, 41, 6, 44, 26]), BONE)
+	c.part(c.pts([28, 27, 32, 15, 36, 27]), BONE)
+
+
+func _icon_saddle_stegosaurus() -> void:
+	_saddle(Color("8c5a2a"))
+	for plate: Array in [[18, 26, 15, 13, 23, 8, 28, 24], [27, 27, 26, 9, 35, 3, 39, 25], [38, 26, 40, 14, 47, 10, 46, 26]]:
+		c.part(c.pts(plate), Color("d9702c"))
+
+
+func _icon_saddle_parasaurolophus() -> void:
+	_saddle(Color("3d7f8c"))
+	c.group(c.path([37, 27, 33, 16, 24, 9, 11, 7], 6.5), Color("5fb0b8"))
+
+
+func _icon_saddle_carnotaurus() -> void:
+	_saddle(Color("8c332a"))
+	c.group(c.path([28, 27, 22, 19, 19, 7], 6.0), BONE)
+	c.group(c.path([37, 27, 43, 19, 46, 7], 6.0), BONE)
+
+
+# --- Peças da grade: palha e madeira com a mesma forma ---
+
+func _weave(thatch: bool, values: Array) -> void:
+	for l: Array in values:
+		c.line(l, 1.6, STRAW_DARK if thatch else BARK)
+
+
+func _floor(thatch: bool) -> void:
+	var color := STRAW if thatch else WOOD_LIGHT
+	c.part(c.pts([4, 32, 32, 46, 32, 56, 4, 42]), color.darkened(0.3))
+	c.part(c.pts([60, 32, 32, 46, 32, 56, 60, 42]), color.darkened(0.42))
+	c.part(c.pts([4, 32, 32, 16, 60, 32, 32, 46]), color)
+	_weave(thatch, [[13, 27, 41, 41], [22, 22, 50, 37]])
+	if thatch:
+		_weave(true, [[18, 38, 45, 23], [30, 43, 55, 29], [9, 34, 33, 20]])
+
+
+func _wall_panel(thatch: bool) -> void:
+	if thatch:
+		c.part(c.pts([8, 12, 56, 12, 56, 56, 8, 56]), STRAW)
+		for x in [15, 23, 32, 41, 49]:
+			_weave(true, [[x, 15, x - 1, 53]])
+		c.part(c.seg(8, 24, 56, 24, 5.0), BARK)
+		c.part(c.seg(8, 45, 56, 45, 5.0), BARK)
+	else:
+		for i in 4:
+			c.part(c.pts([8 + i * 12, 10, 20 + i * 12, 10, 20 + i * 12, 56, 8 + i * 12, 56]), WOOD_LIGHT.darkened(0.07 * (i % 2)))
+		c.part(c.seg(8, 18, 56, 18, 6.0), BARK)
+		c.part(c.seg(8, 48, 56, 48, 6.0), BARK)
+
+
+func _door(thatch: bool) -> void:
+	_wall_panel(thatch)
+	c.part(c.pts([20, 58, 20, 27, 26, 21, 38, 21, 44, 27, 44, 58]), BARK)
+	c.part(c.pts([24, 56, 24, 29, 28, 25, 36, 25, 40, 29, 40, 56]), STRAW_DARK if thatch else WOOD)
+	c.line([32, 28, 32, 54], 1.4, BARK)
+	c.dot(36, 41, 2.4, Color("e0c26a"))
+
+
+func _roof(thatch: bool) -> void:
+	var color := STRAW if thatch else WOOD
+	c.part(c.pts([14, 36, 50, 36, 50, 56, 14, 56]), Color("5a4636"))
+	c.part(c.pts([32, 6, 61, 36, 57, 43, 32, 19, 7, 43, 3, 36]), color)
+	c.part(c.pts([32, 19, 52, 39, 12, 39]), color.darkened(0.2))
+	_weave(thatch, [[26, 15, 10, 33], [38, 15, 54, 33], [32, 24, 32, 37]])
+	if thatch:
+		for x in [8, 15, 49, 56]:
+			c.line([x, 38, x, 47], 2.0, STRAW)
+
+
+func _icon_kit_thatch_floor() -> void:
+	_floor(true)
+
+
+func _icon_kit_thatch_wall() -> void:
+	_wall_panel(true)
+
+
+func _icon_kit_thatch_door() -> void:
+	_door(true)
+
+
+func _icon_kit_thatch_roof() -> void:
+	_roof(true)
+
+
+func _icon_kit_wood_floor() -> void:
+	_floor(false)
+
+
+func _icon_kit_wood_wall() -> void:
+	_wall_panel(false)
+
+
+func _icon_kit_wood_door() -> void:
+	_door(false)
+
+
+func _icon_kit_wood_roof() -> void:
+	_roof(false)
+
+
+func _icon_kit_wood_column() -> void:
+	c.part(c.pts([24, 12, 40, 12, 40, 52, 24, 52]), WOOD_LIGHT)
+	c.line([29, 16, 29, 48], 1.4, WOOD)
+	c.line([35, 22, 35, 50], 1.4, WOOD)
+	c.part(c.pts([16, 4, 48, 4, 48, 14, 16, 14]), WOOD)
+	c.part(c.pts([16, 50, 48, 50, 48, 60, 16, 60]), WOOD)
+
+
+func _icon_kit_wood_fence() -> void:
+	for x in [10, 25, 40, 55]:
+		c.part(c.pts([x - 5, 56, x - 5, 20, x, 11, x + 5, 20, x + 5, 56]), WOOD_LIGHT)
+	c.part(c.seg(4, 29, 60, 29, 6.0), BARK)
+	c.part(c.seg(4, 45, 60, 45, 6.0), BARK)
+
+
+## Portão de duas folhas: o médio é baixo; o gigante ocupa o ícone todo e tem torres.
+func _gate(top: float, left: float) -> void:
+	var right := 64.0 - left
+	c.part(c.pts([left, top + 6, 31, top, 31, 56, left, 56]), WOOD_LIGHT)
+	c.part(c.pts([33, top, right, top + 6, right, 56, 33, 56]), WOOD_LIGHT.darkened(0.08))
+	c.line([left + 3, 52, 28, top + 9], 3.4, BARK)
+	c.line([right - 3, 52, 36, top + 9], 3.4, BARK)
+	c.dot(28, (top + 56) / 2.0, 2.2, IRON)
+	c.dot(36, (top + 56) / 2.0, 2.2, IRON)
+
+
+func _icon_kit_wood_gate() -> void:
+	_gate(24, 9)
+	c.part(c.pts([3, 24, 11, 24, 11, 58, 3, 58]), BARK)
+	c.part(c.pts([53, 24, 61, 24, 61, 58, 53, 58]), BARK)
+
+
+func _icon_kit_wood_gate_giant() -> void:
+	_gate(14, 11)
+	c.part(c.pts([3, 8, 13, 8, 13, 60, 3, 60]), STONE)
+	c.part(c.pts([51, 8, 61, 8, 61, 60, 51, 60]), STONE)
+	c.part(c.seg(5, 9, 59, 9, 8.0), BARK)
+	c.part(c.pts([28, 8, 26, 2, 32, 5, 38, 2, 36, 8]), BONE)
+
+
+func _icon_kit_wood_stairs() -> void:
+	c.part(c.pts([8, 56, 8, 45, 19, 45, 19, 34, 30, 34, 30, 23, 41, 23, 41, 12, 56, 12, 56, 56]), WOOD)
+	for step: Array in [[8, 45, 19], [19, 34, 30], [30, 23, 41], [41, 12, 56]]:
+		c.part(c.seg(step[0], step[1], step[2], step[1], 6.0), WOOD_LIGHT)
+
+
+func _icon_kit_wood_stairs_wide() -> void:
+	for i in 4:
+		var y := 12 + i * 12
+		var half := 14 + i * 5
+		c.part(c.pts([32 - half, y, 32 + half, y, 32 + half, y + 6, 32 - half, y + 6]), WOOD_LIGHT)
+		c.part(c.pts([32 - half, y + 6, 32 + half, y + 6, 32 + half, y + 12, 32 - half, y + 12]), BARK)
+
+
+# --- Estações e móveis ---
+
+func _icon_kit_campfire() -> void:
+	c.part(c.pts([32, 4, 40, 17, 46, 14, 50, 30, 45, 45, 32, 50, 19, 45, 14, 31, 21, 19, 25, 26]), FLAME)
+	c.part(c.pts([32, 22, 39, 34, 38, 44, 32, 47, 25, 43, 26, 33]), FLAME_CORE)
+	_log(9, 46, 52, 57, 9)
+	_log(55, 46, 12, 57, 9)
+
+
+func _icon_kit_feeder() -> void:
+	for blade: Array in [[20, 34, 12, 16], [27, 34, 26, 10], [34, 34, 36, 8], [41, 34, 46, 12], [46, 34, 55, 20]]:
+		c.group(c.path(blade, 5.0), LEAF_LIGHT)
+	c.part(c.pts([4, 30, 60, 30, 52, 49, 12, 49]), WOOD)
+	c.part(c.seg(5, 30, 59, 30, 6.0), WOOD_LIGHT)
+	c.part(c.seg(15, 46, 11, 58, 6.0), BARK)
+	c.part(c.seg(49, 46, 53, 58, 6.0), BARK)
+
+
+func _icon_kit_sawmill() -> void:
+	var teeth := PackedVector2Array()
+	for i in 24:
+		var radius := 24.0 if i % 2 == 0 else 18.0
+		teeth.append(Vector2(32, 27) + Vector2.from_angle(TAU * i / 24.0) * radius)
+	c.part(teeth, IRON.lightened(0.15))
+	c.part(c.oval(32, 27, 6, 6), BARK)
+	_log(11, 49, 53, 49, 17)
+
+
+func _icon_kit_henhouse() -> void:
+	c.part(c.oval(32, 43, 29, 15), STRAW_DARK)
+	c.part(c.oval(32, 38, 21, 7), SOIL)
+	for at: Vector3 in [Vector3(22, 30, -15), Vector3(42, 30, 15), Vector3(32, 27, 0)]:
+		c.part(c.oval(at.x, at.y, 8, 11, at.z), BONE)
+	c.group(c.path([4, 39, 14, 49, 32, 52, 50, 49, 60, 39], 7.0), STRAW)
+	for l: Array in [[9, 44, 20, 55], [24, 54, 36, 47], [40, 55, 52, 45], [16, 48, 30, 56]]:
+		c.line(l, 1.8, STRAW_DARK)
+
+
+func _icon_kit_cooking_pot() -> void:
+	var pot := Color("4a4c52")
+	c.group(c.path([12, 27, 14, 8, 32, 4, 50, 8, 52, 27], 3.4), IRON)
+	c.part(c.pts([9, 27, 55, 27, 58, 40, 50, 53, 38, 57, 26, 57, 14, 53, 6, 40]), pot)
+	c.part(c.oval(32, 27, 25, 7.5), pot.lightened(0.2))
+	c.flat(c.oval(32, 27, 19, 4.6), Color("a85a22"))
+	c.dot(25, 25, 3.2, Color("e8c060"))
+	c.dot(38, 27, 2.6, LEAF_LIGHT)
+	c.part(c.seg(16, 53, 12, 60, 5.0), pot)
+	c.part(c.seg(48, 53, 52, 60, 5.0), pot)
+
+
+func _icon_kit_pestle() -> void:
+	c.part(c.seg(30, 34, 52, 8, 10.0), WOOD_LIGHT)
+	c.part(c.pts([8, 30, 56, 30, 50, 47, 41, 52, 43, 59, 21, 59, 23, 52, 14, 47]), STONE)
+	c.part(c.oval(32, 30, 24, 7), STONE.lightened(0.15))
+	c.flat(c.oval(32, 30, 18, 4.4), STONE.darkened(0.4))
+	c.part(c.seg(31, 31, 37, 24, 10.0), WOOD_LIGHT)
+
+
+func _icon_kit_rustic_workbench() -> void:
+	c.part(c.seg(14, 36, 11, 58, 7.0), BARK)
+	c.part(c.seg(50, 36, 53, 58, 7.0), BARK)
+	c.part(c.seg(13, 49, 51, 49, 4.0), BARK)
+	c.part(c.pts([4, 28, 60, 28, 60, 39, 4, 39]), WOOD_LIGHT)
+	c.part(c.seg(14, 26, 28, 9, 4.5), WOOD)
+	c.part(c.pts([21, 6, 32, 7, 37, 17, 31, 19]), IRON)
+	c.part(c.pts([38, 19, 56, 19, 56, 28, 38, 28]), STONE)
+
+
+func _icon_kit_sleeping_bag() -> void:
+	c.part(c.pts([8, 26, 44, 9, 57, 33, 21, 53]), Color("6e7f48"))
+	c.part(c.pts([40, 11, 44, 9, 57, 33, 53, 35]), Color("a89464"))
+	c.part(c.oval(47, 20, 7.5, 12, -27), CLOTH.lightened(0.15))
+	c.line([18, 22, 31, 46], 3.4, LEATHER)
+	c.line([29, 17, 42, 41], 3.4, LEATHER)
+	c.part(c.oval(15, 40, 10, 14, -27), Color("8a9a5c"))
+	c.line([15, 40, 18, 36, 14, 33, 9, 38, 13, 47, 20, 45], 1.6, Color("4d5a30"))
+
+
+func _icon_kit_wood_bed() -> void:
+	c.part(c.seg(8, 14, 8, 56, 8.0), BARK)
+	c.part(c.seg(57, 32, 57, 56, 7.0), BARK)
+	c.part(c.pts([8, 38, 58, 38, 58, 49, 8, 49]), WOOD)
+	c.part(c.pts([11, 29, 56, 31, 57, 40, 11, 40]), CLOTH)
+	c.part(c.oval(19, 28, 9, 6), BONE)
+	c.part(c.pts([29, 29, 56, 31, 57, 42, 29, 42]), Color("a84a36"))
+
+
+func _icon_kit_well() -> void:
+	c.part(c.seg(14, 16, 14, 40, 5.0), WOOD)
+	c.part(c.seg(50, 16, 50, 40, 5.0), WOOD)
+	c.part(c.pts([32, 3, 58, 17, 54, 22, 10, 22, 6, 17]), STRAW)
+	c.line([32, 20, 32, 30], 1.8, BONE)
+	c.part(c.pts([26, 28, 38, 28, 36, 38, 28, 38]), WOOD_LIGHT)
+	c.part(c.pts([9, 39, 55, 39, 53, 59, 11, 59]), STONE)
+	for l: Array in [[10, 49, 54, 49], [24, 40, 24, 48], [42, 40, 42, 48], [33, 50, 33, 58]]:
+		c.line(l, 1.4, STONE.darkened(0.45))
+	c.part(c.oval(32, 39, 23, 5.5), STONE.lightened(0.14))
+	c.flat(c.oval(32, 39, 17, 3.4), WATER)
+
+
+func _icon_kit_garden_bed() -> void:
+	c.part(c.pts([4, 40, 60, 40, 58, 56, 6, 56]), WOOD)
+	c.line([8, 48, 56, 48], 1.6, BARK)
+	c.part(c.pts([7, 40, 14, 33, 24, 37, 32, 33, 42, 37, 51, 33, 57, 40]), SOIL)
+	for x in [16, 32, 48]:
+		c.part(c.seg(x, 35, x, 24, 3.2), LEAF)
+		_leaf(x, 26, 12, -148, LEAF_LIGHT)
+		_leaf(x, 24, 12, -35, LEAF_LIGHT)
+
+
+func _icon_kit_composter() -> void:
+	c.part(c.pts([11, 24, 53, 24, 50, 58, 14, 58]), SOIL)
+	for y in [27, 38, 49]:
+		c.part(c.pts([10, y, 54, y, 54, y + 7, 10, y + 7]), WOOD)
+	c.part(c.seg(11, 22, 14, 59, 5.0), BARK)
+	c.part(c.seg(53, 22, 50, 59, 5.0), BARK)
+	c.part(c.pts([13, 24, 20, 17, 30, 19, 38, 14, 51, 24]), SOIL.lightened(0.1))
+	_leaf(22, 19, 16, -125, LEAF_LIGHT)
+	_leaf(38, 17, 17, -45, LEAF)
+	c.part(c.oval(31, 16, 6, 5), ORANGE)

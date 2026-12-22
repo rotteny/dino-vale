@@ -1,21 +1,27 @@
 class_name ItemIcons
 extends RefCounted
-## Ícones dos itens, gerados em tempo de execução (o projeto não tem arte de ícone).
+## Ícones dos itens.
 ##
-## Para cada item com `world_mesh`, um SubViewport pequeno desenha a malha com câmera
-## e luz fixas, uma única vez. Kit de construção (`placed_scene`) é desenhado como a
-## miniatura da construção pronta: só as malhas da cena, sem scripts nem colisão.
+## Vale a arte desenhada: o campo `icon` do item ou o PNG com o id dele em ICON_DIR
+## (gerado por tools/icons/build_icons.gd). Item sem arte usa a reserva: a malha
+## renderizada em tempo de execução.
+##
+## Na reserva, para cada item com `world_mesh`, um SubViewport pequeno desenha a malha
+## com câmera e luz fixas, uma única vez. Kit de construção (`placed_scene`) é desenhado
+## como a miniatura da construção pronta: só as malhas da cena, sem scripts nem colisão.
 ## O resultado vira uma textura guardada em cache e o viewport é descartado. Item sem
 ## nada para desenhar não tem ícone (devolve null): a interface desenha um quadrado
 ## colorido com as iniciais (veja get_fallback_color/get_initials).
 
+## Pasta dos ícones desenhados.
+const ICON_DIR: String = "res://assets/ui/icons/items/"
 ## Lado do ícone, em pixels.
 const ICON_SIZE: int = 96
 ## Quantas vezes tenta desenhar um ícone que saiu vazio antes de desistir.
 const MAX_BAKE_ATTEMPTS: int = 10
 
-## Uma textura por item. Começa transparente e é preenchida quando o quadro é desenhado.
-static var _cache: Dictionary[ItemData, ImageTexture] = {}
+## Uma textura por item. A da malha começa transparente e é preenchida quando o quadro é desenhado.
+static var _cache: Dictionary[ItemData, Texture2D] = {}
 
 
 ## O ícone do item, ou null se ele não tem o que desenhar. A mesma textura volta nas próximas vezes.
@@ -24,6 +30,10 @@ static func get_icon(item: ItemData) -> Texture2D:
 		return null
 	if _cache.has(item):
 		return _cache[item]
+	var art := get_art(item)
+	if art != null:
+		_cache[item] = art
+		return art
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return null
@@ -35,6 +45,14 @@ static func get_icon(item: ItemData) -> Texture2D:
 	_cache[item] = texture
 	_bake(tree, content, texture)
 	return texture
+
+
+## A arte desenhada do item, ou null (aí vale a malha renderizada).
+static func get_art(item: ItemData) -> Texture2D:
+	if item.icon != null:
+		return item.icon
+	var path := ICON_DIR + String(item.id) + ".png"
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
 ## Cor estável para o quadrado do item sem malha (sai do id).
