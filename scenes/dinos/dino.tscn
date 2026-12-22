@@ -106,6 +106,9 @@ properties/28/replication_mode = 2
 properties/29/path = NodePath("Carcass:chitin_left")
 properties/29/spawn = true
 properties/29/replication_mode = 2
+properties/30/path = NodePath(".:watch_mode")
+properties/30/spawn = true
+properties/30/replication_mode = 2
 
 ; A fome muda a cada quadro e, mandada junto do resto, saia 20 vezes por segundo por dino
 ; (45% da banda com 240 dinos). A barra nao precisa de mais que uma atualizacao a cada 2 s.

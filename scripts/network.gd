@@ -111,6 +111,7 @@ func leave(reason_key: String = "") -> void:
 		get_tree().call_group(WORLD_GROUP, "save_world")
 	LoadingScreen.dismiss(get_tree())
 	last_error_key = reason_key
+	WorldMusic.release_all(get_tree())
 	multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	get_tree().change_scene_to_file(MENU_SCENE)

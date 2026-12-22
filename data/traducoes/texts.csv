@@ -340,7 +340,7 @@ DIR_BACK,atrás,behind
 DIR_BACK_LEFT,atrás e à esquerda,behind and to the left
 DIR_LEFT,à esquerda,to the left
 DIR_FRONT_LEFT,à frente e à esquerda,ahead and to the left
-PROMPT_ALERTS,"Alerta: avisa de animais selvagens a até {m} m","Alert: warns of wild animals within {m} m"
+PROMPT_ALERTS,"Alerta (modo vigilante): avisa de animais selvagens a até {m} m","Alert (watch mode): warns of wild animals within {m} m"
 UI_DINO_COL_ATTRIBUTE,Atributo,Attribute
 UI_DINO_COL_VALUE,Valor,Value
 UI_DINO_POINTS,Pontos,Points
@@ -403,6 +403,10 @@ UI_DINO_MODE,Comportamento: {mode},Behavior: {mode}
 UI_DINO_MODE_DEFENDER,Defensor,Defender
 UI_DINO_MODE_PASSIVE,Passivo,Passive
 UI_DINO_MODE_HINT,Defensor ataca quem ferir você ou seus dinos por perto. Passivo nunca luta.,Defender attacks whoever hurts you or your nearby dinos. Passive never fights.
+UI_DINO_WATCH_ON,Modo vigilante: ligado,Watch mode: on
+UI_DINO_WATCH_OFF,Modo vigilante: desligado,Watch mode: off
+UI_DINO_WATCH_TAG,Modo vigilante,Watch mode
+UI_DINO_WATCH_HINT,"Ligado, avisa de animais selvagens por perto.","While on, warns of wild animals nearby."
 HUD_DISMOUNT_HINT,[{key}] Desmontar,[{key}] Dismount
 HUD_XP_LEVEL,NV. {level},LV. {level}
 HUD_XP_LABEL,XP,XP

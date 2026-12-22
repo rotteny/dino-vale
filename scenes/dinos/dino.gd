@@ -166,6 +166,16 @@ var saddle_level: int = 0:
 ## defensor. Vai pela rede só para a placa; quem decide a briga é o host (Defender).
 var behavior: Defender.Mode = Defender.Mode.DEFENDER
 var defender: Defender
+## Modo vigilante do Parasauro: só com ele ligado o vigia (Sentinel) detecta e avisa. Desligado
+## no dino novo e em save antigo. Quem hospeda altera (pedido do dono, conferido no Sentinel);
+## vai pela rede e pelo save.
+var watch_mode: bool = false:
+	set(value):
+		if value == watch_mode:
+			return
+		watch_mode = value
+		if is_node_ready():
+			_refresh_nameplate()
 ## Regeneração de vida e devorar carcaça (só no host). Spec: docs/specs/regeneracao.md.
 var regeneration: Regeneration
 ## Bônus de casal ativo. Só quem hospeda decide (_refresh_mate, a cada segundo);
@@ -1843,6 +1853,7 @@ func _on_taming_changed() -> void:
 func _refresh_nameplate() -> void:
 	_nameplate_tamed = taming.is_tamed()
 	_nameplate.show_identity(get_title(), genes.sex, has_mate, is_cared, taming.is_tamed(), taming.is_tamed() and behavior == Defender.Mode.DEFENDER)
+	_nameplate.show_watch(taming.is_tamed() and watch_mode)
 
 
 func _is_groggy() -> bool:
@@ -2148,6 +2159,7 @@ func get_save_data() -> Dictionary:
 		"breeding": breeding.get_save_data(),
 		"saddle_level": saddle_level,
 		"behavior": Defender.mode_name(behavior),
+		"watch": watch_mode,
 		"bag": bag.get_save_data() if bag != null else {},
 		"herd": herd.to_dict() if herd != null else {},
 	}
@@ -2190,6 +2202,9 @@ func load_save_data(data: Dictionary) -> void:
 	# Save antigo não tem o modo: o dino volta defensor, como um domado novo.
 	behavior = Defender.mode_from_name(data.get("behavior"))
 	defender.refresh_membership()
+	# Save antigo não tem o modo vigilante: volta desligado. Só vale em domado que tem vigia.
+	var saved_watch: Variant = data.get("watch")
+	watch_mode = saved_watch is bool and saved_watch and species.alert_radius > 0.0 and taming.is_tamed()
 	food = data.get("food", species.max_food)
 	# Save antigo não tem bolsa: ela volta vazia. Depois dos genes, que dão a capacidade.
 	if bag != null:

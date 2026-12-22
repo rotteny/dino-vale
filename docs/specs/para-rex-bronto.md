@@ -135,6 +135,8 @@ Alerta (principal), cuidar de filhotes (secundária) e montaria (confirmada). S�
 
 ### 6.3 Alerta: quem dispara, para quem, o que se vê e ouve
 
+> **Modo vigilante (regra do autor, 2026-12-22):** o Parasauro só detecta dinos com o modo vigilante ligado. Tudo nesta seção, na 6.4 e na 6.7 sobre o alerta vale **somente com o modo ligado**. O dono liga e desliga na tela do dino. Desligado é o padrão (inclusive para Parasauros já domados em saves antigos): não detecta, não avisa, não toca a trompa e não ganha XP de alerta. A placa mostra "Modo vigilante" em texto pequeno quando ligado. Selvagem não alerta o jogador. O cuidado de filhotes e a montaria não dependem do modo.
+
 **Quem dispara:** todo selvagem (não domado, não filhote? ver abaixo) que entra no raio, com `alert_level` > 0. Domados, o próprio Parasaur e dinos de outro dono nunca disparam. O host varre a cada 1 s, só Parasaurs domados, adultos, vivos e acordados.
 
 **Dois níveis (dado `alert_level`):**
