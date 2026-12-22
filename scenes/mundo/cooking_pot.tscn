@@ -5,6 +5,8 @@
 [ext_resource type="Resource" path="res://data/receitas/ration_herbivore.tres" id="3"]
 [ext_resource type="Resource" path="res://data/itens/wood.tres" id="4"]
 [ext_resource type="Script" path="res://scripts/recipe_data.gd" id="5"]
+[ext_resource type="Resource" path="res://data/receitas/ration_herbivore_garden.tres" id="6"]
+[ext_resource type="Resource" path="res://data/receitas/stew.tres" id="7"]
 
 [sub_resource type="SceneReplicationConfig" id="StateConfig"]
 properties/0/path = NodePath(".:cooking")
@@ -58,7 +60,7 @@ collision_layer = 4
 collision_mask = 0
 monitoring = false
 script = ExtResource("1")
-recipes = Array[ExtResource("5")]([ExtResource("2"), ExtResource("3")])
+recipes = Array[ExtResource("5")]([ExtResource("2"), ExtResource("6"), ExtResource("3"), ExtResource("7")])
 fuel_item = ExtResource("4")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]

@@ -36,6 +36,7 @@ var _initial_pickups: Array[Dictionary] = []
 var _player_saves: Dictionary = {}
 var _chat: ChatRelay
 var _garden: GardenManager
+var _dung: DungManager
 ## Morte, sacolinha de pertences e renascimento (só quem hospeda decide).
 var _deaths: DeathManager
 ## Relógio global de estrago (carne apodrece). Só anda no host.
@@ -81,6 +82,12 @@ func _enter_tree() -> void:
 	_garden = GardenManager.new()
 	_garden.name = "GardenManager"
 	add_child(_garden)
+	_dung = DungManager.new()
+	_dung.name = "DungManager"
+	_dung.dinos = $Dinos
+	_dung.pickups = $Pickups
+	_dung.spawn_pickup = spawn_pickup
+	add_child(_dung)
 	$PlayerSpawner.spawn_function = _create_player
 	$DinoSpawner.spawn_function = _create_dino
 	$PickupSpawner.spawn_function = _create_pickup

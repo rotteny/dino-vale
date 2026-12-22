@@ -1,5 +1,8 @@
 [gd_resource type="Resource" script_class="DinoSpecies" format=3]
 
+[ext_resource type="Resource" path="res://data/itens/turnip.tres" id="d_turnip"]
+[ext_resource type="Resource" path="res://data/itens/potato.tres" id="d_potato"]
+[ext_resource type="Resource" path="res://data/itens/corn_ear.tres" id="d_corn_ear"]
 [ext_resource type="Resource" path="res://data/itens/orange.tres" id="20_orange"]
 [ext_resource type="Resource" path="res://data/itens/meat.tres" id="1_meat"]
 [ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
@@ -39,7 +42,7 @@ herd_radius = 20.0
 max_torpor = 70.0
 taming_food = ExtResource("4_lilac")
 diet = &"herbivore"
-diet_foods = Array[ExtResource("1_item")]([ExtResource("4_lilac"), ExtResource("3_red"), ExtResource("4_yellow")])
+diet_foods = Array[ExtResource("1_item")]([ExtResource("4_lilac"), ExtResource("3_red"), ExtResource("4_yellow"), ExtResource("d_turnip"), ExtResource("d_potato"), ExtResource("d_corn_ear"), ExtResource("20_orange")])
 taming_food_amount = 4
 meat_item = ExtResource("1_meat")
 meat_amount = 5

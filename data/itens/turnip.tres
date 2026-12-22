@@ -11,6 +11,7 @@ shape = 1
 script = ExtResource("1_item")
 id = &"turnip"
 name_key = "ITEM_TURNIP"
+food_value = 10.0
 weight = 0.3
 world_mesh = SubResource("Mesh_item")
 player_food = 8.0

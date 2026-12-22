@@ -12,6 +12,23 @@ const PATH: String = "res://data/horta/horta.tres"
 @export var garden_growth_mult: float = 1.0
 @export var seed_chance_mult: float = 1.0
 
+@export_group("Esterco e adubo")
+## Segundos entre um esterco e outro de cada dino domado e com comida na barriga.
+@export var dung_seconds_tamed: float = 600.0
+## O mesmo para o selvagem, que só solta com um jogador por perto.
+@export var dung_seconds_wild: float = 1200.0
+@export var dung_wild_player_range: float = 60.0
+## Montes mais perto que isto (m) viram um só.
+@export var dung_merge_radius: float = 3.0
+## O monte some depois de tanto tempo sem receber esterco novo.
+@export var dung_lifetime_seconds: float = 1200.0
+## Tetos para a base não ficar suja nem a rede cheia: unidades por monte e montes no mundo
+## (passando, o mais velho some).
+@export var dung_max_pile: int = 20
+@export var dung_max_piles: int = 120
+## Canteiro adubado rende isto vezes, arredondado para cima.
+@export var fertilizer_yield_mult: float = 1.5
+
 @export_group("Flores")
 @export_range(0.0, 1.0) var flower_seed_chance: float = 0.5
 ## Depois de tantas falhas seguidas do mesmo jogador, a flor seguinte dá semente.
