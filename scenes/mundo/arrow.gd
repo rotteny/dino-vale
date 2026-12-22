@@ -50,18 +50,19 @@ func _physics_process(delta: float) -> void:
 		return
 	if multiplayer.is_server():
 		if hit.collider is Dino:
-			_hit_dino(hit.collider as Dino)
+			_hit_dino(hit.collider as Dino, hit.position)
 		else:
 			missed.emit(item, hit.position)
 	_finish()
 
 
 ## Dano e torpor do item. Dino domado não é ferido por engano.
-func _hit_dino(dino: Dino) -> void:
+func _hit_dino(dino: Dino, point: Vector3) -> void:
 	if not is_instance_valid(_shooter) or item == null or dino.taming.is_tamed():
 		return
 	if item.ammo_damage > 0.0:
-		dino.health.take_damage(item.ammo_damage, _shooter)
+		# Um passo para trás no voo, para o efeito não nascer dentro do corpo.
+		dino.health.take_damage(item.ammo_damage, _shooter, point - _velocity.normalized() * 0.15)
 	if item.ammo_torpor > 0.0:
 		dino.receive_torpor(item.ammo_torpor, _shooter)
 

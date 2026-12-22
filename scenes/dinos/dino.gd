@@ -357,6 +357,7 @@ func _ready() -> void:
 	taming.woke_up.connect(_calm_down)
 	taming.tamed.connect(_on_tamed)
 	taming.changed.connect(_on_taming_changed)
+	health.struck.connect(HitEffects.report.bind(self))
 	health.damaged.connect(_on_damaged)
 	health.fatal_hit.connect(_on_fatal_hit)
 	health.died.connect(_on_died)

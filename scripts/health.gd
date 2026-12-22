@@ -9,6 +9,9 @@ signal damaged(source: Node3D)
 ## Emitido logo antes de `died` quando um golpe com fonte mata de uma vez (`damaged` não sai
 ## nesse caso). Serve a quem reage a quem foi atacado, como os defensores.
 signal fatal_hit(source: Node3D)
+## Emitido a cada golpe com fonte que tirou vida, inclusive o fatal, antes de `changed`.
+## Serve aos efeitos do acerto (número e sangue). `point` é Vector3.INF sem ponto conhecido.
+signal struck(amount: float, source: Node3D, point: Vector3)
 signal died
 
 @export var max_health: float = 100.0
@@ -111,7 +114,7 @@ func heal(amount: float) -> float:
 
 
 ## Aplica dano e devolve true se este golpe matou.
-func take_damage(amount: float, source: Node3D) -> bool:
+func take_damage(amount: float, source: Node3D, point: Vector3 = Vector3.INF) -> bool:
 	if is_dead():
 		return false
 	# Só golpe tem fonte: fome e outros danos sem fonte passam inteiros.
@@ -121,8 +124,11 @@ func take_damage(amount: float, source: Node3D) -> bool:
 		# Trava contra jogador: depois da roupa e do escudo, sobre a Vida máxima.
 		if caps_dino_hits and source is Dino:
 			amount = BonusRules.cap_player_hit(amount, max_health)
-	_record_damage(minf(amount, _health), source)
+	var dealt := minf(amount, _health)
+	_record_damage(dealt, source)
 	_health = maxf(_health - amount, 0.0)
+	if source != null and dealt > 0.0:
+		struck.emit(dealt, source, point)
 	changed.emit(_health, max_health)
 	if is_dead():
 		if source != null:
