@@ -135,8 +135,9 @@ func _gather_node(node: ResourceNode, share: float, gained: Dictionary) -> void:
 
 
 ## Um golpe esvazia o arbusto: sai de uma vez tudo o que a espécie coleta nele (Força,
-## Aptidão e divisão entre alvos não contam). O que a carga não comporta fica no arbusto.
-## A fruta levada pode dar semente para a carga.
+## Aptidão e divisão entre alvos não contam). Cada unidade do arbusto entrega `yield_mult`
+## itens. O que a carga não comporta fica no arbusto; só a última unidade pode entregar menos
+## que o rendimento (carga quase cheia). A fruta levada pode dar semente para a carga.
 func _gather_bush(bush: Bush, gained: Dictionary) -> void:
 	var bag := dino.bag
 	var total := 0
@@ -148,17 +149,19 @@ func _gather_bush(bush: Bush, gained: Dictionary) -> void:
 		var left := bush.fruit_left if is_fruit else bush.fiber_left
 		if left <= 0 or not bag.is_allowed(item):
 			continue
-		var count := mini(left, bag.get_room_for(item))
+		var room := bag.get_room_for(item)
+		var units := mini(left, maxi(floori(room / rule.yield_mult), 1))
+		var count := mini(floori(units * rule.yield_mult + UNIT_EPSILON), room)
 		if count > 0:
 			count = bag.add(item, count)
-		if count < left:
+		if count <= 0 or units < left:
 			bag.notify_full()
 		if count <= 0:
 			continue
 		if is_fruit:
-			bush.harvest_fruit(count, dino.bag, gained)
+			bush.harvest_fruit(units, dino.bag, gained)
 		else:
-			bush.harvest_fiber(count)
+			bush.harvest_fiber(units)
 		gained[item] = int(gained.get(item, 0)) + count
 		total += count
 	if total > 0:
@@ -237,16 +240,16 @@ func _gather_carcass(body: Dino, share: float, gained: Dictionary) -> void:
 
 
 ## Tira uma unidade da reserva do corpo e entrega `yield_mult` itens do tipo (rendimento da
-## espécie): a parte inteira vai para a carga e o fracionário fica guardado, por corpo e tipo,
-## para a próxima unidade. Só gasta a reserva se TUDO o que ela rende couber na carga: assim o
-## golpe nunca perde item (reserva gasta sem entrega) nem cria item (entrega sem reserva).
-## Devolve false, sem tirar nada, se não coube. Com yield_mult 1,0 entrega 1 por unidade.
+## espécie): vai para a carga o que couber e o que sobrar (fração, ou carga quase cheia) fica
+## guardado, por corpo e tipo, para a próxima unidade. Assim o golpe nunca cria item, e uma
+## carga pequena (Comp, 3 kg) ainda recebe parte do rendimento; o guardado só se perde se o
+## corpo acabar antes. Devolve false, sem tirar nada, se não coube nada.
 func _take_with_yield(body: Dino, kind: Carcass.Kind, item: ItemData, yield_mult: float, gained: Dictionary) -> bool:
 	var key := "%d:yield:%d" % [body.get_instance_id(), kind]
 	var total: float = _remainders.get(key, 0.0) + yield_mult
-	var count := floori(total + UNIT_EPSILON)
 	var bag := dino.bag
-	if count > bag.get_room_for(item) or not body.carcass.take_one(kind):
+	var count := mini(floori(total + UNIT_EPSILON), bag.get_room_for(item))
+	if count <= 0 or not body.carcass.take_one(kind):
 		return false
 	# A carne leva a idade do corpo, como na mochila (os outros materiais não estragam).
 	if bag.add_aged(item, count, body.carcass.get_age_seconds()) != count:

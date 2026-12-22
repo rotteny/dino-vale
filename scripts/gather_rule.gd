@@ -21,10 +21,11 @@ const APTITUDE_MAX_BONUS: float = 0.20
 ## por ponto de poder. Arbusto não usa: um golpe esvazia (StrikeGatherer).
 @export var per_strength: float = 0.0
 ## Rendimento por unidade tirada da fonte: cada unidade que sai da reserva entrega este tanto
-## de itens (carcaça do Carnotauro: 1,25 = 25% a mais de carne e de couro). A reserva gasta é a
-## mesma; o resto fracionário fica guardado para a unidade seguinte (StrikeGatherer). Só a
-## carcaça usa. Faixa segura: 1,0 a 2,0.
-@export_range(1.0, 2.0, 0.05) var yield_mult: float = 1.0
+## de itens. A reserva gasta é a mesma; o resto fracionário fica guardado para a unidade
+## seguinte (StrikeGatherer). Carcaça e arbusto usam, porque o jogador leva tudo deles com um
+## [E] e o dino precisa render 5x isso (carcaça do Carnotauro: 6,25 = 25% acima dos outros).
+## Árvore, rocha e veio não usam (lá quem manda é per_strength). Faixa segura: 1,0 a 10,0.
+@export_range(1.0, 10.0, 0.05) var yield_mult: float = 1.0
 
 
 ## O que um golpe inteiro rende (antes de dividir entre os alvos): unidades na árvore, fração

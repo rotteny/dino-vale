@@ -5,3 +5,4 @@
 [resource]
 script = ExtResource("1_rule")
 source = 2
+yield_mult = 5.0
