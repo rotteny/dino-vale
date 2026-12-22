@@ -480,7 +480,7 @@ func _on_dismantle_target(piece: Structure) -> void:
 	_dismantle_hint.visible = piece != null
 	if piece == null:
 		return
-	var breaks := piece.is_foundation() and not StructureRules.get_items_on(get_tree(), piece).is_empty()
+	var breaks := not StructureRules.get_items_on(get_tree(), piece).is_empty()
 	_dismantle_hint.text = tr("DISMANTLE_HINT_BREAKS" if breaks else "DISMANTLE_HINT")
 
 

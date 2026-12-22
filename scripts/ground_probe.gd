@@ -4,12 +4,13 @@ extends RefCounted
 ## algo sólido e se cabe um corpo de pé. Serve ao renascimento aleatório e à sacolinha
 ## de pertences. Só consulta; não mexe em nada.
 
-## Camadas "world", "resource" (árvore, rocha) e "structure": o que é chão ou parede.
-const SOLID_MASK: int = 1 | 16 | 32
+## Camadas "world", "resource" (árvore, rocha), "structure" e "deck" (teto de madeira): o que é
+## chão ou parede.
+const SOLID_MASK: int = 1 | 16 | 32 | 128
 ## Camadas "world", "player", "dino", "resource", "structure" e "roof": o que ocupa o espaço.
-const BODY_MASK: int = 1 | 2 | 8 | 16 | 32 | 64
+const BODY_MASK: int = 1 | 2 | 8 | 16 | 32 | 64 | 128
 ## Camadas "dino", "resource", "structure" e "roof": chão que não vale para renascer.
-const NOT_NATURAL_MASK: int = 8 | 16 | 32 | 64
+const NOT_NATURAL_MASK: int = 8 | 16 | 32 | 64 | 128
 ## Quanto acima do ponto a sonda começa, e quanto desce no máximo, em metros.
 const START_ABOVE: float = 1.0
 const MAX_DROP: float = 60.0

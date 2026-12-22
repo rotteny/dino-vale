@@ -11,7 +11,9 @@ extends Node3D
 ## disparo) o braço encolhe até a câmera ficar na cabeça e sai do ombro para o centro.
 
 ## Camadas "world", "dino" e "structure": o que a mira acerta.
-const AIM_MASK: int = 41
+const AIM_MASK: int = 169
+## Quantas peças cortadas (teto escondido) a mira atravessa antes de desistir.
+const MAX_CUT_SKIPS: int = 16
 
 ## Graus de giro por pixel de movimento do mouse.
 @export var mouse_sensitivity: float = 0.15
@@ -176,8 +178,19 @@ func get_aim_point(max_distance: float = 60.0) -> Vector3:
 	var start := _camera.global_position + forward * _spring_arm.get_hit_length()
 	var end := start + forward * max_distance
 	var query := PhysicsRayQueryParameters3D.create(start, end, AIM_MASK)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	return end if hit.is_empty() else hit.position
+	var space := get_world_3d().direct_space_state
+	var skipped: Array[RID] = []
+	for i in MAX_CUT_SKIPS:
+		query.exclude = skipped
+		var hit := space.intersect_ray(query)
+		if hit.is_empty():
+			return end
+		# O teto escondido pelo corte não segura a mira de quem está embaixo dele.
+		var piece := hit.collider as Structure
+		if piece == null or not piece.is_cut():
+			return hit.position
+		skipped.append(hit.rid)
+	return end
 
 
 ## O primeiro corpo que a mira acerta nas camadas pedidas (vazio se nenhum): um raio

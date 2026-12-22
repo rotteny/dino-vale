@@ -9,7 +9,7 @@ extends StaticBody3D
 ## Lado de cada quadrado da malha, em metros.
 @export var cell_size: float = 2.0
 ## Altura das paredes invisíveis, em metros.
-@export var wall_height: float = 60.0
+@export var wall_height: float = 170.0
 
 var layout: MapLayout
 
@@ -21,6 +21,15 @@ func _enter_tree() -> void:
 	_build_mesh(heights, count)
 	_build_collision(heights, count)
 	_build_walls()
+	_build_smoke()
+
+
+func _build_smoke() -> void:
+	var relief := layout.relief
+	var smoke := VolcanoSmoke.new()
+	var center := relief.volcano_center
+	smoke.position = layout.ground_point(center.x, center.y) + Vector3.UP * 3.0
+	add_child(smoke)
 
 
 func _sample_heights() -> PackedFloat32Array:

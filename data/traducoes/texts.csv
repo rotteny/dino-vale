@@ -521,3 +521,10 @@ BTN_NO,Não,No
 NOTICE_RESET_DONE,Pontos devolvidos: distribua de novo,Points refunded: spend them again
 NOTICE_RESET_NOTHING,Nenhum ponto gasto para devolver,No spent points to refund
 TAMING_NARCOTIC_HINT,Narcótico ×{n},Narcotic ×{n}
+ITEM_KIT_WOOD_STAIRS,Escada de madeira,Wooden stairs
+ITEM_KIT_WOOD_STAIRS_WIDE,Escadaria de madeira,Wide wooden stairs
+RECIPE_WOOD_STAIRS,Escada de madeira,Wooden stairs
+RECIPE_WOOD_STAIRS_WIDE,Escadaria de madeira,Wide wooden stairs
+NOTICE_STRUCT_STAIR,A escada precisa desse espaço,The stairs need that space
+NOTICE_STRUCT_STAIR_HEIGHT,Falta um piso na altura certa na ponta da escada,No floor at the right height at the top of the stairs
+NOTICE_STRUCT_STAIR_ROOF,Há um teto no caminho da escada,A roof is in the way of the stairs

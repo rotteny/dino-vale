@@ -12,7 +12,8 @@ extends StaticBody3D
 ## Parte da vida que a peça ferida devolve em ingredientes ao sair do lugar.
 const REFUND_RATIO: float = 0.4
 
-## Qual peça é: "floor", "wall", "door", "roof", "fence", "gate", "gate_giant" ou "column".
+## Qual peça é: "floor", "wall", "door", "roof", "fence", "gate", "gate_giant", "column",
+## "stairs" ou "stairs_wide".
 @export var kind: StringName = &"floor"
 ## Id do kit que gerou a peça (volta ao inventário ao desmontar). Id, e não o item,
 ## porque o kit aponta para esta cena e a referência dupla não carregaria.
@@ -31,14 +32,16 @@ var cell: Vector2i = Vector2i.ZERO
 var edge: Vector3i = Vector3i.ZERO
 ## Cota: a altura do chão onde a peça se apoia.
 var base_y: float = 0.0
+## Andar (0 = térreo). Vem do pedido validado pelo host ou do save, antes de a peça entrar na árvore.
+var level: int = 0
 
 
 ## Peças que se desenham em lote (PieceBatch). Porta e portão ficam de fora: têm folha que gira.
-const BATCHED_KINDS: Array[StringName] = [&"floor", &"wall", &"roof", &"fence", &"column"]
+const BATCHED_KINDS: Array[StringName] = [&"floor", &"wall", &"roof", &"fence", &"column", &"stairs", &"stairs_wide"]
 ## Detalhes pequenos: somem longe (o lote põe distância de desenho).
-const DETAIL_KINDS: Array[StringName] = [&"fence", &"column"]
+const DETAIL_KINDS: Array[StringName] = [&"fence", &"column", &"stairs", &"stairs_wide"]
 ## Peças cuja malha o script da própria peça escolhe (pela profundidade): entram no lote ao escolher.
-const SELF_MESH_KINDS: Array[StringName] = [&"floor", &"fence", &"column"]
+const SELF_MESH_KINDS: Array[StringName] = [&"floor", &"fence", &"column", &"stairs", &"stairs_wide"]
 
 ## O lote que desenha esta peça (null = ela tem MeshInstance3D própria).
 var _batch: PieceBatch
@@ -104,6 +107,22 @@ func get_kit() -> ItemData:
 	return Catalog.find_item(kit_id)
 
 
+## Grava o andar (dado de save ou de rede: só inteiro finito, entre 0 e o limite de sanidade).
+func apply_level(value: Variant) -> void:
+	if (value is int or value is float) and is_finite(float(value)):
+		level = int(clampf(float(value), 0.0, float(StructureRules.MAX_LEVEL)))
+
+
+## Dá para andar e construir em cima? A fundação e o teto de madeira (piso do andar de cima).
+func is_walkable() -> bool:
+	return is_foundation() or (kind == StringName("roof") and tier >= StructureRules.TIER_WOOD)
+
+
+## Escondida pelo corte do teto neste computador?
+func is_cut() -> bool:
+	return _cut
+
+
 ## Fundação é o piso (hoje só o de palha; pisos futuros também devem responder verdadeiro).
 ## Só ela sustenta bancadas e camas e só ela impede o arbusto de renascer.
 func is_foundation() -> bool:
@@ -145,7 +164,10 @@ func apply_depth(_value: float) -> void:
 ## O que a peça nova herda quando esta é melhorada no lugar (no formato do save):
 ## o dono. Quem tem estado próprio (a porta aberta, a profundidade do piso) soma ao dicionário.
 func get_inherited_state() -> Dictionary:
-	return {"built_by": built_by}
+	var data := {"built_by": built_by}
+	if level > 0:
+		data["level"] = level
+	return data
 
 
 ## Tira a peça do mundo AGORA (e não no fim do quadro) e a libera. O nome da peça é
@@ -159,7 +181,11 @@ func release() -> void:
 
 
 func get_save_data() -> Dictionary:
-	return {"health": health, "built_by": built_by}
+	var data := {"health": health, "built_by": built_by}
+	# Só os andares de cima gravam o nível: o save de antes dos andares segue igual.
+	if level > 0:
+		data["level"] = level
+	return data
 
 
 ## Dado de save não é confiável: aceita só o que tem o tipo e a faixa certos.
@@ -215,6 +241,9 @@ static func _flush_notify(tree: SceneTree) -> void:
 func locate_on_grid() -> void:
 	var axis := StructureRules.yaw_steps(kind, rotation.y) % 2
 	match kind:
+		StructureRules.STAIRS, StructureRules.STAIRS_WIDE:
+			# A origem fica no centro da célula do pé.
+			cell = StructureRules.cell_of(position)
 		StructureRules.COLUMN:
 			# O canto da grade que a coluna ocupa (guardado em `cell`).
 			cell = StructureRules.corner_near(position)
@@ -235,5 +264,7 @@ func set_cutaway(is_cut: bool) -> void:
 		_batch.set_hidden(self, is_cut)
 		return
 	var mesh := get_node_or_null("Mesh") as Node3D
-	if mesh:
+	if mesh and kind == StructureRules.ROOF:
 		mesh.visible = not is_cut
+	else:
+		visible = not is_cut

@@ -10,7 +10,7 @@ extends PieceMeshBase
 
 enum Part {
 	FLOOR, WALL, DOOR_FRAME, DOOR_LEAF, ROOF, BED, FENCE, GATE_FRAME, GATE_LEAF, COLUMN,
-	GATE_GIANT_FRAME, GATE_GIANT_LEAF,
+	GATE_GIANT_FRAME, GATE_GIANT_LEAF, STAIRS,
 }
 
 const PLANKS: Array[Color] = [
@@ -51,6 +51,21 @@ const COLUMN_HEIGHT: float = 2.4
 		_build()
 
 
+## Só a escada: largura em células, percurso em células e quanto sobe.
+@export var width_cells: int = 1:
+	set(value):
+		width_cells = value
+		_build()
+@export var run_cells: int = 1:
+	set(value):
+		run_cells = value
+		_build()
+@export var rise: float = 1.8:
+	set(value):
+		rise = value
+		_build()
+
+
 func _build() -> void:
 	clear_surfaces()
 	_st = SurfaceTool.new()
@@ -76,6 +91,8 @@ func _build() -> void:
 			_build_gate_leaf()
 		Part.COLUMN:
 			_build_column()
+		Part.STAIRS:
+			_build_stairs()
 		Part.GATE_GIANT_FRAME:
 			_build_gate_frame(GATE_GIANT_CLEAR_HEIGHT, 2.9)
 		Part.GATE_GIANT_LEAF:
@@ -212,6 +229,25 @@ func _build_column() -> void:
 	for y in [0.8, 1.6]:
 		_box(Vector3(0.0, y, 0.0), Vector3(size + 0.04, 0.08, size + 0.04), BEAM)
 
+
+
+## A origem é o centro da célula do pé; a escada sobe no sentido -Z e alarga no sentido +X.
+func _build_stairs() -> void:
+	var width := SIDE * width_cells
+	var length := SIDE * run_cells
+	var mouth := SIDE / 2.0
+	var center_x := (width - SIDE) / 2.0
+	var steps := maxi(2, ceili(rise / 0.22))
+	var tread := length / steps
+	for i in steps:
+		# Cada degrau é um bloco do chão até a altura dele, rente à rampa da colisão.
+		var height := rise * (i + 1.0) / steps
+		var z := mouth - tread * (i + 0.5)
+		_box(Vector3(center_x, (height - 0.06) / 2.0, z), Vector3(width - 0.24, maxf(height - 0.06, 0.02), tread), GAP)
+		_box(Vector3(center_x, height - 0.03, z), Vector3(width - 0.2, 0.06, tread - 0.015), PLANKS[i % 3])
+		# Banzos: as duas vigas dos lados acompanham os degraus.
+		for x in [-SIDE / 2.0 + 0.06, -SIDE / 2.0 + width - 0.06]:
+			_box(Vector3(x, height / 2.0, z), Vector3(0.12, height, tread), BEAM)
 
 
 func _build_roof() -> void:

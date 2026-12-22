@@ -240,3 +240,14 @@ Proposta minha (a confirmar jogando): portão gigante custa 20 tábuas + 8 fibra
 ### 17.1 Estado (implementado, 2026-12-22)
 
 Portão gigante feito como `gate_giant` (cena `wood_gate_giant`, kit `kit_wood_gate_giant`): vão 5,6 x 7,0 m, folhas de 4,0 m, verga a 7,0 m, esteios a 2,9 m do centro, 20 tábuas + 8 fibra + 4 pedra, vida 400. Mesmas regras do médio (terreno ou fundação, misto recusado, o giro escolhe o lado, [E], não fecha com corpo no vão, `open` na rede e no save, desmonte devolve 40%). Medido em teste: cápsula do Bronto (r 2,4, h 5) passa aberto com folga de 0,4 m por lado, não passa fechado nem pelo portão médio; Rex (cápsula deitada e caixa de 6,4 m de altura) passa aberto. Rex e Bronto ainda não existem como cena: valeu a cápsula do mesmo tamanho. Fica para jogar: dino real de 22 m de pescoço e o desalinhamento (a folga é de só 0,4 m por lado e não há pathfinding).
+
+## 18. Estado do bloco 7 (implementado, 2026-12-22)
+
+Feito: escada, escadaria, andares, teto de madeira caminhável, corte por andar, móveis sobre o teto, desmonte recusado quando deixaria algo sem apoio. Onde difere do texto acima:
+- **Escada** (1 de largura, 5 tábuas + 2 fibra): sobe 0,6 a 1,8 m em 1 célula e 1,8 a 2,8 m em 2 células (o host escolhe). **Escadaria** (12 + 4): 2 de largura x 2 de percurso (4 x 4 m), 1,8 a 2,8 m.
+- Do terreno direto ao andar de cima só com fundação baixa (0,2 m: sobe 2,7 m). Com fundação mais alta, a escada começa em cima da fundação.
+- Fogueira vale sobre o teto que serve de piso e segue recusada na fundação (como era). Confirmar com o autor.
+- Portão continua só no térreo. Cerca no andar de cima serve de guarda-corpo.
+- Teto de madeira já instalado passa a ter colisão (antes não tinha): pular dentro de casa bate a cabeça.
+- Dino pequeno (Comp) não sobe o degrau de 0,2 m de uma fundação (já era assim): a escada dele precisa ter o pé no terreno ou ele já estar na fundação.
+- Pergunta ao autor: dino grande (Trike 3,1 m, Stego 3,2 m, Parasauro 3,7 m) e teto de 2,6 m. A cápsula física cabe, o modelo atravessa o teto.

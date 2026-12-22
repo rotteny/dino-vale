@@ -13,7 +13,8 @@ extends Node3D
 ## que coloca a construção.
 
 ## `depth`: só o piso (quanto o corpo desce abaixo do topo); 0 nas outras construções.
-signal structure_built(scene: PackedScene, at: Vector3, yaw: float, depth: float)
+## `shape`: o andar (`level`) e, na escada, `run`, `rise` e `landing`; vazio no térreo comum.
+signal structure_built(scene: PackedScene, at: Vector3, yaw: float, depth: float, shape: Dictionary)
 ## Quem hospeda melhorou uma peça no lugar: o mundo tira a velha e põe a nova com a mesma
 ## posição, giro, dono e estado. Tudo no mesmo passo.
 signal structure_replaced(scene: PackedScene, previous: Structure)
@@ -30,7 +31,7 @@ const WORLD_MASK: int = 1
 ## Camadas "world", "dino" e "structure": o que impede uma construção.
 const OBSTACLE_MASK: int = 41
 ## Camadas "world" e "structure": onde um kit pode pousar (o piso de palha vale como chão).
-const GROUND_MASK: int = 33
+const GROUND_MASK: int = 161
 ## Quanto cada passo de rotação gira a construção, em graus.
 const ROTATE_STEP_DEGREES: float = 15.0
 ## Passo de giro das peças da grade (piso, parede, porta e teto).
@@ -75,6 +76,9 @@ var _rise: float = StructureRules.last_rise
 ## Profundidade da malha que a prévia do piso mostra agora.
 var _ghost_depth: float = -1.0
 var _ghost_floor_mesh: MeshInstance3D
+## A malha e a forma (percurso e altura) que a prévia da escada mostra agora.
+var _ghost_stair_mesh: MeshInstance3D
+var _ghost_stair_key: String = ""
 var _ghost: Node3D
 var _ghost_material: StandardMaterial3D
 ## Rótulo 3D sobre a prévia: "Substituir por madeira" ou o motivo de não poder.
@@ -230,6 +234,7 @@ func set_placement_spot(spot: Vector3) -> void:
 		_placement_replaces = fit.replaces != null
 		_placement_depth = fit.depth
 		_update_ghost_floor(fit.depth)
+		_update_ghost_stairs(fit)
 		_placement_reason = fit.reason
 		_placement_ground = fit.position
 		_placement_request = fit.request_spot if fit.request_spot.is_finite() else fit.position
@@ -296,7 +301,7 @@ func _request_build(kit_id: StringName, spot: Vector3, yaw: float, rise: float, 
 		_report_build_failed.rpc_id(get_multiplayer_authority(), ground.reason)
 		return
 	if player.inventory.spend(cost):
-		structure_built.emit(kit.placed_scene, ground.position, wrapf(yaw, -PI, PI), 0.0)
+		structure_built.emit(kit.placed_scene, ground.position, wrapf(yaw, -PI, PI), 0.0, {})
 
 
 ## Peça da grade (piso, parede, porta ou teto)? Encaixa em células e gira de 90 em 90.
@@ -323,7 +328,12 @@ func _build_grid_piece(kit: ItemData, spot: Vector3, yaw: float, cost: Dictionar
 		_replace_piece(kit, fit.replaces, cost)
 		return
 	if player.inventory.spend(cost):
-		structure_built.emit(kit.placed_scene, fit.position, fit.yaw, fit.depth)
+		var shape := {}
+		if fit.level > 0:
+			shape["level"] = fit.level
+		if StructureRules.is_stairs(fit.kind):
+			shape.merge({"run": fit.run, "rise": fit.rise, "landing": fit.landing_level})
+		structure_built.emit(kit.placed_scene, fit.position, fit.yaw, fit.depth, shape)
 
 
 ## Só quem hospeda: melhora uma peça no lugar, tudo num passo. Confere que o que a peça
@@ -372,11 +382,12 @@ func _check_free_ground(spot: Vector3, kit: ItemData) -> Dictionary:
 	var collider: Object = ground.collider
 	# O corpo de um dino é chão para pisar, mas não para construir; só o piso de
 	# palha conta como chão entre as peças da grade.
-	if collider is Dino or (collider is Node and (collider as Node).is_in_group(&"door_ramps")) or (collider is Structure and (collider as Structure).kind != StructureRules.FLOOR):
+	if collider is Dino or (collider is Node and (collider as Node).is_in_group(&"door_ramps")) or (collider is Structure and not (collider as Structure).is_walkable()):
 		return {"reason": "NOTICE_NO_SPACE", "position": ground.position}
-	if collider is Structure and kit != null and kit.has_fire:
+	# Sobre a fundação não há fogo; sobre o teto que serve de piso, vale (andar de cima).
+	if collider is Structure and (collider as Structure).is_foundation() and kit != null and kit.has_fire:
 		return {"reason": "NOTICE_STRUCT_FIRE", "position": ground.position}
-	if kit != null and kit.requires_foundation and not (collider is Structure and (collider as Structure).is_foundation()):
+	if kit != null and kit.requires_foundation and not (collider is Structure and (collider as Structure).is_walkable()):
 		return {"reason": "NOTICE_STRUCT_NEEDS_FOUNDATION", "position": ground.position}
 	if not _is_clear(ground.position):
 		return {"reason": "NOTICE_NO_SPACE", "position": ground.position}
@@ -423,6 +434,12 @@ func _make_ghost(scene: PackedScene) -> void:
 	source.free()
 	_ghost_depth = -1.0
 	_ghost_floor_mesh = null
+	_ghost_stair_mesh = null
+	_ghost_stair_key = ""
+	if _placing != null and StructureRules.is_stairs(_placing.grid_piece):
+		for child in _ghost.get_children():
+			if child is MeshInstance3D:
+				_ghost_stair_mesh = child
 	if _placing != null and _placing.grid_piece == StructureRules.FLOOR:
 		for child in _ghost.get_children():
 			if child is MeshInstance3D:
@@ -480,6 +497,17 @@ func _update_ghost_floor(depth: float) -> void:
 		return
 	_ghost_depth = depth
 	_ghost_floor_mesh.mesh = ThatchFloor.make_mesh(_placing.grid_tier, depth)
+
+
+## A prévia da escada mostra o percurso e a altura que ela terá.
+func _update_ghost_stairs(fit: StructureRules.Placement) -> void:
+	if _ghost_stair_mesh == null or not StructureRules.is_stairs(fit.kind):
+		return
+	var key := "%d_%.2f" % [fit.run, fit.rise]
+	if key == _ghost_stair_key:
+		return
+	_ghost_stair_key = key
+	_ghost_stair_mesh.mesh = WoodStairs.make_mesh(StructureRules.stair_width(fit.kind), fit.run, fit.rise)
 
 
 ## O rótulo sobre a prévia diz o que vai acontecer quando é uma melhoria ("Substituir por

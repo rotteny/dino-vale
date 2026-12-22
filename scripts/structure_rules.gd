@@ -23,7 +23,10 @@ const GATE: StringName = &"gate"
 ## Portão gigante: 3 bordas alinhadas (6 m), para qualquer dino (Bronto, Rex).
 const GATE_GIANT: StringName = &"gate_giant"
 const COLUMN: StringName = &"column"
-const KINDS: Array[StringName] = [&"floor", &"wall", &"door", &"roof", &"fence", &"gate", &"gate_giant", &"column"]
+## Escada (1 célula de largura, jogador e dino pequeno) e escadaria (2 de largura, dinos grandes).
+const STAIRS: StringName = &"stairs"
+const STAIRS_WIDE: StringName = &"stairs_wide"
+const KINDS: Array[StringName] = [&"floor", &"wall", &"door", &"roof", &"fence", &"gate", &"gate_giant", &"column", &"stairs", &"stairs_wide"]
 ## Material da peça (`Structure.tier`). Só se sobe de material: palha para madeira.
 const TIER_THATCH: int = 0
 const TIER_WOOD: int = 1
@@ -75,6 +78,23 @@ const COLUMN_HEIGHT: float = 2.4
 ## Apoio do teto: só instala a no máximo tantas células (passos) de uma célula com parede ou
 ## porta; a coluna sustenta só as 4 células que toca (não propaga).
 const SUPPORT_REACH: int = 1
+## Andares: altura de cada um (parede 2,4 + teto 0,2). O nível 0 é o térreo; o teto de madeira
+## do nível N é o piso do nível N + 1. Não há limite de andares para o jogador; `MAX_LEVEL` é só
+## sanidade contra dado forjado.
+const STOREY: float = 2.6
+const MAX_LEVEL: int = 64
+## Um andar acima do térreo só é escolhido se o piso dele estiver no máximo tanto acima dos pés
+## do jogador (ou seja: para construir lá em cima é preciso subir).
+const LEVEL_REACH: float = 1.0
+## Escada: quanto sobe com 1 célula de percurso e com 2 (a escadaria usa sempre 2). A
+## inclinação fica entre 17 e 42 graus (1 célula) e 24 e 35 graus (2 células).
+const STAIR_SHORT_MIN: float = 0.6
+const STAIR_SHORT_MAX: float = 1.8
+const STAIR_LONG_MIN: float = 1.8
+const STAIR_LONG_MAX: float = 2.8
+## Desnível máximo do terreno na boca da escada, e a folga de cabeça acima do topo dela.
+const STAIR_FOOT_SLOPE: float = 0.5
+const STAIR_HEADROOM: float = 1.9
 ## Último `rise` escolhido na sessão (a próxima peça já nasce com ele).
 static var last_rise: float = RISE_DEFAULT
 ## Diferença de cota considerada igual.
@@ -82,6 +102,9 @@ const LEVEL_EPSILON: float = 0.01
 ## Camadas de física: o piso, a parede e a porta ficam em "structure"; o teto, em "roof".
 const STRUCTURE_LAYER: int = 32
 const ROOF_LAYER: int = 64
+## O teto de madeira também é chão (camada "deck"): jogador, dino e flecha batem nele; a câmera
+## não (o corte do teto cuida dela).
+const DECK_LAYER: int = 128
 const WORLD_MASK: int = 1
 ## Quem não pode estar dentro da peça: world (rochas e corpos), player e dino.
 const BODY_MASK: int = 11
@@ -117,6 +140,12 @@ class Placement extends RefCounted:
 	## A peça de material pior que esta instalação substitui no lugar (null = peça nova).
 	## Com ela, posição, giro e profundidade são os da peça velha (a herança).
 	var replaces: Structure = null
+	## Andar da peça (0 = térreo). Calculado aqui; o cliente nunca o envia.
+	var level: int = 0
+	## Só a escada: células de percurso, quanto sobe e o andar do piso onde ela chega.
+	var run: int = 1
+	var rise: float = 0.0
+	var landing_level: int = 0
 
 	func is_ok() -> bool:
 		return reason.is_empty()
@@ -124,15 +153,109 @@ class Placement extends RefCounted:
 
 ## As peças que existem agora, indexadas pela grade.
 class Index extends RefCounted:
+	## Fundações, pela célula (só existem no térreo).
 	var floors: Dictionary[Vector2i, Structure] = {}
-	var roofs: Dictionary[Vector2i, Structure] = {}
-	## Paredes e portas, pela borda.
-	var edges: Dictionary[Vector3i, Structure] = {}
-	## Cercas e portões, pela borda (o portão aparece nas duas bordas que ocupa).
-	var fences: Dictionary[Vector3i, Structure] = {}
-	## Colunas, pelo canto da grade (o canto (x, z) fica no ponto (2x, 2z)).
-	var columns: Dictionary[Vector2i, Structure] = {}
+	## Tetos, pela célula e andar (x, z, nível): veja `cell_key`.
+	var roofs: Dictionary[Vector3i, Structure] = {}
+	## Paredes e portas, pela borda e andar: veja `edge_key`.
+	var edges: Dictionary[Vector4i, Structure] = {}
+	## Cercas e portões, pela borda e andar (o portão aparece em todas as bordas que ocupa).
+	var fences: Dictionary[Vector4i, Structure] = {}
+	## Colunas, pelo canto da grade e andar (o canto (x, z) fica no ponto (2x, 2z)).
+	var columns: Dictionary[Vector3i, Structure] = {}
+	## Escadas: células que ocupam (no andar do pé), células onde chegam (no andar do piso de
+	## chegada), bordas e cantos que não podem ser fechados.
+	var stair_cells: Dictionary[Vector3i, Structure] = {}
+	var landings: Dictionary[Vector3i, Array] = {}
+	var stair_edges: Dictionary[Vector4i, Structure] = {}
+	var stair_corners: Dictionary[Vector3i, Structure] = {}
+	## O andar mais alto que já teve peça (só cresce): limita as buscas por andar.
+	var top_level: int = 0
 	var count: int = 0
+
+
+static func cell_key(cell: Vector2i, level: int) -> Vector3i:
+	return Vector3i(cell.x, cell.y, level)
+
+
+static func edge_key(edge: Vector3i, level: int) -> Vector4i:
+	return Vector4i(edge.x, edge.y, edge.z, level)
+
+
+static func is_stairs(kind: StringName) -> bool:
+	return kind == STAIRS or kind == STAIRS_WIDE
+
+
+static func stair_width(kind: StringName) -> int:
+	return 2 if kind == STAIRS_WIDE else 1
+
+
+## Para onde a escada sobe, em células (o -Z local girado).
+static func stair_forward(steps: int) -> Vector2i:
+	return [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)][steps % 4]
+
+
+## Para que lado cresce a segunda célula de largura (o +X local girado).
+static func stair_side(steps: int) -> Vector2i:
+	return [Vector2i(1, 0), Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1)][steps % 4]
+
+
+## As células que a escada ocupa, a partir da célula do pé.
+static func stair_footprint(anchor: Vector2i, steps: int, run: int, width: int) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for i in run:
+		for j in width:
+			cells.append(anchor + stair_forward(steps) * i + stair_side(steps) * j)
+	return cells
+
+
+## As células onde o topo da escada encosta.
+static func stair_landing_cells(anchor: Vector2i, steps: int, run: int, width: int) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for j in width:
+		cells.append(anchor + stair_forward(steps) * run + stair_side(steps) * j)
+	return cells
+
+
+static func edge_between(a: Vector2i, b: Vector2i) -> Vector3i:
+	if a.x == b.x:
+		return Vector3i(a.x, maxi(a.y, b.y), 0)
+	return Vector3i(maxi(a.x, b.x), a.y, 1)
+
+
+## As bordas que uma escada não deixa fechar: as de dentro dela e a boca (no andar do pé) e a
+## saída (no andar do piso de chegada). Cada uma como `edge_key`.
+static func stair_blocked_edges(
+	anchor: Vector2i, steps: int, run: int, width: int, level: int, landing_level: int
+) -> Array[Vector4i]:
+	var forward := stair_forward(steps)
+	var side := stair_side(steps)
+	var keys: Array[Vector4i] = []
+	for j in width:
+		for i in range(-1, run):
+			var from := anchor + forward * i + side * j
+			var to_level := landing_level if i == run - 1 else level
+			keys.append(edge_key(edge_between(from, from + forward), to_level))
+	for j in range(width - 1):
+		for i in run:
+			var cell := anchor + forward * i + side * j
+			keys.append(edge_key(edge_between(cell, cell + side), level))
+	return keys
+
+
+## Os cantos no meio de uma escada larga (uma coluna ali taparia a passagem).
+static func stair_blocked_corners(
+	anchor: Vector2i, steps: int, run: int, width: int, level: int, landing_level: int
+) -> Array[Vector3i]:
+	var keys: Array[Vector3i] = []
+	if width < 2:
+		return keys
+	var forward := Vector2(stair_forward(steps))
+	var side := Vector2(stair_side(steps))
+	for i in run + 1:
+		var point := Vector2(anchor) + Vector2(0.5, 0.5) + forward * (i - 0.5) + side * 0.5
+		keys.append(cell_key(Vector2i(roundi(point.x), roundi(point.y)), landing_level if i == run else level))
+	return keys
 
 
 static func is_grid_kind(kind: StringName) -> bool:
@@ -148,7 +271,7 @@ static func yaw_steps(kind: StringName, yaw: float) -> int:
 	match kind:
 		WALL, FENCE:
 			return steps % 2
-		DOOR, GATE, GATE_GIANT:
+		DOOR, GATE, GATE_GIANT, STAIRS, STAIRS_WIDE:
 			return steps
 	return 0
 
@@ -264,11 +387,13 @@ static func gate_center(edge: Vector3i, kind: StringName = GATE) -> Vector3:
 
 
 ## Nome fixo da peça: igual em todos os computadores, e único por lugar da grade.
-static func piece_name(kind: StringName, cell: Vector2i, edge: Vector3i) -> String:
+static func piece_name(kind: StringName, cell: Vector2i, edge: Vector3i, level: int = 0) -> String:
 	var prefix := String(kind).capitalize().replace(" ", "")
+	# O térreo fica sem sufixo (os nomes de antes dos andares).
+	var suffix := "" if level <= 0 else "_L%d" % level
 	if kind == WALL or kind == DOOR or kind == FENCE or gate_span(kind) > 0:
-		return "%s_%d_%d_%d" % [prefix, edge.x, edge.y, edge.z]
-	return "%s_%d_%d" % [prefix, cell.x, cell.y]
+		return "%s_%d_%d_%d%s" % [prefix, edge.x, edge.y, edge.z, suffix]
+	return "%s_%d_%d%s" % [prefix, cell.x, cell.y, suffix]
 
 
 ## Índice guardado: montado uma vez e depois mantido peça a peça (`index_add` e `index_remove`,
@@ -278,6 +403,8 @@ static func piece_name(kind: StringName, cell: Vector2i, edge: Vector3i) -> Stri
 static var _cached_index: Index = null
 static var _index_version: int = 0
 static var _cached_version: int = -1
+## Muda a cada peça que entra ou sai (quem guarda uma conta sobre a grade confere por aqui).
+static var revision: int = 0
 
 
 ## Grupo das peças que querem saber quando outra entra ou sai (as que sobrescrevem
@@ -290,17 +417,20 @@ const LISTENER_GROUP: StringName = &"piece_listeners"
 ## por fora de Structure (teste); entrar e sair da árvore já mantêm o índice.
 static func invalidate_index() -> void:
 	_index_version += 1
+	revision += 1
 	_cached_index = null
 
 
 ## Uma peça entrou na árvore: entra no índice guardado (se há um) sem refazê-lo.
 static func index_add(piece: Structure) -> void:
+	revision += 1
 	if _cached_index != null:
 		_register(_cached_index, piece)
 
 
 ## Uma peça saiu da árvore: sai do índice guardado (só se o lugar ainda é dela).
 static func index_remove(piece: Structure) -> void:
+	revision += 1
 	if _cached_index != null:
 		_unregister(_cached_index, piece)
 
@@ -329,44 +459,86 @@ static func _scan_index(tree: SceneTree, ignored: Structure) -> Index:
 
 static func _register(index: Index, piece: Structure) -> void:
 	index.count += 1
+	index.top_level = maxi(index.top_level, piece.level)
 	match piece.kind:
 		FLOOR:
 			index.floors[piece.cell] = piece
 		ROOF:
-			index.roofs[piece.cell] = piece
+			index.roofs[cell_key(piece.cell, piece.level)] = piece
 		WALL, DOOR:
-			index.edges[piece.edge] = piece
+			index.edges[edge_key(piece.edge, piece.level)] = piece
 		FENCE:
-			index.fences[piece.edge] = piece
+			index.fences[edge_key(piece.edge, piece.level)] = piece
 		GATE, GATE_GIANT:
 			for edge in gate_edges(piece.kind, piece.edge):
-				index.fences[edge] = piece
+				index.fences[edge_key(edge, piece.level)] = piece
 		COLUMN:
-			index.columns[piece.cell] = piece
+			index.columns[cell_key(piece.cell, piece.level)] = piece
+		STAIRS, STAIRS_WIDE:
+			_register_stairs(index, piece as WoodStairs)
+
+
+static func _register_stairs(index: Index, stairs: WoodStairs) -> void:
+	if stairs == null:
+		return
+	var steps := yaw_steps(stairs.kind, stairs.rotation.y)
+	var width := stair_width(stairs.kind)
+	for cell in stair_footprint(stairs.cell, steps, stairs.run, width):
+		index.stair_cells[cell_key(cell, stairs.level)] = stairs
+	for cell in stair_landing_cells(stairs.cell, steps, stairs.run, width):
+		var key := cell_key(cell, stairs.landing_level)
+		if not index.landings.has(key):
+			index.landings[key] = []
+		index.landings[key].append(stairs)
+	for edge in stair_blocked_edges(stairs.cell, steps, stairs.run, width, stairs.level, stairs.landing_level):
+		index.stair_edges[edge] = stairs
+	for corner in stair_blocked_corners(stairs.cell, steps, stairs.run, width, stairs.level, stairs.landing_level):
+		index.stair_corners[corner] = stairs
+
+
+## Tira do dicionário a chave, se o lugar ainda é desta peça.
+static func _erase_own(table: Dictionary, key: Variant, piece: Structure) -> void:
+	if table.get(key) == piece:
+		table.erase(key)
 
 
 static func _unregister(index: Index, piece: Structure) -> void:
 	index.count = maxi(index.count - 1, 0)
 	match piece.kind:
 		FLOOR:
-			if index.floors.get(piece.cell) == piece:
-				index.floors.erase(piece.cell)
+			_erase_own(index.floors, piece.cell, piece)
 		ROOF:
-			if index.roofs.get(piece.cell) == piece:
-				index.roofs.erase(piece.cell)
+			_erase_own(index.roofs, cell_key(piece.cell, piece.level), piece)
 		WALL, DOOR:
-			if index.edges.get(piece.edge) == piece:
-				index.edges.erase(piece.edge)
+			_erase_own(index.edges, edge_key(piece.edge, piece.level), piece)
 		FENCE:
-			if index.fences.get(piece.edge) == piece:
-				index.fences.erase(piece.edge)
+			_erase_own(index.fences, edge_key(piece.edge, piece.level), piece)
 		GATE, GATE_GIANT:
 			for edge in gate_edges(piece.kind, piece.edge):
-				if index.fences.get(edge) == piece:
-					index.fences.erase(edge)
+				_erase_own(index.fences, edge_key(edge, piece.level), piece)
 		COLUMN:
-			if index.columns.get(piece.cell) == piece:
-				index.columns.erase(piece.cell)
+			_erase_own(index.columns, cell_key(piece.cell, piece.level), piece)
+		STAIRS, STAIRS_WIDE:
+			_unregister_stairs(index, piece as WoodStairs)
+
+
+static func _unregister_stairs(index: Index, stairs: WoodStairs) -> void:
+	if stairs == null:
+		return
+	var steps := yaw_steps(stairs.kind, stairs.rotation.y)
+	var width := stair_width(stairs.kind)
+	for cell in stair_footprint(stairs.cell, steps, stairs.run, width):
+		_erase_own(index.stair_cells, cell_key(cell, stairs.level), stairs)
+	for cell in stair_landing_cells(stairs.cell, steps, stairs.run, width):
+		var key := cell_key(cell, stairs.landing_level)
+		if index.landings.has(key):
+			index.landings[key].erase(stairs)
+			if index.landings[key].is_empty():
+				index.landings.erase(key)
+	for edge in stair_blocked_edges(stairs.cell, steps, stairs.run, width, stairs.level, stairs.landing_level):
+		_erase_own(index.stair_edges, edge, stairs)
+	for corner in stair_blocked_corners(stairs.cell, steps, stairs.run, width, stairs.level, stairs.landing_level):
+		_erase_own(index.stair_corners, corner, stairs)
 
 
 ## Confere se uma peça cabe. `context` dá o mundo físico e a árvore; `from_position` é onde
@@ -387,14 +559,16 @@ static func check(
 	result.yaw = steps_to_yaw(steps)
 	var spot_cell := cell_of(spot)
 	var spot_edge := edge_near(spot, steps % 2)
+	# O andar sai da grade e da altura dos PÉS do jogador (nunca do ponto enviado).
+	result.level = _pick_level(index, kind, spot, steps, from_position.y)
 	var existing: Structure = null
 	match kind:
 		FLOOR:
 			existing = index.floors.get(spot_cell)
 		ROOF:
-			existing = index.roofs.get(spot_cell)
+			existing = index.roofs.get(cell_key(spot_cell, result.level))
 		WALL, DOOR:
-			existing = index.edges.get(spot_edge)
+			existing = index.edges.get(edge_key(spot_edge, result.level))
 	if existing != null and existing.kind == kind:
 		# Lugar ocupado pela mesma peça: ou é melhoria (material melhor) ou é recusa.
 		_check_replacement(result, existing, tier)
@@ -412,6 +586,8 @@ static func check(
 				_check_gate(context, index, result, kind, spot, steps, from_position)
 			COLUMN:
 				_check_column(index, result, spot, from_position)
+			STAIRS, STAIRS_WIDE:
+				_check_stairs(context, index, result, spot, steps, from_position)
 	if not result.is_ok():
 		return result
 	var offset := result.position - from_position
@@ -425,7 +601,10 @@ static func check(
 	elif max_pieces > 0 and index.count >= max_pieces:
 		result.reason = "NOTICE_STRUCT_LIMIT"
 	else:
-		result.reason = _find_body_reason(context, kind, result.position, result.yaw)
+		var box := get_body_box(kind)
+		if is_stairs(kind):
+			box = get_stair_box(stair_width(kind), result.run, result.rise)
+		result.reason = _find_body_reason(context, kind, result.position, result.yaw, box)
 		if result.is_ok() and kind == FLOOR:
 			result.reason = _find_buried_reason(context, result.position, result.depth)
 	return result
@@ -439,6 +618,7 @@ static func _check_replacement(result: Placement, existing: Structure, tier: int
 	result.edge = existing.edge
 	result.position = existing.position
 	result.yaw = existing.rotation.y
+	result.level = existing.level
 	if existing is ThatchFloor:
 		result.depth = (existing as ThatchFloor).depth
 	if tier > existing.tier:
@@ -449,6 +629,77 @@ static func _check_replacement(result: Placement, existing: Structure, tier: int
 		result.reason = "NOTICE_STRUCT_ALREADY_WOOD"
 	else:
 		result.reason = "NOTICE_STRUCT_TAKEN"
+
+
+## A cota (base das peças) do piso desta célula no andar dado: a fundação no térreo, o teto de
+## madeira do andar de baixo nos demais. NAN se não há piso ali.
+static func _support_base(index: Index, cell: Vector2i, level: int, ignored: Structure = null) -> float:
+	if level <= 0:
+		var foundation: Structure = index.floors.get(cell)
+		return NAN if foundation == null or foundation == ignored else foundation.base_y
+	var deck: Structure = index.roofs.get(cell_key(cell, level - 1))
+	if deck == null or deck == ignored or not deck.is_walkable():
+		return NAN
+	return deck.base_y + STOREY
+
+
+## A altura da superfície em que se pisa numa peça que serve de piso.
+static func surface_of(piece: Structure) -> float:
+	return piece.base_y + (FLOOR_HEIGHT if piece.kind == FLOOR else STOREY)
+
+
+## O andar em que a peça seria posta: o mais alto em que o lugar tem peça ou apoio e cujo piso
+## o jogador alcança (`LEVEL_REACH` acima dos pés). Sem nenhum, o térreo.
+static func _pick_level(
+	index: Index, kind: StringName, spot: Vector3, steps: int, feet_y: float
+) -> int:
+	if kind != WALL and kind != DOOR and kind != FENCE and kind != ROOF and kind != COLUMN:
+		return 0
+	for level in range(mini(index.top_level + 1, MAX_LEVEL), 0, -1):
+		var base := _level_base(index, kind, spot, steps, level)
+		if not is_nan(base) and base <= feet_y + LEVEL_REACH:
+			return level
+	return 0
+
+
+static func _level_base(index: Index, kind: StringName, spot: Vector3, steps: int, level: int) -> float:
+	var cells: Array[Vector2i] = []
+	match kind:
+		ROOF:
+			var cell := cell_of(spot)
+			var roof: Structure = index.roofs.get(cell_key(cell, level))
+			if roof != null:
+				return roof.base_y
+			for corner in cell_corners(cell):
+				var column: Structure = index.columns.get(cell_key(corner, level))
+				if column != null:
+					return column.base_y
+			for near in _cells_within(cell, SUPPORT_REACH):
+				for edge in cell_edges(near):
+					var wall: Structure = index.edges.get(edge_key(edge, level))
+					if wall != null:
+						return wall.base_y
+			return NAN
+		COLUMN:
+			var corner := corner_near(spot)
+			var column: Structure = index.columns.get(cell_key(corner, level))
+			if column != null:
+				return column.base_y
+			cells = corner_cells(corner)
+		_:
+			var edge := edge_near(spot, steps % 2)
+			var key := edge_key(edge, level)
+			var piece: Structure = index.edges.get(key)
+			if piece == null:
+				piece = index.fences.get(key)
+			if piece != null:
+				return piece.base_y
+			cells = edge_cells(edge)
+	for cell in cells:
+		var base := _support_base(index, cell, level)
+		if not is_nan(base):
+			return base
+	return NAN
 
 
 static func _check_floor(
@@ -472,6 +723,9 @@ static func _check_floor(
 	rise = snappedf(clampf(rise, RISE_MIN, RISE_MAX), RISE_STEP)
 	if index.floors.has(cell):
 		result.reason = "NOTICE_STRUCT_TAKEN"
+		return
+	if index.stair_cells.has(cell_key(cell, 0)):
+		result.reason = "NOTICE_STRUCT_STAIR"
 		return
 	var neighbor_level := NAN
 	for neighbor in cell_neighbors(cell):
@@ -508,21 +762,27 @@ static func _check_edge_piece(
 	var edge := edge_near(spot, steps % 2)
 	result.edge = edge
 	result.position = edge_center(edge)
-	var level := NAN
-	var floors: Array[Structure] = []
+	var heights: Array[float] = []
 	for cell in edge_cells(edge):
-		if index.floors.has(cell):
-			floors.append(index.floors[cell])
-	if floors.is_empty():
+		var base := _support_base(index, cell, result.level)
+		if not is_nan(base):
+			heights.append(base)
+	if heights.is_empty():
 		result.position.y = _ground_at(context, result.position, from_position.y)
 		result.reason = "NOTICE_STRUCT_NEEDS_FLOOR"
 	else:
-		level = floors[0].base_y
-		result.position.y = level
-		if floors.size() == 2 and absf(floors[1].base_y - level) > LEVEL_EPSILON:
+		result.position.y = heights[0]
+		if heights.size() == 2 and absf(heights[1] - heights[0]) > LEVEL_EPSILON:
 			result.reason = "NOTICE_STRUCT_LEVEL"
-	if index.edges.has(edge) or index.fences.has(edge):
+	_check_edge_free(index, result, edge)
+
+
+static func _check_edge_free(index: Index, result: Placement, edge: Vector3i) -> void:
+	var key := edge_key(edge, result.level)
+	if index.edges.has(key) or index.fences.has(key):
 		result.reason = "NOTICE_STRUCT_TAKEN"
+	elif index.stair_edges.has(key):
+		result.reason = "NOTICE_STRUCT_STAIR"
 
 
 ## O teto de qualquer material só instala com apoio: a até `SUPPORT_REACH` células de uma
@@ -532,34 +792,49 @@ static func _check_roof(
 	index: Index, result: Placement, spot: Vector3, from_position: Vector3
 ) -> void:
 	var cell := cell_of(spot)
+	var level := result.level
 	result.cell = cell
 	result.position = cell_center(cell)
 	result.position.y = from_position.y
-	if index.roofs.has(cell):
+	if index.roofs.has(cell_key(cell, level)):
 		result.reason = "NOTICE_STRUCT_TAKEN"
 		return
-	if not has_roof_support(index, cell):
+	if not has_roof_support(index, cell, level):
 		result.reason = "NOTICE_STRUCT_ROOF_SUPPORT"
 		return
 	var levels: Array[float] = []
 	for corner in cell_corners(cell):
-		if index.columns.has(corner):
-			levels.append(index.columns[corner].base_y)
+		var column: Structure = index.columns.get(cell_key(corner, level))
+		if column != null:
+			levels.append(column.base_y)
 	for near in _cells_within(cell, SUPPORT_REACH):
 		for edge in cell_edges(near):
-			if index.edges.has(edge):
-				levels.append(index.edges[edge].base_y)
+			var wall: Structure = index.edges.get(edge_key(edge, level))
+			if wall != null:
+				levels.append(wall.base_y)
 	for neighbor in cell_neighbors(cell):
-		if index.roofs.has(neighbor):
-			levels.append(index.roofs[neighbor].base_y)
+		var roof: Structure = index.roofs.get(cell_key(neighbor, level))
+		if roof != null:
+			levels.append(roof.base_y)
 	if levels.is_empty():
 		result.reason = "NOTICE_STRUCT_ROOF_SUPPORT"
 		return
 	result.position.y = levels[0]
-	for level in levels:
-		if absf(level - levels[0]) > LEVEL_EPSILON:
+	for base in levels:
+		if absf(base - levels[0]) > LEVEL_EPSILON:
 			result.reason = "NOTICE_STRUCT_LEVEL"
 			return
+	if _blocks_stairs(index, cell, levels[0] + WALL_HEIGHT):
+		result.reason = "NOTICE_STRUCT_STAIR_ROOF"
+
+
+## Um teto com a face de baixo nesta altura bateria na cabeça de quem sobe uma escada da célula?
+static func _blocks_stairs(index: Index, cell: Vector2i, bottom: float) -> bool:
+	for level in index.top_level + 1:
+		var stairs: WoodStairs = index.stair_cells.get(cell_key(cell, level))
+		if stairs != null and bottom > stairs.base_y + 0.2 and bottom < stairs.base_y + stairs.rise + STAIR_HEADROOM:
+			return true
+	return false
 
 
 ## As células a até `reach` passos (para os lados, sem diagonal) de `cell`, ela inclusa.
@@ -573,24 +848,25 @@ static func _cells_within(cell: Vector2i, reach: int) -> Array[Vector2i]:
 
 
 ## A célula tem parede ou porta numa das 4 bordas (a peça `ignored` não conta)?
-static func _has_edge_support(index: Index, cell: Vector2i, ignored: Structure) -> bool:
+static func _has_edge_support(index: Index, cell: Vector2i, level: int, ignored: Structure) -> bool:
 	for edge in cell_edges(cell):
-		var piece: Structure = index.edges.get(edge)
+		var piece: Structure = index.edges.get(edge_key(edge, level))
 		if piece != null and piece != ignored:
 			return true
 	return false
 
 
-## O teto desta célula teria apoio? Coluna num dos 4 cantos, ou parede ou porta na própria célula
-## ou a até `SUPPORT_REACH` passos. `ignored` (uma peça) faz de conta que ela não existe: serve
-## para o desmonte. Só olha a vizinhança: o custo não cresce com o tamanho da base.
-static func has_roof_support(index: Index, cell: Vector2i, ignored: Structure = null) -> bool:
+## O teto desta célula, neste andar, teria apoio? Coluna num dos 4 cantos, ou parede ou porta na
+## própria célula ou a até `SUPPORT_REACH` passos, sempre no mesmo andar. `ignored` (uma peça) faz
+## de conta que ela não existe: serve para o desmonte. Só olha a vizinhança: o custo não cresce
+## com o tamanho da base.
+static func has_roof_support(index: Index, cell: Vector2i, level: int = 0, ignored: Structure = null) -> bool:
 	for corner in cell_corners(cell):
-		var column: Structure = index.columns.get(corner)
+		var column: Structure = index.columns.get(cell_key(corner, level))
 		if column != null and column != ignored:
 			return true
 	for near in _cells_within(cell, SUPPORT_REACH):
-		if _has_edge_support(index, near, ignored):
+		if _has_edge_support(index, near, level, ignored):
 			return true
 	return false
 
@@ -604,8 +880,17 @@ static func _check_fence(
 	result.edge = edge
 	result.position = edge_center(edge)
 	result.position.y = from_position.y
-	if index.edges.has(edge) or index.fences.has(edge):
-		result.reason = "NOTICE_STRUCT_TAKEN"
+	_check_edge_free(index, result, edge)
+	if not result.is_ok():
+		return
+	if result.level > 0:
+		# No andar de cima a cerca (guarda-corpo) assenta no teto, sem corpo enterrado.
+		for cell in edge_cells(edge):
+			var base := _support_base(index, cell, result.level)
+			if not is_nan(base):
+				result.position.y = base
+				return
+		result.reason = "NOTICE_STRUCT_NEEDS_FLOOR"
 		return
 	var edges: Array[Vector3i] = [edge]
 	_fit_to_ground(context, index, result, edges, from_position)
@@ -629,8 +914,8 @@ static func _check_gate(
 	result.request_spot = edge_center(anchor)
 	var edges := gate_edges(kind, reference)
 	for edge in edges:
-		if index.edges.has(edge) or index.fences.has(edge):
-			result.reason = "NOTICE_STRUCT_TAKEN"
+		_check_edge_free(index, result, edge)
+		if not result.is_ok():
 			return
 	_fit_to_ground(context, index, result, edges, from_position)
 
@@ -684,7 +969,8 @@ static func _fit_to_ground(
 		result.reason = "NOTICE_STRUCT_FENCE_SLOPE"
 
 
-## Coluna: num canto da grade, sobre fundação em pelo menos 1 das 4 células do canto.
+## Coluna: num canto da grade, sobre o piso (fundação ou teto de madeira) de pelo menos 1 das 4
+## células do canto.
 static func _check_column(
 	index: Index, result: Placement, spot: Vector3, from_position: Vector3
 ) -> void:
@@ -692,17 +978,20 @@ static func _check_column(
 	result.cell = corner
 	result.position = corner_point(corner)
 	result.position.y = from_position.y
-	if index.columns.has(corner):
+	if index.columns.has(cell_key(corner, result.level)):
 		result.reason = "NOTICE_STRUCT_TAKEN"
+		return
+	if index.stair_corners.has(cell_key(corner, result.level)):
+		result.reason = "NOTICE_STRUCT_STAIR"
 		return
 	var level := NAN
 	for cell in corner_cells(corner):
-		if not index.floors.has(cell):
+		var base := _support_base(index, cell, result.level)
+		if is_nan(base):
 			continue
-		var floor_level: float = index.floors[cell].base_y
 		if is_nan(level):
-			level = floor_level
-		elif absf(level - floor_level) > LEVEL_EPSILON:
+			level = base
+		elif absf(level - base) > LEVEL_EPSILON:
 			result.reason = "NOTICE_STRUCT_LEVEL"
 			return
 	if is_nan(level):
@@ -711,10 +1000,137 @@ static func _check_column(
 	result.position.y = level
 
 
-## Tem piso nesta célula, sem contar a peça `ignored`?
-static func _floor_beside(index: Index, cell: Vector2i, ignored: Structure) -> bool:
-	var piece: Structure = index.floors.get(cell)
-	return piece != null and piece != ignored
+## Escada: o pé na célula mirada (terreno, fundação ou teto de madeira) e o topo encostado num
+## piso mais alto, `run` células à frente (o giro dá o sentido). O host calcula a altura; o
+## cliente não a envia.
+static func _check_stairs(
+	context: Node3D, index: Index, result: Placement, spot: Vector3, steps: int,
+	from_position: Vector3
+) -> void:
+	var width := stair_width(result.kind)
+	var anchor := cell_of(spot)
+	result.cell = anchor
+	result.position = cell_center(anchor)
+	var runs: Array[int] = [2]
+	if result.kind == STAIRS:
+		runs = [1, 2]
+	result.run = runs[0]
+	result.rise = STAIR_SHORT_MAX if runs[0] == 1 else STOREY
+	var foot_reason := "NOTICE_STRUCT_STAIR_HEIGHT"
+	var found := false
+	# Do andar mais alto ao térreo: o primeiro que tem pé e chegada vale.
+	for level in range(mini(index.top_level + 1, MAX_LEVEL), -1, -1):
+		var foot := _stair_foot(context, index, anchor, steps, width, level, from_position)
+		if level == 0:
+			result.position.y = from_position.y if is_nan(foot.y) else foot.y
+		if is_nan(foot.y):
+			if level == 0 and foot.reason != "":
+				foot_reason = foot.reason
+			continue
+		for run in runs:
+			var landing := _stair_landing(index, anchor, steps, run, width, level, foot.y)
+			if landing.is_empty():
+				continue
+			result.level = level
+			result.run = run
+			result.rise = landing.top - foot.y
+			result.landing_level = landing.level
+			result.position.y = foot.y
+			found = true
+			break
+		# Com o pé num andar de cima (o jogador está nele), não desce para o de baixo.
+		if found or level > 0:
+			break
+	if not found:
+		result.reason = foot_reason
+		return
+	result.reason = _find_stair_conflict(index, result, steps, width)
+
+
+## {"y": altura do pé ou NAN, "reason": motivo quando o térreo não serve}.
+static func _stair_foot(
+	context: Node3D, index: Index, anchor: Vector2i, steps: int, width: int, level: int,
+	from_position: Vector3
+) -> Dictionary:
+	var bases: Array[float] = []
+	var cells := stair_footprint(anchor, steps, 1, width)
+	for cell in cells:
+		var base := _support_base(index, cell, level)
+		if not is_nan(base):
+			bases.append(base)
+	var offset := FLOOR_HEIGHT if level == 0 else 0.0
+	if level > 0 and (bases.size() < width or bases[0] > from_position.y + LEVEL_REACH):
+		return {"y": NAN, "reason": ""}
+	if not bases.is_empty():
+		if bases.size() < width or (bases.size() == 2 and absf(bases[0] - bases[1]) > LEVEL_EPSILON):
+			return {"y": NAN, "reason": "NOTICE_STRUCT_LEVEL"}
+		return {"y": bases[0] + offset, "reason": ""}
+	# Térreo sem fundação: a boca fica no terreno, no ponto mais baixo dela.
+	var forward := Vector3(stair_forward(steps).x, 0.0, stair_forward(steps).y)
+	var side := Vector3(stair_side(steps).x, 0.0, stair_side(steps).y)
+	var mouth := cell_center(anchor) - forward * (CELL / 2.0)
+	var high := -INF
+	var low := INF
+	for i in width * 2 + 1:
+		var point := mouth + side * (float(i) - 1.0)
+		var height := _ground_at(context, point, from_position.y)
+		if is_nan(height):
+			return {"y": NAN, "reason": "NOTICE_NO_SPACE"}
+		high = maxf(high, height)
+		low = minf(low, height)
+	if high - low > STAIR_FOOT_SLOPE + 0.001:
+		return {"y": NAN, "reason": "NOTICE_STRUCT_FENCE_SLOPE"}
+	return {"y": low, "reason": ""}
+
+
+## O piso em que o topo encosta: {"top", "level"} ou vazio. Todos os que existem nas células de
+## chegada, na faixa de altura deste percurso, têm de concordar.
+static func _stair_landing(
+	index: Index, anchor: Vector2i, steps: int, run: int, width: int, level: int, foot: float
+) -> Dictionary:
+	var low := STAIR_SHORT_MIN if run == 1 else STAIR_LONG_MIN
+	var high := STAIR_SHORT_MAX if run == 1 else STAIR_LONG_MAX
+	var found := {}
+	for cell in stair_landing_cells(anchor, steps, run, width):
+		for landing_level in [level, level + 1]:
+			var base := _support_base(index, cell, landing_level)
+			if is_nan(base):
+				continue
+			var top := base + (FLOOR_HEIGHT if landing_level == 0 else 0.0)
+			var rise := top - foot
+			if rise < low - 0.001 or rise > high + 0.001:
+				continue
+			if found.is_empty():
+				found = {"top": top, "level": landing_level}
+			elif absf(found.top - top) > LEVEL_EPSILON:
+				return {}
+	return found
+
+
+## O que impede a escada onde ela ficaria ("" se nada).
+static func _find_stair_conflict(index: Index, result: Placement, steps: int, width: int) -> String:
+	var foot := result.position.y
+	var top := foot + result.rise
+	for cell in stair_footprint(result.cell, steps, result.run, width):
+		if index.stair_cells.has(cell_key(cell, result.level)):
+			return "NOTICE_STRUCT_TAKEN"
+		var foundation: Structure = index.floors.get(cell)
+		if foundation != null and surface_of(foundation) > foot + 0.05 and surface_of(foundation) < top + STAIR_HEADROOM:
+			return "NOTICE_NO_SPACE"
+		for level in index.top_level + 1:
+			var roof: Structure = index.roofs.get(cell_key(cell, level))
+			if roof == null:
+				continue
+			var bottom := roof.base_y + WALL_HEIGHT
+			if bottom > foot + 0.2 and bottom < top + STAIR_HEADROOM:
+				return "NOTICE_STRUCT_STAIR_ROOF"
+	for key in stair_blocked_edges(result.cell, steps, result.run, width, result.level, result.landing_level):
+		if index.edges.has(key) or index.fences.has(key):
+			return "NOTICE_STRUCT_TAKEN"
+	for key in stair_blocked_corners(result.cell, steps, result.run, width, result.level, result.landing_level):
+		if index.columns.has(key):
+			return "NOTICE_STRUCT_TAKEN"
+	return ""
 
 
 ## Pode desmontar esta peça sem deixar outra sem apoio? Devolve vazio ou a chave do motivo.
@@ -723,27 +1139,46 @@ static func check_dismantle(tree: SceneTree, piece: Structure) -> String:
 	var index := build_index(tree)
 	match piece.kind:
 		FLOOR:
-			for edge in cell_edges(piece.cell):
-				var cells := edge_cells(edge)
-				var other_floor := _floor_beside(index, cells[0], piece) or _floor_beside(index, cells[1], piece)
-				if index.edges.has(edge) and not other_floor:
-					return "NOTICE_STRUCT_REMOVE_ABOVE"
-				# Cerca ou portão assentado neste piso (mesma cota) sem outro piso na borda.
-				var barrier: Structure = index.fences.get(edge)
-				if barrier != null and not other_floor and absf(barrier.base_y - piece.base_y) <= LEVEL_EPSILON:
-					return "NOTICE_STRUCT_REMOVE_ABOVE"
-			for corner in cell_corners(piece.cell):
-				if not index.columns.has(corner):
-					continue
-				var held := false
-				for cell in corner_cells(corner):
-					held = held or _floor_beside(index, cell, piece)
-				if not held:
-					return "NOTICE_STRUCT_REMOVE_ABOVE"
+			if _holds_something(index, piece, 0):
+				return "NOTICE_STRUCT_REMOVE_ABOVE"
+		ROOF:
+			if piece.is_walkable() and _holds_something(index, piece, piece.level + 1):
+				return "NOTICE_STRUCT_REMOVE_ABOVE"
 		WALL, DOOR, COLUMN:
 			if _would_orphan_roof(index, piece):
 				return "NOTICE_STRUCT_REMOVE_ROOF"
 	return ""
+
+
+## Alguma peça do andar `level` depende deste piso (fundação ou teto)? Parede, porta, cerca e
+## portão só contam se a outra célula da borda não tem piso na mesma cota; coluna, se nenhuma das
+## outras 3 do canto tem; escada, se pisa nele ou chega nele.
+static func _holds_something(index: Index, piece: Structure, level: int) -> bool:
+	var cell := piece.cell
+	for edge in cell_edges(cell):
+		var cells := edge_cells(edge)
+		var other := cells[1] if cells[0] == cell else cells[0]
+		if not is_nan(_support_base(index, other, level, piece)):
+			continue
+		var key := edge_key(edge, level)
+		if index.edges.has(key):
+			return true
+		var barrier: Structure = index.fences.get(key)
+		if barrier != null and (level > 0 or absf(barrier.base_y - piece.base_y) <= LEVEL_EPSILON):
+			return true
+	for corner in cell_corners(cell):
+		if not index.columns.has(cell_key(corner, level)):
+			continue
+		var held := false
+		for near in corner_cells(corner):
+			held = held or not is_nan(_support_base(index, near, level, piece))
+		if not held:
+			return true
+	var key := cell_key(cell, level)
+	if index.landings.has(key):
+		return true
+	var stairs: WoodStairs = index.stair_cells.get(key)
+	return stairs != null and absf(stairs.base_y - surface_of(piece)) <= 0.05
 
 
 ## Tirar esta parede, porta ou coluna deixaria sem apoio um teto que hoje tem?
@@ -755,29 +1190,33 @@ static func _would_orphan_roof(index: Index, piece: Structure) -> bool:
 		touched = corner_cells(piece.cell)
 	else:
 		touched = edge_cells(piece.edge)
+	var level := piece.level
 	for cell in touched:
 		for near in _cells_within(cell, SUPPORT_REACH):
-			if seen.has(near) or not index.roofs.has(near):
+			if seen.has(near) or not index.roofs.has(cell_key(near, level)):
 				continue
 			seen[near] = true
-			if has_roof_support(index, near) and not has_roof_support(index, near, piece):
+			if has_roof_support(index, near, level) and not has_roof_support(index, near, level, piece):
 				return true
 	return false
 
 
-## As construções soltas (saco de dormir, bancada, comedouro...) apoiadas na fundação.
-## Quando a fundação some, elas quebram junto (veja TestWorld.break_items_on).
+## As construções soltas (saco de dormir, bancada, comedouro...) apoiadas na fundação ou no
+## teto que serve de piso. Quando ele some, elas quebram junto (veja TestWorld.break_items_on).
 static func get_items_on(tree: SceneTree, floor_piece: Structure) -> Array[Node3D]:
 	var found: Array[Node3D] = []
-	if not floor_piece.is_foundation():
+	if not floor_piece.is_walkable():
 		return found
 	var half := CELL / 2.0
+	# A fundação conta a partir da cota; o teto, a partir da face de cima.
+	var from := 0.0 if floor_piece.is_foundation() else STOREY
 	for node: Node in tree.get_nodes_in_group(Bush.STRUCTURES_GROUP):
 		var other := node as Node3D
 		if other == null or other is Structure or other.is_queued_for_deletion():
 			continue
 		var offset := other.global_position - floor_piece.global_position
-		if absf(offset.x) <= half and absf(offset.z) <= half and offset.y > -0.2 and offset.y < 1.0:
+		var height := offset.y - from
+		if absf(offset.x) <= half and absf(offset.z) <= half and height > -0.2 and height < 1.0:
 			found.append(other)
 	return found
 
@@ -833,10 +1272,20 @@ static func get_body_box(kind: StringName) -> AABB:
 				Vector3(-COLUMN_SIZE / 2.0 + s, 0.15, -COLUMN_SIZE / 2.0 + s),
 				Vector3(COLUMN_SIZE - 2.0 * s, COLUMN_HEIGHT - 0.15 - s, COLUMN_SIZE - 2.0 * s)
 			)
-	# Parede e porta: o corpo da peça, sem o chão.
+	# Parede e porta: o corpo da peça, sem o chão. (A escada usa `get_stair_box`.)
 	return AABB(
 		Vector3(-CELL / 2.0 + s, FLOOR_HEIGHT + s, -WALL_THICKNESS / 2.0 + s),
 		Vector3(CELL - 2.0 * s, WALL_HEIGHT - FLOOR_HEIGHT - 2.0 * s, WALL_THICKNESS - 2.0 * s)
+	)
+
+
+## A caixa que a escada ocupa, local à peça (a origem é o centro da célula do pé).
+static func get_stair_box(width: int, run: int, rise: float) -> AABB:
+	var s := 0.1
+	var bottom := 0.35
+	return AABB(
+		Vector3(-CELL / 2.0 + s, bottom, CELL / 2.0 - CELL * run + s),
+		Vector3(CELL * width - 2.0 * s, maxf(rise - bottom, 0.5), CELL * run - 2.0 * s)
 	)
 
 
@@ -865,14 +1314,13 @@ static func _find_buried_reason(context: Node3D, at: Vector3, depth: float) -> S
 
 
 ## "" se não há ninguém nem nada dentro da caixa da peça; senão o motivo.
-static func _find_body_reason(context: Node3D, kind: StringName, at: Vector3, yaw: float) -> String:
-	var box := get_body_box(kind)
+static func _find_body_reason(context: Node3D, kind: StringName, at: Vector3, yaw: float, box: AABB) -> String:
 	var shape := BoxShape3D.new()
 	shape.size = box.size
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = shape
 	query.transform = Transform3D(Basis(Vector3.UP, yaw), at + Basis(Vector3.UP, yaw) * box.get_center())
-	query.collision_mask = OPEN_BODY_MASK if kind in [FENCE, GATE, GATE_GIANT, COLUMN] else BODY_MASK
+	query.collision_mask = OPEN_BODY_MASK if kind in [FENCE, GATE, GATE_GIANT, COLUMN, STAIRS, STAIRS_WIDE] else BODY_MASK
 	var hits := context.get_world_3d().direct_space_state.intersect_shape(query, 8)
 	for hit in hits:
 		var collider: Object = hit.collider

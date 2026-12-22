@@ -68,6 +68,8 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/kit_wood_gate.tres",
 	"res://data/itens/kit_wood_column.tres",
 	"res://data/itens/kit_wood_gate_giant.tres",
+	"res://data/itens/kit_wood_stairs.tres",
+	"res://data/itens/kit_wood_stairs_wide.tres",
 ]
 ## Receitas feitas à mão. A posição na lista é o número que viaja pela rede no pedido.
 const RECIPE_PATHS: PackedStringArray = [
@@ -107,6 +109,8 @@ const RECIPE_PATHS: PackedStringArray = [
 	"res://data/receitas/wood_gate.tres",
 	"res://data/receitas/wood_column.tres",
 	"res://data/receitas/wood_gate_giant.tres",
+	"res://data/receitas/wood_stairs.tres",
+	"res://data/receitas/wood_stairs_wide.tres",
 ]
 ## Receitas de mistura do pilão (e da futura bancada química). Não são feitas na mochila; a ordem é a do pilão.
 ## `gunpowder` e `mortar` ficam desligadas (enabled = false) até o autor liberar.

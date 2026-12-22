@@ -641,6 +641,7 @@ locale/fallback="pt_BR"
 3d_physics/layer_5="resource"
 3d_physics/layer_6="structure"
 3d_physics/layer_7="roof"
+3d_physics/layer_8="deck"
 
 [physics]
 

@@ -13,7 +13,7 @@ extends Node3D
 signal missed(item: ItemData, at: Vector3)
 
 ## Camadas "world", "dino" e "structure" (o teto não pára a flecha).
-const HIT_MASK: int = 41
+const HIT_MASK: int = 169
 
 @export var speed: float = 30.0
 ## Queda da flecha, em metros por segundo ao quadrado.

@@ -13,6 +13,7 @@ const TREE_DIRT_RADIUS: float = 2.2
 const ROCK_GRAVEL_RADIUS: float = 1.9
 ## A cor da zona fica cheia até esta fração do raio e some suave até a borda.
 const ZONE_CORE: float = 0.55
+const ROCK_TEXTURE: Texture2D = preload("res://assets/models/world/natureza/textures/Rocks_Diffuse.png")
 
 ## Lado do chão, em metros, centrado na origem do nó (o mesmo do mapa).
 @export var ground_size: Vector2 = Vector2(80.0, 80.0)
@@ -33,6 +34,10 @@ func _ready() -> void:
 	_paint(image, origin, get_tree().get_nodes_in_group("rocks"), ROCK_GRAVEL_RADIUS, 1)
 	material.set_shader_parameter("splat_map", ImageTexture.create_from_image(image))
 	material.set_shader_parameter("splat_rect", Vector4(origin.x, origin.y, ground_size.x, ground_size.y))
+	var relief := MapLayout.load_default().relief
+	material.set_shader_parameter("rock_tex", ROCK_TEXTURE)
+	material.set_shader_parameter("volcano",
+			Vector3(relief.volcano_center.x, relief.volcano_center.y, relief.volcano_radius))
 
 
 ## Pinta, em cada zona que pede, um disco de terra e/ou cascalho de borda macia.
