@@ -26,6 +26,7 @@ var _shown_key: String = ""
 
 
 func _ready() -> void:
+	super._ready()
 	_apply_depth()
 
 
@@ -109,5 +110,5 @@ func _apply_depth() -> void:
 	if key == _shown_key:
 		return
 	_shown_key = key
-	($Mesh as MeshInstance3D).mesh = make_mesh(tier, depth)
+	set_piece_mesh(make_mesh(tier, depth))
 	($CollisionShape3D as CollisionShape3D).shape = make_shape(depth)

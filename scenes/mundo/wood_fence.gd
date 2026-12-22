@@ -23,6 +23,7 @@ var _shown_depth: float = -1.0
 
 
 func _ready() -> void:
+	super._ready()
 	_apply_depth()
 
 
@@ -66,16 +67,15 @@ func _apply_depth() -> void:
 
 ## Refaz malha e colisão para a profundidade atual.
 func _refresh_body() -> void:
-	var mesh_node := $Mesh as MeshInstance3D
 	var shape_node := $CollisionShape3D as CollisionShape3D
 	var box := BoxShape3D.new()
 	if kind == StructureRules.COLUMN:
-		mesh_node.mesh = make_mesh(WoodPieceMesh.Part.COLUMN, 0.0)
+		set_piece_mesh(make_mesh(WoodPieceMesh.Part.COLUMN, 0.0))
 		box.size = Vector3(StructureRules.COLUMN_SIZE, StructureRules.COLUMN_HEIGHT, StructureRules.COLUMN_SIZE)
 		shape_node.position = Vector3(0.0, StructureRules.COLUMN_HEIGHT / 2.0, 0.0)
 	else:
 		var height := StructureRules.FENCE_HEIGHT
-		mesh_node.mesh = make_mesh(WoodPieceMesh.Part.FENCE, depth)
+		set_piece_mesh(make_mesh(WoodPieceMesh.Part.FENCE, depth))
 		box.size = Vector3(StructureRules.CELL, height + depth, StructureRules.FENCE_THICKNESS)
 		shape_node.position = Vector3(0.0, (height - depth) / 2.0, 0.0)
 	shape_node.shape = box

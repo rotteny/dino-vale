@@ -29,6 +29,8 @@ shape = SubResource("AreaShape")
 
 [node name="Mesh" type="MeshInstance3D" parent="."]
 mesh = SubResource("BedMesh")
+visibility_range_end = 120.0
+visibility_range_end_margin = 10.0
 
 [node name="StateSync" type="MultiplayerSynchronizer" parent="."]
 replication_config = SubResource("StateConfig")

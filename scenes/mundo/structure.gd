@@ -33,7 +33,62 @@ var edge: Vector3i = Vector3i.ZERO
 var base_y: float = 0.0
 
 
+## Peças que se desenham em lote (PieceBatch). Porta e portão ficam de fora: têm folha que gira.
+const BATCHED_KINDS: Array[StringName] = [&"floor", &"wall", &"roof", &"fence", &"column"]
+## Detalhes pequenos: somem longe (o lote põe distância de desenho).
+const DETAIL_KINDS: Array[StringName] = [&"fence", &"column"]
+## Peças cuja malha o script da própria peça escolhe (pela profundidade): entram no lote ao escolher.
+const SELF_MESH_KINDS: Array[StringName] = [&"floor", &"fence", &"column"]
+
+## O lote que desenha esta peça (null = ela tem MeshInstance3D própria).
+var _batch: PieceBatch
+## A malha que a peça mostra quando está no lote.
+var _visual_mesh: Mesh
+var _visual_adopted: bool = false
+var _cut: bool = false
+
+
+func _ready() -> void:
+	_adopt_visual()
+
+
+## Se a peça é de um tipo que vai em lote, entrega a malha da cena ao lote e apaga o MeshInstance3D.
+func _adopt_visual() -> void:
+	if _visual_adopted:
+		return
+	_visual_adopted = true
+	var node := get_node_or_null("Mesh") as MeshInstance3D
+	if node == null or node.mesh == null or not PieceBatch.enabled or not kind in BATCHED_KINDS:
+		return
+	_batch = PieceBatch.for_piece(self)
+	if _batch == null:
+		return
+	_visual_mesh = node.mesh
+	remove_child(node)
+	node.free()
+	if not kind in SELF_MESH_KINDS:
+		_batch.add(self, _visual_mesh, global_transform, kind in DETAIL_KINDS)
+
+
+## Troca a malha da peça (a profundidade mudou). Vale com lote ou sem.
+func set_piece_mesh(mesh: Mesh) -> void:
+	if _batch != null:
+		_visual_mesh = mesh
+		if _batch.is_registered(self):
+			_batch.change_mesh(self, mesh)
+		else:
+			_batch.add(self, mesh, global_transform, kind in DETAIL_KINDS)
+		return
+	var node := get_node_or_null("Mesh") as MeshInstance3D
+	if node:
+		node.mesh = mesh
+
+
 func _enter_tree() -> void:
+	# Voltou à árvore (saiu e entrou de novo): o lote tirou o desenho na saída.
+	if _batch != null and is_instance_valid(_batch) and _visual_mesh != null and not _batch.is_registered(self):
+		_batch.add(self, _visual_mesh, global_transform, kind in DETAIL_KINDS)
+		_batch.set_hidden(self, _cut)
 	base_y = position.y
 	locate_on_grid()
 	add_to_group(StructureRules.GROUP)
@@ -119,6 +174,8 @@ func load_save_data(data: Dictionary) -> void:
 
 
 func _exit_tree() -> void:
+	if _batch != null and is_instance_valid(_batch):
+		_batch.remove(self)
 	StructureRules.index_remove(self)
 	if is_inside_tree():
 		_queue_notify(global_position)
@@ -173,6 +230,10 @@ func locate_on_grid() -> void:
 ## Esconde ou mostra o desenho da peça neste computador (o teto some sobre quem está
 ## embaixo). A colisão e a grade não mudam.
 func set_cutaway(is_cut: bool) -> void:
+	_cut = is_cut
+	if _batch != null and is_instance_valid(_batch):
+		_batch.set_hidden(self, is_cut)
+		return
 	var mesh := get_node_or_null("Mesh") as Node3D
 	if mesh:
 		mesh.visible = not is_cut
