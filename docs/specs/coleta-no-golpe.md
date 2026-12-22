@@ -42,7 +42,7 @@
 | Bônus do dino (casal; vínculo no futuro) | multiplicam o dano, na luta **e** na coleta |
 | Aptidão | +2% por ponto, até +20% |
 | Espécie e recurso (`k`) | quanto aquele dino rende naquele recurso |
-| Bônus de espécie (`yield_mult`, padrão 1,0; Carnotauro 1,25 em carne e couro) | mais unidades da **mesma** reserva |
+| Bônus de espécie (`yield_mult`, padrão 1,0; carcaça e arbusto 5, Carnotauro 6,25 na carcaça, bloco 110) | mais unidades da **mesma** reserva |
 | Carga livre | cheia, não coleta |
 | Reserva do recurso | teto do que aquela fonte dá até renascer |
 

@@ -421,3 +421,44 @@ O autor confirmou que "frutas em 20 min e legumes em 40 min" é o **máximo**. C
 **Cuidado do Parasauro:** só com o modo vigilante ligado (autor; o "modo protetor" é ele), perto (4 m da borda do corpo) ou na mira de um Parasauro seu em condição de cuidar (o cuidado em si continua valendo sempre), aparecem o anel do raio dele (azul) e um ícone sobre os filhotes e jovens que ele cuida (`is_cared`, que já respeita o limite de 6). Com a tela do dino aberta o jogador está perto, então não há ligação com o HUD. No cliente, com dois Parasauros sobrepostos, o filhote cuidado por um pode mostrar o ícone ao olhar o outro (a rede não diz quem cuida).
 
 Tudo local e visual, sem rede nova; a conta roda a cada 0,3 s (`RangeMarks`).
+
+## 2026-12-22: coleta dos dinos em pelo menos 5x a humana (bloco 110)
+
+**Regra do autor:** toda a coleta dos dinos precisa ser pelo menos 5x a coleta de um humano. A referência é o **melhor humano possível** em cada recurso: ferramenta de ferro, golpeando sem parar (Vigor sempre cheio). A coleta humana não mudou.
+
+**Como se compara:** árvore, rocha, veio, palha e carcaça por minuto (headless, nível 1, sem andar, carga sem limite). Arbusto e corpo têm conteúdo fixo que o jogador leva inteiro com um [E]; lá a razão é **por fonte** (o mesmo arbusto, o mesmo corpo), por isso o dino passou a render `yield_mult` itens por unidade da fonte. Carne por minuto usa a mesma referência do couro (25/min), porque o [E] na carne não é golpe. A taxa de carcaça usa o corpo do Parasauro (8 unidades); em corpos menores a taxa cai, mas o total por corpo continua 5x.
+
+| Recurso | Melhor humano | Dino (solto / montado) antes | depois | Razão depois (antes) |
+|---|---|---|---|---|
+| Madeira/min | 15 | Stego 47 / 45 | 95 / 91 | 6,4 / 6,1 (3,1 / 3,0) |
+| Palha/min | 40 (grama, [E]) | Trike 300 / 286 | igual | 7,5 / 7,2 |
+| Minério/min | 8 | Anky 22 / 21 | 56 / 54 | 7,0 / 6,8 (2,8 / 2,6) |
+| Sílex/min | 15 | Anky 34 / 32 | 90 / 86 | 6,0 / 5,7 (2,2 / 2,1) |
+| Couro e carne/min | 25 | Comp solto 12 | 162 | 6,5 (0,5) |
+| | | Nychus solto 111 | 555 | 22 (4,4) |
+| | | Carno 242 / 226 | 1208 / 1131 | 48 / 45 (9,7 / 9,0) |
+| Couro e carne/corpo | o corpo | Comp e Nychus 1x, Carno 1x a 1,25x | Comp e Nychus 5x, Carno 6x a 6,25x | 5 a 6,25 (1) |
+| Fruta/arbusto | 3 | Trike, Stego, Parasauro, Anky 3 | 15 | 5 (1) |
+| Fibra/arbusto | 3 | Parasauro 3 | 15 | 5 (1) |
+
+Pedra: nenhum dino coleta (o Anky tira sílex da rocha). Rex e Bronto não coletam nada. Nada disso mudou.
+
+**Dados:** `per_strength` da madeira 0,115 > 0,23, minério 0,04 > 0,1, sílex 0,06 > 0,16. `yield_mult` 5 na carcaça e nos arbustos; Carnotauro 1,25 > 6,25 (segue 25% acima). O Comp ganhou regra própria (`carcass_compsognathus.tres`, k 0,042): com o k comum ficaria abaixo de 5x por minuto, e subir o k de todos faria o Nychus e o Carnotauro esvaziarem qualquer corpo em 3 golpes. `yield_mult` agora vai até 10.
+
+**Código:** o arbusto aplica `yield_mult`; carga quase cheia recebe o que couber (antes, com rendimento 5, o Comp nunca levaria couro: 5 couros = 4 kg e a carga é 3 kg). Na carcaça o que não coube fica guardado para a unidade seguinte e só se perde se o corpo acabar; no arbusto perde-se no máximo 4 itens da última unidade quando a carga enche.
+
+**Só registrado:** a carga enche muito mais rápido (Stego: 80 kg em menos de 2 min de madeira; Anky: 100 kg em 2 min de minério; Comp e Nychus enchem num corpo pequeno ou médio). O XP passivo do dono pela coleta dos dinos conta por unidade, então chega antes ao teto de 300/h (o teto não mudou).
+
+## 2026-12-22: golpe do Carnotauro +25% (bloco 110)
+
+Pedido do autor. `strike_power_scale` 0,54 > 0,675 (golpe de nível 1: 21,6 > 27); Força 40 e cadência iguais. A coleta de carcaça não muda (ele já batia no teto de 1/3 do corpo por golpe). Medido em headless:
+
+| Luta | Antes | Depois |
+|---|---|---|
+| Carno x 1 Trike (nv 1 e 30) | vence 24/24 no total, sobra 44% a 51% de vida | vence 24/24, sobra 55% a 63% |
+| Carno x 2 Trikes, nv 1 | perde 8/8 | **vence 8/8** |
+| Carno x 2 Trikes, nv 30 | perde 8/8 | **vence 5/8** |
+| Rex x Carno (nv 1 e 30) | | Rex vence 6/6 |
+| Golpes para matar jogador de 100 de vida | 5 (nv 1), 4 (nv 30) | 4 (nv 1), 3 (nv 30) |
+
+**Atenção:** o 25% vira o resultado de 2 Trikes contra 1 Carno (a regra anterior era o Carno perder). Mesmo +11% (golpe 24) já dá ao Carno 5 vitórias em 16.

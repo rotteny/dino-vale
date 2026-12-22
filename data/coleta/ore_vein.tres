@@ -7,4 +7,4 @@
 script = ExtResource("1_rule")
 source = 5
 item = ExtResource("2_item")
-per_strength = 0.04
+per_strength = 0.1
