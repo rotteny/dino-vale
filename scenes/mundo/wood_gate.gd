@@ -96,9 +96,9 @@ func _refresh_body() -> void:
 		node.shape = post
 		node.position = Vector3(side * post_x, (post_height - depth) / 2.0, 0.0)
 	var lintel := BoxShape3D.new()
-	lintel.size = Vector3(clear_width, 0.2, POST_THICKNESS)
+	lintel.size = Vector3(clear_width, StructureRules.GATE_LINTEL_HEIGHT, POST_THICKNESS)
 	($Lintel as CollisionShape3D).shape = lintel
-	($Lintel as CollisionShape3D).position = Vector3(0.0, clear_height + 0.1, 0.0)
+	($Lintel as CollisionShape3D).position = Vector3(0.0, clear_height + StructureRules.GATE_LINTEL_HEIGHT / 2.0, 0.0)
 	for side in [-1.0, 1.0]:
 		var node := $LeafShapeLeft as CollisionShape3D if side < 0.0 else $LeafShapeRight as CollisionShape3D
 		var box := BoxShape3D.new()

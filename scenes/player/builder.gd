@@ -49,6 +49,9 @@ const GHOST_BLOCKED_COLOR := Color(0.95, 0.2, 0.15, 0.45)
 const GHOST_REPLACE_COLOR := Color(1.0, 0.55, 0.0, 0.55)
 ## A prévia de melhoria fica um pouco maior que a peça velha, para não brigar com ela na tela.
 const GHOST_REPLACE_SCALE: float = 1.04
+## Altura do rótulo sobre a prévia; no andar de cima fica no meio da peça, para caber na tela.
+const GHOST_LABEL_HEIGHT: float = 3.0
+const GHOST_LABEL_UPPER_HEIGHT: float = 1.2
 
 @export var player: Player
 ## Distância mínima e máxima do jogador até a prévia, em metros.
@@ -79,6 +82,8 @@ var _ghost_floor_mesh: MeshInstance3D
 ## A malha e a forma (percurso e altura) que a prévia da escada mostra agora.
 var _ghost_stair_mesh: MeshInstance3D
 var _ghost_stair_key: String = ""
+var _ghost_wall_mesh: MeshInstance3D
+var _ghost_wall_source: Mesh
 var _ghost: Node3D
 var _ghost_material: StandardMaterial3D
 ## Rótulo 3D sobre a prévia: "Substituir por madeira" ou o motivo de não poder.
@@ -235,6 +240,7 @@ func set_placement_spot(spot: Vector3) -> void:
 		_placement_depth = fit.depth
 		_update_ghost_floor(fit.depth)
 		_update_ghost_stairs(fit)
+		_update_ghost_wall(fit)
 		_placement_reason = fit.reason
 		_placement_ground = fit.position
 		_placement_request = fit.request_spot if fit.request_spot.is_finite() else fit.position
@@ -436,6 +442,12 @@ func _make_ghost(scene: PackedScene) -> void:
 	_ghost_floor_mesh = null
 	_ghost_stair_mesh = null
 	_ghost_stair_key = ""
+	_ghost_wall_mesh = null
+	if _placing != null and _placing.grid_piece == StructureRules.WALL:
+		for child in _ghost.get_children():
+			if child is MeshInstance3D:
+				_ghost_wall_mesh = child
+				_ghost_wall_source = _ghost_wall_mesh.mesh
 	if _placing != null and StructureRules.is_stairs(_placing.grid_piece):
 		for child in _ghost.get_children():
 			if child is MeshInstance3D:
@@ -461,7 +473,7 @@ func _make_ghost_label() -> Label3D:
 	label.font_size = 32
 	label.outline_size = 10
 	label.modulate = Color(1.0, 0.85, 0.3)
-	label.position = Vector3(0.0, 3.0, 0.0)
+	label.position = Vector3(0.0, GHOST_LABEL_HEIGHT, 0.0)
 	label.visible = false
 	return label
 
@@ -510,8 +522,22 @@ func _update_ghost_stairs(fit: StructureRules.Placement) -> void:
 	_ghost_stair_mesh.mesh = WoodStairs.make_mesh(StructureRules.stair_width(fit.kind), fit.run, fit.rise)
 
 
-## O rótulo sobre a prévia diz o que vai acontecer quando é uma melhoria ("Substituir por
-## madeira") e por que não dá quando o lugar já tem peça igual ou melhor.
+## A prévia da parede de andar de cima tem o tamanho que ela terá (saia, ou cortada pela verga
+## do portão).
+func _update_ghost_wall(fit: StructureRules.Placement) -> void:
+	if fit.kind != StructureRules.WALL or _ghost_wall_mesh == null:
+		return
+	var bottom := 0.0
+	if fit.level > 0:
+		bottom = StructureRules.wall_bottom(get_tree(), fit.edge, fit.position.y)
+	_ghost_wall_mesh.mesh = (
+		_ghost_wall_source if fit.level <= 0 else Structure.make_wall_mesh(_ghost_wall_source, bottom)
+	)
+
+
+## O rótulo sobre a prévia diz o andar de destino (acima do térreo), o que vai acontecer quando
+## é uma melhoria ("Substituir por madeira") e por que não dá quando o lugar já tem peça igual ou
+## melhor.
 func _update_ghost_label(fit: StructureRules.Placement) -> void:
 	if _ghost_label == null:
 		return
@@ -520,6 +546,10 @@ func _update_ghost_label(fit: StructureRules.Placement) -> void:
 		text = tr("BUILD_REPLACE_WOOD" if _placing.grid_tier >= StructureRules.TIER_WOOD else "NOTICE_STRUCT_TAKEN")
 	elif fit.reason in ["NOTICE_STRUCT_ALREADY_WOOD", "NOTICE_STRUCT_NO_DOWNGRADE"]:
 		text = tr(fit.reason)
+	if fit.level > 0:
+		var storey := tr("BUILD_LEVEL") % fit.level
+		text = storey if text.is_empty() else "%s\n%s" % [storey, text]
+	_ghost_label.position.y = GHOST_LABEL_UPPER_HEIGHT if fit.level > 0 else GHOST_LABEL_HEIGHT
 	_ghost_label.text = text
 	_ghost_label.visible = not text.is_empty()
 

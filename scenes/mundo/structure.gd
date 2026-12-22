@@ -57,16 +57,57 @@ const SKIRT: float = StructureRules.STOREY - StructureRules.WALL_HEIGHT
 
 ## Malhas com a saia, por malha original (as peças dividem).
 static var _skirted: Dictionary[Mesh, ArrayMesh] = {}
+## Paredes cortadas pela verga de um portão, por [malha original, onde começa].
+static var _cut_walls: Dictionary[Array, ArrayMesh] = {}
+
+## Só parede de andar de cima: onde o corpo começa (negativo = a saia; acima de zero = cortada
+## pela verga do portão), a malha e a caixa originais.
+var _wall_bottom: float = -SKIRT
+var _wall_source: Mesh
+var _wall_box: BoxShape3D
 
 
 func _ready() -> void:
+	var is_upper_wall := level > 0 and kind == StructureRules.WALL
+	if is_upper_wall:
+		_wall_bottom = StructureRules.wall_bottom(get_tree(), edge, base_y)
+		_wall_box = ($CollisionShape3D as CollisionShape3D).shape as BoxShape3D
 	_adopt_visual()
-	if level > 0 and kind == StructureRules.WALL:
-		var shape_node := $CollisionShape3D as CollisionShape3D
-		var box := (shape_node.shape as BoxShape3D).duplicate() as BoxShape3D
-		box.size.y += SKIRT
-		shape_node.shape = box
-		shape_node.position.y -= SKIRT / 2.0
+	if is_upper_wall:
+		_apply_wall_box()
+		# Um portão posto, tirado ou carregado depois muda o corte.
+		add_to_group(StructureRules.LISTENER_GROUP)
+
+
+## Onde o corpo desta peça começa, contado da base (só a parede de andar de cima muda).
+func get_wall_bottom() -> float:
+	return _wall_bottom if level > 0 and kind == StructureRules.WALL else 0.0
+
+
+func _apply_wall_box() -> void:
+	var shape_node := $CollisionShape3D as CollisionShape3D
+	var box := _wall_box.duplicate() as BoxShape3D
+	box.size.y = StructureRules.WALL_HEIGHT - _wall_bottom
+	shape_node.shape = box
+	shape_node.position.y = (StructureRules.WALL_HEIGHT + _wall_bottom) / 2.0
+
+
+## A malha de uma parede de andar de cima que começa em `bottom`: com a saia, ou achatada no
+## pedaço que sobra acima da verga.
+static func make_wall_mesh(mesh: Mesh, bottom: float) -> ArrayMesh:
+	if bottom <= 0.0:
+		return _with_skirt(mesh)
+	var key: Array = [mesh, snappedf(bottom, 0.01)]
+	var cached: ArrayMesh = _cut_walls.get(key)
+	if cached != null:
+		return cached
+	var st := SurfaceTool.new()
+	var squash := (StructureRules.WALL_HEIGHT - bottom) / StructureRules.WALL_HEIGHT
+	st.append_from(mesh, 0, Transform3D(Basis.from_scale(Vector3(1.0, squash, 1.0)), Vector3(0.0, bottom, 0.0)))
+	st.set_material(mesh.surface_get_material(0))
+	cached = st.commit()
+	_cut_walls[key] = cached
+	return cached
 
 
 func has_skirt() -> bool:
@@ -95,7 +136,8 @@ func _adopt_visual() -> void:
 	_visual_adopted = true
 	var node := get_node_or_null("Mesh") as MeshInstance3D
 	if node != null and node.mesh != null and has_skirt() and not kind in SELF_MESH_KINDS:
-		node.mesh = _with_skirt(node.mesh)
+		_wall_source = node.mesh
+		node.mesh = make_wall_mesh(node.mesh, _wall_bottom)
 	if node == null or node.mesh == null or not PieceBatch.enabled or not kind in BATCHED_KINDS:
 		return
 	_batch = PieceBatch.for_piece(self)
@@ -112,6 +154,10 @@ func _adopt_visual() -> void:
 func set_piece_mesh(mesh: Mesh) -> void:
 	if has_skirt():
 		mesh = _with_skirt(mesh)
+	_show_mesh(mesh)
+
+
+func _show_mesh(mesh: Mesh) -> void:
 	if _batch != null:
 		_visual_mesh = mesh
 		if _batch.is_registered(self):
@@ -247,7 +293,15 @@ func _exit_tree() -> void:
 ## Ganchos para peças que dependem das vizinhas (a rampa da porta). `changed` traz onde as
 ## peças entraram ou saíram desde o último aviso; vazio quer dizer "confira tudo".
 func on_pieces_changed(_changed: PackedVector3Array = PackedVector3Array()) -> void:
-	pass
+	if level <= 0 or kind != StructureRules.WALL or _wall_box == null:
+		return
+	var bottom := StructureRules.wall_bottom(get_tree(), edge, base_y)
+	if is_equal_approx(bottom, _wall_bottom):
+		return
+	_wall_bottom = bottom
+	_apply_wall_box()
+	if _wall_source != null:
+		_show_mesh(make_wall_mesh(_wall_source, bottom))
 
 
 ## Peças que mudaram neste quadro. O aviso às vizinhas sai uma vez só, no fim do quadro:

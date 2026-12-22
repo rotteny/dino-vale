@@ -271,8 +271,18 @@ Pedido do autor: "as paredes podem ser empilhadas para criar salas grandes e gig
 ### Entradas
 - Trike, Stego e Parasauro (também montado): portão médio (4,2 m) num salão de 2 andares ou mais.
 - Bronto e Rex: portão gigante (7,0 m) num salão de 3 andares.
-- Não se empilha parede sobre portão: o que sobra acima dele fica aberto (0,8 m no médio com 2 andares; 0,4 m no gigante com 3; 3,4 m no médio com 3).
+- O que sobra acima do portão se fecha empilhando parede sobre as bordas dele (ver "Parede sobre o portão").
 - A porta comum continua com 2 m.
+
+### Parede sobre o portão
+- Parede (madeira ou palha) sobre cada borda do portão, do chão: mire na borda e coloque. Ela vai para o primeiro andar que passa da verga (médio: andar 1; gigante: andar 2) e dali sobe como qualquer pilha. Portão no terreno não serve de apoio: só com piso de andar ao lado.
+- A primeira parede sobre o portão é cortada: desce só até a face de cima da verga (vão + 0,2 m). Médio: 4,4 a 5,0 m; gigante: 7,2 a 7,6 m. Não há peça, custo nem save novos.
+- O corte se ajusta sozinho quando o portão é posto ou tirado sob uma parede que já estava de pé (casa com teto).
+- Porta, cerca e portão nunca podem tapar o vão; o portão é recusado sob parede que ficaria dentro dele.
+- O portão com parede em cima (sem piso segurando) não sai: "Retire a parede ou coluna de cima antes".
+- A prévia mostra a peça no andar de destino, já cortada, com o rótulo "Nº andar".
+- Dino barrado pelo teto fica na animação de parado.
+- Não coberto: coluna num canto do meio do portão, pelo teto de uma casa ao lado, ainda desce no vão.
 
 ### Altura dos dinos
 - `DinoSpecies.body_height` (adulto): Comp 0,5; Nychus 1,6; Trike 3,1; Stego 3,2; Carno 3,3 (estimada); Parasauro 3,7. Filhote encolhe junto. Montado, conta a cabeça do cavaleiro (assento + 1,85 m).

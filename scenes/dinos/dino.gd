@@ -273,6 +273,10 @@ var _model: Node3D
 ## Escala do último desenho do corpo, para redesenhar só quando mudar o bastante.
 var _shown_scale: float = 1.0
 var _animation: AnimationPlayer
+## O dino está parado porque o teto à frente é baixo demais, e a animação que ele pediu.
+var _is_ceiling_blocked: bool = false
+var _wanted_action: String = "Idle"
+var _wanted_action_speed: float = 1.0
 var _strength: float = 0.0
 var _is_catching_up: bool = false
 ## O que o cavaleiro pediu neste passo.
@@ -1557,6 +1561,7 @@ func _enter(state: State) -> void:
 		# O posto de "ficar" é onde a ordem foi dada; voltar da colheita não o desloca.
 		if state == State.STAY and previous != State.FORAGE:
 			forager.post = global_position
+	_is_ceiling_blocked = false
 	if state in EXACT_ANIMATION_STATES and _animation != null:
 		_set_animation_step(0.0)
 	match state:
@@ -1597,7 +1602,10 @@ func _move_towards(direction: Vector3, speed: float, delta: float) -> void:
 	var forward := -global_basis.z
 	# Sem caminho livre à frente, vira parado. Senão cairia do mapa na curva.
 	# Alto demais para o teto à frente: para na borda, sem atravessar.
-	if not _is_clear(forward) or not _has_headroom(forward):
+	var is_too_tall := not _has_headroom(forward)
+	# Barrado pelo teto, fica na animação de parado (sem andar no lugar).
+	_set_ceiling_blocked(is_too_tall)
+	if not _is_clear(forward) or is_too_tall:
 		_stop()
 		return
 	velocity.x = forward.x * speed
@@ -1753,7 +1761,19 @@ func _is_dedicated_server() -> bool:
 	return network != null and network.get("is_dedicated") == true
 
 
+func _set_ceiling_blocked(is_blocked: bool) -> void:
+	if is_blocked == _is_ceiling_blocked:
+		return
+	_is_ceiling_blocked = is_blocked
+	_play(_wanted_action, _wanted_action_speed)
+
+
 func _play(action: String, speed_scale: float = 1.0) -> void:
+	_wanted_action = action
+	_wanted_action_speed = speed_scale
+	if _is_ceiling_blocked and (action == "Walk" or action == "Run"):
+		action = "Idle"
+		speed_scale = 1.0
 	_action = action
 	_action_speed = speed_scale
 	# O segundo valor é a mistura: 0.2 s de transição entre uma animação e outra.
