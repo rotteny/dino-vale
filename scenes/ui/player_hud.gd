@@ -31,6 +31,7 @@ var _flash_tween: Tween
 var _ammo_label: AmmoLabel
 var _activity_log: ActivityLog
 var _alert_overlay: AlertOverlay
+var _xp_bar: XpBar
 var _pause_menu: PauseMenu
 var _death_screen: DeathScreen
 ## Painéis dos dinos (criados ao ligar o jogador), para fechar na morte.
@@ -74,6 +75,8 @@ func _ready() -> void:
 	add_child(_ammo_label)
 	_activity_log = ActivityLog.new()
 	add_child(_activity_log)
+	_xp_bar = XpBar.new()
+	add_child(_xp_bar)
 	_alert_overlay = AlertOverlay.new()
 	add_child(_alert_overlay)
 	_pause_menu = PAUSE_SCENE.instantiate() as PauseMenu
@@ -166,6 +169,7 @@ func show_connecting() -> void:
 func bind_player(player: Player) -> void:
 	_player = player
 	player.menu_toggled.connect(_on_menu_toggled)
+	_xp_bar.bind_progress(player.progress)
 	_notice_label.text = ""
 	player.stamina.stamina_changed.connect(_on_stamina_changed)
 	_on_stamina_changed(player.stamina.get_stamina(), player.stamina.max_stamina)

@@ -404,6 +404,8 @@ UI_DINO_MODE_DEFENDER,Defensor,Defender
 UI_DINO_MODE_PASSIVE,Passivo,Passive
 UI_DINO_MODE_HINT,Defensor ataca quem ferir você ou seus dinos por perto. Passivo nunca luta.,Defender attacks whoever hurts you or your nearby dinos. Passive never fights.
 HUD_DISMOUNT_HINT,[{key}] Desmontar,[{key}] Dismount
+HUD_XP_BAR,Nv {level} · {percent},Lv {level} · {percent}
+HUD_XP_MAX,máx.,max
 LOG_DINO_GATHERED,"{dino}: ","{dino}: "
 PROMPT_OPEN,[E] {dino}: abrir,[E] {dino}: open
 DINO_SCREEN_CLOSE,E / Esc: fechar,E / Esc: close
