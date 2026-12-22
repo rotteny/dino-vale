@@ -54,6 +54,10 @@ const GHOST_BLOCKED_COLOR := Color(0.95, 0.2, 0.15, 0.45)
 const GHOST_REPLACE_COLOR := Color(1.0, 0.55, 0.0, 0.55)
 ## A prévia de melhoria fica um pouco maior que a peça velha, para não brigar com ela na tela.
 const GHOST_REPLACE_SCALE: float = 1.04
+## Anel de alcance da prévia (segue o verde/vermelho) e das construções que já existem.
+const RING_OK_COLOR := Color(0.2, 0.9, 0.3, 0.55)
+const RING_BLOCKED_COLOR := Color(0.95, 0.2, 0.15, 0.55)
+const RING_BUILT_COLOR := Color(0.85, 0.95, 0.85, 0.3)
 ## Altura do rótulo sobre a prévia; no andar de cima fica no meio da peça, para caber na tela.
 const GHOST_LABEL_HEIGHT: float = 3.0
 const GHOST_LABEL_UPPER_HEIGHT: float = 1.2
@@ -91,6 +95,11 @@ var _ghost_wall_mesh: MeshInstance3D
 var _ghost_wall_source: Mesh
 var _ghost: Node3D
 var _ghost_material: StandardMaterial3D
+## Anel de alcance da prévia e os das construções iguais já instaladas (vazio sem alcance).
+var _range_ring: RangeRing
+var _built_rings: Array[RangeRing] = []
+## Ícones e anéis de alcance sobre os dinos; só no jogador deste computador.
+var _range_marks: RangeMarks
 ## Rótulo 3D sobre a prévia: "Substituir por madeira" ou o motivo de não poder.
 var _ghost_label: Label3D
 ## A prévia está sobre uma peça que será melhorada?
@@ -102,6 +111,10 @@ func _ready() -> void:
 	if not is_multiplayer_authority():
 		set_process_input(false)
 		set_process_unhandled_input(false)
+	else:
+		_range_marks = RangeMarks.new()
+		_range_marks.builder = self
+		add_child(_range_marks)
 	# A prévia só precisa ser atualizada durante o modo de posicionamento.
 	set_physics_process(false)
 
@@ -165,6 +178,19 @@ func get_ghost() -> Node3D:
 	return _ghost
 
 
+## O anel de alcance da prévia (nulo fora do modo ou em kit sem alcance).
+func get_range_ring() -> RangeRing:
+	return _range_ring
+
+
+func get_built_range_rings() -> Array[RangeRing]:
+	return _built_rings
+
+
+func get_range_marks() -> RangeMarks:
+	return _range_marks
+
+
 ## Entra no modo de posicionamento de um kit que o jogador tem no inventário.
 func start_placement(kit: ItemData) -> void:
 	if kit == null or not kit.is_placeable():
@@ -180,8 +206,10 @@ func start_placement(kit: ItemData) -> void:
 	_placement_ok = false
 	_rise = StructureRules.last_rise
 	_make_ghost(load(EGG_SCENE_PATH) as PackedScene if kit.is_egg() else kit.placed_scene)
+	_make_range_rings(kit)
 	set_physics_process(true)
 	update_placement()
+	_refresh_range_marks()
 	placement_started.emit(kit)
 
 
@@ -193,6 +221,7 @@ func cancel_placement() -> void:
 	_ended_msec = Time.get_ticks_msec()
 	set_physics_process(false)
 	_clear_ghost()
+	_refresh_range_marks()
 	placement_ended.emit()
 
 
@@ -261,6 +290,7 @@ func set_placement_spot(spot: Vector3) -> void:
 		if _placement_replaces:
 			_ghost_material.albedo_color = GHOST_REPLACE_COLOR
 		_update_ghost_label(fit)
+		_update_range_ring()
 		return
 	var ground := _check_spot(spot, _placing)
 	_placement_reason = ground.reason
@@ -275,6 +305,7 @@ func set_placement_spot(spot: Vector3) -> void:
 		_yaw_degrees = 0.0
 	_ghost.rotation.y = deg_to_rad(_yaw_degrees)
 	_ghost_material.albedo_color = GHOST_OK_COLOR if _placement_ok else GHOST_BLOCKED_COLOR
+	_update_range_ring()
 
 
 ## Confirma o ponto atual: pede a instalação ao host e sai do modo.
@@ -590,7 +621,43 @@ func _update_ghost_label(fit: StructureRules.Placement) -> void:
 	_ghost_label.visible = not text.is_empty()
 
 
+## Kit com alcance: o anel da prévia e um, mais apagado, em cada construção igual já instalada,
+## para dar para cobrir a base sem buraco.
+func _make_range_rings(kit: ItemData) -> void:
+	if kit.placement_range_hint <= 0.0:
+		return
+	_range_ring = RangeRing.new(kit.placement_range_hint)
+	add_child(_range_ring)
+	if kit.placement_range_group.is_empty():
+		return
+	for built: Node3D in get_tree().get_nodes_in_group(kit.placement_range_group):
+		var ring := RangeRing.new(kit.placement_range_hint)
+		add_child(ring)
+		ring.set_color(RING_BUILT_COLOR)
+		ring.place(built.global_position)
+		_built_rings.append(ring)
+
+
+func _update_range_ring() -> void:
+	if _range_ring == null:
+		return
+	_range_ring.set_color(RING_OK_COLOR if _placement_ok else RING_BLOCKED_COLOR)
+	_range_ring.place(_ghost.global_position)
+
+
+func _refresh_range_marks() -> void:
+	if _range_marks != null:
+		_range_marks.refresh()
+
+
 func _clear_ghost() -> void:
+	if is_instance_valid(_range_ring):
+		_range_ring.queue_free()
+	_range_ring = null
+	for ring in _built_rings:
+		if is_instance_valid(ring):
+			ring.queue_free()
+	_built_rings.clear()
 	if is_instance_valid(_ghost):
 		_ghost.queue_free()
 	_ghost = null

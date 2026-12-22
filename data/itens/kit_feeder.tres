@@ -17,3 +17,5 @@ name_key = "ITEM_KIT_FEEDER"
 weight = 4.0
 world_mesh = SubResource("BoxMesh_kit")
 placed_scene = ExtResource("2_kit")
+placement_range_hint = 20.0
+placement_range_group = &"feeders"

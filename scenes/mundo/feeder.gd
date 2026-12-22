@@ -8,6 +8,8 @@ extends StorageBox
 const FEEDERS_GROUP: StringName = &"feeders"
 ## Os painéis abertos neste computador ouvem este grupo (`open_for`).
 const PANEL_GROUP: StringName = &"feeder_panels"
+## Até onde um dino come deste cocho. O kit (kit_feeder.tres) mostra o mesmo número no anel.
+const FEED_RANGE: float = 20.0
 ## Abaixo desta fração, a contagem fica vermelha para avisar com antecedência.
 const LOW_FRACTION: float = 0.25
 const LOW_COLOR: Color = Color(1.0, 0.35, 0.3)

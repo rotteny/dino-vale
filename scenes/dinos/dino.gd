@@ -66,7 +66,7 @@ const WORK_SPOT_MIN_SECONDS: float = 6.0
 const WORK_SPOT_MAX_SECONDS: float = 12.0
 const WORK_SPOT_TOLERANCE: float = 0.25
 ## Distância até um comedouro para o dino comer dele, em metros.
-const FEED_RANGE: float = 20.0
+const FEED_RANGE: float = Feeder.FEED_RANGE
 ## Segundos entre uma ida ao comedouro e outra.
 const FEED_CHECK_SECONDS: float = 1.0
 ## Camada de física "world". O corpo de um dino morto passa a fazer parte dela.
@@ -2700,12 +2700,26 @@ func _process_hunger(delta: float) -> void:
 	var rate := BABY_HUNGER_MULT if is_baby else 1.0
 	food = maxf(food - species.max_food / species.food_seconds * rate * delta, 0.0)
 	_feed_check_left -= delta
-	# O filhote não come do comedouro: só na mão do dono.
-	if _feed_check_left <= 0.0 and not is_baby:
+	if _feed_check_left <= 0.0 and can_eat_from_feeders():
 		_feed_check_left = FEED_CHECK_SECONDS
 		_eat_from_feeders()
 	if food <= 0.0:
 		health.take_damage(health.max_health * species.starve_per_minute / 60.0 * delta, null)
+
+
+## Este dino come de comedouro? Só o domado vivo, e o filhote não (só na mão do dono). Vale
+## também no cliente (dono, vida e crescimento vêm pela rede): o ícone do cocho usa isto.
+func can_eat_from_feeders() -> bool:
+	return taming.is_tamed() and not health.is_dead() and get_growth_stage() != GrowthStage.BABY
+
+
+func is_in_feed_range(spot: Vector3) -> bool:
+	return spot.distance_to(global_position) <= FEED_RANGE
+
+
+## Altura da placa sobre o dino, em metros (os ícones por cima partem dela).
+func get_plate_height() -> float:
+	return _nameplate.position.y
 
 
 ## O que este dino pega do comedouro: a dieta (na ordem da espécie) e, por último, a ração
@@ -2722,7 +2736,7 @@ func get_feeder_foods() -> Array[ItemData]:
 func _eat_from_feeders() -> void:
 	var foods := get_feeder_foods()
 	for feeder: Feeder in get_tree().get_nodes_in_group(Feeder.FEEDERS_GROUP):
-		if feeder.global_position.distance_to(global_position) > FEED_RANGE:
+		if not is_in_feed_range(feeder.global_position):
 			continue
 		while food < species.max_food:
 			var item := feeder.take_food(foods)

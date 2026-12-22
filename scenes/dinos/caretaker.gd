@@ -51,10 +51,15 @@ func _physics_process(delta: float) -> void:
 
 ## Pode cuidar agora?
 func is_active() -> bool:
+	return is_instance_valid(dino) and is_able(dino)
+
+
+## A mesma condição, a partir do dino: serve também no cliente (anel e ícones de cuidado).
+static func is_able(carer: Dino) -> bool:
 	return (
-		is_instance_valid(dino) and dino.species.cares_for_young and dino.taming.is_tamed()
-		and not dino.health.is_dead() and not dino.taming.is_asleep() and dino.is_adult()
-		and not dino.get_state() in [Dino.State.MOUNTED, Dino.State.UNCONSCIOUS, Dino.State.DEAD]
+		carer.species.cares_for_young and carer.taming.is_tamed()
+		and not carer.health.is_dead() and not carer.taming.is_asleep() and carer.is_adult()
+		and not carer.get_state() in [Dino.State.MOUNTED, Dino.State.UNCONSCIOUS, Dino.State.DEAD]
 	)
 
 
