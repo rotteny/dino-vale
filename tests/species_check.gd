@@ -16,11 +16,12 @@ const CHECKED: Array[StringName] = [
 const ALL_SPECIES: Array[StringName] = [
 	&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus",
 ]
-## Ordem crescente da base de cada atributo (a do porte, com as exceções da spec:
+## Ordem crescente da base de cada atributo (a do porte, com as exceções da spec: na Vida o
+## Stego é o maior, depois o Trike, e o Carnotauro fica abaixo deles, pedido do autor;
 ## o Parasaur tem Força menor que a do Nychus e mais Vigor que o Stego, por ser montaria;
 ## o Vigor do Carnotauro empata com o do Trike, 200, e por isso ele fica fora dessa ordem).
 const ORDER: Dictionary = {
-	&"max_health": [&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus"],
+	&"max_health": [&"compsognathus", &"deinonychus", &"parasaurolophus", &"carnotaurus", &"triceratops", &"stegosaurus"],
 	&"strength": [&"compsognathus", &"parasaurolophus", &"deinonychus", &"stegosaurus", &"triceratops", &"carnotaurus"],
 	&"max_stamina": [&"compsognathus", &"deinonychus", &"stegosaurus", &"parasaurolophus", &"triceratops"],
 	&"max_torpor": [&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus"],

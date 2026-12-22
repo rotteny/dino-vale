@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1_rule")
 source = 2
-fixed_units = 1.0
+fixed_units = 3.0

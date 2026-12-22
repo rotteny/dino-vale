@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1_rule")
 source = 3
-per_strength = 0.1
+per_strength = 0.3
 yield_mult = 1.25

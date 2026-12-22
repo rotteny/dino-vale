@@ -74,6 +74,10 @@ var _teleports: int = 0
 var _menu_open: bool = false
 ## Se a última leitura da vida era de morto (para o mouse mudar só na virada).
 var _was_dead: bool = false
+## Números de dano e sangue: só existe no computador do dono.
+var _hit_effects: HitEffects
+var _effect_window_start: int = 0
+var _effects_sent: int = 0
 
 @onready var stamina: Stamina = $Stamina
 @onready var inventory: Inventory = $Inventory
@@ -127,6 +131,10 @@ func _ready() -> void:
 	add_to_group(PLAYERS_GROUP)
 	health.caps_dino_hits = true
 	health.changed.connect(_on_health_for_cursor)
+	health.struck.connect(HitEffects.report.bind(self))
+	if is_multiplayer_authority():
+		_hit_effects = HitEffects.new()
+		add_child(_hit_effects)
 	health.damaged.connect(_report_hurt)
 	health.fatal_hit.connect(_report_hurt)
 	net_position = global_position
@@ -399,6 +407,31 @@ func send_alert(kind: int, bearing: int, distance: int) -> void:
 func receive_alert(kind: int, bearing: int, distance: int) -> void:
 	if multiplayer.get_remote_sender_id() in [0, 1] and AlertRules.is_valid(kind, bearing, distance):
 		alerted.emit(kind, bearing, distance)
+
+
+## Só em quem hospeda: manda ao dono do jogador o efeito de um golpe que aconteceu perto dele.
+## Numa briga enorme, o que passa do teto por segundo é descartado, menos os golpes dele mesmo.
+func send_hit_effect(point: Vector3, amount: float, kind: int, key: int, own: bool) -> void:
+	var owner_id := get_multiplayer_authority()
+	if owner_id != multiplayer.get_unique_id() and owner_id not in multiplayer.get_peers():
+		return
+	var frame := Engine.get_physics_frames()
+	if frame - _effect_window_start >= Engine.physics_ticks_per_second:
+		_effect_window_start = frame
+		_effects_sent = 0
+	if _effects_sent >= HitEffects.MAX_PER_SECOND and not own:
+		return
+	_effects_sent += 1
+	receive_hit_effect.rpc_id(owner_id, point, amount, kind, key)
+
+
+## Só efeito: perder um pacote não muda nada, por isso não é confiável.
+@rpc("any_peer", "call_local", "unreliable")
+func receive_hit_effect(point: Vector3, amount: float, kind: int, key: int) -> void:
+	if multiplayer.get_remote_sender_id() not in [0, 1] or _hit_effects == null:
+		return
+	if DamageRules.is_valid(point, amount, kind):
+		_hit_effects.show_hit(point, amount, kind, key)
 
 
 ## Só em quem hospeda: avisa o dono que um dos dinos dele subiu de nível. Leva só a chave do nome

@@ -62,6 +62,10 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 @export var attack_cooldown: float = 1.5
 ## Velocidade da animação do golpe (1 = a do modelo). attack_hit_time já é o tempo final.
 @export var attack_speed: float = 1.0
+## Quanto da Força vale cada golpe. Compensa a cadência: golpes mais rápidos tiram menos cada
+## um. Vale para o dano, a coleta (inclusive as unidades fixas), o XP de golpe e a perda de
+## eficiência da doma. A Força mostrada não muda.
+@export_range(0.1, 2.0, 0.01) var strike_power_scale: float = 1.0
 ## Avança correndo no alvo até o instante do golpe, em vez de parar para golpear. Sem
 ## isto, quem anda ou corre sai do alcance antes de a mordida acertar.
 @export var attack_lunge: bool = false

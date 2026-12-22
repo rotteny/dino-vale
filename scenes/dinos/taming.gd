@@ -161,9 +161,9 @@ func feed(player: Player) -> bool:
 	return true
 
 
-## Chamado quando o dino leva um golpe dormindo.
-func register_hit() -> void:
-	_lose_effectiveness(hit_penalty)
+## Chamado quando o dino leva um golpe dormindo. `weight` é o peso do golpe de quem bateu.
+func register_hit(weight: float = 1.0) -> void:
+	_lose_effectiveness(hit_penalty * weight)
 	changed.emit()
 
 

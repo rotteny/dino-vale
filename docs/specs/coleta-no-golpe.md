@@ -50,6 +50,8 @@ Força e Aptidão mudam a quantidade por golpe e por minuto; só `yield_mult` mu
 
 ### 3.2 Regras de coleta por espécie (dados, `GatherRule` em `data/coleta/*.tres`, lista na espécie)
 
+> **Atualização 2026-12-22 (bloco 70):** os valores de `k` e de unidades fixas abaixo são os originais. Os atuais estão em `data/coleta/*.tres` e a tabela medida em `docs/decisoes.md`.
+
 | Espécie | Fonte | Item | k (unid. por Força) | Observação |
 |---|---|---|---|---|
 | Stego | árvore | madeira | **0,03** | custo 3 pontos |

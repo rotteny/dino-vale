@@ -132,6 +132,9 @@ func _gather_bush(bush: Bush, share: float, gained: Dictionary) -> void:
 	var is_fruit := rule.source == GatherRule.Source.BUSH_FRUIT
 	var item := bush.fruit_item if is_fruit else bush.fiber_item
 	var units := rule.get_units(dino.get_strike_power(), dino.genes.get_effective_points(DinoGenes.Attribute.APTITUDE)) * share
+	# Unidades fixas não passam pela Força: levam o peso do golpe aqui.
+	if rule.per_strength <= 0.0:
+		units *= dino.species.strike_power_scale
 	if is_fruit:
 		_deliver(bush, item, units, gained, func() -> bool: return bush.fruit_left > 0, func() -> void: bush.harvest_fruit(1))
 	else:
