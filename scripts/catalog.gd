@@ -56,6 +56,12 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/kit_wood_roof.tres",
 	"res://data/itens/canteen.tres",
 	"res://data/itens/kit_well.tres",
+	"res://data/itens/meat_cooked.tres",
+	"res://data/itens/meat_rotten.tres",
+	"res://data/itens/charcoal.tres",
+	"res://data/itens/narcotic.tres",
+	"res://data/itens/match.tres",
+	"res://data/itens/kit_pestle.tres",
 ]
 ## Receitas feitas à mão. A posição na lista é o número que viaja pela rede no pedido.
 const RECIPE_PATHS: PackedStringArray = [
@@ -89,6 +95,15 @@ const RECIPE_PATHS: PackedStringArray = [
 	"res://data/receitas/wood_roof.tres",
 	"res://data/receitas/canteen.tres",
 	"res://data/receitas/well.tres",
+	"res://data/receitas/pestle.tres",
+]
+## Receitas de mistura do pilão (e da futura bancada química). Não são feitas na mochila; a ordem é a do pilão.
+## `gunpowder` e `mortar` ficam desligadas (enabled = false) até o autor liberar.
+const MIX_PATHS: PackedStringArray = [
+	"res://data/receitas/mistura/narcotic.tres",
+	"res://data/receitas/mistura/match.tres",
+	"res://data/receitas/mistura/gunpowder.tres",
+	"res://data/receitas/mistura/mortar.tres",
 ]
 ## Itens que saíram do jogo e o que os substitui. Saves antigos ainda citam o id velho;
 ## quem lê id de save passa por find_item, que já devolve o substituto (1 para 1).
@@ -107,6 +122,7 @@ const SPECIES: Array[DinoSpecies] = [
 
 static var _items: Array[ItemData] = []
 static var _recipes: Array[RecipeData] = []
+static var _mixes: Array[RecipeData] = []
 
 
 ## Todos os itens, na ordem fixa da lista acima.
@@ -162,3 +178,11 @@ static func has_species(id: StringName) -> bool:
 		if species.id == id:
 			return true
 	return false
+
+
+## Receitas de mistura (todas, inclusive as desligadas), na ordem fixa.
+static func get_mixes() -> Array[RecipeData]:
+	if _mixes.is_empty():
+		for path in MIX_PATHS:
+			_mixes.append(load(path) as RecipeData)
+	return _mixes

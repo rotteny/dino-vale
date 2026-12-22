@@ -337,7 +337,7 @@ func _update_detail() -> void:
 	elif item != null and item.is_equippable():
 		_install_button.text = tr("INV_UNEQUIP" if _is_equipped(item) else "INV_EQUIP")
 	elif item != null and _is_consumable(item):
-		_install_button.text = tr("BTN_DRINK" if item.is_canteen() else "BTN_EAT")
+		_install_button.text = tr(_use_key(item))
 	if item == null:
 		return
 	var amount := _inventory.get_amount(item) if _inventory else 0
@@ -349,6 +349,12 @@ func _update_detail() -> void:
 		{"weight": "%.1f" % item.weight, "total": "%.1f" % (item.weight * amount)}
 	)
 	_detail_effect.text = _describe_effect(item)
+	if item.is_perishable() and _inventory != null:
+		var old_amount := _inventory.get_old_amount(item)
+		_detail_effect.text += "\n" + tr("INV_AGING").format({
+			"fresh": amount - old_amount, "old": old_amount,
+			"min": ceili(item.spoil_epoch_seconds / 60.0),
+		})
 
 
 ## O que o item faz, em uma frase. Só o que já existe no jogo.
@@ -392,14 +398,16 @@ func _describe_effect(item: ItemData) -> String:
 				"speed": "%.1f" % item.taming_speed,
 			})
 		ItemData.Kind.FOOD:
-			var text := tr("INV_EFFECT_FOOD").format({"value": "%.0f" % item.food_value})
+			var text := tr("INV_EFFECT_FOOD").format({"value": "%.0f" % item.food_value}) if item.food_value > 0.0 else ""
 			if item.is_edible_by_player():
-				text += "\n" + _describe_player_food(item)
+				text += ("\n" if not text.is_empty() else "") + _describe_player_food(item)
 			return text
 	if item.is_canteen():
 		return tr("INV_EFFECT_CANTEEN").format({"sips": item.canteen_sips, "value": "%.0f" % NeedsConfig.get_default().sip_value})
 	if item.is_edible_by_player():
 		return _describe_player_food(item)
+	if item.narcotic_torpor > 0.0:
+		return tr("INV_EFFECT_NARCOTIC").format({"value": "%.0f" % item.narcotic_torpor})
 	return tr("INV_EFFECT_RESOURCE")
 
 
@@ -439,7 +447,14 @@ func _on_install_pressed() -> void:
 
 ## Dá para comer ou beber (fruta, carne, cantil).
 func _is_consumable(item: ItemData) -> bool:
-	return item.is_canteen() or item.is_edible_by_player()
+	return item.is_canteen() or item.is_edible_by_player() or item.narcotic_torpor > 0.0
+
+
+## Texto do botão de uso: beber, aplicar (narcótico) ou comer.
+func _use_key(item: ItemData) -> String:
+	if item.is_canteen():
+		return "BTN_DRINK"
+	return "BTN_APPLY" if item.narcotic_torpor > 0.0 else "BTN_EAT"
 
 
 ## Foco inicial: o primeiro slot com item (ou o primeiro slot), para o teclado e o controle.
@@ -476,7 +491,7 @@ func open_slot_menu(slot: InventorySlot, at: Vector2) -> bool:
 	if slot.item.is_equippable():
 		_popup.add_item(tr("INV_UNEQUIP" if _is_equipped(slot.item) else "INV_EQUIP"), POPUP_EQUIP)
 	if _is_consumable(slot.item):
-		_popup.add_item(tr("BTN_DRINK" if slot.item.is_canteen() else "BTN_EAT"), POPUP_USE)
+		_popup.add_item(tr(_use_key(slot.item)), POPUP_USE)
 	_popup.add_item(tr("INV_MENU_TO_BAR"), POPUP_TO_BAR)
 	_popup.add_item(tr("INV_MENU_CANCEL"), POPUP_CANCEL)
 	_popup.popup(Rect2i(Vector2i(at), Vector2i.ZERO))

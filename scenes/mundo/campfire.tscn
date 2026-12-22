@@ -4,6 +4,9 @@
 [ext_resource type="Resource" path="res://data/itens/wood.tres" id="2"]
 [ext_resource type="Resource" path="res://data/itens/thatch.tres" id="3_thatch"]
 [ext_resource type="Script" path="res://scripts/fuel_entry.gd" id="4_fuel"]
+[ext_resource type="Resource" path="res://data/itens/meat.tres" id="5_meat"]
+[ext_resource type="Resource" path="res://data/itens/meat_cooked.tres" id="6_cooked"]
+[ext_resource type="Resource" path="res://data/itens/charcoal.tres" id="7_charcoal"]
 
 [sub_resource type="Resource" id="Fuel_thatch"]
 script = ExtResource("4_fuel")
@@ -14,11 +17,21 @@ seconds = 20.0
 script = ExtResource("4_fuel")
 item = ExtResource("2")
 seconds = 60.0
+gives_charcoal = true
 
 [sub_resource type="SceneReplicationConfig" id="StateConfig"]
 properties/0/path = NodePath(".:_seconds_left")
 properties/0/spawn = true
 properties/0/replication_mode = 2
+properties/1/path = NodePath(".:queue")
+properties/1/spawn = true
+properties/1/replication_mode = 2
+properties/2/path = NodePath(".:output")
+properties/2/spawn = true
+properties/2/replication_mode = 2
+properties/3/path = NodePath(".:cook_progress")
+properties/3/spawn = true
+properties/3/replication_mode = 2
 
 [sub_resource type="CylinderShape3D" id="AreaShape"]
 radius = 0.6
@@ -65,6 +78,9 @@ collision_mask = 0
 monitoring = false
 script = ExtResource("1")
 fuels = Array[ExtResource("4_fuel")]([SubResource("Fuel_thatch"), SubResource("Fuel_wood")])
+raw_item = ExtResource("5_meat")
+cooked_item = ExtResource("6_cooked")
+charcoal_item = ExtResource("7_charcoal")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.3, 0)

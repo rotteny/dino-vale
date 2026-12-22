@@ -19,7 +19,7 @@ SPECIES_STEGOSAURUS,Stego,Stego
 SPECIES_PARASAUROLOPHUS,Parasauro,Parasaur
 SPECIES_CARNOTAURUS,Carno,Carno
 NOTICE_DIED,Você morreu,You died
-ITEM_HERB,Erva sonífera,Sleeping herb
+ITEM_HERB,Planta venenosa,Poisonous plant
 PROMPT_FEED,[E] Alimentar {dino} ({item}),[E] Feed {dino} ({item})
 PROMPT_DIGESTING,{dino} está mastigando...,{dino} is chewing...
 TAMING_PROGRESS,Doma,Taming
@@ -454,3 +454,42 @@ CHAT_TAB_CHAT,CHAT,CHAT
 CHAT_TAB_EVENTS,EVENTOS,EVENTS
 CHAT_ENTER_HINT,Enter ↵,Enter ↵
 HUD_DINO_LEVEL,NV. {level},LV. {level}
+ITEM_MEAT_COOKED,Carne assada,Cooked meat
+ITEM_MEAT_ROTTEN,Carne podre,Rotten meat
+ITEM_CHARCOAL,Carvão vegetal,Charcoal
+ITEM_NARCOTIC,Narcótico,Narcotic
+ITEM_MATCH,Fósforo,Match
+ITEM_GUNPOWDER,Pólvora,Gunpowder
+ITEM_CEMENT_PASTE,Pasta de cimento,Cement paste
+ITEM_KIT_PESTLE,Pilão,Mortar and pestle
+RECIPE_PESTLE,Pilão,Mortar and pestle
+RECIPE_NARCOTIC,Narcótico,Narcotic
+RECIPE_MATCH,Fósforo,Match
+RECIPE_GUNPOWDER,Pólvora,Gunpowder
+RECIPE_MORTAR_PASTE,Pasta de cimento,Cement paste
+CAMPFIRE_STATUS_LIT,acesa {time},lit {time}
+CAMPFIRE_STATUS_OUT,apagada,out
+PROMPT_CAMPFIRE_OPEN,"[E] Fogueira {status}, {n} assando","[E] Campfire {status}, {n} cooking"
+CAMPFIRE_TITLE,Fogueira,Campfire
+CAMPFIRE_FUEL,Combustível: fogo {time},Fuel: fire {time}
+CAMPFIRE_FOOD,Comida: carne crua {current}/{max},Food: raw meat {current}/{max}
+CAMPFIRE_OUTPUT,Pronto {current}/{max},Ready {current}/{max}
+CAMPFIRE_STATE_FULL,Parada: saída cheia; recolha o que está pronto,Paused: output full; take what is ready
+CAMPFIRE_NEEDS_FIRE,Acenda para assar,Light it to cook
+NOTICE_CAMPFIRE_NEEDS_FIRE,Acenda para assar,Light it to cook
+NOTICE_CAMPFIRE_FULL,Fogueira cheia,Campfire full
+NOTICE_CAMPFIRE_QUEUE_FULL,Não cabe mais carne para assar,No room for more meat to cook
+NOTICE_CAMPFIRE_NOT_NOW,A fogueira não pode ser usada agora,The campfire can't be used right now
+BTN_TAKE_ALL,Pegar tudo,Take all
+INV_AGING,"Frescas {fresh}, velhas {old} (apodrecem em até {min} min)","Fresh {fresh}, old {old} (rot within {min} min)"
+LOG_ROTTED,{n} {item} apodreceram,{n} {item} rotted
+PROMPT_MORTAR_GRIND,[E] Pilão: moer {item} (até {n} lotes),[E] Mortar: grind {item} (up to {n} batches)
+PROMPT_MORTAR_BUSY,Pilão: moendo {item} ({seconds} s),Mortar: grinding {item} ({seconds} s)
+PROMPT_MORTAR_TAKE,[E] Pilão: pegar {item} (x{count}),[E] Mortar: take {item} (x{count})
+PROMPT_MORTAR_MISSING,Pilão: faltam ingredientes para moer,Mortar: missing ingredients to grind
+NOTICE_NARCOTIC_APPLIED,Narcótico aplicado,Narcotic applied
+NOTICE_NOT_ASLEEP,Só em dino selvagem dormindo,Only on a sleeping wild dino
+NOTICE_NARCOTIC_TOO_FAR,Chegue mais perto de um dino dormindo,Get closer to a sleeping dino
+NOTICE_NARCOTIC_FULL,O torpor já está no máximo,Torpor is already at maximum
+BTN_APPLY,Aplicar,Apply
+INV_EFFECT_NARCOTIC,"Aplicado num dino selvagem dormindo (até 3 m): +{value} de torpor, sem golpe","Applied to a sleeping wild dino (within 3 m): +{value} torpor, not a hit"

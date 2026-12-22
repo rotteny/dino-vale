@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_kit"]
+[ext_resource type="PackedScene" path="res://scenes/mundo/mortar.tscn" id="2_kit"]
+
+[sub_resource type="StandardMaterial3D" id="Material_kit"]
+albedo_color = Color(0.5, 0.5, 0.52, 1)
+
+[sub_resource type="CylinderMesh" id="Mesh_kit"]
+material = SubResource("Material_kit")
+top_radius = 0.28
+bottom_radius = 0.2
+height = 0.3
+radial_segments = 8
+
+[resource]
+script = ExtResource("1_kit")
+id = &"kit_pestle"
+name_key = "ITEM_KIT_PESTLE"
+weight = 4.0
+world_mesh = SubResource("Mesh_kit")
+placed_scene = ExtResource("2_kit")

@@ -173,7 +173,8 @@ func give_to_player(player: Player, with_axe: bool) -> int:
 		var left := get_left(kind)
 		if item == null or left <= 0:
 			continue
-		var moved := player.inventory.add_item(item, left)
+		# A carne leva a idade do corpo: fresca, velha ou até podre (SpoilRules, spec A3).
+		var moved := player.inventory.add_item_aged(item, left, get_age_seconds())
 		_set_left(kind, left - moved)
 		given += moved
 	return given
@@ -266,3 +267,8 @@ func _update_group() -> void:
 		dino.add_to_group(GROUP)
 	else:
 		dino.remove_from_group(GROUP)
+
+
+## Segundos desde que o corpo começou a apodrecer (a morte). Vivo ou ainda sem relógio: 0.
+func get_age_seconds() -> float:
+	return clampf(ROT_SECONDS - rot_left, 0.0, ROT_SECONDS) if _is_rotting else 0.0

@@ -24,6 +24,13 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 @export var player_food: float = 0.0
 ## Quanta sede de jogador uma unidade repõe ao ser comida (as frutas).
 @export var player_thirst: float = 0.0
+## Perecível: segundos de uma "época" de estrago (veja SpoilRules). Cada unidade dura de 1 a 2 épocas;
+## ao fim vira `spoils_into`. Com 0, o item não estraga.
+@export var spoil_epoch_seconds: float = 0.0
+## No que o item se transforma ao estragar (carne crua e assada viram carne podre).
+@export var spoils_into: ItemData
+## Torpor somado, direto, a um dino selvagem dormindo ao aplicar uma unidade (narcótico). Com 0, não se aplica.
+@export var narcotic_torpor: float = 0.0
 ## Se maior que 0, o item é um cantil. Cada cantil leva até estes goles de água (o estado dos goles
 ## fica no PlayerNeeds, não no item).
 @export var canteen_sips: int = 0
@@ -110,6 +117,10 @@ func is_edible_by_player() -> bool:
 	return player_food > 0.0 or player_thirst > 0.0
 
 
+func is_perishable() -> bool:
+	return spoil_epoch_seconds > 0.0 and spoils_into != null
+
+
 func is_kit() -> bool:
 	return placed_scene != null
 
@@ -166,6 +177,6 @@ func get_kind() -> Kind:
 		return Kind.SADDLE
 	if ration_diet != &"":
 		return Kind.RATION
-	if food_value > 0.0:
+	if food_value > 0.0 or player_food > 0.0:
 		return Kind.FOOD
 	return Kind.RESOURCE

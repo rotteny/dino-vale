@@ -12,6 +12,8 @@ const MAX_STORED: int = 100000
 signal changed
 ## Emitido quando um item não coube inteiro por causa do peso.
 signal item_rejected(item: ItemData)
+## Emitido quando perecíveis apodrecem aqui (host e dono): `item` é o que apodreceu e `amount` quantas.
+signal spoiled(item: ItemData, amount: int)
 ## Emitido quando os itens são trocados de uma vez pelos do save (não é ganho nem gasto).
 signal restored
 
@@ -31,6 +33,12 @@ var extra_weight: float = 0.0:
 		changed.emit()
 
 var _items: Dictionary[ItemData, int] = {}
+## Quantas unidades de cada perecível são "velhas" (subconjunto de `_items`; veja SpoilRules).
+var _old: Dictionary[ItemData, int] = {}
+
+
+func _ready() -> void:
+	add_to_group(SpoilClock.GROUP)
 
 
 ## Guarda o que couber e devolve quantas unidades entraram.
@@ -51,11 +59,54 @@ func spend(cost: Dictionary[ItemData, int]) -> bool:
 	if not has_items(cost):
 		return false
 	for item in cost:
-		_items[item] -= cost[item]
-		if _items[item] == 0:
-			_items.erase(item)
+		SpoilRules.take(_items, _old, item, cost[item])
 	_announce_change()
 	return true
+
+
+## Guarda o que couber de um item que já tem `age_seconds` de idade (chão, carcaça). Perecível:
+## abaixo de 1 época entra fresco, de 1 a 2 entra velho e acima de 2 entra podre.
+func add_item_aged(item: ItemData, amount: int, age_seconds: float) -> int:
+	if not item.is_perishable() or age_seconds <= 0.0:
+		return add_item(item, amount)
+	var accepted := mini(amount, _get_room_for(item))
+	if accepted > 0:
+		SpoilRules.add_aged(_items, _old, item, item.spoils_into, accepted, age_seconds / item.spoil_epoch_seconds)
+		_announce_change()
+	if accepted < amount:
+		item_rejected.emit(item)
+		if _has_remote_owner():
+			_receive_rejection.rpc_id(_get_owner_id(), item.id)
+	return accepted
+
+
+## Como add_item, mas `old_amount` das unidades já chegam velhas (saindo de uma fogueira ou
+## do comedouro, onde já tinham idade). Devolve quantas entraram.
+func add_item_split(item: ItemData, amount: int, old_amount: int) -> int:
+	var accepted := add_item(item, amount)
+	var marked := mini(old_amount, accepted)
+	if marked > 0 and item.is_perishable():
+		_old[item] = SpoilRules.old_of(_items, _old, item) + marked
+		_announce_change()
+	return accepted
+
+
+## Quantas unidades do item são velhas (apodrecem na próxima virada de época).
+func get_old_amount(item: ItemData) -> int:
+	return SpoilRules.old_of(_items, _old, item)
+
+
+## Chamado pelo SpoilClock (grupo `spoilers`) na virada de época do item. Só o host converte;
+## o dono recebe o dicionário novo e o aviso pela rede.
+func on_epoch_turned(item: ItemData) -> void:
+	if not multiplayer.is_server() or not item.is_perishable() or get_amount(item) <= 0:
+		return
+	var rotted := SpoilRules.turn(_items, _old, item, item.spoils_into)
+	_announce_change()
+	if rotted > 0:
+		spoiled.emit(item, rotted)
+		if _has_remote_owner():
+			_receive_spoil.rpc_id(_get_owner_id(), item.id, rotted)
 
 
 func has_items(cost: Dictionary[ItemData, int]) -> bool:
@@ -132,15 +183,31 @@ func _announce_change() -> void:
 	var amounts: Dictionary[StringName, int] = {}
 	for item in _items:
 		amounts[item.id] = _items[item]
-	_receive_items.rpc_id(_get_owner_id(), amounts)
+	var aging: Dictionary[StringName, int] = {}
+	for item in _old:
+		aging[item.id] = _old[item]
+	_receive_items.rpc_id(_get_owner_id(), amounts, aging)
 
 
 @rpc("authority", "reliable")
-func _receive_items(amounts: Dictionary) -> void:
+func _receive_items(amounts: Dictionary, aging: Dictionary) -> void:
 	_items.clear()
+	_old.clear()
 	for id: StringName in amounts:
-		_items[Catalog.get_item(id)] = amounts[id]
+		var item := Catalog.find_item(id)
+		if item != null:
+			_items[item] = amounts[id]
+			var old_amount := int(aging.get(id, 0))
+			if old_amount > 0:
+				_old[item] = old_amount
 	changed.emit()
+
+
+@rpc("authority", "reliable")
+func _receive_spoil(item_id: StringName, amount: int) -> void:
+	var item := Catalog.find_item(item_id)
+	if item != null:
+		spoiled.emit(item, amount)
 
 
 @rpc("authority", "reliable")
@@ -161,11 +228,37 @@ func get_save_data() -> Dictionary:
 func load_save_data(data: Dictionary) -> void:
 	restored.emit()
 	_items.clear()
+	_old.clear()
 	for id: String in data:
 		var item := Catalog.get_item(StringName(id))
 		if item and int(data[id]) > 0:
 			# Soma: um item antigo (dardo) pode virar um que o save já tem.
 			_items[item] = _items.get(item, 0) + int(data[id])
+	changed.emit()
+
+
+## As unidades velhas como {id: quantidade}, para o save (campo aditivo: save antigo não tem e
+## tudo carrega fresco).
+func get_aging_save_data() -> Dictionary:
+	var data := {}
+	for item in _old:
+		var amount := SpoilRules.old_of(_items, _old, item)
+		if amount > 0:
+			data[String(item.id)] = amount
+	return data
+
+
+## Restaura as velhas depois de `load_save_data`. Dado de fora: o que não bate com os itens é cortado.
+func load_aging_save_data(data: Variant) -> void:
+	_old.clear()
+	if data is Dictionary:
+		for id: Variant in data:
+			var item := Catalog.find_item(StringName(str(id)))
+			var value: Variant = (data as Dictionary)[id]
+			if item != null and item.is_perishable() and (value is int or value is float):
+				var amount := clampi(int(value), 0, get_amount(item))
+				if amount > 0:
+					_old[item] = amount
 	changed.emit()
 
 

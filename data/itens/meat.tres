@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/item_data.gd" id="1_hyunm"]
 
+[ext_resource type="Resource" path="res://data/itens/meat_rotten.tres" id="2_rot"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_yxgdj"]
 albedo_color = Color(0.7, 0.22, 0.2, 1)
 
@@ -17,3 +19,5 @@ weight = 0.5
 world_mesh = SubResource("BoxMesh_ev5q2")
 food_value = 25.0
 player_food = 5.0
+spoil_epoch_seconds = 360.0
+spoils_into = ExtResource("2_rot")

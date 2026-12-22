@@ -91,6 +91,7 @@ var _was_dead: bool = false
 @onready var dismantler: Dismantler = $Dismantler
 @onready var progress: PlayerProgress = $Progress
 @onready var needs: PlayerNeeds = $Needs
+@onready var narcotic_applier: NarcoticApplier = $NarcoticApplier
 @onready var _camera_rig: CameraRig = $CameraRig
 @onready var _visual: Node3D = $Visual
 @onready var _avatar: PlayerAvatar = $Visual/Avatar
@@ -490,6 +491,7 @@ func get_save_data() -> Dictionary:
 		"position": SaveGame.from_vector(global_position),
 		"health": health.get_health(),
 		"inventory": inventory.get_save_data(),
+		"inventory_aging": inventory.get_aging_save_data(),
 		"hotbar": hotbar.get_save_data(),
 		"equipment": equipment.get_save_data(),
 		"progress": progress.get_save_data(),
