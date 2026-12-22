@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="DinoSpecies" format=3]
+
+[ext_resource type="Resource" path="res://data/itens/meat.tres" id="1_meat"]
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="PackedScene" path="res://assets/models/dinos/trex.fbx" id="2_model"]
+[ext_resource type="Script" path="res://scripts/dino_species.gd" id="3_species"]
+[ext_resource type="Resource" path="res://data/selas/carnotaurus.tres" id="4_saddle"]
+[ext_resource type="Resource" path="res://data/itens/hide.tres" id="5_hide"]
+[ext_resource type="Script" path="res://scripts/gather_rule.gd" id="6_rule"]
+[ext_resource type="Resource" path="res://data/coleta/carcass_carnotaurus.tres" id="7_carcass"]
+
+[resource]
+script = ExtResource("3_species")
+id = &"carnotaurus"
+name_key = "SPECIES_CARNOTAURUS"
+model = ExtResource("2_model")
+model_scale = 0.249
+model_tint = Color(1.9, 1.0, 0.7, 1)
+animation_prefix = "Armature|TRex_"
+body_radius = 0.8
+body_length = 4.5
+horn_bone = &"Head"
+horn_length = 0.35
+horn_radius = 0.1
+horn_offset = Vector3(0.3, 0.24, -0.45)
+max_health = 260.0
+strength = 28.0
+strength_per_point = 0.08
+max_stamina = 200.0
+walk_speed = 1.9
+run_speed = 6.3
+attack_range = 3.2
+attack_hit_time = 0.4
+attack_cooldown = 1.7
+attack_lunge = true
+forget_distance = 33.0
+sight_range = 22.0
+hunt_rest = 90.0
+wander_radius = 30.0
+max_torpor = 110.0
+taming_food = ExtResource("1_meat")
+diet = &"carnivore"
+diet_foods = Array[ExtResource("1_item")]([ExtResource("1_meat")])
+taming_food_amount = 6
+meat_item = ExtResource("1_meat")
+meat_amount = 10
+hide_item = ExtResource("5_hide")
+hide_amount = 7
+respawn_seconds = 1500
+is_rideable = true
+saddle = ExtResource("4_saddle")
+saddle_offset = Vector3(0, 0.5, 0.55)
+seat_offset = Vector3(0, 2.2, -0.2)
+ride_speed = 3.8
+egg_color = Color(0.72, 0.42, 0.28, 1)
+alert_level = 2
+bag_capacity = 40.0
+bag_items = Array[ExtResource("1_item")]([ExtResource("1_meat"), ExtResource("5_hide")])
+gather_rules = Array[ExtResource("6_rule")]([ExtResource("7_carcass")])
+regen_per_second = 0.0015
+devour_meat_fraction = 0.25
+body_mass = 2000.0

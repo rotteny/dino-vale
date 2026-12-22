@@ -72,6 +72,11 @@ var _hovered_slot: InventorySlot
 var _hotbar: Hotbar
 var _equipment: Equipment
 var _strip: EquipmentStrip
+var _player_stats: PlayerStatsColumn
+var _stats_health: Health
+var _stats_stamina: Stamina
+var _stats_progress: PlayerProgress
+var _stats_inventory: Inventory
 ## Diz se há uma estação deste id ao alcance do jogador. Sem ligação, nunca há.
 var _station_check: Callable = func(_id: StringName) -> bool: return false
 var _station_timer: float = 0.0
@@ -123,6 +128,11 @@ func _ready() -> void:
 	_strip.slot_pressed.connect(unequip_requested.emit)
 	_slot_grid.get_parent().add_child(_strip)
 	_slot_grid.get_parent().move_child(_strip, _slot_grid.get_index())
+	# Coluna de atributos do jogador, à direita das receitas.
+	var stats_separator := VSeparator.new()
+	_player_stats = PlayerStatsColumn.new()
+	$Rows/Columns.add_child(stats_separator)
+	$Rows/Columns.add_child(_player_stats)
 	_style_install_button()
 	_popup = PopupMenu.new()
 	_popup.id_pressed.connect(_on_popup_id)
@@ -516,6 +526,36 @@ func _process(delta: float) -> void:
 	if _station_timer <= 0.0:
 		_station_timer = STATION_CHECK_SECONDS
 		_refresh_rows()
+
+
+## Liga a coluna de atributos à vida, ao vigor, ao equipamento, à progressão e à carga do jogador (e a refaz quando mudam).
+func bind_player_stats(
+	health: Health, stamina: Stamina, equipment: Equipment, progress: PlayerProgress = null, inventory: Inventory = null
+) -> void:
+	_stats_health = health
+	_stats_stamina = stamina
+	_equipment = equipment
+	_stats_progress = progress
+	_stats_inventory = inventory
+	if progress != null:
+		progress.changed.connect(_refresh_player_stats)
+		_player_stats.spend_requested.connect(progress.request_spend_point)
+	if inventory != null:
+		inventory.changed.connect(_refresh_player_stats)
+	health.changed.connect(_refresh_player_stats.unbind(2))
+	stamina.stamina_changed.connect(_refresh_player_stats.unbind(2))
+	equipment.changed.connect(_refresh_player_stats)
+	visibility_changed.connect(_refresh_player_stats)
+	_refresh_player_stats()
+
+
+func get_player_stats() -> PlayerStatsColumn:
+	return _player_stats
+
+
+func _refresh_player_stats() -> void:
+	if visible:
+		_player_stats.set_rows(PlayerStatsColumn.build_rows(_stats_health, _stats_stamina, _equipment, _stats_progress, _stats_inventory))
 
 
 ## Liga a faixa e os selos ao equipamento do jogador.

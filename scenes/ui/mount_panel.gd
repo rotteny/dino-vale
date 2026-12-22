@@ -12,6 +12,7 @@ var _mount: Dino
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _stamina_bar: ProgressBar = %StaminaBar
 @onready var _cargo_label: Label = %CargoLabel
+@onready var _dismount_hint_label: Label = %DismountHintLabel
 
 
 ## Mostra um dino. Com null, esconde o painel.
@@ -26,6 +27,11 @@ func bind_mount(dino: Dino) -> void:
 	_mount = dino
 	visible = _mount != null
 	_cargo_label.visible = false
+	_dismount_hint_label.visible = _mount != null
+	_dismount_hint_label.text = "%s   %s" % [
+		tr("HUD_DISMOUNT_HINT").format({"key": get_action_key_name("mount")}),
+		tr("HUD_DINO_HINT").format({"key": get_action_key_name("whistle_follow_one")}),
+	]
 	if not visible:
 		return
 	_name_label.text = _mount.get_title()
@@ -71,3 +77,21 @@ func _on_cargo_status(weight: float, capacity: float) -> void:
 func _on_cargo_full() -> void:
 	if is_instance_valid(_mount):
 		cargo_full.emit(_mount.get_title())
+
+
+## Texto da dica de desmontar (para os testes). Vazio se a dica está escondida.
+func get_dismount_hint() -> String:
+	return _dismount_hint_label.text if _dismount_hint_label.visible else ""
+
+
+## Nome da tecla (ou botão) ligada a uma ação, lida do InputMap: se o jogador trocar a
+## tecla, a dica acompanha. Prefere teclado; sem teclado, devolve o nome da ação.
+static func get_action_key_name(action: StringName) -> String:
+	if not InputMap.has_action(action):
+		return String(action)
+	for event in InputMap.action_get_events(action):
+		if event is InputEventKey:
+			var key := event as InputEventKey
+			var code := key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
+			return OS.get_keycode_string(code)
+	return String(action)

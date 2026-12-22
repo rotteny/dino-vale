@@ -40,9 +40,9 @@ Tempo de coleta (rendimentos atuais: machado 1 madeira/10 golpes a 0,8 s = 8 s; 
 
 ## Colocar e tirar: recomendação de tecla
 Conflito: E já faz três coisas (seguir, ficar, trabalhar); R monta; C acasala; V alimenta filhote; T é chat. Não dar mais função ao E.
-- **Nova ação `saddle`, tecla G** (confirmado: G estava livre no Input Map e no código).
+- **Nova ação `saddle`, tecla J (era G até o bloco 48; G virou o assobio de ficar)** (confirmado: G estava livre no Input Map e no código).
 - Mesmo alvo de interação das outras teclas (dino domado do jogador, a até a distância de `is_near`).
-- Prompt do dino, linha extra, só quando for possível: "[G] Selar" (dono, com sela da espécie no inventário e o dino sem), "[G] Tirar sela" (dono, dino com sela e fora do posto). "[R] Montar" só aparece com sela; sem sela e sem como selar, a linha é "Precisa de sela para montar".
+- Prompt do dino, linha extra, só quando for possível: "[J] Selar" (dono, com sela da espécie no inventário e o dino sem), "[J] Tirar sela" (dono, dino com sela e fora do posto). "[R] Montar" só aparece com sela; sem sela e sem como selar, a linha é "Precisa de sela para montar".
 - R num dino sem sela: aviso "Precisa de sela" (hoje monta direto; é a mudança de regra).
 - Selar usa a sela do inventário: se há mais de uma de níveis diferentes, usa a de maior nível.
 
@@ -65,7 +65,7 @@ Conflito: E já faz três coisas (seguir, ficar, trabalhar); R monta; C acasala;
 ## Textos (chaves PT)
 - ITEM_SADDLE_TRICERATOPS: "Sela de Trike"; INV_EFFECT_SADDLE: "Assento e armadura do {dino}: reduz em {percent}% o dano que ele sofre..." (nomes exibidos usam o apelido "Trike").
 - RECIPE_SADDLE_TRICERATOPS: "Sela de Trike"
-- PROMPT_SADDLE_ON: "[G] Selar"; PROMPT_SADDLE_OFF: "[G] Tirar sela"
+- PROMPT_SADDLE_ON: "[J] Selar"; PROMPT_SADDLE_OFF: "[J] Tirar sela"
 - Nome do nível: "Sela rústica" (1), "Sela de couro" (2), "Sela reforçada" (3); tooltip mostra "Proteção: 10%".
 - Avisos (`NOTICE_SADDLE_*`): NEEDED "Precisa de sela", ON "Sela colocada", OFF "Sela guardada", NONE "Você não tem sela para este dino", WRONG_SPECIES, UNUSED, TOO_YOUNG, NOT_OWNER, NOT_NOW, TOO_FAR, DISMOUNT_FIRST, STOP_WORK, COMBAT, FULL.
 - Log de atividades: "+1 Sela de Trike" ao tirar (diferença de inventário já cobre).
@@ -102,7 +102,7 @@ Conflito: E já faz três coisas (seguir, ficar, trabalhar); R monta; C acasala;
 13. Outro jogador pressiona G no dino: "Só o dono pode selar".
 14. Dino selado morre: loot do corpo contém a sela no mesmo nível.
 15. Salvar e carregar: dino selado continua selado e monta.
-16. Co-op (cliente): prompt "[G]" muda após selar; redução vale no host.
+16. Co-op (cliente): prompt "[J]" muda após selar; redução vale no host.
 17. Atalhos E, R, C, V, T continuam como antes (sem sobreposição com G).
 18. Sem cavaleiro: o dano ao Trike parado e selado continua reduzido.
 

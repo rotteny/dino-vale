@@ -34,10 +34,6 @@ size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.95, 0.8, 0.4, 1)
 theme_override_font_sizes/font_size = 26
 
-[node name="CloseHint" type="Label" parent="Rows/Header"]
-theme_override_colors/font_color = Color(0.6, 0.62, 0.65, 1)
-text = "UI_DINO_STATS_CLOSE"
-
 [node name="TitleSeparator" type="HSeparator" parent="Rows"]
 
 [node name="Grid" type="GridContainer" parent="Rows"]

@@ -189,7 +189,8 @@ func _find_rule(source: GatherRule.Source) -> GatherRule:
 ## Carnívoro domado golpeando uma carcaça (do selvagem, do domado ou do que ele mesmo matou):
 ## tira carne, couro e quitina, sempre o tipo que tem mais sobrando que a carga aceita e que
 ## cabe. O corpo pode acabar no meio do golpe (outro dino ou jogador levou o resto): cada
-## unidade confere antes. Sela e carga do corpo nunca saem por aqui, só pelo [E] (Dino.harvest).
+## unidade confere antes. O rendimento da espécie (GatherRule.yield_mult) multiplica o que cada
+## unidade da reserva entrega (_take_with_yield). Sela e carga do corpo nunca saem por aqui, só pelo [E] (Dino.harvest).
 func _gather_carcass(body: Dino, share: float, gained: Dictionary) -> void:
 	var rule := _find_rule(GatherRule.Source.CARCASS)
 	if rule == null:
@@ -210,11 +211,29 @@ func _gather_carcass(body: Dino, share: float, gained: Dictionary) -> void:
 			bag.notify_full()
 			break
 		var item := body.carcass.get_item(kind as Carcass.Kind)
-		if bag.add(item, 1) == 0:
+		if not _take_with_yield(body, kind as Carcass.Kind, item, rule.yield_mult, gained):
 			bag.notify_full()
 			break
-		body.carcass.take_one(kind as Carcass.Kind)
-		gained[item] = int(gained.get(item, 0)) + 1
 	# Acabou a carcaça de um selvagem (ou de um domado sem sela nem carga): o corpo some.
 	if not body.is_queued_for_deletion() and not body.carcass.has_stock():
 		body.clear_corpse_if_empty()
+
+
+## Tira uma unidade da reserva do corpo e entrega `yield_mult` itens do tipo (rendimento da
+## espécie): a parte inteira vai para a carga e o fracionário fica guardado, por corpo e tipo,
+## para a próxima unidade. Só gasta a reserva se TUDO o que ela rende couber na carga: assim o
+## golpe nunca perde item (reserva gasta sem entrega) nem cria item (entrega sem reserva).
+## Devolve false, sem tirar nada, se não coube. Com yield_mult 1,0 entrega 1 por unidade.
+func _take_with_yield(body: Dino, kind: Carcass.Kind, item: ItemData, yield_mult: float, gained: Dictionary) -> bool:
+	var key := "%d:yield:%d" % [body.get_instance_id(), kind]
+	var total: float = _remainders.get(key, 0.0) + yield_mult
+	var count := floori(total + UNIT_EPSILON)
+	var bag := dino.bag
+	if count > bag.get_room_for(item) or not body.carcass.take_one(kind):
+		return false
+	if bag.add(item, count) != count:
+		# Não deve acontecer (a sobra foi conferida): se acontecer, o erro aparece em vez de sumir item.
+		push_error("StrikeGatherer: a carga recusou %d de %s depois de conferir o espaço" % [count, item.id])
+	_remainders[key] = maxf(total - float(count), 0.0)
+	gained[item] = int(gained.get(item, 0)) + count
+	return true

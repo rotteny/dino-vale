@@ -46,6 +46,10 @@ var chitin_left: int = 0:
 ## Segundos até apodrecer (só no host; o relógio só anda com o dino morto).
 var rot_left: float = ROT_SECONDS
 
+## Só no host, volátil (não vai no save): quem já devorou este corpo, por id de instância.
+## Cada carnívoro devora uma carcaça uma única vez (Regeneration).
+var devoured_by: Dictionary = {}
+
 var _is_rotting: bool = false
 
 
@@ -127,6 +131,33 @@ func take_one(kind: Kind) -> bool:
 		return false
 	_set_left(kind, get_left(kind) - 1)
 	return true
+
+
+## Carne que um carnívoro deve devorar deste corpo para curar por inteiro: `fraction` da carne
+## cheia da espécie, arredondada para cima, no mínimo 1. Zero se o corpo não rende carne.
+func get_devour_due(fraction: float) -> int:
+	if dino == null or dino.species == null or fraction <= 0.0:
+		return 0
+	var full := _full_amount(dino.species.meat_item, dino.species.meat_amount)
+	return maxi(ceili(full * fraction), 1) if full > 0 else 0
+
+
+## O carnívoro `devourer_id` já devorou este corpo?
+func was_devoured_by(devourer_id: int) -> bool:
+	return devoured_by.has(devourer_id)
+
+
+## Só quem hospeda. O carnívoro devora: tira da carne que sobra até a quantia devida e marca
+## que ele já comeu aqui. Devolve {"taken": carne tirada, "due": carne devida}. Sem carne
+## sobrando, corpo que já apodreceu ou já devorado por ele, não tira nada (taken 0).
+func take_for_devour(devourer_id: int, fraction: float) -> Dictionary:
+	var due := get_devour_due(fraction)
+	if due <= 0 or not _is_rotting or devoured_by.has(devourer_id) or meat_left <= 0:
+		return {"taken": 0, "due": due}
+	var taken := mini(due, meat_left)
+	meat_left -= taken
+	devoured_by[devourer_id] = true
+	return {"taken": taken, "due": due}
 
 
 ## Só quem hospeda: [E] à mão. A carne vai toda para a mochila (o que couber); com o

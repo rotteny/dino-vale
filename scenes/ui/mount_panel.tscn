@@ -59,3 +59,9 @@ show_percentage = false
 unique_name_in_owner = true
 visible = false
 mouse_filter = 2
+
+[node name="DismountHintLabel" type="Label" parent="Margin/Rows"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.7)
+mouse_filter = 2
+theme_override_font_sizes/font_size = 13

@@ -22,6 +22,8 @@ signal station_opened(station_id: StringName)
 signal alerted(kind: int, bearing: int, distance: int)
 ## Um dino do jogador subiu de nível pelo treino (só no computador do dono).
 signal dino_leveled_up(species_key: String, level: int, count: int)
+## Um menu (inventário, tela do dino, serraria...) abriu ou fechou.
+signal menu_toggled(open: bool)
 
 const PLAYERS_GROUP: StringName = &"players"
 ## Distância máxima aceita por quem hospeda para interagir, em metros. Folgada,
@@ -81,11 +83,13 @@ var _was_dead: bool = false
 @onready var crafter: Crafter = $Crafter
 @onready var bow_shooter: BowShooter = $BowShooter
 @onready var rider: Rider = $Rider
+@onready var whistle: Whistle = $Whistle
 @onready var melee_attack: MeleeAttack = $MeleeAttack
 @onready var hotbar: Hotbar = $Hotbar
 @onready var equipment: Equipment = $Equipment
 @onready var stance: Stance = $Stance
 @onready var dismantler: Dismantler = $Dismantler
+@onready var progress: PlayerProgress = $Progress
 @onready var _camera_rig: CameraRig = $CameraRig
 @onready var _visual: Node3D = $Visual
 @onready var _avatar: PlayerAvatar = $Visual/Avatar
@@ -112,7 +116,7 @@ static func find_by_name(tree: SceneTree, wanted: String) -> Player:
 ## Antes do _ready dos filhos, que já perguntam quem manda neste personagem.
 func _enter_tree() -> void:
 	set_multiplayer_authority(maxi(String(name).to_int(), 1))
-	for node: Node in [$Health, $Inventory, $StateSync]:
+	for node: Node in [$Health, $Inventory, $StateSync, $Progress]:
 		node.set_multiplayer_authority(1)
 
 
@@ -121,6 +125,7 @@ func _ready() -> void:
 	add_to_group(PLAYERS_GROUP)
 	health.caps_dino_hits = true
 	health.changed.connect(_on_health_for_cursor)
+	health.damaged.connect(_report_hurt)
 	net_position = global_position
 	_name_label.text = player_name
 	_name_label.visible = not is_multiplayer_authority()
@@ -174,13 +179,17 @@ func _simulate(delta: float) -> void:
 
 
 func _process_on_foot(direction: Vector3, delta: float) -> void:
+	# Regra do autor (peso): pesado (80%) não corre nem pula; cheio (100%) não anda.
+	var band := inventory.get_load_band()
+	if not CarryRules.can_walk(band):
+		direction = Vector3.ZERO
 	# Com o escudo erguido não se corre, e o Vigor escorre devagar com a regeneração parada.
 	var is_guarding := equipment.is_blocking
-	var is_sprinting := _wants_to_sprint(direction) and stamina.can_sprint() and not is_guarding and not is_aiming()
+	var is_sprinting := _wants_to_sprint(direction) and CarryRules.can_run(band) and stamina.can_sprint() and not is_guarding and not is_aiming()
 	# Morto, o Vigor não corre nem se regenera.
 	if not is_dead():
 		stamina.update_stamina(is_sprinting, delta, is_guarding)
-	_apply_vertical_motion(delta)
+	_apply_vertical_motion(delta, CarryRules.can_jump(band))
 	_apply_horizontal_motion(direction, sprint_speed if is_sprinting else walk_speed, delta)
 	# Com o escudo erguido (ou mirando) o corpo olha para onde a câmera olha.
 	_face_direction(_get_view_direction() if is_guarding or is_aiming() else direction, delta)
@@ -227,6 +236,7 @@ func place_at(to: Vector3) -> void:
 func set_menu_open(open: bool) -> void:
 	_menu_open = open
 	_update_cursor()
+	menu_toggled.emit(open)
 
 
 func is_menu_open() -> bool:
@@ -242,6 +252,11 @@ func is_dead() -> bool:
 func _update_cursor() -> void:
 	if is_multiplayer_authority():
 		_camera_rig.set_cursor_free(_menu_open or is_dead())
+
+
+## O jogador apanhou de um dino: os defensores dele por perto entram na briga (só no host).
+func _report_hurt(source: Node3D) -> void:
+	Defender.report_hurt(self, source)
 
 
 func _on_health_for_cursor(_current: float, _maximum: float) -> void:
@@ -437,11 +452,11 @@ func _wants_to_sprint(direction: Vector3) -> bool:
 	return Input.is_action_pressed("sprint") and not _menu_open and is_on_floor() and not direction.is_zero_approx()
 
 
-func _apply_vertical_motion(delta: float) -> void:
+func _apply_vertical_motion(delta: float, can_jump: bool = true) -> void:
 	if not is_on_floor():
 		var gravity_scale := rise_gravity_scale if velocity.y > 0.0 else fall_gravity_scale
 		velocity += get_gravity() * gravity_scale * delta
-	elif Input.is_action_just_pressed("jump") and not is_ui_busy():
+	elif can_jump and Input.is_action_just_pressed("jump") and not is_ui_busy():
 		# Velocidade inicial necessária para alcançar jump_height: v = raiz(2 * g * h).
 		var gravity := get_gravity().length() * rise_gravity_scale
 		velocity.y = sqrt(2.0 * gravity * jump_height)
@@ -475,6 +490,7 @@ func get_save_data() -> Dictionary:
 		"inventory": inventory.get_save_data(),
 		"hotbar": hotbar.get_save_data(),
 		"equipment": equipment.get_save_data(),
+		"progress": progress.get_save_data(),
 	}
 
 

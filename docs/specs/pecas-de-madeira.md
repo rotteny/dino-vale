@@ -15,6 +15,7 @@ Lido no código e nos dados:
 - Saco de dormir **já é ponto de renascer** (`SleepingBag`, `bound_name` por jogador, 1 vaga). A cama não existe. A tela de morte com escolha ainda não existe (`_on_player_died` renasce na hora).
 - Tábua: item `plank`, 0,6 kg. Serraria nova pronta (bloco 5). Couro (`hide`) existe, mas fica reservado para sela nível 2 e armadura: não entra aqui.
 - Dano em construção **não existe** (etapa B da palha). Esta spec define só os números de madeira; a ativação depende dela (seção 11).
+- **Dino domado nunca causa dano em estrutura ou construção** (de nenhum jogador), montado ou não; só dino selvagem fere (autor, 2026-12-21). Vale para o golpe de coleta e para o modo defensor.
 
 ## 2. Peças, medidas, custo e onde se fabrica
 

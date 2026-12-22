@@ -5,6 +5,9 @@ extends Node
 ## Único lugar que guarda e altera os itens. A interface só escuta os sinais.
 ## No co-op, quem altera é quem hospeda; o dono do jogador recebe uma cópia.
 
+## Teto de unidades de um item (a rede e o save nunca passam disso).
+const MAX_STORED: int = 100000
+
 ## Emitido quando qualquer quantidade muda.
 signal changed
 ## Emitido quando um item não coube inteiro por causa do peso.
@@ -14,6 +17,9 @@ signal restored
 
 ## Peso máximo, em quilos. Vai subir de nível com o atributo Carga.
 @export var max_weight: float = 30.0
+## Regra do autor: o jogador pode pegar item acima da Carga (só fica parado, ver CarryRules).
+## Desligado, o inventário recusa o que passa do peso máximo.
+@export var allow_overweight: bool = true
 
 var _items: Dictionary[ItemData, int] = {}
 
@@ -73,7 +79,7 @@ func has_room_after_spending(cost: Dictionary[ItemData, int], item: ItemData, am
 	for ingredient in cost:
 		weight_after -= ingredient.weight * cost[ingredient]
 	weight_after += item.weight * amount
-	return weight_after <= max_weight + 0.001
+	return allow_overweight or weight_after <= max_weight + 0.001
 
 
 ## Cabem os ganhos depois de gastar o custo? É a conta da troca (melhorar uma peça no
@@ -85,7 +91,7 @@ func has_room_after_exchange(cost: Dictionary[ItemData, int], gains: Dictionary[
 		weight_after -= ingredient.weight * cost[ingredient]
 	for gain in gains:
 		weight_after += gain.weight * gains[gain]
-	return weight_after <= max_weight + 0.001
+	return allow_overweight or weight_after <= max_weight + 0.001
 
 
 ## Cabem estas unidades na carga agora?
@@ -94,6 +100,8 @@ func has_room_for(item: ItemData, amount: int) -> bool:
 
 
 func _get_room_for(item: ItemData) -> int:
+	if allow_overweight:
+		return maxi(0, MAX_STORED - get_amount(item))
 	if item.weight <= 0.0:
 		return 9999
 	# A folga mínima evita perder uma unidade por arredondamento de decimais.
@@ -150,3 +158,13 @@ func load_save_data(data: Dictionary) -> void:
 			# Soma: um item antigo (dardo) pode virar um que o save já tem.
 			_items[item] = _items.get(item, 0) + int(data[id])
 	changed.emit()
+
+
+## Faixa de peso do jogador (CarryRules): normal, pesado (80%) ou sobrecarregado (100%).
+func get_load_band() -> CarryRules.Band:
+	return CarryRules.band_for(get_weight(), max_weight)
+
+
+## Peso carregado como fração da Carga (1,0 = 100%).
+func get_load_ratio() -> float:
+	return get_weight() / max_weight if max_weight > 0.0 else 0.0

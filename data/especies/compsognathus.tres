@@ -48,3 +48,6 @@ respawn_seconds = 300
 bag_capacity = 3.0
 bag_items = Array[ExtResource("2_cs001")]([ExtResource("1_cs001"), ExtResource("9_hide")])
 gather_rules = Array[ExtResource("10_rule")]([ExtResource("11_carcass")])
+regen_per_second = 0.0015
+devour_meat_fraction = 0.25
+body_mass = 3.0

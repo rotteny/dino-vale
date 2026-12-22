@@ -112,7 +112,7 @@ Sobra de 1 a 2 pontos rende uma unidade final (regra já existente). Stego e Tri
 - Valor de 70 a 80 kg = 2,3 a 2,7 mochilas: o dino cheio obriga a voltar e descarregar (decisão: coletar mais ou voltar). Faixa segura 50 a 120 kg: abaixo de 40 o dino enche em 5 min e vira chatice; acima de 150 nunca enche.
 - **Cheia:** o golpe não coleta, o recurso não gasta reserva, nenhum item é perdido; aviso ao cavaleiro uma vez a cada 4 s (`NOTICE_CARGO_FULL`). Entrou só parte: coleta só o que coube.
 - **Sem sobrecarga:** teto duro, velocidade e Vigor do dino não mudam com o peso (CLAUDE.md: velocidade fixa por espécie).
-- **Painel [F]:** abre para todo dino adulto com carga do dono, a até 4 m (regra atual de `DinoBag.check_access`; hoje `dino_interaction.gd` só abre se `bag != null`, o que passa a valer para todos). Mesmo painel `dino_bag_panel`: Pôr 1 / Pôr tudo / Tirar 1 / Tirar tudo, título "Carga: {dino}" e barra kg. Filhote: "Só o adulto carrega".
+- **Painel [B]:** abre para todo dino adulto com carga do dono, a até 4 m (regra atual de `DinoBag.check_access`; hoje `dino_interaction.gd` só abre se `bag != null`, o que passa a valer para todos). Mesmo painel `dino_bag_panel`: Pôr 1 / Pôr tudo / Tirar 1 / Tirar tudo, título "Carga: {dino}" e barra kg. Filhote: "Só o adulto carrega".
 - **HUD montado:** linha "Carga 34,5 / 80 kg" junto do Vigor do dino (replicada ao cavaleiro, no máximo 2 vezes por segundo).
 - **Dino morto:** carga **preservada**, sai junto do saque (`harvest` já faz `drain_to`); o que não couber na mochila fica no corpo e o corpo só some com carne, couro, sela e carga vazios (seção 6).
 - **Parasauro hoje:** a bolsa existente é este sistema; conteúdo salvo permanece. `Forager` fica no código para o Therizino, mas o Parasauro passa a `gathers_fruit = false`. `Caretaker` continua tirando frutas e carne da carga para o filhote.
@@ -254,7 +254,7 @@ Referência de consumo (peças de madeira, bloco 6): parede de 4 tábuas = 8 mad
 8. Stego domado **desmontado** em luta bate numa árvore por acidente: coleta.
 9. Carga cheia (80 kg): golpe não coleta, reserva da árvore não muda, aviso 1 vez a cada 4 s; sair e voltar não perde nada.
 10. Parasauro: carga 20 kg igual ao save antigo; não colhe sozinho em "ficar" (nenhum item sobe parado 2 min); filhote ainda é alimentado da carga.
-11. [F] abre a carga de Stego, Trike, Nychus e Comp (dono, adulto, a 4 m); outro jogador recebe "Esta carga não é sua"; filhote recebe "Só o adulto carrega".
+11. [B] abre a carga de Stego, Trike, Nychus e Comp (dono, adulto, a 4 m); outro jogador recebe "Esta carga não é sua"; filhote recebe "Só o adulto carrega".
 12. Dino morre com 30 kg de madeira: [E] do dono leva carne, sela e carga até a mochila encher; o resto fica; corpo some só vazio.
 13. Carnívoro domado (Nychus) golpeia carcaça de Trike: 14 unidades (8 carne + 6 couro) em ~13 s, carga de 10 kg para em 8 unidades; Nychus **selvagem** não tira nada.
 14. Carcaça selvagem some aos 600 s; carcaça de dino domado perde carne e couro aos 600 s, mas mantém sela e carga.
@@ -271,7 +271,7 @@ Referência de consumo (peças de madeira, bloco 6): parede de 4 tábuas = 8 mad
 
 | Bloco | Entrega | Jogável sozinho? |
 |---|---|---|
-| **1. Golpe coleta e vai para a carga** | `GatherRule`, golpe do dino acha recurso, rendimento (3.1 a 3.3), `DinoBag` em toda espécie, painel [F], HUD de carga, contorno de mira do Stego, Parasauro sem `Forager`, arbusto por golpe. Serraria do Trike **segue como hoje** até o bloco 5 | **Sim:** montar o Stego e colher madeira na carga |
+| **1. Golpe coleta e vai para a carga** | `GatherRule`, golpe do dino acha recurso, rendimento (3.1 a 3.3), `DinoBag` em toda espécie, painel [B], HUD de carga, contorno de mira do Stego, Parasauro sem `Forager`, arbusto por golpe. Serraria do Trike **segue como hoje** até o bloco 5 | **Sim:** montar o Stego e colher madeira na carga |
 | 2. Grama alta e palha à mão | `grass`, 32 tufos, +6 galhos, picareta sem palha na árvore, cadeia do zero testada | Sim |
 | 3. Sílex | item, machado na rocha | Sim (pouco uso até o pilão) |
 | 4. Carcaça | couro, reserva, carnívoro golpeia, [E] à mão e machado, 600 s | Sim |
@@ -291,4 +291,4 @@ Referência de consumo (peças de madeira, bloco 6): parede de 4 tábuas = 8 mad
 3. **Carcaça do dino domado:** aos 600 s some só a carne e o couro, e sela e carga ficam. Recomendo **sim**: respeita "só o loot do corpo pode ser recuperado" sem premiar deixar o corpo parado para sempre.
 
 ## Resumo para o `SORA`
-Dados novos: `GatherRule`, `hide_item` e `hide_amount` por espécie, `hit_radius` no `ResourceNode`, `plank`, `flint`, `hide`, `chitin`. Código novo: coleta em `Dino._strike_area()`, `DinoBag` geral, painel [F] geral, grama (`ResourceNode`), serraria nova, `rot_left`. Retirar: picareta-palha, `Forager` do Parasauro, Trike da serraria (bloco 5).
+Dados novos: `GatherRule`, `hide_item` e `hide_amount` por espécie, `hit_radius` no `ResourceNode`, `plank`, `flint`, `hide`, `chitin`. Código novo: coleta em `Dino._strike_area()`, `DinoBag` geral, painel [B] geral, grama (`ResourceNode`), serraria nova, `rot_left`. Retirar: picareta-palha, `Forager` do Parasauro, Trike da serraria (bloco 5).

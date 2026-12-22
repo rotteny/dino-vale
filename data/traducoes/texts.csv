@@ -17,12 +17,11 @@ NOTICE_NO_SPACE,Não cabe aqui,No room here
 SPECIES_TRICERATOPS,Trike,Trike
 SPECIES_STEGOSAURUS,Stego,Stego
 SPECIES_PARASAUROLOPHUS,Parasauro,Parasaur
+SPECIES_CARNOTAURUS,Carno,Carno
 NOTICE_DIED,Você morreu,You died
 ITEM_HERB,Erva sonífera,Sleeping herb
 PROMPT_FEED,[E] Alimentar {dino} ({item}),[E] Feed {dino} ({item})
 PROMPT_DIGESTING,{dino} está mastigando...,{dino} is chewing...
-PROMPT_STAY,[E] {dino}: ficar,[E] {dino}: stay
-PROMPT_FOLLOW,[E] {dino}: seguir,[E] {dino}: follow
 TAMING_PROGRESS,Doma,Taming
 TAMING_TORPOR,Torpor,Torpor
 TAMING_EFFECTIVENESS,Eficiência: {percent}% (nv {from} vira {to}),Effectiveness: {percent}% (lv {from} becomes {to})
@@ -59,7 +58,6 @@ ITEM_THATCH,Palha,Thatch
 ITEM_FLINT,Sílex,Flint
 PROMPT_PICK_GRASS,[E] Colher palha,[E] Gather thatch
 RECIPE_SAWMILL,Serraria,Sawmill
-PROMPT_WORK,[E] {dino}: trabalhar: {station},[E] {dino}: work: {station}
 PROMPT_TAKE_PRODUCT,[E] {station}: pegar {item} ({count}/{capacity}),[E] {station}: take {item} ({count}/{capacity})
 ITEM_COMPY_EGG,Ovo de Comp,Comp egg
 RECIPE_HENHOUSE,Ninhal,Nesting ground
@@ -164,6 +162,16 @@ LOG_INSTALLED,Instalado: {item},Placed: {item}
 LOG_SPAWN_SET,Ponto de renascimento definido,Respawn point set
 LOG_TAMED,{name} foi domado,{name} was tamed
 LOG_TREE_FELLED,A árvore tombou,The tree fell
+LOG_WHISTLE_FOLLOW,Assobio: {name} dinos seguindo,Whistle: {name} dinos following
+LOG_WHISTLE_FOLLOW_ONE,Assobio: 1 dino seguindo,Whistle: 1 dino following
+LOG_WHISTLE_STAY,Assobio: {name} dinos ficaram,Whistle: {name} dinos stayed
+LOG_WHISTLE_STAY_ONE,Assobio: 1 dino ficou,Whistle: 1 dino stayed
+LOG_WHISTLE_NONE,Ninguém ouviu o assobio,Nobody heard the whistle
+LOG_WHISTLE_ALREADY,Esse dino já está seguindo você,This dino is already following you
+LOG_WHISTLE_NOT_YOURS,Esse dino não é seu,This dino is not yours
+LOG_WHISTLE_BUSY,Esse dino não pode ouvir agora,This dino cannot hear you right now
+LOG_WHISTLE_WORKING,Esse dino está trabalhando,This dino is working
+LOG_WHISTLE_CARED,Esse filhote está sendo cuidado,This baby is being looked after
 LOG_ROCK_BROKEN,A pedra se partiu,The rock broke
 PROMPT_USE_STATION,[E] Usar {station},[E] Use {station}
 SCALE_BRONTOSAURUS,Brontossauro — ~22 m,Brontosaurus — ~22 m
@@ -211,14 +219,16 @@ CHAT_LEFT,{name} saiu da partida,{name} left the game
 ITEM_SADDLE_TRICERATOPS,Sela de Trike,Trike Saddle
 ITEM_SADDLE_STEGOSAURUS,Sela de Stego,Stego Saddle
 ITEM_SADDLE_PARASAUROLOPHUS,Sela de Parasauro,Parasaur Saddle
+ITEM_SADDLE_CARNOTAURUS,Sela de Carno,Carno Saddle
 RECIPE_SADDLE_TRICERATOPS,Sela de Trike,Trike Saddle
 RECIPE_SADDLE_STEGOSAURUS,Sela de Stego,Stego Saddle
 RECIPE_SADDLE_PARASAUROLOPHUS,Sela de Parasauro,Parasaur Saddle
+RECIPE_SADDLE_CARNOTAURUS,Sela de Carno,Carno Saddle
 SADDLE_LEVEL_1,Sela rústica,Rustic saddle
 INV_KIND_SADDLE,Sela,Saddle
-INV_EFFECT_SADDLE,"Assento e armadura do {dino}: reduz em {percent}% o dano que ele sofre. Fique perto do dino domado e aperte G para colocar.","Seat and armor for the {dino}: cuts the damage it takes by {percent}%. Stand near the tamed dino and press G to put it on."
-PROMPT_SADDLE_ON,[G] Selar,[G] Saddle up
-PROMPT_SADDLE_OFF,[G] Tirar sela,[G] Remove saddle
+INV_EFFECT_SADDLE,"Assento e armadura do {dino}: reduz em {percent}% o dano que ele sofre. Fique perto do dino domado e aperte J para colocar.","Seat and armor for the {dino}: cuts the damage it takes by {percent}%. Stand near the tamed dino and press J to put it on."
+PROMPT_SADDLE_ON,[J] Selar,[J] Saddle up
+PROMPT_SADDLE_OFF,[J] Tirar sela,[J] Remove saddle
 PROMPT_NEEDS_SADDLE,Precisa de sela para montar,Needs a saddle to ride
 NOTICE_SADDLE_NEEDED,Precisa de sela,Needs a saddle
 NOTICE_SADDLE_ON,Sela colocada,Saddle on
@@ -271,9 +281,7 @@ NOTICE_STRUCT_GROUND_HIGH,O chão desta célula é alto demais para o piso vizin
 NOTICE_STRUCT_GROUND_LOW,O chão desta célula é baixo demais para o piso vizinho,The ground here is too low for the neighboring floor
 LOG_STRUCT_RAMP_SHORT,A rampa da porta ficou mais curta e mais inclinada por falta de espaço,The door ramp came out shorter and steeper for lack of room
 LOG_STRUCT_RAMP_NONE,Sem espaço para a rampa da porta,No room for the door ramp
-PROMPT_BAG,[F] Abrir carga,[F] Open cargo
 BAG_TITLE,Carga: {dino},Cargo: {dino}
-BAG_CLOSE_HINT,F / Esc: fechar,F / Esc: close
 BAG_YOU_TITLE,Você,You
 BAG_BAG_TITLE,Carga,Cargo
 BAG_EMPTY,Vazio,Empty
@@ -333,8 +341,6 @@ DIR_BACK_LEFT,atrás e à esquerda,behind and to the left
 DIR_LEFT,à esquerda,to the left
 DIR_FRONT_LEFT,à frente e à esquerda,ahead and to the left
 PROMPT_ALERTS,"Alerta: avisa de animais selvagens a até {m} m","Alert: warns of wild animals within {m} m"
-PROMPT_STATS,[I] Atributos,[I] Attributes
-UI_DINO_STATS_CLOSE,I / Esc: fechar,I / Esc: close
 UI_DINO_COL_ATTRIBUTE,Atributo,Attribute
 UI_DINO_COL_VALUE,Valor,Value
 UI_DINO_POINTS,Pontos,Points
@@ -393,3 +399,29 @@ BUILD_REPLACE_WOOD,Substituir por madeira,Replace with wood
 NOTICE_STRUCT_ALREADY_WOOD,Já é de madeira,Already made of wood
 NOTICE_STRUCT_NO_DOWNGRADE,Não dá para piorar a peça,You can't downgrade a piece
 NOTICE_STRUCT_CHANGED,A peça mudou. Tente de novo,The piece changed. Try again
+UI_DINO_MODE,Comportamento: {mode},Behavior: {mode}
+UI_DINO_MODE_DEFENDER,Defensor,Defender
+UI_DINO_MODE_PASSIVE,Passivo,Passive
+UI_DINO_MODE_HINT,Defensor ataca quem ferir você ou seus dinos por perto. Passivo nunca luta.,Defender attacks whoever hurts you or your nearby dinos. Passive never fights.
+HUD_DISMOUNT_HINT,[{key}] Desmontar,[{key}] Dismount
+HUD_XP_BAR,Nv {level} · {percent},Lv {level} · {percent}
+HUD_XP_MAX,máx.,max
+LOG_DINO_GATHERED,"{dino}: ","{dino}: "
+PROMPT_OPEN,[E] {dino}: abrir,[E] {dino}: open
+DINO_SCREEN_CLOSE,E / Esc: fechar,E / Esc: close
+DINO_ORDERS_TITLE,Ordem,Order
+DINO_ORDER_FOLLOW,Seguir,Follow
+DINO_ORDER_STAY,Ficar,Stay
+DINO_ORDER_WORK,Trabalhar: {station},Work: {station}
+HUD_DINO_HINT,[{key}] Dino,[{key}] Dino
+PLAYER_STATS_TITLE,Atributos,Attributes
+PLAYER_STAT_ARMOR,Proteção,Protection
+PLAYER_LEVEL,Nível,Level
+PLAYER_LEVEL_MAX,Máximo,Max
+PLAYER_XP,XP,XP
+PLAYER_FREE_POINTS,Pontos livres,Free points
+PLAYER_PLUS_TIP,+{amount} de {name},+{amount} {name}
+PLAYER_CAPPED,Máx.,Max.
+LOG_LEVEL_UP,Nível {name},Level {name}
+LOG_WHISTLE_OVERLOADED,Esse dino está pesado demais para andar,This dino is too heavy to walk
+LOG_WHISTLE_OVERLOADED_GROUP,{name} dinos pesados demais para andar não seguiram,{name} dinos too heavy to walk did not follow

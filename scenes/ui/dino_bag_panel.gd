@@ -4,16 +4,25 @@ extends PanelContainer
 ## carga aceita, à direita o que está na carga. Os botões pedem ao host (DinoBag), que
 ## confere tudo; aqui só se mostra o que o host mandou.
 ##
-## Abre com [F] (ação open_dino_bag) mirando no dino do jogador.
+## Hoje ele vive dentro da tela do dino (DinoScreen), no modo `embedded`: a tela abre, fecha
+## e segura o jogador; aqui ficam só a conversa com o host e as duas listas.
 
 ## Aviso para o HUD mostrar (chave de texts.csv).
 signal notice(text_key: String)
+## Só embutido: o host abriu e as listas estão prontas / recusou / o painel se fechou sozinho.
+signal loaded
+signal denied(text_key: String)
+signal closed
 
 const ACTION: StringName = &"open_dino_bag"
 ## Quantas unidades o botão "tudo" pede, no máximo (o host limita de novo).
 const ALL_AMOUNT: int = DinoBag.MAX_REQUEST_AMOUNT
 const WAIT_SECONDS: float = 3.0
+## Largura mínima de cada lista quando embutido (a tela do dino divide o espaço com os atributos).
+const EMBEDDED_COLUMN_WIDTH: float = 230.0
 
+## Ligado antes de entrar na árvore: a tela do dino cuida das teclas, do menu aberto e do cabeçalho.
+var embedded: bool = false
 var _player: Player
 var _dino: Dino
 var _is_waiting: bool = false
@@ -31,6 +40,15 @@ var _wait_left: float = 0.0
 
 func _ready() -> void:
 	hide()
+	if embedded:
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		$Rows/Header.hide()
+		$Rows/TitleSeparator.hide()
+		add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		custom_minimum_size = Vector2.ZERO
+		for column in [$Rows/Columns/YouColumn, $Rows/Columns/BagColumn]:
+			(column as Control).custom_minimum_size.x = EMBEDDED_COLUMN_WIDTH
 
 
 ## Liga o painel ao jogador local. Só quem controla um jogador usa.
@@ -41,6 +59,11 @@ func bind_player(player: Player) -> void:
 
 func get_dino() -> Dino:
 	return _dino
+
+
+## Esperando o host responder ao pedido de abrir.
+func is_waiting() -> bool:
+	return _is_waiting
 
 
 ## Texto de um dos avisos do painel (para os testes).
@@ -76,6 +99,18 @@ func open_for(dino: Dino) -> void:
 
 
 func close() -> void:
+	var was_open := visible or _is_waiting
+	_release()
+	if visible:
+		hide()
+		if not embedded:
+			_player.set_menu_open(false)
+	if embedded and was_open:
+		closed.emit()
+
+
+## Solta o dino: desliga os sinais, avisa o host que fechou e esquece o conteúdo.
+func _release() -> void:
 	if _dino != null and is_instance_valid(_dino) and _dino.bag != null:
 		var bag := _dino.bag
 		if bag.opened.is_connected(_on_opened):
@@ -86,12 +121,9 @@ func close() -> void:
 		bag.forget_contents()
 	_dino = null
 	_is_waiting = false
-	if visible:
-		hide()
-		_player.set_menu_open(false)
 
 
-## Abre com [F] mirando num dino do jogador que tem bolsa, com o mundo livre.
+## Abre com [B] mirando num dino do jogador que tem bolsa, com o mundo livre.
 func _unhandled_input(event: InputEvent) -> void:
 	if _player == null or not event.is_action_pressed(ACTION) or visible:
 		return
@@ -103,7 +135,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Aberto, F, Tab e Esc fecham (antes do inventário e da pausa, que também ouvem estas teclas).
+## Aberto, B, Tab e Esc fecham (antes do inventário e da pausa, que também ouvem estas teclas).
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
@@ -121,23 +153,38 @@ func _physics_process(delta: float) -> void:
 		close()
 	elif _dino == null or not is_instance_valid(_dino) or _dino.health.is_dead() or _dino.taming.is_asleep():
 		close()
-	elif _player.rider.is_mounted() or _dino.get_state() == Dino.State.MOUNTED or not _player.is_near(_dino):
+	elif not _can_use_while_riding() or not _player.is_near(_dino):
 		close()
 	elif _player.health.is_dead():
 		close()
 
 
+## A carga só vale com o jogador a pé, ou montado justamente neste dino.
+func _can_use_while_riding() -> bool:
+	if _player.rider.is_mounted():
+		return _player.rider.get_mount() == _dino
+	return _dino.get_state() != Dino.State.MOUNTED
+
+
 func _on_opened() -> void:
 	_is_waiting = false
 	show()
-	_player.set_menu_open(true)
+	if not embedded:
+		_player.set_menu_open(true)
 	_title_label.text = tr("BAG_TITLE").format({"dino": _dino.get_title()})
 	_refresh()
+	loaded.emit()
 
 
 func _on_notice(text_key: String) -> void:
 	_is_waiting = false
 	_notice_label.text = tr(text_key)
+	if embedded:
+		if not visible:
+			# Recusou antes de abrir: a tela do dino segue sem a carga e mostra o motivo.
+			_release()
+			denied.emit(text_key)
+		return
 	notice.emit(text_key)
 	if not visible:
 		close()

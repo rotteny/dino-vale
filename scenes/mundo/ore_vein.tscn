@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/mundo/ore_vein.gd" id="1"]
+[ext_resource type="Shader" path="res://assets/shaders/ore_vein.gdshader" id="2"]
+[ext_resource type="Texture2D" path="res://assets/models/world/natureza/textures/Rocks_Diffuse.png" id="3"]
+[ext_resource type="ArrayMesh" path="res://assets/models/world/natureza/rock_medium_2.res" id="4"]
+
+[sub_resource type="ShaderMaterial" id="OreMaterial"]
+shader = ExtResource("2")
+shader_parameter/rock_tex = ExtResource("3")
+
+[node name="OreVein" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = ExtResource("4")
+material_override = SubResource("OreMaterial")
