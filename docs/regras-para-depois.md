@@ -122,11 +122,11 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 
 ## Dano em construção: ficou para depois (bloco 109, 2026-12-22)
 
-- **Reparo pelo jogador:** não existe. Hoje só desmontar (devolve 40% dos ingredientes) ou melhorar o material.
-- **Parede protege de mordida:** o dino que não fere a peça (ex.: Bronto contra pedra) ainda acerta quem está do outro lado dentro do alcance do golpe, como antes. Decidir se a parede bloqueia o golpe.
 - **Flecha e ferramenta em construção:** jogador não fere peça.
 - **Escada e teto** não são golpeados.
-- **Aviso de base atacada** e som próprio de madeira/pedra quebrando.
+- **Som próprio** de madeira/pedra quebrando; o aviso de base atacada não diz onde nem qual peça.
+- **Reparo (bloco 112):** não há reparo por dino nem em área; melhorar o material durante o combate ainda devolve a vida cheia (contorna os 10 s).
+- **Cobertura (bloco 112):** coletar, esfolar carcaça e coleta do dino ainda alcançam através de parede. O dino que não fere a peça continua tentando golpear o alvo coberto, sem contornar.
 - **Dino de cauda em vão estreito** (ex.: Anky) pode ficar girando sem acertar o alvo do outro lado.
 
 ## Progressão por estações: ficou para depois (bancada rústica e ferramentas feitas em 2026-12-20)

@@ -501,8 +501,17 @@ func _on_dismantle_target(piece: Structure) -> void:
 	_dismantle_hint.visible = piece != null
 	if piece == null:
 		return
+	_dismantle_hint.text = _piece_hint(piece)
+
+
+## Dica da peça na mira: desmontar e, se ferida, o custo do reparo antes.
+func _piece_hint(piece: Structure) -> String:
 	var breaks := not StructureRules.get_items_on(get_tree(), piece).is_empty()
-	_dismantle_hint.text = tr("DISMANTLE_HINT_BREAKS" if breaks else "DISMANTLE_HINT")
+	var text := tr("DISMANTLE_HINT_BREAKS" if breaks else "DISMANTLE_HINT")
+	var cost := piece.get_repair_cost()
+	for item in cost:
+		text = tr("REPAIR_HINT").format({"item": tr(item.name_key), "amount": cost[item]}) + "  ·  " + text
+	return text
 
 
 func _update_piece_health() -> void:
@@ -511,6 +520,11 @@ func _update_piece_health() -> void:
 	var piece := _player.dismantler.get_target()
 	var is_hurt := is_instance_valid(piece) and piece.health < piece.max_health - 0.001
 	_piece_health_bar.visible = is_hurt
+	# A vida muda com a mira parada (golpe ou reparo): a dica acompanha.
+	if is_instance_valid(piece) and _dismantle_hint.visible:
+		var hint := _piece_hint(piece)
+		if _dismantle_hint.text != hint:
+			_dismantle_hint.text = hint
 	if is_hurt:
 		_piece_health_bar.value = piece.health / piece.max_health
 

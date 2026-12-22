@@ -218,7 +218,8 @@ func _confirm_gain(item_id: StringName, amount: int) -> void:
 
 func _find_dino(facing: Vector3) -> Dino:
 	for hit in _query_sphere(facing, DINO_MASK):
-		if hit.collider is Dino:
+		# Quem está atrás de parede, porta ou portão fechado não é alcançado.
+		if hit.collider is Dino and StructureDamage.find_blocker(player, hit.collider as Dino).is_empty():
 			return hit.collider
 	return null
 

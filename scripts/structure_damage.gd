@@ -17,6 +17,12 @@ const TARGET_KINDS: Array[StringName] = [&"floor", &"wall", &"door", &"fence", &
 const SCAN_SECONDS: float = 0.25
 ## Quantos obstáculos que não contam (escada, degrau baixo) um raio atravessa antes de desistir.
 const MAX_SKIPS: int = 3
+## Altura do raio de "tem parede no meio?", acima dos pés de quem está mais alto. Baixo o bastante
+## para a cabeça de um gigante não passar por cima, alto o bastante para a fundação sob os pés do
+## alvo não contar.
+const COVER_HEIGHT: float = 0.8
+## Intervalo mínimo entre dois avisos de base atacada ao mesmo dono, em segundos.
+const ALERT_SECONDS: float = 30.0
 
 
 ## Este dino fere este material? Domado nunca; pedra só quem é marcado na espécie.
@@ -91,6 +97,32 @@ static func find_obstacle(dino: Dino, target: Node3D, target_reach: float) -> Di
 	return best_floor if target_out_of_reach else {}
 
 
+## A primeira peça sólida (parede, porta ou portão fechado, cerca, coluna, fundação) entre um
+## atacante e o alvo do golpe: {"piece", "point"}, ou vazio. Um raio só, na horizontal. Vale para
+## dino e para jogador; porta aberta não tem caixa na folha e o raio passa.
+static func find_blocker(attacker: Node3D, target: Node3D) -> Dictionary:
+	if StructureRules.build_index(attacker.get_tree()).count == 0:
+		return {}
+	var from := attacker.global_position
+	var to := target.global_position
+	from.y = maxf(from.y, to.y) + COVER_HEIGHT
+	to.y = from.y
+	var query := PhysicsRayQueryParameters3D.create(from, to, StructureRules.STRUCTURE_LAYER)
+	var space := attacker.get_world_3d().direct_space_state
+	var excluded: Array[RID] = []
+	# Escada e rampa não protegem: o raio atravessa. Cada volta tira um corpo, então termina.
+	for i in MAX_SKIPS + 1:
+		query.exclude = excluded
+		var hit := space.intersect_ray(query)
+		if hit.is_empty():
+			return {}
+		var piece := hit.collider as Structure
+		if piece != null and piece.kind in TARGET_KINDS:
+			return {"piece": piece, "point": hit.position}
+		excluded.append(hit.rid)
+	return {}
+
+
 ## Um golpe na peça (só quem hospeda). Devolve o dano aplicado; a peça sem vida cai pelo mundo.
 static func strike(dino: Dino, piece: Structure, point: Vector3) -> float:
 	var damage := get_damage(dino, piece.tier)
@@ -98,9 +130,24 @@ static func strike(dino: Dino, piece: Structure, point: Vector3) -> float:
 		return 0.0
 	var kind := DamageRules.Kind.CHIPS_STONE if piece.tier >= StructureRules.TIER_STONE else DamageRules.Kind.CHIPS_WOOD
 	HitEffects.report_chips(dino, point, damage, kind)
+	piece.mark_damaged()
+	_warn_owner(piece)
 	piece.health = maxf(piece.health - damage, 0.0)
 	if piece.health <= 0.0:
 		var world := dino.get_tree().get_first_node_in_group(Network.WORLD_GROUP)
 		if world != null and world.has_method("destroy_structure"):
 			world.destroy_structure(piece)
 	return damage
+
+
+## Aviso discreto a quem instalou a peça, se estiver na partida: no máximo um a cada ALERT_SECONDS.
+## O relógio é o da física (tempo de jogo) e fica no próprio jogador, só em quem hospeda.
+static func _warn_owner(piece: Structure) -> void:
+	if piece.built_by.is_empty():
+		return
+	var now := Engine.get_physics_frames()
+	for player: Player in piece.get_tree().get_nodes_in_group(Player.PLAYERS_GROUP):
+		if player.player_name != piece.built_by or now < player.next_base_alert_frame:
+			continue
+		player.next_base_alert_frame = now + int(ALERT_SECONDS * Engine.physics_ticks_per_second)
+		player.send_activity(&"warn", "LOG_BASE_ATTACKED")

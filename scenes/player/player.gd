@@ -373,6 +373,11 @@ func _receive_revive() -> void:
 		stamina.reset(stamina.max_stamina)
 
 
+## Só em quem hospeda: quadro de física a partir do qual este dono pode receber outro aviso de
+## base atacada.
+var next_base_alert_frame: int = 0
+
+
 ## Só em quem hospeda: avisa o dono do jogador de algo para o log de atividades.
 ## `text_key` é uma chave de texts.csv; `arg` entra em {name} (um nome, por exemplo).
 func send_activity(kind: StringName, text_key: String, arg: String = "") -> void:

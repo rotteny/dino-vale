@@ -1836,6 +1836,8 @@ func _strike_area() -> void:
 	if damage <= 0.0:
 		_spend_strike_xp(spent_xp)
 		return
+	# Alvo atrás de peça sólida: o golpe não passa, e vai para a peça.
+	var cover := {}
 	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
 		if not _can_hurt(being):
 			continue
@@ -1844,6 +1846,11 @@ func _strike_area() -> void:
 		if to_being.length() > _get_reach(being, to_being) + 0.5 or height_gap > STRIKE_HEIGHT:
 			continue
 		if not _is_in_strike_arc(to_being):
+			continue
+		var blocker := StructureDamage.find_blocker(self, being)
+		if not blocker.is_empty():
+			if being == _target:
+				cover = blocker
 			continue
 		var was_awake := not (being is Dino and (being as Dino).taming.is_asleep())
 		var killed := Health.of(being).take_damage(damage, self)
@@ -1855,6 +1862,9 @@ func _strike_area() -> void:
 		if killed and being == _target:
 			_has_killed_target = true
 			_killed_victim = being as Dino
+	# Só fere o material que a espécie fere (domado, nada).
+	if not cover.is_empty() and StructureDamage.strike(self, cover["piece"], cover["point"]) > 0.0:
+		_interest_target = null
 	_spend_strike_xp(spent_xp)
 
 

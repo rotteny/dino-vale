@@ -274,6 +274,11 @@ LOG_STRUCT_DOOR_BLOCKED,Tem alguém na porta,Someone is in the doorway
 BUILD_HINT_GRID,Clique: instalar · Q/E: girar 90° · Direito: cancelar,Click: install · Q/E: rotate 90° · Right click: cancel
 BUILD_HINT_GRID_PAD,A: colocar · LB/RB: girar 90° · B: cancelar,A: place · LB/RB: rotate 90° · B: cancel
 DISMANTLE_HINT,Segure [X]: desmontar,Hold [X]: dismantle
+REPAIR_HINT,[Z] Reparar: {item} x{amount},[Z] Repair: {item} x{amount}
+NOTICE_REPAIR_COMBAT,"Sob ataque: espere 10 s para reparar","Under attack: wait 10 s to repair"
+NOTICE_REPAIR_NO_MATERIAL,Falta material para reparar,Not enough material to repair
+NOTICE_STRUCT_REPAIRED,Peça reparada,Piece repaired
+LOG_BASE_ATTACKED,Sua base está sendo atacada,Your base is under attack
 NOTICE_STRUCT_NEEDS_FOUNDATION,Só pode ser instalado sobre uma fundação (piso),Can only be placed on a foundation (floor)
 DISMANTLE_HINT_BREAKS,Segure [X]: desmontar (o que está em cima quebra),Hold [X]: dismantle (what is on top breaks)
 BUILD_HINT_FLOOR,Clique: instalar · Q/E: girar · Roda: altura {height} m · Direito: cancelar,Click: install · Q/E: rotate · Wheel: height {height} m · Right click: cancel

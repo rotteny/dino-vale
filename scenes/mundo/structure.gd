@@ -3,7 +3,8 @@ extends StaticBody3D
 ## Peça da grade de construção (piso, parede, porta ou teto, de palha ou de madeira).
 ##
 ## Dado e lugar na grade. Vida e `tier` (o material: 0 = palha, 1 = madeira, 2 = pedra): só dino
-## selvagem fere (StructureDamage) e ainda não há reparo. Quem hospeda decide tudo; os outros
+## selvagem fere (StructureDamage); o jogador repara com o material da peça (Dismantler).
+## Quem hospeda decide tudo; os outros
 ## computadores recebem a vida e o dono pela sincronização.
 ##
 ## A posição e o giro vêm do spawn (o mundo põe antes de a peça entrar na árvore).
@@ -11,6 +12,10 @@ extends StaticBody3D
 
 ## Parte da vida que a peça ferida devolve em ingredientes ao sair do lugar.
 const REFUND_RATIO: float = 0.4
+## Depois do último dano, quanto tempo a peça fica sem poder ser reparada, em segundos.
+const REPAIR_COMBAT_SECONDS: float = 10.0
+## O material que repara cada `tier`: palha, madeira (tábua) e pedra.
+const REPAIR_MATERIALS: Array[StringName] = [&"thatch", &"plank", &"stone"]
 
 ## Qual peça é: "floor", "wall", "door", "roof", "fence", "gate", "gate_giant", "column",
 ## "stairs" ou "stairs_wide".
@@ -34,6 +39,8 @@ var edge: Vector3i = Vector3i.ZERO
 var base_y: float = 0.0
 ## Andar (0 = térreo). Vem do pedido validado pelo host ou do save, antes de a peça entrar na árvore.
 var level: int = 0
+## Quadro de física do último dano de dino (-1 = nunca). Só em quem hospeda; não vai no save.
+var _damaged_frame: int = -1
 
 
 ## Peças que se desenham em lote (PieceBatch). Porta e portão ficam de fora: têm folha que gira.
@@ -236,6 +243,38 @@ func get_refund() -> Dictionary[ItemData, int]:
 		if amount > 0:
 			refund[ingredient] = amount
 	return refund
+
+
+func mark_damaged() -> void:
+	_damaged_frame = Engine.get_physics_frames()
+
+
+## Só em quem hospeda: apanhou há pouco e ainda não aceita reparo?
+func is_under_attack() -> bool:
+	return _damaged_frame >= 0 and Engine.get_physics_frames() - _damaged_frame \
+			< int(REPAIR_COMBAT_SECONDS * Engine.physics_ticks_per_second)
+
+
+func is_damaged() -> bool:
+	return health < max_health - 0.001
+
+
+## O que custa consertar: o material principal da peça na receita (por unidade) x a fração da
+## vida perdida, arredondado para cima, no mínimo 1. Vazio se a peça está inteira ou não se repara.
+func get_repair_cost() -> Dictionary[ItemData, int]:
+	var cost: Dictionary[ItemData, int] = {}
+	var kit := get_kit()
+	if not is_damaged() or kit == null or tier < 0 or tier >= REPAIR_MATERIALS.size():
+		return cost
+	var recipe := Catalog.find_recipe_for(kit)
+	var material := Catalog.find_item(REPAIR_MATERIALS[tier])
+	if recipe == null or material == null or not recipe.ingredients.has(material):
+		return cost
+	var full := float(recipe.ingredients[material]) / maxi(recipe.result_amount, 1)
+	var lost := clampf(1.0 - health / max_health, 0.0, 1.0)
+	# A folga evita que o erro da conta em ponto flutuante cobre uma unidade a mais.
+	cost[material] = maxi(ceili(full * lost - 0.0001), 1)
+	return cost
 
 
 ## A fundação e as peças que descem até o terreno recebem aqui a profundidade do corpo (vem do
