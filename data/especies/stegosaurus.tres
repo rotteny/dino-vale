@@ -17,6 +17,9 @@
 [ext_resource type="Resource" path="res://data/coleta/fruit_bush.tres" id="8_fruit"]
 
 [ext_resource type="Resource" path="res://data/itens/hide.tres" id="9_hide"]
+[ext_resource type="Resource" path="res://data/itens/potato_baked.tres" id="d_potato_baked"]
+[ext_resource type="Resource" path="res://data/itens/corn_roasted.tres" id="d_corn_roasted"]
+[ext_resource type="Resource" path="res://data/itens/stew.tres" id="d_stew"]
 
 [resource]
 script = ExtResource("2_species")
@@ -49,7 +52,7 @@ herd_size_max = 2
 max_torpor = 80.0
 taming_food = ExtResource("4_lilac")
 diet = &"herbivore"
-diet_foods = Array[ExtResource("1_item")]([ExtResource("4_lilac"), ExtResource("3_red"), ExtResource("4_yellow"), ExtResource("d_turnip"), ExtResource("d_potato"), ExtResource("d_corn_ear"), ExtResource("20_orange")])
+diet_foods = Array[ExtResource("1_item")]([ExtResource("4_lilac"), ExtResource("3_red"), ExtResource("4_yellow"), ExtResource("d_turnip"), ExtResource("d_potato"), ExtResource("d_corn_ear"), ExtResource("20_orange"), ExtResource("d_potato_baked"), ExtResource("d_corn_roasted"), ExtResource("d_stew")])
 taming_food_amount = 6
 meat_item = ExtResource("1_meat")
 meat_amount = 6

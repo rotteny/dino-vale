@@ -14,6 +14,7 @@ size = Vector3(0.35, 0.15, 0.25)
 script = ExtResource("1_item")
 id = &"meat_cooked"
 name_key = "ITEM_MEAT_COOKED"
+food_value = 25.0
 weight = 0.5
 world_mesh = SubResource("Mesh")
 player_food = 25.0

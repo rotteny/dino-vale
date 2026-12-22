@@ -2707,13 +2707,24 @@ func _process_hunger(delta: float) -> void:
 		health.take_damage(health.max_health * species.starve_per_minute / 60.0 * delta, null)
 
 
+## O que este dino pega do comedouro: a dieta (na ordem da espécie) e, por último, a ração
+## da mesma dieta. A ração fica fora de `diet_foods` para a tecla V não gastá-la na mão.
+func get_feeder_foods() -> Array[ItemData]:
+	var foods: Array[ItemData] = species.diet_foods.duplicate()
+	for item: ItemData in Catalog.get_items():
+		if item.ration_diet != &"" and item.ration_diet == species.diet:
+			foods.append(item)
+	return foods
+
+
 ## Come enquanto couber na barriga e houver comida da dieta por perto.
 func _eat_from_feeders() -> void:
+	var foods := get_feeder_foods()
 	for feeder: Feeder in get_tree().get_nodes_in_group(Feeder.FEEDERS_GROUP):
 		if feeder.global_position.distance_to(global_position) > FEED_RANGE:
 			continue
 		while food < species.max_food:
-			var item := feeder.take_food(species.diet_foods)
+			var item := feeder.take_food(foods)
 			if item == null:
 				break
 			food = minf(food + item.food_value, species.max_food)

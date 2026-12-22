@@ -13,6 +13,7 @@ size = Vector3(0.3, 0.12, 0.2)
 script = ExtResource("1_ration_carnivore")
 id = &"ration_carnivore"
 name_key = "ITEM_RATION_CARNIVORE"
+food_value = 40.0
 weight = 0.3
 world_mesh = SubResource("BoxMesh_ration_carnivore")
 ration_diet = &"carnivore"
