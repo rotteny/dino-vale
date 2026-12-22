@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="ItemData" format=3]
 
 [ext_resource type="Script" path="res://scripts/item_data.gd" id="1_a2tsl"]
+[ext_resource type="Resource" path="res://data/itens/food_rotten.tres" id="9_rot"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_hjlum"]
 albedo_color = Color(0.88, 0.15, 0.2, 1)
@@ -22,3 +23,5 @@ food_value = 8.0
 is_fruit = true
 player_food = 6.0
 player_thirst = 8.0
+spoil_epoch_seconds = 1200.0
+spoils_into = ExtResource("9_rot")

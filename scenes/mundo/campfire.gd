@@ -400,13 +400,17 @@ func get_save_data() -> Dictionary:
 func load_save_data(data: Dictionary) -> void:
 	_seconds_left = clampf(_read_float(data.get("seconds_left")), 0.0, max_seconds)
 	var raws := get_raw_items()
-	var made: Array = [charcoal_item, raw_item.spoils_into]
+	var made: Array = [charcoal_item]
 	for raw in raws:
 		made.append(get_cooked(raw))
+	# Cru e assado que estragaram na fogueira (carne podre, comida estragada) ficam na saída.
+	for item: ItemData in raws + made.slice(1):
+		if item.is_perishable() and not made.has(item.spoils_into):
+			made.append(item.spoils_into)
 	queue = _read_counts(data.get("queue"), queue_capacity, raws)
-	queue_old = SpoilRules.sanitize(queue, _read_counts(data.get("queue_old"), queue_capacity, [raw_item]))
+	queue_old = SpoilRules.sanitize(queue, _read_counts(data.get("queue_old"), queue_capacity, raws))
 	output = _read_counts(data.get("output"), output_capacity + 12, made)
-	output_old = SpoilRules.sanitize(output, _read_counts(data.get("output_old"), output_capacity + 12, [cooked_item, raw_item.spoils_into]))
+	output_old = SpoilRules.sanitize(output, _read_counts(data.get("output_old"), output_capacity + 12, made))
 	cook_progress = clampf(_read_float(data.get("cook_progress")), 0.0, cook_seconds)
 	charcoal_acc = clampi(DinoGenes.to_int(data.get("charcoal_acc"), 0), 0, 1000)
 	_shown_second = -1

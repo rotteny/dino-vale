@@ -1,6 +1,6 @@
 class_name Fridge
 extends Interactable
-## Geladeira: guarda só o que estraga (carne crua e assada). Dentro dela o relógio de estrago
+## Geladeira: guarda só o que estraga (carne, frutas, legumes e cozido). Dentro dela o relógio de estrago
 ## anda a 1/`slowdown` (regra do autor: dura 5x mais). O jogador põe e tira por um painel
 ## (FridgePanel); nenhum dino come dela.
 ##

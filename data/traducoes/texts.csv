@@ -462,6 +462,7 @@ CHAT_ENTER_HINT,Enter ↵,Enter ↵
 HUD_DINO_LEVEL,NV. {level},LV. {level}
 ITEM_MEAT_COOKED,Carne assada,Cooked meat
 ITEM_MEAT_ROTTEN,Carne podre,Rotten meat
+ITEM_FOOD_ROTTEN,Comida estragada,Spoiled food
 ITEM_CHARCOAL,Carvão vegetal,Charcoal
 ITEM_NARCOTIC,Narcótico,Narcotic
 ITEM_MATCH,Fósforo,Match
@@ -575,7 +576,8 @@ ITEM_FERTILIZER,Adubo,Fertilizer
 ITEM_STEW,Ensopado,Stew
 ITEM_KIT_COMPOSTER,Composteira,Composter
 RECIPE_COMPOSTER,Composteira,Composter
-PROMPT_COMPOSTER,"[E] Composteira (esterco {dung}/{max}, adubo {ready})","[E] Composter (dung {dung}/{max}, fertilizer {ready})"
+PROMPT_COMPOSTER,"[E] Composteira (esterco e restos {dung}/{max}, adubo {ready})","[E] Composter (dung and scraps {dung}/{max}, fertilizer {ready})"
+COMPOSTER_INPUT,Esterco e restos,Dung and scraps
 PROMPT_GARDEN_FERTILIZE,[V] Adubar (+50%),[V] Fertilize (+50%)
 GARDEN_FERTILIZE_ON,[V] Adubação automática: ligada,[V] Auto fertilize: on
 GARDEN_FERTILIZE_OFF,[V] Adubação automática: desligada,[V] Auto fertilize: off

@@ -389,6 +389,19 @@ func _icon_meat_cooked() -> void:
 		c.line(l, 3.0, Color("47230d"))
 
 
+func _icon_food_rotten() -> void:
+	var mold := Color("6f7a3a")
+	c.part(c.oval(32, 46, 24, 11), Color("5a4a2a"))
+	c.part(c.oval(22, 38, 11, 10, -20), Color("7a5a2c"))
+	c.part(c.oval(40, 36, 13, 11, 25), mold)
+	c.part(c.oval(31, 27, 8, 8), Color("6a3f46"))
+	for at: Vector3 in [Vector3(20, 36, 3.0), Vector3(43, 33, 3.5), Vector3(33, 47, 3.0), Vector3(30, 25, 2.5)]:
+		c.dot(at.x, at.y, at.z, Color("b5ad7a"))
+	c.part(c.oval(51, 15, 5, 3.4, -20), Color("33332e"))
+	c.flat(c.oval(49, 10, 3, 2, 40), Color("dfe6e4"))
+	c.flat(c.oval(55, 10, 3, 2, -40), Color("dfe6e4"))
+
+
 func _icon_meat_rotten() -> void:
 	_meat(Color("7d8248"), Color("b5ad7a"))
 	for at: Vector3 in [Vector3(20, 40, 4.5), Vector3(36, 32, 3.5), Vector3(31, 48, 3.0)]:

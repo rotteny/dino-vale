@@ -66,6 +66,7 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/kit_well.tres",
 	"res://data/itens/meat_cooked.tres",
 	"res://data/itens/meat_rotten.tres",
+	"res://data/itens/food_rotten.tres",
 	"res://data/itens/charcoal.tres",
 	"res://data/itens/narcotic.tres",
 	"res://data/itens/memory_tea.tres",

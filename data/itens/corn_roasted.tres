@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
 [ext_resource type="Script" path="res://scripts/garden_item_mesh.gd" id="2_mesh"]
+[ext_resource type="Resource" path="res://data/itens/food_rotten.tres" id="9_rot"]
 
 [sub_resource type="ArrayMesh" id="Mesh_item"]
 script = ExtResource("2_mesh")
@@ -15,3 +16,5 @@ food_value = 12.0
 weight = 0.25
 world_mesh = SubResource("Mesh_item")
 player_food = 14.0
+spoil_epoch_seconds = 2400.0
+spoils_into = ExtResource("9_rot")
