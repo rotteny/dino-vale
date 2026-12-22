@@ -104,6 +104,10 @@ const TAIL_BLIND_ARC: float = 0.7071
 ## para ler a vida de um save antigo, que guardava o valor e não a fração.
 const LEGACY_HEALTH_PER_LEVEL: float = 0.02
 const LEGACY_HEALTH_PER_POINT: float = 0.05
+## Vida-base que as espécies tinham na época do save antigo (as que mudaram depois).
+const LEGACY_MAX_HEALTH: Dictionary[StringName, float] = {
+	&"stegosaurus": 160.0, &"triceratops": 200.0, &"carnotaurus": 260.0,
+}
 ## Segundos entre uma checagem do bônus de casal e outra (cada dino começa em
 ## um ponto sorteado, para não checar todos no mesmo quadro).
 const PAIR_CHECK_SECONDS: float = 1.0
@@ -1962,7 +1966,7 @@ func _get_saved_health_fraction(data: Dictionary) -> float:
 	if data.has("health_fraction"):
 		return _get_saved_fraction(data["health_fraction"], 1.0)
 	var levels := genes.get_level() - 1
-	var legacy_max: float = species.max_health * (
+	var legacy_max: float = LEGACY_MAX_HEALTH.get(species.id, species.max_health) * (
 		1.0 + LEGACY_HEALTH_PER_LEVEL * levels
 		+ LEGACY_HEALTH_PER_POINT * genes.get_points(DinoGenes.Attribute.HEALTH)
 	)

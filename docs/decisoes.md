@@ -320,3 +320,28 @@ Cada decisão importante entra aqui com data e motivo, para não ser rediscutida
 | Parasaurolophus | 2,67 > 1,15 | 10 > 5,4 | 3,8 > 4,7 | 1,2 / 0,42 / 0,54 |
 
 Árvore de 36: Stego (madeira) 71,5 > 60,4 s; Trike (palha) 25,6 > 21,9 s. Abates ficaram iguais ou até ~25% mais rápidos (Stego contra Carno: 46,1 > 39,5 s). Efeito aceito: Stego tira menos de 1 madeira por golpe (1 a cada ~4 golpes), e o arbusto rende 1 item a cada ~2 golpes.
+- 2026-12-22 — Coleta 3x, Vida do Stego e do Trike e dano do Carnotauro (bloco 70, pedido do autor). Coleta no golpe: `k` da madeira 0,03 > 0,115 (quase 4x, para o Stego tirar ao menos 1 madeira em todo golpe), palha 0,12 > 0,36, carcaça 0,10 > 0,30, arbusto 1 > 3 unidades por golpe (antes do peso `strike_power_scale`). A reserva das fontes não mudou (árvore segue com 36 pontos), só sai mais rápido. Vida base: Stego 160 > 320, Trike 200 > 260, Carnotauro 260 > 220; Força do Carnotauro 28 > 37 (golpe 15,1 > 20). Save antigo que guardava a vida em valor divide pelas bases antigas (`Dino.LEGACY_MAX_HEALTH`). Medido em headless, nível 1, sem contar o deslocamento:
+
+| Recurso (unidades/min) | Jogador | Antes | Depois |
+|---|---|---|---|
+| Madeira, Stego (jogador: machado, com Vigor) | 4,5 | 11,5 | 45,5 |
+| Palha, Trike (jogador: grama com [E], sem andar) | 40 | 95 | 286 |
+| Fruta, Stego | instantâneo no [E] | 19,5 | 59 |
+| Fruta, Trike | instantâneo no [E] | 31,5 | 95 |
+| Fruta / fibra, Parasauro | instantâneo no [E] | 14 / 13,5 | 42 / 41 |
+| Carne, Compy | instantâneo no [E] | 9,5 | 28,5 |
+| Carne, Nychus | instantâneo no [E] | 83,5 | 250 |
+| Carne, Carnotauro | instantâneo no [E] | 88,5 | 351 |
+
+Arbusto e carcaça: o jogador leva tudo num [E], então o dino não o supera num único arbusto ou corpo. Árvore de 36: Stego 60,4 > 15 s, Trike 21,9 > 7,1 s.
+
+| Vida / dano por golpe | Antes (nível 1) | Depois (nível 1) | Depois (nível 30, ~6 pontos em cada) |
+|---|---|---|---|
+| Compsognathus | 30 / 1,2 | 30 / 1,2 | 44 / 1,7 |
+| Deinonychus | 80 / 9,8 | 80 / 9,8 | 129 / 15,1 |
+| Parasaurolophus | 110 / 5,4 | 110 / 5,4 | 170 / 7,6 |
+| Stegosaurus | 160 / 8,8 | 320 / 8,8 | 540 / 12,8 |
+| Triceratops | 200 / 15 | 260 / 15 | 457 / 21,2 |
+| Carnotaurus | 260 / 15,1 | 220 / 20 | 356 / 30,7 |
+
+DPS do Carnotauro 11,9 > 15,7 (Trike 13,4). Luta de selvagens, os dois batendo, o Carnotauro atacando primeiro: contra Trike vence em 16,8 s com 5% de vida (antes 19%); contra Stego em 20,6 s com 36% (antes 13 s e 66%); contra Parasauro em 6,7 s. A doma não muda (torpor igual).
