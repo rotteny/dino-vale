@@ -87,6 +87,8 @@ const CORPSE_MAX_HEIGHT: float = 0.9
 const DETOURS: Array[float] = [0.0, 35.0, -35.0, 70.0, -70.0, 110.0, -110.0, 180.0]
 ## Grupo com todos os seres vivos que podem virar presa.
 const BEINGS_GROUP: StringName = &"beings"
+## Filhotes e jovens. O Caretaker só varre este grupo, pequeno mesmo com centenas de dinos.
+const YOUNG_GROUP: StringName = &"young_dinos"
 ## Estados calmos: longe de todo jogador, o dino só pensa a 4 Hz neles (DinoLod).
 const CALM_STATES: Array[State] = [State.IDLE, State.WANDER, State.FOLLOW, State.STAY, State.WORK, State.FORAGE, State.EAT, State.UNCONSCIOUS, State.MATE]
 ## Estados em que o fim da animação conta para a regra: sem passo reduzido.
@@ -167,7 +169,13 @@ var genes: DinoGenes = DinoGenes.new()
 ## Comida na barriga. Só os dinos domados sentem fome.
 var food: float = 0.0
 ## Segundos de vida. Dinos que já existiam, e saves antigos, contam como adultos.
-var growth_age: float = ADULT_SECONDS
+var growth_age: float = ADULT_SECONDS:
+	set(value):
+		growth_age = value
+		if value < ADULT_SECONDS:
+			add_to_group(YOUNG_GROUP)
+		elif is_in_group(YOUNG_GROUP):
+			remove_from_group(YOUNG_GROUP)
 ## Preenchido pelo mundo antes de entrar na cena, quando o dino nasce de um ovo:
 ## {"genes": ..., "owner": ...}. Vazio nos outros.
 var birth_data: Dictionary = {}
@@ -2263,6 +2271,10 @@ func _on_died() -> void:
 		PlayerProgress.on_dino_killed(self)
 	_target = null
 	_enter(State.DEAD)
+	# Morto não é cuidado: tira o "+" do corpo (o bool também vai aos clientes).
+	if is_cared:
+		is_cared = false
+		_refresh_nameplate()
 	carcass.start_rotting()
 	taming.set_physics_process(false)
 	_interaction.refresh()

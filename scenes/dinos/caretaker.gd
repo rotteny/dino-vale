@@ -80,9 +80,8 @@ func tick() -> void:
 ## Os mais perto, dentro do raio, até o limite.
 func _pick_young() -> Array[Dino]:
 	var near: Array[Dino] = []
-	for being: Node3D in dino.get_tree().get_nodes_in_group(Dino.BEINGS_GROUP):
-		var young := being as Dino
-		if young != null and _can_take(young):
+	for young: Dino in dino.get_tree().get_nodes_in_group(Dino.YOUNG_GROUP):
+		if _can_take(young):
 			near.append(young)
 	near.sort_custom(func(a: Dino, b: Dino) -> bool:
 		return a.global_position.distance_squared_to(dino.global_position) < b.global_position.distance_squared_to(dino.global_position))
@@ -106,9 +105,8 @@ func _can_take(young: Dino) -> bool:
 func feed_tick() -> void:
 	if not is_active() or dino.bag == null:
 		return
-	for being: Node3D in dino.get_tree().get_nodes_in_group(Dino.BEINGS_GROUP):
-		var baby := being as Dino
-		if baby == null or not _can_feed(baby):
+	for baby: Dino in dino.get_tree().get_nodes_in_group(Dino.YOUNG_GROUP):
+		if not _can_feed(baby):
 			continue
 		var key := baby.get_instance_id()
 		if not baby.can_take_hand_feed():
