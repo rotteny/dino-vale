@@ -51,8 +51,41 @@ var _visual_adopted: bool = false
 var _cut: bool = false
 
 
+## A parede e a coluna de um andar de cima descem estes metros (a espessura do teto), para não
+## sobrar fresta quando empilhadas sem teto no meio.
+const SKIRT: float = StructureRules.STOREY - StructureRules.WALL_HEIGHT
+
+## Malhas com a saia, por malha original (as peças dividem).
+static var _skirted: Dictionary[Mesh, ArrayMesh] = {}
+
+
 func _ready() -> void:
 	_adopt_visual()
+	if level > 0 and kind == StructureRules.WALL:
+		var shape_node := $CollisionShape3D as CollisionShape3D
+		var box := (shape_node.shape as BoxShape3D).duplicate() as BoxShape3D
+		box.size.y += SKIRT
+		shape_node.shape = box
+		shape_node.position.y -= SKIRT / 2.0
+
+
+func has_skirt() -> bool:
+	return level > 0 and (kind == StructureRules.WALL or kind == StructureRules.COLUMN)
+
+
+## A malha com a saia embaixo: ela mesma, achatada até a altura da saia, abaixo do pé.
+static func _with_skirt(mesh: Mesh) -> ArrayMesh:
+	var cached: ArrayMesh = _skirted.get(mesh)
+	if cached != null:
+		return cached
+	var st := SurfaceTool.new()
+	st.append_from(mesh, 0, Transform3D.IDENTITY)
+	var squash := SKIRT / StructureRules.WALL_HEIGHT
+	st.append_from(mesh, 0, Transform3D(Basis.from_scale(Vector3(1.0, squash, 1.0)), Vector3(0.0, -SKIRT, 0.0)))
+	st.set_material(mesh.surface_get_material(0))
+	cached = st.commit()
+	_skirted[mesh] = cached
+	return cached
 
 
 ## Se a peça é de um tipo que vai em lote, entrega a malha da cena ao lote e apaga o MeshInstance3D.
@@ -61,6 +94,8 @@ func _adopt_visual() -> void:
 		return
 	_visual_adopted = true
 	var node := get_node_or_null("Mesh") as MeshInstance3D
+	if node != null and node.mesh != null and has_skirt() and not kind in SELF_MESH_KINDS:
+		node.mesh = _with_skirt(node.mesh)
 	if node == null or node.mesh == null or not PieceBatch.enabled or not kind in BATCHED_KINDS:
 		return
 	_batch = PieceBatch.for_piece(self)
@@ -75,6 +110,8 @@ func _adopt_visual() -> void:
 
 ## Troca a malha da peça (a profundidade mudou). Vale com lote ou sem.
 func set_piece_mesh(mesh: Mesh) -> void:
+	if has_skirt():
+		mesh = _with_skirt(mesh)
 	if _batch != null:
 		_visual_mesh = mesh
 		if _batch.is_registered(self):

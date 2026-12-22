@@ -528,3 +528,4 @@ RECIPE_WOOD_STAIRS_WIDE,Escadaria de madeira,Wide wooden stairs
 NOTICE_STRUCT_STAIR,A escada precisa desse espaço,The stairs need that space
 NOTICE_STRUCT_STAIR_HEIGHT,Falta um piso na altura certa na ponta da escada,No floor at the right height at the top of the stairs
 NOTICE_STRUCT_STAIR_ROOF,Há um teto no caminho da escada,A roof is in the way of the stairs
+NOTICE_STRUCT_REMOVE_WALL_ABOVE,Retire a parede ou coluna de cima antes,Remove the wall or column above first

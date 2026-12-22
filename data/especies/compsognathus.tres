@@ -17,6 +17,7 @@ name_key = "SPECIES_COMPSOGNATHUS"
 model = ExtResource("3_cs001")
 model_scale = 0.078
 animation_prefix = "Armature|Velociraptor_"
+body_height = 0.5
 body_radius = 0.14
 body_length = 0.6
 nameplate_offset = 0.6

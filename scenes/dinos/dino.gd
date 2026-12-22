@@ -118,6 +118,8 @@ const RIDE_ACCELERATION: float = 8.0
 ## quando também está em cima, na mesma altura; senão anda até quase embaixo dele (para achar a
 ## escada em linha reta: não há busca de caminho).
 const FOLLOW_STOREY_HEIGHT: float = 0.6
+## Altura do cavaleiro sentado, acima do assento (para a trava de teto).
+const RIDER_HEIGHT: float = 1.85
 const FOLLOW_UNDER_DISTANCE: float = 1.0
 ## Até onde procurar, para baixo, a peça em que alguém está pisando.
 const FOLLOW_FLOOR_PROBE: float = 0.8
@@ -1399,7 +1401,7 @@ func _process_mounted(delta: float) -> void:
 	var forward := -global_basis.z
 	var wanted_speed := 0.0
 	# Ele se recusa a andar para um precipício, mas desce degraus pequenos.
-	if is_moving and _has_ground(global_position + forward * (species.body_length * 0.5 + 0.5)):
+	if is_moving and _has_headroom(forward) and _has_ground(global_position + forward * (species.body_length * 0.5 + 0.5)):
 		wanted_speed = species.run_speed if is_running else species.ride_speed
 	if wanted_speed == 0.0 and is_moving:
 		_ride_current_speed = 0.0
@@ -1594,11 +1596,29 @@ func _move_towards(direction: Vector3, speed: float, delta: float) -> void:
 	# Anda sempre para a própria frente: um bicho pesado faz a curva, não desliza.
 	var forward := -global_basis.z
 	# Sem caminho livre à frente, vira parado. Senão cairia do mapa na curva.
-	if not _is_clear(forward):
+	# Alto demais para o teto à frente: para na borda, sem atravessar.
+	if not _is_clear(forward) or not _has_headroom(forward):
 		_stop()
 		return
 	velocity.x = forward.x * speed
 	velocity.z = forward.z * speed
+
+
+## Altura atual, com o cavaleiro se montado.
+func get_standing_height() -> float:
+	var height := species.body_height if species.body_height > 0.0 else species.body_radius * 2.0
+	height *= get_growth_scale()
+	if _state == State.MOUNTED:
+		height = maxf(height, get_seat_position().y - global_position.y + RIDER_HEIGHT)
+	return height
+
+
+func _has_headroom(forward: Vector3) -> bool:
+	var size := get_growth_scale()
+	return StructureRules.has_headroom(
+		get_tree(), global_position, forward,
+		species.body_length * 0.5 * size, species.body_radius * size, get_standing_height()
+	)
 
 
 func _turn_to(direction: Vector3, delta: float) -> void:

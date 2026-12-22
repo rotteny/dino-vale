@@ -251,3 +251,34 @@ Feito: escada, escadaria, andares, teto de madeira caminhável, corte por andar,
 - Teto de madeira já instalado passa a ter colisão (antes não tinha): pular dentro de casa bate a cabeça.
 - Dino pequeno (Comp) não sobe o degrau de 0,2 m de uma fundação (já era assim): a escada dele precisa ter o pé no terreno ou ele já estar na fundação.
 - Pergunta ao autor: dino grande (Trike 3,1 m, Stego 3,2 m, Parasauro 3,7 m) e teto de 2,6 m. A cápsula física cabe, o modelo atravessa o teto.
+
+## 19. Paredes empilhadas e altura dos dinos (autor, 2026-12-22)
+
+Pedido do autor: "as paredes podem ser empilhadas para criar salas grandes e gigantescas para comportar grandes dinos". Não há peça nova: sem custo, receita ou save novos.
+
+### Empilhar
+- **Parede sobre parede** (ou sobre porta) e **coluna sobre coluna**, sem teto no meio, sem limite de andares. Do chão: mire na mesma borda (ou canto) e coloque de novo; a peça sobe um andar (2,6 m).
+- Do chão só empilha quando a pilha abaixo está completa e é de material igual ou melhor (madeira sobre palha melhora a de baixo) e não há teto encostado naquele andar. Com teto ou piso no meio, é a regra de antes (suba um andar para construir).
+- Parede e coluna de andar de cima descem 0,2 m (espessura do teto), então não sobra fresta.
+
+### Teto de salão
+- O teto vai no topo da pilha, posto do chão. Vão livre sobre o piso: 1 andar 2,3 m; 2 andares 4,9 m; 3 andares 7,5 m.
+- Célula de salão: sem teto embaixo, nenhuma parede própria mais baixa (senão é casa comum) e parede ou coluna empilhada por perto.
+- Vale o alcance de sempre (1 célula). Salões com mais de 4 células de largura pedem colunas empilhadas no meio.
+- **Portão** sobre fundação sustenta o teto das células vizinhas nos andares acima do vão (médio: a partir do andar 1; gigante: a partir do andar 2), se o salão tem paredes empilhadas a até 3 células.
+- Teto do meio (mezanino) precisa ser posto antes de empilhar o andar de cima.
+
+### Entradas
+- Trike, Stego e Parasauro (também montado): portão médio (4,2 m) num salão de 2 andares ou mais.
+- Bronto e Rex: portão gigante (7,0 m) num salão de 3 andares.
+- Não se empilha parede sobre portão: o que sobra acima dele fica aberto (0,8 m no médio com 2 andares; 0,4 m no gigante com 3; 3,4 m no médio com 3).
+- A porta comum continua com 2 m.
+
+### Altura dos dinos
+- `DinoSpecies.body_height` (adulto): Comp 0,5; Nychus 1,6; Trike 3,1; Stego 3,2; Carno 3,3 (estimada); Parasauro 3,7. Filhote encolhe junto. Montado, conta a cabeça do cavaleiro (assento + 1,85 m).
+- Dino (seguindo, vagando ou montado) para na borda de um teto mais baixo que ele. Quem já está embaixo pode sair. Escada não é barrada. O jogador não é afetado.
+
+### Desmonte
+- Parede ou coluna com outra em cima (sem piso naquele andar) não sai: "Retire a parede ou coluna de cima antes".
+- Portão que é o único apoio de um teto alto não sai.
+- Na peça empilhada no alto, a distância do desmonte conta só no plano (mire nela do chão).

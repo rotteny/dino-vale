@@ -17,6 +17,7 @@ model = ExtResource("2_model")
 model_scale = 0.249
 model_tint = Color(1.9, 1.0, 0.7, 1)
 animation_prefix = "Armature|TRex_"
+body_height = 3.3
 body_radius = 0.8
 body_length = 4.5
 horn_bone = &"Head"

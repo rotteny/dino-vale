@@ -22,6 +22,7 @@ name_key = "SPECIES_PARASAUROLOPHUS"
 model = ExtResource("1_model")
 model_scale = 0.64
 animation_prefix = "Armature|Parasaurolophus_"
+body_height = 3.7
 body_radius = 0.72
 body_length = 4.7
 max_health = 110.0

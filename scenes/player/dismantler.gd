@@ -19,6 +19,8 @@ const HOLD_SECONDS: float = 1.0
 const AIM_REACH: float = 4.5
 ## Distância máxima aceita por quem hospeda, do jogador ao centro da peça.
 const MAX_REQUEST_DISTANCE: float = 7.0
+## Comprimento do raio da mira: alcança o topo de um salão alto.
+const RAISED_RAY: float = 30.0
 ## Camadas "structure" e "roof": o que a mira de desmontar acerta.
 const PICK_MASK: int = 96
 
@@ -66,7 +68,7 @@ func _request_dismantle(piece_path: NodePath, expected_tier: int = -1) -> void:
 	var piece := get_node_or_null(piece_path) as Structure
 	if piece == null or piece.is_queued_for_deletion() or not piece.is_in_group(StructureRules.GROUP):
 		return
-	if player.global_position.distance_to(piece.global_position) > MAX_REQUEST_DISTANCE:
+	if _distance_to(piece, piece.global_position) > MAX_REQUEST_DISTANCE:
 		return
 	# A peça melhorada fica com o MESMO nome (e caminho) da velha: quem mirou a de palha e
 	# chega depois da melhoria não pode desmontar, sem querer, a de madeira que acabou de nascer.
@@ -104,12 +106,21 @@ func _report(notice_key: String) -> void:
 func _pick() -> Structure:
 	if player.is_ui_busy() or player.rider.is_mounted():
 		return null
-	var hit := player.get_aim_hit(PICK_MASK, 12.0)
+	var hit := player.get_aim_hit(PICK_MASK, RAISED_RAY)
 	if hit.is_empty() or not hit.collider is Structure:
 		return null
-	if player.global_position.distance_to(hit.position) > AIM_REACH:
+	var piece := hit.collider as Structure
+	if _distance_to(piece, hit.position) > AIM_REACH:
 		return null
-	return hit.collider as Structure
+	return piece
+
+
+## Distância do jogador ao ponto da peça; na peça empilhada no alto, só no plano.
+func _distance_to(piece: Structure, point: Vector3) -> float:
+	var offset := point - player.global_position
+	if StructureRules.is_raised(get_tree(), piece):
+		offset.y = 0.0
+	return offset.length()
 
 
 func _reset_hold() -> void:
