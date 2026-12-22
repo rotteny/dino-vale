@@ -156,6 +156,7 @@ func _ready() -> void:
 	_build_rough_terrain()
 	if not Network.is_dedicated:
 		_player_hud.bind_chat(_chat)
+		add_child(WorldMusic.new())
 	# Sair para o menu pela pausa: Network.leave salva (quem hospeda) e fecha a partida.
 	_player_hud.quit_requested.connect(Network.leave)
 	if not multiplayer.is_server():

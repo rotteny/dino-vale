@@ -31,6 +31,9 @@ Modelos gerados no **Meshy** (plano gratuito) são licenciados em CC BY 4.0 e ex
 | Asset | Autor | Origem | Licença | Uso no jogo | Status |
 | --- | --- | --- | --- | --- | --- |
 | "Welcome to the Ancient" (`assets/audio/music/welcome_to_the_ancient.mp3`, instrumental) | Rotteny, gerada na Suno | https://suno.com/song/8ffcb104-8cb4-4514-95b6-43a26695228d (criada em 2026-12-21) | Plano **gratuito** da Suno: a faixa pertence à Suno e só pode ter uso não monetizado. **Gerar de novo com plano pago antes de abrir doações** | Música de fundo do menu principal e da introdução | Importada em 2026-12-20 |
+| "forest exploration" (`assets/audio/music/forest_exploration.ogg`) | Tsorthan Grove | https://opengameart.org/content/forest-exploration (arquivo `forest_exploration.ogg`) | CC0 1.0 | Música de fundo do mundo (`WorldMusic`) | Baixada em 2026-12-22, sem alteração |
+| "Forest Whisper Theme" (`assets/audio/music/forest_whisper.ogg`) | Cleyton Kauffman, https://soundcloud.com/cleytonkauffman | https://opengameart.org/content/forest-whisper-theme (`forest_whisper_theme.zip`, `Forest Whisper.ogg`) | CC0 1.0 | Música de fundo do mundo (`WorldMusic`) | Baixada em 2026-12-22, só renomeada |
+| "Beautiful Forest [Orchestra]" (`assets/audio/music/beautiful_forest.ogg`) | nene, https://opengameart.org/users/nene | https://opengameart.org/content/beautiful-forest-orchestra (`beautiful_forest_16bit_44.1khz_1.ogg`) | CC0 1.0 | Música de fundo do mundo (`WorldMusic`) | Baixada em 2026-12-22, só renomeada |
 
 Músicas geradas na **Suno**: anotar o plano usado em cada faixa. Faixas do plano gratuito são da Suno e só podem ter uso não monetizado; antes de abrir doações, gerar as faixas finais com plano pago.
 
