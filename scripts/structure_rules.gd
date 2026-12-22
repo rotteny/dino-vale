@@ -163,9 +163,34 @@ static func piece_name(kind: StringName, cell: Vector2i, edge: Vector3i) -> Stri
 	return "%s_%d_%d" % [String(kind).capitalize(), cell.x, cell.y]
 
 
+## Índice guardado: o mesmo serve até uma peça entrar ou sair da árvore (Structure avisa por
+## `invalidate_index`). Antes, cada conferência, cada porta e o corte de teto (a cada 0,15 s)
+## percorriam todas as peças; com milhares de peças isso custava milissegundos por chamada.
+## Quem recebe o índice só lê: não altere.
+static var _cached_index: Index = null
+static var _index_version: int = 0
+static var _cached_version: int = -1
+
+
+## Chamado por Structure quando uma peça entra ou sai da árvore.
+static func invalidate_index() -> void:
+	_index_version += 1
+	_cached_index = null
+
+
 ## Monta o índice das peças vivas. `ignored` (uma peça) sai do índice: serve para
-## perguntar "e se esta peça não existisse?".
+## perguntar "e se esta peça não existisse?" (esse caso nunca usa o guardado).
 static func build_index(tree: SceneTree, ignored: Structure = null) -> Index:
+	if ignored == null and _cached_index != null and _cached_version == _index_version:
+		return _cached_index
+	var index := _scan_index(tree, ignored)
+	if ignored == null:
+		_cached_index = index
+		_cached_version = _index_version
+	return index
+
+
+static func _scan_index(tree: SceneTree, ignored: Structure) -> Index:
 	var index := Index.new()
 	for node: Node in tree.get_nodes_in_group(GROUP):
 		var piece := node as Structure

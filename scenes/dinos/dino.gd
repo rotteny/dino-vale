@@ -86,6 +86,8 @@ const CORPSE_MAX_HEIGHT: float = 0.9
 const DETOURS: Array[float] = [0.0, 35.0, -35.0, 70.0, -70.0, 110.0, -110.0, 180.0]
 ## Grupo com todos os seres vivos que podem virar presa.
 const BEINGS_GROUP: StringName = &"beings"
+## Quadros seguidos em que um dino parado no chão não precisa do move_and_slide.
+const REST_SKIP_TICKS: int = 9
 ## Segundos entre uma procura por presas e outra.
 const SCAN_INTERVAL: float = 0.5
 ## O bote para a esta fração do alcance do golpe, para não atropelar o alvo.
@@ -263,6 +265,8 @@ var _shown_speed: float = 0.0
 @onready var _nameplate: Nameplate = $Nameplate
 ## Se a placa está mostrando o nome de domado (verde).
 var _nameplate_tamed: bool = false
+## Quadros seguidos parado no chão (veja _can_skip_slide).
+var _rest_ticks: int = 0
 @onready var _wounds: Wounds = $Wounds
 @onready var carcass: Carcass = $Carcass
 @onready var _state_sync: MultiplayerSynchronizer = $StateSync
@@ -271,6 +275,8 @@ var _nameplate_tamed: bool = false
 func _ready() -> void:
 	_home = global_position
 	add_to_group(BEINGS_GROUP)
+	# Cada dino começa num ponto do ciclo, para os parados não conferirem o chão no mesmo quadro.
+	_rest_ticks = get_instance_id() % (REST_SKIP_TICKS + 1)
 	if is_multiplayer_authority():
 		var level := wild_level if wild_level > 0 else randi_range(1, DinoGenes.MAX_WILD_LEVEL)
 		genes = DinoGenes.roll(level)
@@ -374,8 +380,25 @@ func _physics_process(delta: float) -> void:
 		stamina.update_stamina(false, delta)
 	if not is_on_floor():
 		velocity += get_gravity() * delta
+	if _can_skip_slide():
+		return
 	move_and_slide()
 	_publish_motion()
+
+
+## Parado no chão (sem velocidade) não há o que mover: o move_and_slide só confere o chão e
+## empurra para fora de quem invadiu o corpo, e isso não precisa ser a cada quadro. Pula
+## REST_SKIP_TICKS quadros e confere no seguinte, então um chão que some é notado em
+## uma fração de segundo. Com centenas de dinos parados numa base, era o maior custo do host.
+func _can_skip_slide() -> bool:
+	if not is_on_floor() or not velocity.is_zero_approx():
+		_rest_ticks = 0
+		return false
+	_rest_ticks += 1
+	if _rest_ticks > REST_SKIP_TICKS:
+		_rest_ticks = 0
+		return false
+	return true
 
 
 ## Descansando depois de caçar? Enquanto descansa, o vigia (Sentinel) não o conta.
@@ -841,13 +864,16 @@ func _find_prey(ignored: Node3D, max_distance: float) -> Node3D:
 	for being: Node3D in get_tree().get_nodes_in_group(BEINGS_GROUP):
 		if being == ignored:
 			continue
+		# A distância vem primeiro: é a conta mais barata e descarta quase todos.
+		var distance := global_position.distance_to(being.global_position)
+		if distance >= nearest_distance:
+			continue
 		if being is Dino and (being as Dino).species == species:
 			continue
 		# Quem está montado fica fora de alcance; a presa é a montaria.
 		if being is Player and (being as Player).rider.is_mounted():
 			continue
-		var distance := global_position.distance_to(being.global_position)
-		if distance < nearest_distance and not Health.of(being).is_dead():
+		if not Health.of(being).is_dead():
 			nearest = being
 			nearest_distance = distance
 	return nearest
@@ -1282,9 +1308,23 @@ func _setup_model() -> void:
 		_strike_warning.setup(species.attack_range + 0.5, TAIL_BLIND_ARC)
 		_animation.animation_started.connect(_on_animation_started)
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	if Network.is_dedicated:
+		_keep_only_animation_timing()
 	for action: String in ["Idle", "Walk", "Run"]:
 		_animation.get_animation(species.animation_prefix + action).loop_mode = Animation.LOOP_LINEAR
 	_refresh_saddle()
+
+
+## Servidor dedicado: ninguém vê o corpo, mas o ciclo do golpe e da morte esperam o fim da
+## animação (is_playing, animation_finished). As faixas de ossos são tiradas e fica só a duração:
+## o tempo corre igual e o servidor deixa de calcular o esqueleto de cada dino a cada quadro
+## (cerca de 8 ms por quadro com 240 dinos). As animações vêm do modelo, compartilhadas entre
+## os dinos da espécie, então isto vale para todos eles de uma vez.
+func _keep_only_animation_timing() -> void:
+	for animation_name in _animation.get_animation_list():
+		var clip := _animation.get_animation(animation_name)
+		for track in range(clip.get_track_count() - 1, -1, -1):
+			clip.remove_track(track)
 
 
 func _play(action: String, speed_scale: float = 1.0) -> void:
