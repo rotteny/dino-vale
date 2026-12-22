@@ -360,7 +360,7 @@ func _create_structure(data: Dictionary) -> Node:
 	# A construção ocupa o lugar: os arbustos ali somem e não renascem.
 	if multiplayer.is_server():
 		# Cerca, portão e coluna ficam no terreno: não apagam arbusto (só a fundação o impede de renascer).
-		if not (structure is Structure and (structure as Structure).kind in [&"fence", &"gate", &"gate_giant", &"column"]):
+		if not (structure is Structure and ((structure as Structure).level > 0 or (structure as Structure).kind in [&"fence", &"gate", &"gate_giant", &"column"])):
 			Bush.clear_around.call_deferred(get_tree(), structure.position)
 		if structure is ThatchFloor and not data.has("save"):
 			_lift_items_onto.call_deferred(structure as ThatchFloor)
@@ -407,8 +407,13 @@ func _lift_items_onto(floor_piece: ThatchFloor) -> void:
 
 ## Peça da grade: nome fixo (igual em todos os computadores) e o dono que a instalou.
 func _name_piece(piece: Structure, data: Dictionary) -> void:
+	# O andar (e a forma da escada) vem do pedido novo ou do save; decide o lugar na grade.
+	var saved: Dictionary = data["save"] if data.get("save") is Dictionary else {}
+	piece.apply_level(data.get("level", saved.get("level", 0)))
+	if piece is WoodStairs:
+		(piece as WoodStairs).apply_shape(data if data.has("rise") else saved)
 	piece.locate_on_grid()
-	piece.name = StructureRules.piece_name(piece.kind, piece.cell, piece.edge)
+	piece.name = StructureRules.piece_name(piece.kind, piece.cell, piece.edge, piece.level)
 	var builder_name: Variant = data.get("built_by", "")
 	if builder_name is String:
 		piece.built_by = (builder_name as String).left(MAX_NAME_LENGTH)
@@ -530,15 +535,18 @@ func _on_player_ready(player: Player) -> void:
 		_deaths.watch_player(player)
 
 
-func _on_structure_built(scene: PackedScene, at: Vector3, yaw: float, depth: float, player: Player) -> void:
+func _on_structure_built(scene: PackedScene, at: Vector3, yaw: float, depth: float, shape: Dictionary, player: Player) -> void:
 	player.progress.award_build(scene.resource_path)
-	_structure_spawner.spawn({
+	var data := {
 		"scene": scene.resource_path,
 		"position": at,
 		"yaw": yaw,
 		"built_by": player.player_name,
 		"depth": depth,
-	})
+	}
+	# Andar e, na escada, percurso, altura e andar de chegada.
+	data.merge(shape)
+	_structure_spawner.spawn(data)
 
 
 ## Só quem hospeda: troca uma peça por outra de material melhor, no mesmo lugar. A nova herda
@@ -558,6 +566,8 @@ func _on_structure_replaced(scene: PackedScene, previous: Structure) -> void:
 	}
 	if state.has("depth"):
 		data["depth"] = state["depth"]
+	if state.has("level"):
+		data["level"] = state["level"]
 	previous.release()
 	_structure_spawner.spawn(data)
 

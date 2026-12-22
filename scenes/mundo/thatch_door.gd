@@ -167,6 +167,9 @@ func _update_ramp() -> void:
 
 ## A direção (horizontal) para a célula sem piso, se este é um limite externo.
 func _find_outside_dir() -> Vector3:
+	# No andar de cima não há rampa para o terreno.
+	if level > 0:
+		return Vector3.ZERO
 	var index := StructureRules.build_index(get_tree())
 	var with_floor: Array[Vector2i] = []
 	var without: Array[Vector2i] = []

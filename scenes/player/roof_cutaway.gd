@@ -1,18 +1,24 @@
 class_name RoofCutaway
 extends Node
-## Esconde (só neste computador) o teto de palha em que o jogador está por baixo.
+## Esconde (só neste computador) o teto em que o jogador está por baixo e tudo o que há acima
+## dele (andar de cima inteiro).
 ##
 ## A câmera em terceira pessoa pode subir acima do abrigo, e o teto fechado taparia
-## o jogador. Todos os tetos ligados ao da célula do jogador somem enquanto ele
-## estiver ali; ao sair, voltam. É só visual: a colisão e a grade não mudam.
+## o jogador. O corte é por andar: o teto mais baixo acima da cabeça, todos os tetos ligados a
+## ele no mesmo andar e as peças dos andares de cima nas mesmas células. Quem está em pé sobre
+## um teto não o perde. É só visual: a colisão e a grade não mudam.
 
 ## Segundos entre uma conferência e a próxima.
 const INTERVAL: float = 0.15
+## Quanto acima dos pés a face de baixo de um teto precisa estar para ele estar "sobre a cabeça".
+const HEAD: float = 1.0
 
 @export var player: Player
 
 var _hidden: Array[Structure] = []
 var _wait: float = 0.0
+## A última conta (célula, andar cortado e versão da grade): sem mudança, nada a refazer.
+var _last: Vector4i = Vector4i(2147483647, 0, 0, 0)
 
 
 func _ready() -> void:
@@ -27,30 +33,59 @@ func _process(delta: float) -> void:
 		refresh()
 
 
-## Esconde os tetos ligados ao que está sobre o jogador e mostra os que ele deixou.
+## Esconde o que está acima do jogador e mostra o que ele deixou.
 func refresh() -> void:
 	var index := StructureRules.build_index(get_tree())
-	var wanted := _find_connected_roofs(index, StructureRules.cell_of(player.global_position))
+	var cell := StructureRules.cell_of(player.global_position)
+	var level := _find_cut_level(index, cell, player.global_position.y)
+	var state := Vector4i(cell.x, cell.y, level, StructureRules.revision)
+	if state == _last:
+		return
+	_last = state
+	var wanted: Dictionary[Structure, bool] = {}
+	if level >= 0:
+		_collect_above(index, cell, level, wanted)
 	for piece in _hidden:
 		if is_instance_valid(piece) and not wanted.has(piece):
 			piece.set_cutaway(false)
-	for piece in wanted:
+	for piece: Structure in wanted:
 		piece.set_cutaway(true)
-	_hidden = wanted
+	_hidden.assign(wanted.keys())
 
 
-## Os tetos ligados pelos lados ao da célula (vazio se não há teto sobre o jogador).
-func _find_connected_roofs(index: StructureRules.Index, start: Vector2i) -> Array[Structure]:
-	var found: Array[Structure] = []
-	if not index.roofs.has(start):
-		return found
+## O andar do teto mais baixo sobre a cabeça nesta célula (-1 = nenhum).
+func _find_cut_level(index: StructureRules.Index, cell: Vector2i, feet_y: float) -> int:
+	for level in index.top_level + 1:
+		var roof: Structure = index.roofs.get(StructureRules.cell_key(cell, level))
+		if roof != null and roof.base_y + StructureRules.WALL_HEIGHT > feet_y + HEAD:
+			return level
+	return -1
+
+
+## Junta os tetos ligados pelos lados (no andar `level`) e o que há acima das mesmas células.
+func _collect_above(
+	index: StructureRules.Index, start: Vector2i, level: int, found: Dictionary[Structure, bool]
+) -> void:
 	var visited: Dictionary[Vector2i, bool] = {start: true}
 	var pending: Array[Vector2i] = [start]
 	while not pending.is_empty():
 		var cell: Vector2i = pending.pop_back()
-		found.append(index.roofs[cell])
+		found[index.roofs[StructureRules.cell_key(cell, level)]] = true
+		for above in range(level + 1, index.top_level + 1):
+			var key := StructureRules.cell_key(cell, above)
+			_add(found, index.roofs.get(key))
+			_add(found, index.stair_cells.get(key))
+			for edge in StructureRules.cell_edges(cell):
+				_add(found, index.edges.get(StructureRules.edge_key(edge, above)))
+				_add(found, index.fences.get(StructureRules.edge_key(edge, above)))
+			for corner in StructureRules.cell_corners(cell):
+				_add(found, index.columns.get(StructureRules.cell_key(corner, above)))
 		for neighbor in StructureRules.cell_neighbors(cell):
-			if index.roofs.has(neighbor) and not visited.has(neighbor):
+			if index.roofs.has(StructureRules.cell_key(neighbor, level)) and not visited.has(neighbor):
 				visited[neighbor] = true
 				pending.append(neighbor)
-	return found
+
+
+func _add(found: Dictionary[Structure, bool], piece: Structure) -> void:
+	if piece != null:
+		found[piece] = true

@@ -11,9 +11,9 @@ signal dismounted
 signal mount_failed(reason_key: String)
 
 ## Camadas "world", "dino" e "structure": o que impede de descer num lugar.
-const OBSTACLE_MASK: int = 41
+const OBSTACLE_MASK: int = 169
 ## Camadas "world" e "structure": onde se pisa ao descer.
-const WORLD_MASK: int = 33
+const WORLD_MASK: int = 161
 
 @export var player: Player
 ## Distância da câmera a pé e montado, em metros.

@@ -71,8 +71,9 @@ const FEED_RANGE: float = 20.0
 const FEED_CHECK_SECONDS: float = 1.0
 ## Camada de física "world". O corpo de um dino morto passa a fazer parte dela.
 const WORLD_MASK: int = 1
-## Camadas "world" e "structure": o que barra o caminho (rocha, árvore, parede e porta fechada).
-const SOLID_MASK: int = 33
+## Camadas "world", "structure" e "deck": o que barra o caminho (rocha, árvore, parede e porta
+## fechada) e o que se pisa (terreno, fundação, escada e teto de madeira).
+const SOLID_MASK: int = 161
 ## Altura do raio que procura obstáculos: mais baixa que a menor fundação comum.
 const LOW_RAY_HEIGHT: float = 0.3
 ## Leitura do relevo à frente: distância entre os pontos, quanto o chão pode subir de
@@ -113,6 +114,13 @@ const PAIR_MIN_RADIUS: float = 8.0
 const STRIKE_HEIGHT: float = 2.0
 ## Ganho de velocidade montado, em metros por segundo ao quadrado.
 const RIDE_ACCELERATION: float = 8.0
+## Seguindo um dono que está num andar de cima (sobre um teto ou uma escada), o dino só para
+## quando também está em cima, na mesma altura; senão anda até quase embaixo dele (para achar a
+## escada em linha reta: não há busca de caminho).
+const FOLLOW_STOREY_HEIGHT: float = 0.6
+const FOLLOW_UNDER_DISTANCE: float = 1.0
+## Até onde procurar, para baixo, a peça em que alguém está pisando.
+const FOLLOW_FLOOR_PROBE: float = 0.8
 ## Segundos até desistir de um passeio que não chega ao destino.
 const WANDER_TIMEOUT: float = 12.0
 ## Quanto da inclinação da coluna a sela acompanha (1 = toda): a sela deitada reta fica mais firme.
@@ -1303,7 +1311,12 @@ func _process_follow(delta: float) -> void:
 		return
 	var to_tamer := _flat(tamer.global_position - global_position)
 	var distance := to_tamer.length()
-	if distance <= species.follow_distance:
+	if distance <= species.follow_distance and _is_missing_storey(tamer):
+		if distance <= FOLLOW_UNDER_DISTANCE:
+			_stop()
+			_play("Idle")
+			return
+	elif distance <= species.follow_distance:
 		_is_catching_up = false
 		_stop()
 		_play("Idle")
@@ -1319,6 +1332,26 @@ func _process_follow(delta: float) -> void:
 	var runs := _is_catching_up and CarryRules.can_run(get_carry_band())
 	_play("Run" if runs else "Walk")
 	_move_towards(to_tamer, species.run_speed if runs else species.walk_speed, delta)
+
+
+## O dono está num andar de cima (teto ou escada) e o dino ainda não chegou lá?
+func _is_missing_storey(tamer: Player) -> bool:
+	# Quem vai montado fica alto, mas está no mesmo chão.
+	if tamer.rider.is_mounted():
+		return false
+	var above := _piece_under(tamer.global_position)
+	if above == null or not (above.kind == StructureRules.ROOF or StructureRules.is_stairs(above.kind)):
+		return false
+	if absf(tamer.global_position.y - global_position.y) > FOLLOW_STOREY_HEIGHT:
+		return true
+	# Na mesma altura, mas com o meio do corpo ainda na escada: falta terminar de subir.
+	var below := _piece_under(global_position)
+	return below == null or StructureRules.is_stairs(below.kind)
+
+
+func _piece_under(at: Vector3) -> Structure:
+	var hit := _hits_solid(at + Vector3.UP * 0.3, at + Vector3.DOWN * FOLLOW_FLOOR_PROBE)
+	return null if hit.is_empty() else hit.collider as Structure
 
 
 ## Começa a colher: o Forager escolheu o arbusto e o dino deixa o posto de "ficar".
@@ -1631,7 +1664,7 @@ func _hits_solid(from: Vector3, to: Vector3) -> Dictionary:
 ## Se há chão embaixo de um ponto, até uns 2 metros abaixo dos pés.
 func _has_ground(spot: Vector3) -> bool:
 	var query := PhysicsRayQueryParameters3D.create(
-		spot + Vector3.UP * 1.5, spot + Vector3.DOWN * 2.2, WORLD_MASK
+		spot + Vector3.UP * 1.5, spot + Vector3.DOWN * 2.2, SOLID_MASK
 	)
 	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
