@@ -404,7 +404,8 @@ UI_DINO_MODE_DEFENDER,Defensor,Defender
 UI_DINO_MODE_PASSIVE,Passivo,Passive
 UI_DINO_MODE_HINT,Defensor ataca quem ferir você ou seus dinos por perto. Passivo nunca luta.,Defender attacks whoever hurts you or your nearby dinos. Passive never fights.
 HUD_DISMOUNT_HINT,[{key}] Desmontar,[{key}] Dismount
-HUD_XP_BAR,Nv {level} · {percent},Lv {level} · {percent}
+HUD_XP_LEVEL,NV. {level},LV. {level}
+HUD_XP_LABEL,XP,XP
 HUD_XP_MAX,máx.,max
 LOG_DINO_GATHERED,"{dino}: ","{dino}: "
 PROMPT_OPEN,[E] {dino}: abrir,[E] {dino}: open
@@ -448,3 +449,8 @@ ITEM_CANTEEN,Cantil,Canteen
 ITEM_KIT_WELL,Poço rústico,Rustic well
 RECIPE_CANTEEN,Cantil,Canteen
 RECIPE_WELL,Poço rústico,Rustic well
+CHAT_TAB_ALL,TODOS,ALL
+CHAT_TAB_CHAT,CHAT,CHAT
+CHAT_TAB_EVENTS,EVENTOS,EVENTS
+CHAT_ENTER_HINT,Enter ↵,Enter ↵
+HUD_DINO_LEVEL,NV. {level},LV. {level}

@@ -30,7 +30,7 @@ const SLOT_COUNT: int = 30
 ## Janelas baixas (o padrão do projeto é 1152x648): o painel encolhe para caber entre o topo
 ## da tela e a barra rápida. Margem de cima e o que a barra rápida e a vida ocupam embaixo, em px.
 const FIT_TOP_MARGIN: float = 6.0
-const FIT_BOTTOM_RESERVE: float = 66.0
+const FIT_BOTTOM_RESERVE: float = 122.0
 const FIT_SIDE_MARGIN: float = 8.0
 ## Chave do texto de cada tipo de item.
 const KIND_KEYS: Dictionary[ItemData.Kind, String] = {

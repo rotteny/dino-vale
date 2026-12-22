@@ -14,7 +14,7 @@ const BAG_SCENE: PackedScene = preload("res://scenes/ui/dino_bag_panel.tscn")
 const STATS_SCENE: PackedScene = preload("res://scenes/ui/dino_stats_panel.tscn")
 ## Mesmo ajuste do inventário: a tela encolhe se a janela for baixa ou estreita demais.
 const FIT_MARGIN: float = 8.0
-const FIT_BOTTOM_RESERVE: float = 66.0
+const FIT_BOTTOM_RESERVE: float = 122.0
 ## De quanto em quanto tempo o botão "Trabalhar" reavalia se há posto perto.
 const STATION_CHECK_SECONDS: float = 0.25
 

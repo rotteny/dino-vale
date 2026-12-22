@@ -1,51 +1,44 @@
 class_name XpBar
 extends Control
-## Barra fina de experiência no pé da tela: quanto falta para o próximo nível, em %.
-## Criada em código pelo HUD (sem cena própria) e ligada ao PlayerProgress do jogador local.
+## Linha de experiência do bloco central: "NV. 12", "XP", uma barra fina e o percentual.
+## Ligada ao PlayerProgress do jogador local; só mostra o que ele informa.
 
-## Altura da barra, em pixels: fina, para não poluir a tela.
-const BAR_HEIGHT: float = 4.0
-## Tamanho do texto "Nv 3 · 42%" acima da barra.
-const TEXT_SIZE: int = 11
-const FILL_COLOR: Color = Color(0.95, 0.78, 0.3)
-const BACK_COLOR: Color = Color(0, 0, 0, 0.45)
+## Largura da linha e altura, na referência do HUD (a barra rápida tem 518).
+const ROW_WIDTH: float = 518.0
+const ROW_HEIGHT: float = 14.0
+const LEVEL_WIDTH: float = 58.0
+const XP_LABEL_WIDTH: float = 24.0
+const PERCENT_WIDTH: float = 40.0
 
 var _progress: PlayerProgress
-var _bar: ProgressBar
-var _label: Label
+var _bar: HudBar
+var _level_label: Label
+var _xp_label: Label
+var _percent_label: Label
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_set_anchors(self, 0.0, 1.0, 1.0, 1.0)
-	offset_top = -BAR_HEIGHT - 16.0
-	offset_bottom = 0.0
-	offset_left = 0.0
-	offset_right = 0.0
-	_bar = ProgressBar.new()
-	_bar.show_percentage = false
-	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_set_anchors(_bar, 0.0, 1.0, 1.0, 1.0)
-	_bar.offset_left = 0.0
-	_bar.offset_right = 0.0
-	_bar.offset_bottom = 0.0
-	_bar.offset_top = -BAR_HEIGHT
-	_bar.add_theme_stylebox_override("background", _flat(BACK_COLOR))
-	_bar.add_theme_stylebox_override("fill", _flat(FILL_COLOR))
+	custom_minimum_size = Vector2(HudStyle.px(ROW_WIDTH), HudStyle.px(ROW_HEIGHT))
+	size = custom_minimum_size
+	_level_label = HudStyle.make_label(12)
+	_level_label.size = Vector2(HudStyle.px(LEVEL_WIDTH), size.y)
+	add_child(_level_label)
+	_xp_label = HudStyle.make_label(11)
+	_xp_label.text = tr("HUD_XP_LABEL")
+	_xp_label.position = Vector2(HudStyle.px(LEVEL_WIDTH + 5.0), 0.0)
+	_xp_label.size = Vector2(HudStyle.px(XP_LABEL_WIDTH), size.y)
+	add_child(_xp_label)
+	_bar = HudBar.new()
+	var bar_left := HudStyle.px(LEVEL_WIDTH + XP_LABEL_WIDTH + 8.0)
+	_bar.position = Vector2(bar_left, 0.0)
+	_bar.size = Vector2(size.x - bar_left - HudStyle.px(PERCENT_WIDTH), size.y)
 	add_child(_bar)
-	_label = Label.new()
-	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label.add_theme_font_size_override("font_size", TEXT_SIZE)
-	_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_label.add_theme_constant_override("outline_size", 3)
-	_label.modulate.a = 0.8
-	_set_anchors(_label, 1.0, 1.0, 1.0, 1.0)
-	_label.offset_left = -120.0
-	_label.offset_right = -8.0
-	_label.offset_top = -BAR_HEIGHT - 16.0
-	_label.offset_bottom = -BAR_HEIGHT - 1.0
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	add_child(_label)
+	_bar.setup("", HudStyle.XP_COLOR, false)
+	_percent_label = HudStyle.make_label(10, HORIZONTAL_ALIGNMENT_RIGHT)
+	_percent_label.position = Vector2(size.x - HudStyle.px(PERCENT_WIDTH) + 4.0, 0.0)
+	_percent_label.size = Vector2(HudStyle.px(PERCENT_WIDTH) - 4.0, size.y)
+	add_child(_percent_label)
 	refresh()
 
 
@@ -66,27 +59,21 @@ static func get_fraction(progress: PlayerProgress) -> float:
 
 
 func refresh() -> void:
-	if _bar == null:
-		return
-	visible = _progress != null
-	if _progress == null:
+	if _bar == null or _progress == null:
 		return
 	var fraction := get_fraction(_progress)
-	_bar.value = fraction * 100.0
-	var shown := tr("HUD_XP_MAX") if _progress.is_max_level() else "%d%%" % floori(fraction * 100.0)
-	_label.text = tr("HUD_XP_BAR").format({"level": _progress.level, "percent": shown})
+	_bar.set_amount(fraction, 1.0)
+	_level_label.text = tr("HUD_XP_LEVEL").format({"level": _progress.level})
+	_percent_label.text = tr("HUD_XP_MAX") if _progress.is_max_level() else "%d%%" % floori(fraction * 100.0)
 
 
-func _flat(color: Color) -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = color
-	return box
+func get_bar() -> HudBar:
+	return _bar
 
 
-## Âncoras explícitas (o preset, chamado no _ready dentro de um CanvasLayer, deixava a
-## largura zerada).
-static func _set_anchors(control: Control, left: float, right: float, top: float, bottom: float) -> void:
-	control.anchor_left = left
-	control.anchor_right = right
-	control.anchor_top = top
-	control.anchor_bottom = bottom
+func get_level_text() -> String:
+	return _level_label.text
+
+
+func get_percent_text() -> String:
+	return _percent_label.text

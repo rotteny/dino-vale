@@ -16,7 +16,7 @@ const PROMPT_DETAIL_LINE_HEIGHT: float = 17.0
 ## Chave de registro da coleta do dino (o texto é só o prefixo "{dino}: ").
 const GATHER_LOG_KEY: String = "LOG_DINO_GATHERED"
 ## Distância da borda de baixo da tela até o texto de interação.
-const PROMPT_BOTTOM: float = -98.0
+const PROMPT_BOTTOM: float = -150.0
 
 ## Segundos que um aviso fica na tela antes de sumir.
 @export var notice_seconds: float = 2.0
@@ -31,7 +31,13 @@ var _flash_tween: Tween
 var _ammo_label: AmmoLabel
 var _activity_log: ActivityLog
 var _alert_overlay: AlertOverlay
-var _xp_bar: XpBar
+## Bloco central (estados, Vida, Vigor, barra rápida, XP) e cartão do dino do canto direito.
+var _center: CenterHud
+var _dino_card: DinoCard
+## Dino montado e dino próprio sob a mira: o cartão mostra o montado, ou senão o mirado.
+var _mounted_dino: Dino
+var _aimed_dino: Dino
+var _card_clock: float = 0.0
 var _pause_menu: PauseMenu
 var _death_screen: DeathScreen
 ## Painéis dos dinos (criados ao ligar o jogador), para fechar na morte.
@@ -51,32 +57,26 @@ var log_grace_msec: int = 1500
 ## Dica e barra de desmontar peças da grade (criadas em _bind_dismantler).
 var _dismantle_hint: Label
 var _dismantle_bar: ProgressBar
-## Barras finas de fome e sede, acima da vida (criadas em _build_need_bars).
-var _hunger_bar: ProgressBar
-var _thirst_bar: ProgressBar
 
-@onready var _health_bar: ProgressBar = %HealthBar
-@onready var _stamina_bar: ProgressBar = %StaminaBar
 @onready var _prompt_label: Label = %PromptLabel
 @onready var _prompt_detail_label: Label = %PromptDetailLabel
 @onready var _notice_label: Label = %NoticeLabel
 @onready var _inventory_panel: InventoryPanel = %InventoryPanel
 @onready var _crosshair: Crosshair = %Crosshair
 @onready var _taming_panel: TamingPanel = %TamingPanel
-@onready var _mount_panel: MountPanel = %MountPanel
 @onready var _build_hint_label: Label = %BuildHintLabel
-@onready var _hotbar_bar: HotbarBar = %HotbarBar
 
 
 func _ready() -> void:
 	_build_damage_flash()
-	_build_need_bars()
+	_center = CenterHud.new()
+	add_child(_center)
+	_dino_card = DinoCard.new()
+	add_child(_dino_card)
 	_ammo_label = AmmoLabel.new()
 	add_child(_ammo_label)
 	_activity_log = ActivityLog.new()
 	add_child(_activity_log)
-	_xp_bar = XpBar.new()
-	add_child(_xp_bar)
 	_alert_overlay = AlertOverlay.new()
 	add_child(_alert_overlay)
 	_pause_menu = PAUSE_SCENE.instantiate() as PauseMenu
@@ -90,7 +90,7 @@ func _ready() -> void:
 	_death_screen.closed.connect(_on_death_closed)
 	_death_screen.respawn_chosen.connect(_on_respawn_chosen)
 	_death_screen.quit_requested.connect(quit_requested.emit)
-	_mount_panel.cargo_full.connect(_on_cargo_full)
+	_dino_card.cargo_full.connect(_on_cargo_full)
 	_aim = GatherAim.new()
 	add_child(_aim)
 	_activity_log.typing_changed.connect(_on_typing_changed)
@@ -99,47 +99,6 @@ func _ready() -> void:
 	move_child(_activity_log, -1)
 
 
-## Duas barras finas e discretas (fome ocre, sede azul) acima da barra de vida: tela limpa.
-func _build_need_bars() -> void:
-	_hunger_bar = _make_need_bar(24.0, Color(0.72, 0.5, 0.2, 0.9))
-	_thirst_bar = _make_need_bar(148.0, Color(0.3, 0.6, 0.85, 0.9))
-
-
-func _make_need_bar(left: float, color: Color) -> ProgressBar:
-	var bar := ProgressBar.new()
-	bar.anchor_top = 1.0
-	bar.anchor_bottom = 1.0
-	bar.offset_left = left
-	bar.offset_right = left + 116.0
-	bar.offset_top = -76.0
-	bar.offset_bottom = -70.0
-	bar.show_percentage = false
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.max_value = 1.0
-	bar.step = 0.0
-	var background := StyleBoxFlat.new()
-	background.bg_color = Color(0, 0, 0, 0.45)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = color
-	bar.add_theme_stylebox_override("background", background)
-	bar.add_theme_stylebox_override("fill", fill)
-	add_child(bar)
-	return bar
-
-
-func _on_needs_changed() -> void:
-	if _player == null:
-		return
-	_hunger_bar.value = _player.needs.get_hunger_fraction()
-	_thirst_bar.value = _player.needs.get_thirst_fraction()
-	# Em 0 a barra avisa em vermelho (a vida está caindo).
-	_paint_need_bar(_hunger_bar, _player.needs.hunger <= 0.0, Color(0.72, 0.5, 0.2, 0.9))
-	_paint_need_bar(_thirst_bar, _player.needs.thirst <= 0.0, Color(0.3, 0.6, 0.85, 0.9))
-
-
-func _paint_need_bar(bar: ProgressBar, empty: bool, normal: Color) -> void:
-	var fill := bar.get_theme_stylebox("fill") as StyleBoxFlat
-	fill.bg_color = Color(0.9, 0.2, 0.2, 0.9) if empty else normal
 
 
 ## Moldura vermelha que pisca na borda da tela quando o jogador leva dano com o
@@ -169,10 +128,7 @@ func show_connecting() -> void:
 func bind_player(player: Player) -> void:
 	_player = player
 	player.menu_toggled.connect(_on_menu_toggled)
-	_xp_bar.bind_progress(player.progress)
 	_notice_label.text = ""
-	player.stamina.stamina_changed.connect(_on_stamina_changed)
-	_on_stamina_changed(player.stamina.get_stamina(), player.stamina.max_stamina)
 	player.health.changed.connect(_on_health_changed)
 	_last_health = player.health.get_health()
 	# O aviso "Você morreu" agora é o título da tela de morte (DeathScreen).
@@ -186,8 +142,7 @@ func bind_player(player: Player) -> void:
 	player.builder.placement_ended.connect(_build_hint_label.hide)
 	player.builder.rise_changed.connect(_on_rise_changed)
 	player.rider.mounted.connect(_on_mounted)
-	player.rider.dismounted.connect(_mount_panel.bind_mount.bind(null))
-	player.rider.dismounted.connect(_aim.bind_dino.bind(null))
+	player.rider.dismounted.connect(_on_dismounted)
 	player.crafter.craft_failed.connect(_show_notice)
 	player.interactor.mate_failed.connect(_show_notice)
 	player.interactor.feed_failed.connect(_show_notice)
@@ -206,19 +161,17 @@ func bind_player(player: Player) -> void:
 	_inventory_panel.bind_equipment(player.equipment)
 	_inventory_panel.bind_player_stats(player.health, player.stamina, player.equipment, player.progress, player.inventory, player.needs)
 	_inventory_panel.use_requested.connect(player.needs.request_use)
-	player.needs.changed.connect(_on_needs_changed)
 	player.needs.notice.connect(_show_notice)
-	_on_needs_changed()
 	_inventory_panel.equip_requested.connect(player.equipment.toggle_item)
 	_inventory_panel.unequip_requested.connect(player.equipment.unequip_slot)
 	player.equipment.notice.connect(_on_equipment_notice)
 	player.stance.aiming_changed.connect(_crosshair.set_aiming)
 	_inventory_panel.hotbar_assign_requested.connect(player.hotbar.assign)
-	_hotbar_bar.bind_hotbar(player.hotbar)
+	_center.bind_player(player)
 	_ammo_label.bind_hotbar(player.hotbar)
 	_bind_activity_log(player)
-	_hotbar_bar.assign_requested.connect(player.hotbar.assign)
-	_hotbar_bar.clear_requested.connect(player.hotbar.clear_slot)
+	_center.hotbar_bar.assign_requested.connect(player.hotbar.assign)
+	_center.hotbar_bar.clear_requested.connect(player.hotbar.clear_slot)
 	player.hotbar.assign_failed.connect(_show_notice)
 	player.melee_attack.gathered.connect(_on_gathered)
 	_bind_dino_screen(player)
@@ -226,8 +179,6 @@ func bind_player(player: Player) -> void:
 
 
 func _on_health_changed(current: float, maximum: float) -> void:
-	_health_bar.max_value = maximum
-	_health_bar.value = current
 	var lost := current < _last_health
 	_last_health = current
 	# Com o inventário aberto o jogador não vê o mundo direito: avisa que está apanhando.
@@ -255,8 +206,13 @@ func get_notice_text() -> String:
 
 
 ## O painel do dino montado (para os testes).
-func get_mount_panel() -> MountPanel:
-	return _mount_panel
+func get_dino_card() -> DinoCard:
+	return _dino_card
+
+
+## O bloco central do HUD (para os testes).
+func get_center_hud() -> CenterHud:
+	return _center
 
 
 ## O log de atividades (para os testes).
@@ -289,10 +245,6 @@ func get_inventory_panel() -> InventoryPanel:
 	return _inventory_panel
 
 
-func _on_stamina_changed(current: float, maximum: float) -> void:
-	_stamina_bar.max_value = maximum
-	_stamina_bar.value = current
-
 
 func _on_target_changed(target: Interactable) -> void:
 	if is_instance_valid(_target):
@@ -302,6 +254,8 @@ func _on_target_changed(target: Interactable) -> void:
 		_target.prompt_changed.connect(_refresh_prompt)
 	_refresh_prompt()
 	var dino_target := target as DinoInteraction
+	_aimed_dino = dino_target.dino if dino_target != null and _player != null and dino_target.dino.taming.is_owned_by(_player) else null
+	_refresh_dino_card()
 	_taming_panel.bind_taming(dino_target.dino.taming if dino_target else null)
 
 
@@ -339,7 +293,8 @@ func _set_prompt_visible(shown: bool) -> void:
 
 
 func _on_mounted(dino: Dino) -> void:
-	_mount_panel.bind_mount(dino)
+	_mounted_dino = dino
+	_refresh_dino_card()
 	_aim.bind_dino(dino)
 	_show_notice("NOTICE_MOUNTED_TAIL" if dino.species.strikes_behind else "NOTICE_MOUNTED")
 
@@ -568,10 +523,18 @@ func _on_chat_submitted(text: String) -> void:
 		_chat.send(text)
 
 
-## T abre a digitação, só com o mundo livre: sem inventário, pausa nem construção abertos.
+## T ou Enter abrem a digitação, só com o mundo livre: sem inventário, pausa nem construção abertos.
 ## Fica em _unhandled_input para o T digitado depois não passar por aqui.
+## T (a ação "chat") ou Enter abrem a digitação.
+static func _is_chat_key(event: InputEvent) -> bool:
+	if event.is_action_pressed(&"chat"):
+		return true
+	var key := event as InputEventKey
+	return key != null and key.pressed and not key.echo and (key.keycode == KEY_ENTER or key.keycode == KEY_KP_ENTER)
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed(&"chat") or _player == null or _chat == null:
+	if not _is_chat_key(event) or _player == null or _chat == null:
 		return
 	# Morto também se conversa: só menus, construção e a própria digitação seguram o T.
 	if _player.is_menu_open() or _player.builder.is_input_locked() or _activity_log.is_typing():
@@ -664,3 +627,31 @@ func _on_respawn_chosen(kind: StringName) -> void:
 func _on_menu_toggled(open: bool) -> void:
 	_set_prompt_visible(not open)
 	_alert_overlay.visible = not open
+
+
+## Desmontou: o cartão volta a depender só da mira.
+func _on_dismounted() -> void:
+	_mounted_dino = null
+	_aim.bind_dino(null)
+	_refresh_dino_card()
+
+
+## O cartão mostra o dino montado ou, a pé, o dino do jogador sob a mira (sem nenhum, some).
+func _refresh_dino_card() -> void:
+	if is_instance_valid(_mounted_dino):
+		_dino_card.bind_dino(_mounted_dino, true)
+	else:
+		var near := is_instance_valid(_aimed_dino) and _player != null and _player.global_position.distance_to(_aimed_dino.global_position) <= Player.MAX_INTERACT_DISTANCE * 2.0
+		_dino_card.bind_dino(_aimed_dino if near else null, false)
+
+
+## O dino mirado pode ficar longe sem a mira avisar (a lista de sobreposição demora): de
+## tempos em tempos o cartão confere a distância.
+func _process(delta: float) -> void:
+	_card_clock += delta
+	if _card_clock >= 0.25:
+		_card_clock = 0.0
+		if is_instance_valid(_aimed_dino) and not is_instance_valid(_mounted_dino):
+			_refresh_dino_card()
+
+

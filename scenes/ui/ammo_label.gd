@@ -19,8 +19,8 @@ func _ready() -> void:
 	anchor_right = 1.0
 	offset_left = 0.0
 	offset_right = 0.0
-	offset_top = -86.0
-	offset_bottom = -62.0
+	offset_top = -150.0
+	offset_bottom = -126.0
 	visible = false
 
 
