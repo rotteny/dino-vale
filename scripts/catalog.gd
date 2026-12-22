@@ -78,6 +78,9 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/potato.tres",
 	"res://data/itens/corn_ear.tres",
 	"res://data/itens/kit_garden_bed.tres",
+	"res://data/itens/potato_baked.tres",
+	"res://data/itens/corn_roasted.tres",
+	"res://data/itens/orange.tres",
 ]
 ## Receitas feitas à mão. A posição na lista é o número que viaja pela rede no pedido.
 const RECIPE_PATHS: PackedStringArray = [

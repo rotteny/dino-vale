@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="DinoSpecies" format=3]
 
+[ext_resource type="Resource" path="res://data/itens/orange.tres" id="20_orange"]
 [ext_resource type="Resource" path="res://data/itens/meat.tres" id="1_meat"]
 [ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
 [ext_resource type="PackedScene" path="res://assets/models/dinos/stegosaurus.fbx" id="1_model"]
@@ -52,7 +53,7 @@ saddle_front_bone = &"Shoulders"
 ride_speed = 3.5
 alert_level = 1
 bag_capacity = 80.0
-bag_items = Array[ExtResource("1_item")]([ExtResource("3_red"), ExtResource("4_lilac"), ExtResource("4_yellow")])
+bag_items = Array[ExtResource("1_item")]([ExtResource("3_red"), ExtResource("4_lilac"), ExtResource("4_yellow"), ExtResource("20_orange")])
 gather_rules = Array[ExtResource("6_rule")]([ExtResource("7_wood"), ExtResource("8_fruit")])
 hide_item = ExtResource("9_hide")
 hide_amount = 4

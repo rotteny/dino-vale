@@ -161,6 +161,19 @@ func _check_use(item: ItemData) -> String:
 	return ""
 
 
+## Só no host: gasta 1 gole fora do corpo (regar). Falso sem água; com cantil vazio, avisa.
+func spend_sip() -> bool:
+	if not multiplayer.is_server() or player.is_dead():
+		return false
+	if canteen_sips < 1:
+		if get_sip_capacity() > 0:
+			_notify("NOTICE_CANTEEN_EMPTY")
+		return false
+	canteen_sips -= 1
+	_publish()
+	return true
+
+
 ## Só no host: o poço enche o cantil (um cantil por uso) ou, sem cantil nenhum, mata a sede de
 ## uma vez. Devolve "" se deu certo ou a chave do motivo. Um uso a cada `well_cooldown` s por jogador.
 func use_well() -> String:

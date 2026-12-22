@@ -118,7 +118,7 @@ func roll_fruit_seeds(fruit: ItemData, amount: int, give: Callable) -> int:
 		return 0
 	var given := 0
 	for i in amount:
-		if rng.randf() < config.fruit_seed_chance * config.seed_chance_mult:
+		if rng.randf() < config.get_fruit_seed_chance(fruit.id) * config.seed_chance_mult:
 			given += int(give.call(seed_item))
 	return given
 

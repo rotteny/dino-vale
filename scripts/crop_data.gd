@@ -12,3 +12,10 @@ extends Resource
 @export var yield_amount: int = 2
 ## Além da semente garantida, a chance de vir uma extra.
 @export_range(0.0, 1.0) var extra_seed_chance: float = 0.25
+## Pomar (laranja): se maior que 0, a árvore fica; `grow_seconds` é o tempo para formar (com a 1ª
+## safra) e depois vem uma safra a cada tantos segundos. Não devolve semente garantida.
+@export var cycle_seconds: float = 0.0
+
+
+func is_orchard() -> bool:
+	return cycle_seconds > 0.0

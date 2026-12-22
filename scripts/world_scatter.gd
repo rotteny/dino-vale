@@ -41,6 +41,11 @@ const CLEARING_RING := Vector2(7.0, 30.0)
 ## Cantos que a flor evita (x, z, raio): o chão irregular do mapa de teste.
 const FLOWER_AVOID: Array[Vector3] = [Vector3(-30.0, -30.0, 15.0)]
 
+const ORANGE_TREE_SCENE: PackedScene = preload("res://scenes/mundo/orange_tree.tscn")
+const ORANGE_ZONE: StringName = &"z5_floresta"
+const ORANGE_TREES: int = 6
+const ORANGE_GAP: float = 2.5
+
 var _layout: MapLayout
 var _rng := RandomNumberGenerator.new()
 var _taken: Array[Vector2] = []
@@ -240,6 +245,49 @@ func _lowest_ground(point: Vector2, half: float) -> float:
 	for offset: Vector2 in [Vector2(half, 0), Vector2(-half, 0), Vector2(0, half), Vector2(0, -half)]:
 		lowest = minf(lowest, _layout.height_at(point.x + offset.x * 0.7, point.y + offset.y * 0.7))
 	return lowest
+
+
+## As laranjeiras silvestres: poucas e só na floresta. Gerador próprio, então nada mais muda de
+## lugar. `solid_containers` são as fontes já postas, que elas evitam. Devolve quantas entraram.
+func scatter_orange_trees(container: Node3D, solid_containers: Array) -> int:
+	var zone := _layout.get_zone(ORANGE_ZONE)
+	if zone == null:
+		push_warning("Zona das laranjeiras desconhecida: %s" % ORANGE_ZONE)
+		return 0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _layout.seed + 4
+	var solids: Array[Vector2] = []
+	for group: Node in solid_containers:
+		for node: Node in group.get_children():
+			var spot := (node as Node3D).position
+			solids.append(Vector2(spot.x, spot.z))
+	var count := 0
+	for attempt in ORANGE_TREES * MAX_TRIES * 4:
+		if count >= ORANGE_TREES:
+			break
+		var here := zone.center + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * zone.radius * 0.95
+		if not _orange_fits(here, solids):
+			continue
+		var tree := ORANGE_TREE_SCENE.instantiate() as OrangeTree
+		tree.name = "OrangeTree%d" % count
+		tree.position = _layout.ground_point(here.x, here.y)
+		tree.rotation.y = rng.randf() * TAU
+		container.add_child(tree)
+		solids.append(here)
+		count += 1
+	return count
+
+
+func _orange_fits(here: Vector2, solids: Array[Vector2]) -> bool:
+	if not is_good_ground(here.x, here.y, true):
+		return false
+	for solid in solids:
+		if here.distance_to(solid) < ORANGE_GAP:
+			return false
+	for boulder in _boulders:
+		if here.distance_to(Vector2(boulder.x, boulder.y)) < boulder.z + ORANGE_GAP:
+			return false
+	return true
 
 
 ## Espalha as flores (coletável sem colisão). Usa gerador próprio, então não muda o lugar de

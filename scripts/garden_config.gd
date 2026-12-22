@@ -25,6 +25,8 @@ const PATH: String = "res://data/horta/horta.tres"
 @export_range(0.0, 1.0) var fruit_seed_chance: float = 0.08
 ## Id da fruta silvestre -> semente.
 @export var fruit_seeds: Dictionary[StringName, ItemData] = {}
+## Frutas com chance própria (a laranja). As outras usam `fruit_seed_chance`.
+@export var fruit_seed_chances: Dictionary[StringName, float] = {}
 
 static var _default: GardenConfig
 
@@ -35,6 +37,10 @@ static func get_default() -> GardenConfig:
 	return _default
 
 
+func get_fruit_seed_chance(fruit_id: StringName) -> float:
+	return fruit_seed_chances.get(fruit_id, fruit_seed_chance)
+
+
 func get_crop(crop_id: StringName) -> CropData:
 	for crop in crops:
 		if crop != null and crop.id == crop_id:
@@ -42,7 +48,7 @@ func get_crop(crop_id: StringName) -> CropData:
 	return null
 
 
-## A cultura que esta semente planta, ou null (a de laranja ainda não tem pomar).
+## A cultura que esta semente planta, ou null.
 func get_crop_for_seed(seed_id: StringName) -> CropData:
 	for crop in crops:
 		if crop != null and crop.seed_item.id == seed_id:

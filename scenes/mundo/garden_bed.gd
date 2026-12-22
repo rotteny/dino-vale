@@ -2,7 +2,8 @@ class_name GardenBed
 extends Interactable
 ## Canteiro: uma célula de 2 m de terra, sem colisão. Guarda a cultura, o progresso e a água;
 ## quem faz crescer é o GardenManager, e quem decide tudo é o host. [E] vazio planta a semente
-## (tela local), maduro colhe e replanta; [C] liga e desliga o replantio.
+## (tela local), seco e crescendo rega com o cantil (cruz), maduro colhe e replanta; [C] liga e
+## desliga o replantio. A laranja vira uma árvore fixa (pomar): a colheita a deixa no lugar.
 
 const GARDEN_GROUP: StringName = &"garden_beds"
 ## Distância máxima, do jogador ao centro, para plantar e mexer no canteiro (m).
@@ -20,11 +21,15 @@ var watered: bool = false
 ## Adubo (bloco H5): o campo já existe no save e na rede.
 var fertilized: bool = false
 var replant: bool = true
+## Pomar: a árvore já se formou (já deu a 1ª safra).
+var formed: bool = false
 ## Safra já sorteada que não coube na mochila: legumes e sementes que ainda estão no canteiro.
 var pending_produce: int = 0
 var pending_seeds: int = 0
 
 var _batch: PieceBatch
+## Tronco fino da laranjeira (só existe no pomar).
+var _trunk: StaticBody3D
 
 @onready var _soil: MeshInstance3D = $Soil
 
@@ -53,11 +58,19 @@ func get_prompt() -> String:
 	if crop == null:
 		return "%s\n%s" % [tr("PROMPT_GARDEN_PLANT"), mode]
 	var name_text := tr(crop.produce_item.name_key)
+	if crop.is_orchard():
+		# A árvore não replanta: sem a linha do replantio.
+		mode = ""
 	if stage == GardenMesh.MATURE:
-		return "%s\n%s" % [tr("PROMPT_GARDEN_HARVEST").format({"item": name_text}), mode]
+		return ("%s\n%s" % [tr("PROMPT_GARDEN_HARVEST").format({"item": name_text}), mode]).strip_edges()
 	var stage_text := tr("GARDEN_STAGE_SPROUT" if stage == GardenMesh.SPROUT else "GARDEN_STAGE_PLANT")
 	var water_text := tr("GARDEN_WET" if watered else "GARDEN_DRY")
-	return "%s: %s (%s)\n%s" % [name_text, stage_text, water_text, mode]
+	if formed:
+		stage_text = tr("GARDEN_STAGE_FRUITING")
+	var lines := "%s: %s (%s)" % [name_text, stage_text, water_text]
+	if not watered:
+		lines += "\n" + tr("PROMPT_GARDEN_WATER")
+	return (lines + "\n" + mode).strip_edges()
 
 
 ## Vazio, o [E] abre a escolha da semente no computador de quem apertou.
@@ -65,9 +78,12 @@ func opens_local_ui(_player: Player) -> bool:
 	return crop_id == &""
 
 
-## No host: o [E] num canteiro plantado colhe os maduros em cruz (o mirado e os 4 encostados).
+## No host: o [E] num canteiro seco e crescendo rega em cruz (1 gole do cantil); senão colhe os
+## maduros em cruz (o mirado e os 4 encostados).
 func interact(player: Player) -> void:
 	var manager := GardenManager.find(get_tree())
+	if _water_with_canteen(player, manager):
+		return
 	harvest(player)
 	if manager == null:
 		return
@@ -75,6 +91,16 @@ func interact(player: Player) -> void:
 		var other := manager.get_bed(next)
 		if other != null:
 			other.harvest(player)
+
+
+## Verdadeiro se regou. O gole só sai se houver o que molhar no canteiro mirado.
+func _water_with_canteen(player: Player, manager: GardenManager) -> bool:
+	if manager == null or crop_id == &"" or stage == GardenMesh.MATURE or watered:
+		return false
+	if not player.needs.spend_sip():
+		return false
+	manager.water_cross(self)
+	return true
 
 
 ## Só no host. Cresce `seconds` segundos; devolve verdadeiro se o estágio mudou.
@@ -117,17 +143,22 @@ func harvest(player: Player) -> bool:
 	var manager := GardenManager.find(get_tree())
 	if pending_produce == 0 and pending_seeds == 0:
 		pending_produce = crop.yield_amount
-		pending_seeds = 2 if manager != null and manager.rng.randf() < crop.extra_seed_chance else 1
+		var extra := manager != null and manager.rng.randf() < crop.extra_seed_chance
+		# O pomar não devolve semente garantida: só a chance.
+		pending_seeds = (1 if extra else 0) if crop.is_orchard() else (2 if extra else 1)
 	var taken := player.inventory.add_item(crop.produce_item, pending_produce)
 	pending_produce -= taken
 	player.progress.award_gather(crop.produce_item, taken, false)
 	if pending_produce > 0:
 		return taken > 0
-	var kept := 1 if replant else 0
+	var kept := 1 if replant and not crop.is_orchard() else 0
 	var surplus := maxi(pending_seeds - kept, 0)
 	var added := player.inventory.add_item(crop.seed_item, surplus)
 	pending_seeds -= added
 	if added < surplus:
+		return true
+	if crop.is_orchard():
+		_next_crop_of_orchard(crop)
 		return true
 	var again := replant and pending_seeds > 0
 	pending_seeds = 0
@@ -140,11 +171,11 @@ func harvest(player: Player) -> bool:
 
 ## Estado visível, para os outros computadores.
 func get_net_state() -> Array:
-	return [String(crop_id), stage, watered, fertilized, replant]
+	return [String(crop_id), stage, watered, fertilized, replant, formed]
 
 
 func apply_remote(state: Array) -> void:
-	if state.size() != 5 or not state[0] is String or not state[1] is int:
+	if state.size() != 6 or not state[0] is String or not state[1] is int:
 		return
 	var crop := GardenConfig.get_default().get_crop(StringName(state[0] as String))
 	crop_id = crop.id if crop != null else &""
@@ -152,6 +183,7 @@ func apply_remote(state: Array) -> void:
 	watered = state[2] == true
 	fertilized = state[3] == true
 	replant = state[4] == true
+	formed = crop != null and crop.is_orchard() and state[5] == true
 	_refresh_mesh()
 	prompt_changed.emit()
 
@@ -178,6 +210,7 @@ func get_save_data() -> Dictionary:
 		"watered": watered,
 		"fertilized": fertilized,
 		"replant": replant,
+		"formed": formed,
 		"left": pending_produce,
 		"seeds_left": pending_seeds,
 	}
@@ -195,6 +228,7 @@ func load_save_data(data: Variant) -> void:
 	watered = crop != null and saved.get("watered") == true
 	fertilized = saved.get("fertilized") == true
 	replant = saved.get("replant", true) != false
+	formed = crop != null and crop.is_orchard() and saved.get("formed") == true
 	pending_produce = int(clampf(_number(saved.get("left")), 0.0, float(MAX_PENDING))) if crop != null else 0
 	pending_seeds = int(clampf(_number(saved.get("seeds_left")), 0.0, float(MAX_PENDING))) if crop != null else 0
 	stage = GardenMesh.EMPTY
@@ -221,9 +255,21 @@ func _start(new_crop: StringName) -> void:
 	crop_id = new_crop
 	progress = 0.0
 	watered = false
+	formed = false
 	pending_produce = 0
 	pending_seeds = 0
 	stage = GardenMesh.EMPTY if new_crop == &"" else GardenMesh.SPROUT
+	_changed()
+
+
+## Pomar colhido: a árvore fica e a próxima safra vem em `cycle_seconds`, seca de novo.
+func _next_crop_of_orchard(crop: CropData) -> void:
+	progress = maxf(crop.grow_seconds - crop.cycle_seconds, 0.0)
+	watered = false
+	pending_produce = 0
+	pending_seeds = 0
+	formed = true
+	_update_stage(crop)
 	_changed()
 
 
@@ -231,7 +277,8 @@ func _update_stage(crop: CropData) -> bool:
 	var new_stage := GardenMesh.SPROUT
 	if progress >= crop.grow_seconds:
 		new_stage = GardenMesh.MATURE
-	elif progress >= crop.grow_seconds / 3.0:
+		formed = crop.is_orchard()
+	elif progress >= crop.grow_seconds / 3.0 or formed:
 		new_stage = GardenMesh.PLANT
 	if new_stage == stage:
 		return false
@@ -265,10 +312,34 @@ func _get_requester() -> Player:
 	return null
 
 
+## O tronco fino da árvore do pomar, do estágio de planta em diante (o resto do canteiro segue
+## sem colisão). Existe em todos os computadores, porque o estágio chega pela rede.
+func _refresh_trunk() -> void:
+	var crop := GardenConfig.get_default().get_crop(crop_id)
+	var wanted := crop != null and crop.is_orchard() and stage >= GardenMesh.PLANT
+	if wanted == (_trunk != null):
+		return
+	if not wanted:
+		_trunk.queue_free()
+		_trunk = null
+		return
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.15
+	shape.height = 1.6
+	var collision := CollisionShape3D.new()
+	collision.shape = shape
+	collision.position.y = 0.8
+	_trunk = StaticBody3D.new()
+	_trunk.name = "Trunk"
+	_trunk.add_child(collision)
+	add_child(_trunk)
+
+
 func _refresh_mesh() -> void:
 	if not is_node_ready():
 		return
-	var mesh := GardenMesh.get_bed(crop_id, stage, watered)
+	_refresh_trunk()
+	var mesh := GardenMesh.get_bed(crop_id, stage, watered, formed)
 	if _batch == null or not is_instance_valid(_batch):
 		_soil.mesh = mesh
 		return

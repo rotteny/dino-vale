@@ -115,6 +115,11 @@ func _build_map() -> void:
 	flowers.name = "Flowers"
 	add_child(flowers)
 	scatter.scatter_flowers(flowers, GardenConfig.get_default(), [$Trees, $Rocks])
+	# Fora de $Bushes (nomes e contagem das zonas não mudam), mas salvas junto com os arbustos.
+	var oranges := Node3D.new()
+	oranges.name = "OrangeTrees"
+	add_child(oranges)
+	scatter.scatter_orange_trees(oranges, [$Trees, $Rocks, $Bushes, flowers])
 
 
 ## Só quem hospeda: liga a população por zona e semeia o que a cena e o save não trouxeram.
@@ -697,7 +702,7 @@ func save_world() -> void:
 			entry["position"] = SaveGame.from_vector(egg.global_position)
 			eggs.append(entry)
 	var bushes := {}
-	for bush: Bush in $Bushes.get_children():
+	for bush: Bush in $Bushes.get_children() + $OrangeTrees.get_children():
 		bushes[String(bush.name)] = bush.get_save_data()
 	SaveGame.write({
 		"saved_at": Time.get_datetime_string_from_system(),
@@ -757,6 +762,8 @@ func _load_world(saved: Dictionary) -> void:
 	_spoil_clock.load_save_data(saved.get("spoil"))
 	for bush_name: String in saved["bushes"]:
 		var bush := $Bushes.get_node_or_null(bush_name) as Bush
+		if bush == null:
+			bush = $OrangeTrees.get_node_or_null(bush_name) as Bush
 		if bush:
 			bush.load_save_data(saved["bushes"][bush_name])
 

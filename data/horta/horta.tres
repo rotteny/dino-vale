@@ -9,10 +9,12 @@
 [ext_resource type="Resource" path="res://data/itens/seed_potato.tres" id="7_sp"]
 [ext_resource type="Resource" path="res://data/itens/seed_corn.tres" id="8_sc"]
 [ext_resource type="Resource" path="res://data/itens/seed_turnip.tres" id="9_st"]
+[ext_resource type="Resource" path="res://data/horta/laranja.tres" id="10_orange"]
+[ext_resource type="Resource" path="res://data/itens/seed_orange.tres" id="11_so"]
 
 [resource]
 script = ExtResource("1_cfg")
-crops = Array[ExtResource("2_cropscript")]([ExtResource("4_turnip"), ExtResource("5_potato"), ExtResource("6_corn")])
+crops = Array[ExtResource("2_cropscript")]([ExtResource("4_turnip"), ExtResource("5_potato"), ExtResource("6_corn"), ExtResource("10_orange")])
 flower_seeds = Dictionary[StringName, ExtResource("3_itemscript")]({
 &"lilac": ExtResource("9_st"),
 &"red": ExtResource("7_sp"),
@@ -37,6 +39,10 @@ flower_spawns = {
 }
 fruit_seeds = Dictionary[StringName, ExtResource("3_itemscript")]({
 &"lilac_berry": ExtResource("9_st"),
+&"orange": ExtResource("11_so"),
 &"red_berry": ExtResource("7_sp"),
 &"yellow_berry": ExtResource("8_sc")
+})
+fruit_seed_chances = Dictionary[StringName, float]({
+&"orange": 0.35
 })
