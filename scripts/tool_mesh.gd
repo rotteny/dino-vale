@@ -10,6 +10,12 @@ extends ArrayMesh
 		shape = value
 		_build()
 
+## Cor da cabeça (a reforçada usa sílex escuro). Trocar remonta a malha.
+@export var head_color: Color = Color(0.62, 0.62, 0.66):
+	set(value):
+		head_color = value
+		_build()
+
 
 func _init() -> void:
 	_build()
@@ -31,7 +37,7 @@ func _build() -> void:
 	else:
 		head_box.size = Vector3(0.22, 0.2, 0.05)
 		head_at.origin = Vector3(0.12, 0.25, 0.0)
-	_add_part(head_box, head_at, Color(0.62, 0.62, 0.66))
+	_add_part(head_box, head_at, head_color)
 
 
 func _add_part(box: BoxMesh, at: Transform3D, color: Color) -> void:

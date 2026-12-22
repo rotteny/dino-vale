@@ -15,6 +15,14 @@ extends Resource
 @export var requires_station: StringName = &""
 ## Goles de água do cantil que a panela gasta junto dos ingredientes (ensopado).
 @export var water_sips: int = 0
+## Nível mínimo de quem fabrica (0 = sem trava). Só trava a criação: usar e instalar o item não
+## pede nível. O host confere no pedido.
+@export var required_level: int = 0
+
+
+## Quem está neste nível já pode fabricar?
+func is_unlocked(level: int) -> bool:
+	return level >= required_level
 
 
 ## É a receita de um kit de construção?

@@ -599,6 +599,74 @@ func _icon_saddle_carnotaurus() -> void:
 	c.group(c.path([37, 27, 43, 19, 46, 7], 6.0), BONE)
 
 
+# --- Oficina de carpinteiro ---
+
+func _icon_kit_carpenter_bench() -> void:
+	c.part(c.seg(12, 36, 12, 58, 7.0), BARK)
+	c.part(c.seg(52, 36, 52, 58, 7.0), BARK)
+	c.part(c.pts([10, 45, 54, 45, 54, 51, 10, 51]), WOOD)
+	c.part(c.pts([4, 26, 60, 26, 60, 38, 4, 38]), WOOD_LIGHT)
+	# Serrote em pé, encostado no tampo.
+	c.part(c.pts([14, 9, 46, 17, 45, 25, 15, 22]), IRON.lightened(0.2))
+	c.line([17, 23, 21, 20, 25, 24, 29, 21, 33, 25, 37, 22, 41, 25], 1.4, BARK)
+	c.part(c.pts([44, 12, 57, 14, 56, 26, 45, 25]), WOOD)
+	c.dot(51, 19, 2.6, BARK)
+
+
+func _icon_tanned_hide() -> void:
+	var color := Color("7a4220")
+	c.part(c.pts([8, 20, 50, 12, 58, 40, 16, 52]), color)
+	c.part(c.oval(13, 36, 8, 17, -12), color.lightened(0.18))
+	c.flat(c.oval(13, 36, 3, 8, -12), color.darkened(0.3))
+	c.line([24, 23, 48, 19], 1.6, color.lightened(0.35))
+	c.line([29, 46, 53, 39], 1.6, color.lightened(0.35))
+	c.line([36, 15, 44, 46], 3.4, BONE)
+
+
+func _icon_axe_hardened() -> void:
+	var flint := Color("4a5058")
+	_handle()
+	c.part(c.pts([28, 17, 37, 6, 47, 5, 51, 17, 61, 23, 58, 35, 47, 42, 43, 29, 36, 24]), flint)
+	c.line([58, 25, 56, 34, 48, 39], 2.2, Color("c9d4dc"))
+	c.line([33, 14, 46, 29], 3.0, BONE)
+	c.line([38, 11, 50, 25], 3.0, BONE)
+
+
+func _icon_pickaxe_hardened() -> void:
+	var flint := Color("4a5058")
+	_handle()
+	c.part(c.pts([11, 11, 30, 5, 46, 10, 56, 20, 61, 39, 55, 53, 49, 36, 43, 28, 35, 20, 24, 15]), flint)
+	c.line([15, 11, 30, 8, 44, 12], 1.8, Color("c9d4dc"))
+	c.line([34, 17, 46, 30], 3.0, BONE)
+	c.line([39, 14, 50, 26], 3.0, BONE)
+
+
+## A sela de couro: a mesma da espécie, com tachas de couro claro na manta.
+func _studs() -> void:
+	for x: float in [13.0, 22.0, 42.0, 51.0]:
+		c.dot(x, 46, 2.8, Color("e8c060"))
+
+
+func _icon_saddle_triceratops_2() -> void:
+	_icon_saddle_triceratops()
+	_studs()
+
+
+func _icon_saddle_stegosaurus_2() -> void:
+	_icon_saddle_stegosaurus()
+	_studs()
+
+
+func _icon_saddle_parasaurolophus_2() -> void:
+	_icon_saddle_parasaurolophus()
+	_studs()
+
+
+func _icon_saddle_carnotaurus_2() -> void:
+	_icon_saddle_carnotaurus()
+	_studs()
+
+
 # --- Peças da grade: palha e madeira com a mesma forma ---
 
 func _weave(thatch: bool, values: Array) -> void:

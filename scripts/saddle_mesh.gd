@@ -16,6 +16,15 @@ const THATCH: Color = Color(0.82, 0.7, 0.4)
 ## Quanto as abas da manta abrem para fora, em radianos, acompanhando a barriga.
 const FLAP_ANGLE: float = 0.3
 
+## Cores da manta e da franja: a sela de couro (nível 2) usa outras que a rústica.
+@export var blanket_color: Color = BLANKET:
+	set(value):
+		blanket_color = value
+		_build()
+@export var trim_color: Color = TRIM:
+	set(value):
+		trim_color = value
+		_build()
 ## Medidas da manta, por espécie. Os padrões são as do Trike (o corpo dele tem
 ## uns 1,5 m de largura). Mudar qualquer uma refaz a malha.
 ## Metade da largura da manta, em metros.
@@ -63,16 +72,16 @@ func _build() -> void:
 	var half_length := length * 0.5
 	var strap_z := length * (0.38 / 1.7)
 	# Manta por cima e abas dos dois lados.
-	_add_box(Vector3(half_width * 2.0, 0.06, length), Vector3(0.0, -0.03, 0.0), BLANKET)
-	_add_box(Vector3(half_width * 2.0 + 0.04, 0.07, 0.09), Vector3(0.0, -0.03, -half_length), TRIM)
-	_add_box(Vector3(half_width * 2.0 + 0.04, 0.07, 0.09), Vector3(0.0, -0.03, half_length), TRIM)
+	_add_box(Vector3(half_width * 2.0, 0.06, length), Vector3(0.0, -0.03, 0.0), blanket_color)
+	_add_box(Vector3(half_width * 2.0 + 0.04, 0.07, 0.09), Vector3(0.0, -0.03, -half_length), trim_color)
+	_add_box(Vector3(half_width * 2.0 + 0.04, 0.07, 0.09), Vector3(0.0, -0.03, half_length), trim_color)
 	for side: float in [1.0, -1.0]:
 		var flap_basis := Basis(Vector3(0, 0, 1), -side * FLAP_ANGLE)
 		var top_edge := Vector3(side * half_width, -0.06, 0.0)
 		# A aba pende da borda da manta; o centro dela fica meio comprimento abaixo.
 		var flap_center := top_edge + flap_basis * Vector3(0.0, -flap_length * 0.5, 0.0)
-		_add_box(Vector3(0.05, flap_length, length), flap_center, BLANKET, flap_basis)
-		_add_box(Vector3(0.07, 0.07, length + 0.04), top_edge + flap_basis * Vector3(0.0, -flap_length, 0.0), TRIM, flap_basis)
+		_add_box(Vector3(0.05, flap_length, length), flap_center, blanket_color, flap_basis)
+		_add_box(Vector3(0.07, 0.07, length + 0.04), top_edge + flap_basis * Vector3(0.0, -flap_length, 0.0), trim_color, flap_basis)
 		# Cintas de corda: descem pela aba e prendem a barriga.
 		for z: float in [-strap_z, strap_z]:
 			var strap_center := top_edge + flap_basis * Vector3(0.0, -flap_length * 0.5, 0.0) + Vector3(side * 0.03, 0.0, z)

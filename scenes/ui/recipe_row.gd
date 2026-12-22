@@ -23,6 +23,7 @@ var install_button: Button
 var _chips: Dictionary[ItemData, Label] = {}
 var _name_label: Label
 var _station_label: Label
+var _level_label: Label
 
 
 func _init() -> void:
@@ -63,6 +64,13 @@ func setup(new_recipe: RecipeData) -> void:
 	_station_label.visible = false
 	texts.add_child(_station_label)
 
+	_level_label = Label.new()
+	_level_label.text = tr("RECIPE_NEEDS_LEVEL").format({"level": recipe.required_level})
+	_level_label.add_theme_font_size_override("font_size", 14)
+	_level_label.add_theme_color_override("font_color", COLOR_MISSING)
+	_level_label.visible = false
+	texts.add_child(_level_label)
+
 	var ingredients := HFlowContainer.new()
 	ingredients.add_theme_constant_override("h_separation", 10)
 	texts.add_child(ingredients)
@@ -96,8 +104,9 @@ func setup(new_recipe: RecipeData) -> void:
 
 ## Atualiza "tem/precisa" de cada ingrediente e liga ou desliga o botão.
 ## Receita de estação fora do alcance (station_in_reach falso) fica cinza, com o
-## aviso "Precisa de ...", e o botão Criar desabilitado.
-func refresh(inventory: Inventory, station_in_reach: bool = true) -> void:
+## aviso "Precisa de ...", e o botão Criar desabilitado. Receita acima do nível do jogador
+## mostra "Nível N" e também não cria.
+func refresh(inventory: Inventory, station_in_reach: bool = true, player_level: int = 1) -> void:
 	for item in _chips:
 		var needed := recipe.ingredients[item]
 		var owned := inventory.get_amount(item)
@@ -107,7 +116,9 @@ func refresh(inventory: Inventory, station_in_reach: bool = true) -> void:
 	var station_missing := recipe.requires_station != &"" and not station_in_reach
 	_station_label.visible = station_missing
 	modulate = COLOR_FAR if station_missing else Color.WHITE
-	craft_button.disabled = station_missing or not inventory.has_items(recipe.ingredients)
+	var locked := not recipe.is_unlocked(player_level)
+	_level_label.visible = locked
+	craft_button.disabled = locked or station_missing or not inventory.has_items(recipe.ingredients)
 	var kits := inventory.get_amount(recipe.result_item) if recipe.result_item.is_kit() else 0
 	install_button.visible = kits > 0
 	install_button.text = tr("INV_INSTALL_COUNT").format({"amount": kits})
@@ -127,6 +138,15 @@ func is_chip_missing(item: ItemData) -> bool:
 ## O aviso "Precisa de bancada rústica" está aparecendo?
 func is_station_warning_shown() -> bool:
 	return _station_label.visible
+
+
+## O aviso "Nível N" está aparecendo?
+func is_level_warning_shown() -> bool:
+	return _level_label.visible
+
+
+func get_level_text() -> String:
+	return _level_label.text
 
 
 ## O texto do aviso de estação.

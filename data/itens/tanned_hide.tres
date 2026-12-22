@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+
+[sub_resource type="StandardMaterial3D" id="TannedMaterial"]
+albedo_color = Color(0.42, 0.22, 0.11, 1)
+roughness = 0.7
+
+[sub_resource type="BoxMesh" id="TannedMesh"]
+material = SubResource("TannedMaterial")
+size = Vector3(0.4, 0.08, 0.3)
+
+[resource]
+script = ExtResource("1_item")
+id = &"tanned_hide"
+name_key = "ITEM_TANNED_HIDE"
+weight = 0.7
+world_mesh = SubResource("TannedMesh")

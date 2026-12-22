@@ -159,6 +159,7 @@ func bind_player(player: Player) -> void:
 	_inventory_panel.visibility_changed.connect(_on_inventory_visibility_changed)
 	_inventory_panel.bind_inventory(player.inventory)
 	_inventory_panel.set_station_check(player.is_near_station)
+	_inventory_panel.set_level_source(func() -> int: return player.progress.level)
 	_inventory_panel.bind_hotbar(player.hotbar)
 	_inventory_panel.bind_equipment(player.equipment)
 	_inventory_panel.bind_player_stats(player.health, player.stamina, player.equipment, player.progress, player.inventory, player.needs)

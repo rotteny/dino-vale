@@ -85,6 +85,8 @@ var _stats_needs: PlayerNeeds
 ## Diz se há uma estação deste id ao alcance do jogador. Sem ligação, nunca há.
 var _station_check: Callable = func(_id: StringName) -> bool: return false
 var _station_timer: float = 0.0
+## Nível do jogador, para as receitas travadas.
+var _level_source: Callable = func() -> int: return 1
 
 @onready var _slot_grid: GridContainer = %SlotGrid
 @onready var _carry_bar: ProgressBar = %CarryBar
@@ -320,7 +322,8 @@ func _refresh_rows() -> void:
 	if _inventory == null:
 		return
 	for row in _rows:
-		row.refresh(_inventory, row.recipe.requires_station == &"" or _station_check.call(row.recipe.requires_station))
+		var in_reach: bool = row.recipe.requires_station == &"" or _station_check.call(row.recipe.requires_station)
+		row.refresh(_inventory, in_reach, _level_source.call())
 
 
 func _refresh_selection() -> void:
@@ -572,6 +575,12 @@ func bind_hotbar(hotbar: Hotbar) -> void:
 ## Liga a pergunta "há esta estação ao alcance?" (o HUD passa Player.is_near_station).
 func set_station_check(check: Callable) -> void:
 	_station_check = check
+	_refresh_rows()
+
+
+## De onde a lista tira o nível do jogador (receitas com `required_level`).
+func set_level_source(source: Callable) -> void:
+	_level_source = source
 	_refresh_rows()
 
 

@@ -1,0 +1,149 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/mundo/crafting_station.gd" id="1"]
+[ext_resource type="Script" path="res://scenes/mundo/station_interaction.gd" id="2"]
+
+[sub_resource type="BoxShape3D" id="UseShape"]
+size = Vector3(2.2, 1.3, 1.3)
+
+[sub_resource type="BoxShape3D" id="TopShape"]
+size = Vector3(1.8, 0.16, 0.9)
+
+[sub_resource type="BoxShape3D" id="BaseShape"]
+size = Vector3(1.6, 0.8, 0.7)
+
+[sub_resource type="StandardMaterial3D" id="Plank"]
+albedo_color = Color(0.66, 0.48, 0.27, 1)
+
+[sub_resource type="StandardMaterial3D" id="Dark"]
+albedo_color = Color(0.33, 0.21, 0.12, 1)
+
+[sub_resource type="StandardMaterial3D" id="Stone"]
+albedo_color = Color(0.42, 0.42, 0.44, 1)
+
+[sub_resource type="BoxMesh" id="Top"]
+material = SubResource("Plank")
+size = Vector3(1.8, 0.16, 0.9)
+
+[sub_resource type="BoxMesh" id="Leg"]
+material = SubResource("Dark")
+size = Vector3(0.14, 0.82, 0.14)
+
+[sub_resource type="BoxMesh" id="Shelf"]
+material = SubResource("Plank")
+size = Vector3(1.5, 0.06, 0.64)
+
+[sub_resource type="BoxMesh" id="Board"]
+material = SubResource("Plank")
+size = Vector3(1.3, 0.07, 0.24)
+
+[sub_resource type="BoxMesh" id="BackPanel"]
+material = SubResource("Dark")
+size = Vector3(1.7, 0.45, 0.07)
+
+[sub_resource type="BoxMesh" id="Jaw"]
+material = SubResource("Dark")
+size = Vector3(0.12, 0.22, 0.3)
+
+[sub_resource type="CylinderMesh" id="Handle"]
+material = SubResource("Plank")
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.36
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="Blade"]
+material = SubResource("Stone")
+size = Vector3(0.6, 0.012, 0.16)
+
+[sub_resource type="BoxMesh" id="Grip"]
+material = SubResource("Dark")
+size = Vector3(0.16, 0.06, 0.18)
+
+[sub_resource type="BoxMesh" id="Mallet"]
+material = SubResource("Dark")
+size = Vector3(0.24, 0.13, 0.13)
+
+[node name="CarpenterBench" type="StaticBody3D"]
+script = ExtResource("1")
+station_id = &"carpenter_bench"
+name_key = "ITEM_KIT_CARPENTER_BENCH"
+
+[node name="Interaction" type="Area3D" parent="." node_paths=PackedStringArray("station")]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("2")
+station = NodePath("..")
+
+[node name="UseShape" type="CollisionShape3D" parent="Interaction"]
+position = Vector3(0, 0.65, 0)
+shape = SubResource("UseShape")
+
+[node name="TopShape" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.9, 0)
+shape = SubResource("TopShape")
+
+[node name="BaseShape" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.4, 0)
+shape = SubResource("BaseShape")
+
+[node name="Top" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.9, 0)
+mesh = SubResource("Top")
+
+[node name="LegFrontLeft" type="MeshInstance3D" parent="."]
+position = Vector3(-0.75, 0.41, 0.32)
+mesh = SubResource("Leg")
+
+[node name="LegFrontRight" type="MeshInstance3D" parent="."]
+position = Vector3(0.75, 0.41, 0.32)
+mesh = SubResource("Leg")
+
+[node name="LegBackLeft" type="MeshInstance3D" parent="."]
+position = Vector3(-0.75, 0.41, -0.32)
+mesh = SubResource("Leg")
+
+[node name="LegBackRight" type="MeshInstance3D" parent="."]
+position = Vector3(0.75, 0.41, -0.32)
+mesh = SubResource("Leg")
+
+[node name="Shelf" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.26, 0)
+mesh = SubResource("Shelf")
+
+[node name="StockLow" type="MeshInstance3D" parent="."]
+position = Vector3(-0.05, 0.33, 0.05)
+mesh = SubResource("Board")
+
+[node name="StockHigh" type="MeshInstance3D" parent="."]
+position = Vector3(0.04, 0.4, 0.02)
+mesh = SubResource("Board")
+
+[node name="BackPanel" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.2, -0.41)
+mesh = SubResource("BackPanel")
+
+[node name="ViseJaw" type="MeshInstance3D" parent="."]
+position = Vector3(-0.96, 0.86, 0.18)
+mesh = SubResource("Jaw")
+
+[node name="ViseHandle" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, -1.05, 0.84, 0.18)
+mesh = SubResource("Handle")
+
+[node name="SawBlade" type="MeshInstance3D" parent="."]
+position = Vector3(0.3, 0.99, -0.08)
+mesh = SubResource("Blade")
+
+[node name="SawGrip" type="MeshInstance3D" parent="."]
+position = Vector3(0.66, 1.01, -0.08)
+mesh = SubResource("Grip")
+
+[node name="MalletHead" type="MeshInstance3D" parent="."]
+position = Vector3(-0.38, 1.05, 0.1)
+mesh = SubResource("Mallet")
+
+[node name="MalletHandle" type="MeshInstance3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.16, 1.01, 0.1)
+mesh = SubResource("Handle")

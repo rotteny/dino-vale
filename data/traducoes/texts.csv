@@ -600,3 +600,23 @@ ITEM_EGG_PARASAUROLOPHUS,Ovo fértil de Parasauro,Fertile Parasaur egg
 ITEM_EGG_CARNOTAURUS,Ovo fértil de Carno,Fertile Carno egg
 ITEM_EGG_TYRANNOSAURUS,Ovo fértil de Rex,Fertile Rex egg
 ITEM_EGG_BRONTOSAURUS,Ovo fértil de Bronto,Fertile Bronto egg
+ITEM_KIT_CARPENTER_BENCH,Bancada de carpinteiro,Carpenter bench
+RECIPE_CARPENTER_BENCH,Bancada de carpinteiro,Carpenter bench
+STATION_CARPENTER_BENCH,Precisa de bancada de carpinteiro,Requires a carpenter bench
+ITEM_TANNED_HIDE,Couro curtido,Tanned hide
+RECIPE_TANNED_HIDE,Couro curtido,Tanned hide
+ITEM_AXE_HARDENED,Machado reforçado,Reinforced axe
+RECIPE_AXE_HARDENED,Machado reforçado,Reinforced axe
+ITEM_PICKAXE_HARDENED,Picareta reforçada,Reinforced pickaxe
+RECIPE_PICKAXE_HARDENED,Picareta reforçada,Reinforced pickaxe
+ITEM_SADDLE_TRICERATOPS_2,Sela de couro de Trike,Leather Trike saddle
+ITEM_SADDLE_STEGOSAURUS_2,Sela de couro de Stego,Leather Stego saddle
+ITEM_SADDLE_PARASAUROLOPHUS_2,Sela de couro de Parasauro,Leather Parasaur saddle
+ITEM_SADDLE_CARNOTAURUS_2,Sela de couro de Carno,Leather Carno saddle
+RECIPE_SADDLE_TRICERATOPS_2,Sela de couro de Trike,Leather Trike saddle
+RECIPE_SADDLE_STEGOSAURUS_2,Sela de couro de Stego,Leather Stego saddle
+RECIPE_SADDLE_PARASAUROLOPHUS_2,Sela de couro de Parasauro,Leather Parasaur saddle
+RECIPE_SADDLE_CARNOTAURUS_2,Sela de couro de Carno,Leather Carno saddle
+SADDLE_LEVEL_2,Sela de couro,Leather saddle
+RECIPE_NEEDS_LEVEL,Nível {level},Level {level}
+NOTICE_LEVEL_TOO_LOW,Seu nível ainda não basta,Your level is too low
