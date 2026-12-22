@@ -7,6 +7,7 @@ signal quit_requested
 
 const PAUSE_SCENE: PackedScene = preload("res://scenes/ui/pause_menu.tscn")
 const DEATH_SCENE: PackedScene = preload("res://scenes/ui/death_screen.tscn")
+const RESET_CONFIRM_SCENE: PackedScene = preload("res://scenes/ui/reset_confirm_panel.tscn")
 const DINO_SCREEN_SCENE: PackedScene = preload("res://scenes/ui/dino_screen.tscn")
 const SAWMILL_PANEL_SCENE: PackedScene = preload("res://scenes/ui/sawmill_panel.tscn")
 const CAMPFIRE_PANEL_SCENE: PackedScene = preload("res://scenes/ui/campfire_panel.tscn")
@@ -179,6 +180,8 @@ func bind_player(player: Player) -> void:
 	_bind_dino_screen(player)
 	_bind_sawmill_panel(player)
 	_bind_campfire_panel(player)
+	_bind_reset_confirm(player)
+	_taming_panel.bind_inventory(player.inventory)
 
 
 func _on_health_changed(current: float, maximum: float) -> void:
@@ -661,6 +664,18 @@ func _process(delta: float) -> void:
 
 
 
+## Chá da memória: pergunta antes de gastar o item e mostra o resultado (o host devolve os pontos).
+func _bind_reset_confirm(player: Player) -> void:
+	var confirm := RESET_CONFIRM_SCENE.instantiate() as ResetConfirmPanel
+	add_child(confirm)
+	confirm.bind_player(player)
+	player.progress.reset_result.connect(_on_reset_result)
+
+
+func _on_reset_result(notice_key: String) -> void:
+	_show_notice("NOTICE_RESET_DONE" if notice_key.is_empty() else notice_key)
+
+
 ## Painel da fogueira: abre com [E] nela (ela chama o painel pelo grupo). Esconde a mira e o
 ## texto de interação com o painel aberto.
 func _bind_campfire_panel(player: Player) -> void:
@@ -680,7 +695,9 @@ func _on_item_spoiled(item: ItemData, amount: int) -> void:
 
 ## Usar um item da mochila: narcótico vai ao aplicador (dino dormindo perto); o resto, comer ou beber.
 func _on_use_requested(item: ItemData, player: Player) -> void:
-	if item.narcotic_torpor > 0.0:
+	if item.resets_points:
+		player.progress.ask_reset(item)
+	elif item.narcotic_torpor > 0.0:
 		player.narcotic_applier.request_apply(item)
 	else:
 		player.needs.request_use(item)

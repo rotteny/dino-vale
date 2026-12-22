@@ -406,6 +406,8 @@ func _describe_effect(item: ItemData) -> String:
 		return tr("INV_EFFECT_CANTEEN").format({"sips": item.canteen_sips, "value": "%.0f" % NeedsConfig.get_default().sip_value})
 	if item.is_edible_by_player():
 		return _describe_player_food(item)
+	if item.resets_points:
+		return tr("INV_EFFECT_MEMORY_TEA")
 	if item.narcotic_torpor > 0.0:
 		return tr("INV_EFFECT_NARCOTIC").format({"value": "%.0f" % item.narcotic_torpor})
 	return tr("INV_EFFECT_RESOURCE")
@@ -447,12 +449,12 @@ func _on_install_pressed() -> void:
 
 ## Dá para comer ou beber (fruta, carne, cantil).
 func _is_consumable(item: ItemData) -> bool:
-	return item.is_canteen() or item.is_edible_by_player() or item.narcotic_torpor > 0.0
+	return item.is_canteen() or item.is_edible_by_player() or item.narcotic_torpor > 0.0 or item.resets_points
 
 
 ## Texto do botão de uso: beber, aplicar (narcótico) ou comer.
 func _use_key(item: ItemData) -> String:
-	if item.is_canteen():
+	if item.is_canteen() or item.resets_points:
 		return "BTN_DRINK"
 	return "BTN_APPLY" if item.narcotic_torpor > 0.0 else "BTN_EAT"
 

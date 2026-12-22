@@ -510,3 +510,12 @@ PROMPT_GATE_CLOSE,[E] Fechar portão,[E] Close gate
 LOG_STRUCT_GATE_BLOCKED,Tem alguém no portão,Someone is in the gateway
 NOTICE_STRUCT_FENCE_SLOPE,Terreno muito inclinado,The ground is too steep
 NOTICE_STRUCT_GATE_MIXED,O portão não pode ficar metade sobre a fundação,The gate can't sit half on a foundation
+ITEM_MEMORY_TEA,Chá da memória,Memory tea
+RECIPE_MEMORY_TEA,Chá da memória,Memory tea
+INV_EFFECT_MEMORY_TEA,"Ao beber, devolve todos os pontos gastos; os atributos voltam à base","Drinking it refunds all spent points; attributes return to base"
+RESET_CONFIRM,Devolver os {points} pontos gastos? O chá será consumido.,Refund the {points} spent points? The tea will be consumed.
+BTN_YES,Sim,Yes
+BTN_NO,Não,No
+NOTICE_RESET_DONE,Pontos devolvidos: distribua de novo,Points refunded: spend them again
+NOTICE_RESET_NOTHING,Nenhum ponto gasto para devolver,No spent points to refund
+TAMING_NARCOTIC_HINT,Narcótico ×{n},Narcotic ×{n}

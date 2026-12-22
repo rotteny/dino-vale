@@ -15,8 +15,6 @@
 
 [ext_resource type="Resource" path="res://data/especies/deinonychus.tres" id="13"]
 [ext_resource type="Resource" path="res://data/especies/compsognathus.tres" id="compsognathus"]
-[ext_resource type="Resource" path="res://data/especies/stegosaurus.tres" id="stegosaurus"]
-[ext_resource type="Resource" path="res://data/especies/parasaurolophus.tres" id="parasaurolophus"]
 
 [ext_resource type="PackedScene" path="res://scenes/mundo/bush.tscn" id="bush"]
 [ext_resource type="PackedScene" path="res://scenes/mundo/grass.tscn" id="grass"]
@@ -29,6 +27,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/ground/ground_dirt.jpg" id="ground_dirt"]
 [ext_resource type="Texture2D" path="res://assets/textures/ground/ground_gravel.jpg" id="ground_gravel"]
 [ext_resource type="Script" path="res://scripts/ground_splat.gd" id="ground_splat"]
+[ext_resource type="Script" path="res://scripts/terrain.gd" id="terrain"]
 [ext_resource type="PackedScene" path="res://scenes/mundo/scale_model.tscn" id="scale_model"]
 [ext_resource type="PackedScene" path="res://assets/models/dinos/apatosaurus.fbx" id="apatosaurus_fbx"]
 [ext_resource type="PackedScene" path="res://assets/models/dinos/trex.fbx" id="trex_fbx"]
@@ -80,10 +79,11 @@ transform = Transform3D(0.8253356, -0.44229966, 0.3509874, 0, 0.62161, 0.7833269
 shadow_enabled = true
 
 [node name="Ground" type="StaticBody3D" parent="." unique_id=464176865]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+script = ExtResource("terrain")
 
 [node name="Mesh" type="MeshInstance3D" parent="Ground" unique_id=1655240239]
 script = ExtResource("ground_splat")
+ground_size = Vector2(400, 400)
 mesh = SubResource("GroundMesh")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Ground" unique_id=2093674481]
@@ -458,41 +458,6 @@ species = ExtResource("compsognathus")
 position = Vector3(-1, 0.1, 10)
 rotation = Vector3(0, 0.1, 0)
 species = ExtResource("compsognathus")
-
-[node name="Stegosaurus1" parent="Dinos" instance=ExtResource("10")]
-position = Vector3(-30, 0.1, 32)
-rotation = Vector3(0, 0.9, 0)
-species = ExtResource("stegosaurus")
-
-[node name="Stegosaurus2" parent="Dinos" instance=ExtResource("10")]
-position = Vector3(-24, 0.1, 33)
-rotation = Vector3(0, -0.5, 0)
-species = ExtResource("stegosaurus")
-
-[node name="Stegosaurus3" parent="Dinos" instance=ExtResource("10")]
-position = Vector3(-27, 0.1, 27)
-rotation = Vector3(0, 2.2, 0)
-species = ExtResource("stegosaurus")
-
-[node name="Parasaurolophus1" parent="Dinos" instance=ExtResource("10")]
-position = Vector3(30, 0.1, 30)
-rotation = Vector3(0, 0.4, 0)
-species = ExtResource("parasaurolophus")
-
-[node name="Parasaurolophus2" parent="Dinos" instance=ExtResource("10")]
-position = Vector3(34, 0.1, 26)
-rotation = Vector3(0, -0.8, 0)
-species = ExtResource("parasaurolophus")
-
-[node name="Parasaurolophus3" parent="Dinos" instance=ExtResource("10")]
-position = Vector3(27, 0.1, 34)
-rotation = Vector3(0, 2, 0)
-species = ExtResource("parasaurolophus")
-
-[node name="Parasaurolophus4" parent="Dinos" instance=ExtResource("10")]
-position = Vector3(35, 0.1, 34)
-rotation = Vector3(0, 1.2, 0)
-species = ExtResource("parasaurolophus")
 
 [node name="Players" type="Node3D" parent="."]
 

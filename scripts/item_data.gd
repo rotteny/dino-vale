@@ -31,6 +31,9 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 @export var spoils_into: ItemData
 ## Torpor somado, direto, a um dino selvagem dormindo ao aplicar uma unidade (narcótico). Com 0, não se aplica.
 @export var narcotic_torpor: float = 0.0
+## Se verdadeiro, beber o item devolve todos os pontos gastos do jogador (Chá da memória). Quem
+## confere e consome é o host (PlayerProgress.reset_with_item).
+@export var resets_points: bool = false
 ## Se maior que 0, o item é um cantil. Cada cantil leva até estes goles de água (o estado dos goles
 ## fica no PlayerNeeds, não no item).
 @export var canteen_sips: int = 0

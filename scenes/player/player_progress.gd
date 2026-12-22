@@ -12,6 +12,10 @@ extends Node
 signal changed
 ## Subiu de nível (só em quem hospeda).
 signal leveled_up(level: int)
+## No dono: usou o Chá da memória e há pontos gastos; a tela pede a confirmação.
+signal reset_asked(item: ItemData)
+## No dono: resultado do pedido de restituição ("" = pontos devolvidos, ou a chave do motivo).
+signal reset_result(notice_key: String)
 
 ## Maior quantidade de pontos aceita num pedido de gasto.
 const MAX_SPEND_REQUEST: int = 25
@@ -325,8 +329,8 @@ func spend_point(attr: StringName, qty: int = 1) -> int:
 	return amount
 
 
-## Só no host: devolve todos os pontos gastos ao saldo (o item de restituição, que ainda não
-## existe, chama isto). Nível e XP não mudam. Devolve quantos pontos voltaram.
+## Só no host: devolve todos os pontos gastos ao saldo (o Chá da memória chama isto, via
+## reset_with_item). Nível e XP não mudam. Devolve quantos pontos voltaram.
 func reset_points() -> int:
 	if not multiplayer.is_server():
 		return 0
@@ -337,6 +341,67 @@ func reset_points() -> int:
 	free_points += back
 	_publish()
 	return back
+
+
+# --- Chá da memória (restituir pontos) ------------------------------------------------------
+
+
+## No dono: o item foi usado. Pede a confirmação na tela (o HUD ouve `reset_asked`); sem nada
+## gasto, avisa direto e não pergunta. O pedido ao host só sai depois do "sim".
+func ask_reset(item: ItemData) -> void:
+	if item == null or not item.resets_points:
+		return
+	if get_spent_total() < 1:
+		reset_result.emit("NOTICE_RESET_NOTHING")
+		return
+	reset_asked.emit(item)
+
+
+## No dono: confirmou. O pedido é só intenção (o id do item); o host confere e gasta.
+func request_reset(item: ItemData) -> void:
+	if item != null and item.resets_points:
+		_request_reset.rpc_id(1, String(item.id))
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _request_reset(item_id: String) -> void:
+	if not multiplayer.is_server() or item_id.length() > MAX_ID_LENGTH:
+		return
+	if not accepts_sender(multiplayer.get_remote_sender_id()):
+		push_warning("Chá da memória: pedido de quem não é o dono descartado")
+		return
+	var item := Catalog.find_item(StringName(item_id))
+	_report_reset.rpc_id(player.get_multiplayer_authority(), reset_with_item(item))
+
+
+## Só no host: gasta 1 item de restituição e devolve todos os pontos. Devolve "" se deu certo
+## ou a chave do motivo da recusa (sem gastar o item). Público para os testes.
+func reset_with_item(item: ItemData) -> String:
+	if not multiplayer.is_server() or item == null or not item.resets_points or player.is_dead():
+		return "NOTICE_NOT_EDIBLE"
+	if player.inventory.get_amount(item) < 1:
+		return "NOTICE_MISSING_ITEMS"
+	if get_spent_total() < 1:
+		return "NOTICE_RESET_NOTHING"
+	var cost: Dictionary[ItemData, int] = {item: 1}
+	if not player.inventory.spend(cost):
+		return "NOTICE_MISSING_ITEMS"
+	reset_points()
+	return ""
+
+
+@rpc("authority", "call_local", "reliable")
+func _report_reset(notice_key: String) -> void:
+	if multiplayer.get_remote_sender_id() in [0, 1]:
+		reset_result.emit(notice_key)
+
+
+## Soma dos pontos gastos nos três atributos.
+func get_spent_total() -> int:
+	var total := 0
+	for attr: StringName in _spent:
+		total += _spent[attr]
+	return total
 
 
 # --- Estado, rede e save -----------------------------------------------------------------------

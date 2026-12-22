@@ -18,10 +18,8 @@ const REFUSED_GRACE: float = 3.0
 const AUTOSAVE_SECONDS: float = 300.0
 ## Espécies que já existiam no mapa quando o save ainda não anotava "map_species".
 const LEGACY_MAP_SPECIES: Array[String] = ["triceratops", "deinonychus", "compsognathus"]
-## Selvagem morto: se há jogador a menos que isto do lugar dele, a reposição espera.
-const RESPAWN_PLAYER_CLEARANCE: float = 20.0
-## Segundos de espera quando o lugar está ocupado por um jogador.
-const RESPAWN_RETRY_SECONDS: float = 30.0
+## Segundos de espera quando a zona não tem lugar que sirva (jogador ou construção perto).
+const RESPAWN_RETRY_SECONDS: float = 60.0
 ## Limites do que um save de fora pode trazer de reposições.
 const MAX_RESPAWNS: int = 256
 const MAX_RESPAWN_SECONDS: float = 86400.0
@@ -47,6 +45,9 @@ var _autosave_left: float = AUTOSAVE_SECONDS
 ## Reposições de selvagens que morreram: {species, position, left}. Só quem hospeda usa. Vão no
 ## save, senão a vaga se perderia ao fechar o mundo (espécie já conhecida não renasce sozinha).
 var pending_respawns: Array[Dictionary] = []
+## O mapa (terreno e zonas) e a população de selvagens por zona. A população só existe em quem hospeda.
+var layout: MapLayout
+var population: WildPopulation
 
 @onready var _player_hud: PlayerHud = $PlayerHud
 @onready var _spawn_point: Marker3D = $SpawnPoint
@@ -83,6 +84,35 @@ func _enter_tree() -> void:
 	$ArrowSpawner.spawn_function = _create_arrow
 	$EggSpawner.spawn_function = _create_egg
 	_take_initial_nodes()
+	_build_map()
+
+
+## Marcadores das zonas e os recursos de cada uma. Roda em todo computador, antes do primeiro
+## `_ready`: o chão pinta o mapa de misturas com a posição das árvores e rochas, e o save e a
+## rede acham cada fonte pelo nome (a semente do mapa dá os mesmos nomes em todo lugar).
+func _build_map() -> void:
+	layout = MapLayout.load_default()
+	var zones_root := Node3D.new()
+	zones_root.name = "Zones"
+	add_child(zones_root)
+	for zone in layout.zones:
+		var marker := MapZone.new()
+		marker.name = String(zone.id)
+		marker.data = zone
+		marker.position = layout.ground_point(zone.center.x, zone.center.y)
+		zones_root.add_child(marker)
+	WorldScatter.new(layout).scatter_into($Trees, $Rocks, $Bushes)
+
+
+## Só quem hospeda: liga a população por zona e semeia o que a cena e o save não trouxeram.
+## Em save antigo, as zonas novas ganham seus selvagens; o que já vivia no mapa fica onde estava.
+func _start_population() -> void:
+	population = WildPopulation.new(layout, spawn_dino_by_id, _players)
+	population.seed_zones(get_tree(), pending_respawns)
+
+
+func spawn_dino_by_id(species_id: StringName, level: int, at: Transform3D) -> Dino:
+	return _dino_spawner.spawn({"species": species_id, "level": level, "transform": at}) as Dino
 
 
 ## Área de terreno irregular, longe do resto, para testar fundações: rampas suaves e
@@ -140,6 +170,7 @@ func _ready() -> void:
 			_pickup_spawner.spawn(data)
 	else:
 		_load_world(saved)
+	_start_population()
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	if Network.is_dedicated:
 		_player_hud.queue_free()
@@ -167,22 +198,11 @@ func tick_respawns(delta: float) -> void:
 		entry["left"] = float(entry["left"]) - delta
 		if float(entry["left"]) > 0.0:
 			continue
-		if _is_player_near(entry["position"] as Vector3):
+		# A zona escolhe o lugar (longe de jogador e de construção); sem lugar agora, a vaga espera.
+		if population.fill_vacancy(get_tree(), entry):
+			pending_respawns.erase(entry)
+		else:
 			entry["left"] = RESPAWN_RETRY_SECONDS
-			continue
-		pending_respawns.erase(entry)
-		_dino_spawner.spawn({
-			"species": StringName(entry["species"]),
-			"level": 0,
-			"transform": Transform3D(Basis(Vector3.UP, randf() * TAU), entry["position"] as Vector3),
-		})
-
-
-func _is_player_near(point: Vector3) -> bool:
-	for player: Player in _players.get_children():
-		if player.global_position.distance_to(point) < RESPAWN_PLAYER_CLEARANCE:
-			return true
-	return false
 
 
 func spawn_dino(species: DinoSpecies, level: int, at: Transform3D) -> Dino:
@@ -477,6 +497,9 @@ func _on_wild_corpse_cleared(species: DinoSpecies, home: Vector3) -> void:
 
 ## Avisa o dono (no log de atividades dele) que o dino foi domado.
 func _on_dino_tamed(dino: Dino) -> void:
+	# Selvagem domado abre vaga na zona dele (a população não encolhe com a doma).
+	if dino.species.respawn_seconds > 0.0:
+		pending_respawns.append({"species": String(dino.species.id), "position": dino.global_position, "left": dino.species.respawn_seconds})
 	var owner_player := dino.taming.get_tamer()
 	if owner_player:
 		owner_player.send_activity(&"gain", "LOG_TAMED", dino.species.name_key)
