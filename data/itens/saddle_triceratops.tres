@@ -2,9 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
 [ext_resource type="Script" path="res://scripts/saddle_mesh.gd" id="2_mesh"]
+[ext_resource type="Resource" path="res://data/selas/dorsos/triceratops.tres" id="3_back"]
 
 [sub_resource type="ArrayMesh" id="SaddleMesh_1"]
 script = ExtResource("2_mesh")
+back = ExtResource("3_back")
+half_width = 0.72
+flap_length = 0.4
 
 [resource]
 script = ExtResource("1_item")
