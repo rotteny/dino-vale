@@ -63,6 +63,8 @@ var _yaw_degrees: float = 0.0
 ## Estado da última conferência: se cabe e onde fica o chão.
 var _placement_ok: bool = false
 var _placement_ground: Vector3 = Vector3.ZERO
+## O ponto que vai no pedido ao host (veja Placement.request_spot).
+var _placement_request: Vector3 = Vector3.ZERO
 ## Chave do motivo da recusa na última conferência (vazio quando cabe).
 var _placement_reason: String = ""
 ## Giro encaixado da peça da grade, em radianos.
@@ -230,6 +232,7 @@ func set_placement_spot(spot: Vector3) -> void:
 		_update_ghost_floor(fit.depth)
 		_placement_reason = fit.reason
 		_placement_ground = fit.position
+		_placement_request = fit.request_spot if fit.request_spot.is_finite() else fit.position
 		_placement_yaw = fit.yaw
 		# A peça da grade sempre mostra onde ficaria, mesmo vermelha.
 		_ghost.global_position = fit.position
@@ -266,7 +269,7 @@ func confirm_placement() -> void:
 		build_failed.emit(_placement_reason if not _placement_reason.is_empty() else "NOTICE_NO_SPACE")
 		return
 	var yaw := _placement_yaw if _is_grid_kit(kit) else deg_to_rad(_yaw_degrees)
-	_request_build.rpc_id(1, kit.id, _placement_ground, yaw, _rise, _placement_replaces)
+	_request_build.rpc_id(1, kit.id, _placement_request if _is_grid_kit(kit) else _placement_ground, yaw, _rise, _placement_replaces)
 	cancel_placement()
 
 

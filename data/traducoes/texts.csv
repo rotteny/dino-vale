@@ -258,7 +258,7 @@ NOTICE_STRUCT_TAKEN,Já tem uma peça aí,There is already a piece here
 NOTICE_STRUCT_NEEDS_FLOOR,Precisa de piso ao lado,Needs a floor next to it
 NOTICE_STRUCT_SLOPE,O chão da célula tem mais de 1 m de desnível,The ground in the cell varies by more than 1 m
 NOTICE_STRUCT_LEVEL,Os pisos precisam estar no mesmo nível,Pieces must be at the same level
-NOTICE_STRUCT_ROOF_SUPPORT,O teto precisa de uma parede ou de outro teto ao lado,The roof needs a wall or another roof next to it
+NOTICE_STRUCT_ROOF_SUPPORT,Falta apoio: o teto precisa de parede ou coluna a no máximo 1 célula,Missing support: the roof needs a wall or column within 1 cell
 NOTICE_STRUCT_BODY,Tem alguém no lugar,Someone is in the way
 NOTICE_STRUCT_FAR,Longe demais,Too far
 NOTICE_STRUCT_LIMIT,Limite de construções do mundo,World building limit reached
@@ -460,3 +460,14 @@ PROMPT_BED_FULL,Cama cheia ({name}),Bed full ({name})
 LOG_BED_FULL,Cama cheia,Bed full
 DEATH_OPT_BED,Cama,Bed
 DEATH_NO_BED,Você não está vinculado a uma cama,You are not linked to a bed
+ITEM_KIT_WOOD_FENCE,Cerca de madeira,Wooden fence
+ITEM_KIT_WOOD_GATE,Portão de madeira,Wooden gate
+ITEM_KIT_WOOD_COLUMN,Coluna de madeira,Wooden column
+RECIPE_WOOD_FENCE,Cerca de madeira,Wooden fence
+RECIPE_WOOD_GATE,Portão de madeira,Wooden gate
+RECIPE_WOOD_COLUMN,Coluna de madeira,Wooden column
+PROMPT_GATE_OPEN,[E] Abrir portão,[E] Open gate
+PROMPT_GATE_CLOSE,[E] Fechar portão,[E] Close gate
+LOG_STRUCT_GATE_BLOCKED,Tem alguém no portão,Someone is in the gateway
+NOTICE_STRUCT_FENCE_SLOPE,Terreno muito inclinado,The ground is too steep
+NOTICE_STRUCT_GATE_MIXED,O portão não pode ficar metade sobre a fundação,The gate can't sit half on a foundation

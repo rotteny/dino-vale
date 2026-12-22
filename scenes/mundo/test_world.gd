@@ -333,7 +333,9 @@ func _create_structure(data: Dictionary) -> Node:
 		structure.ready.connect(structure.load_save_data.bind(data["save"]), CONNECT_ONE_SHOT)
 	# A construção ocupa o lugar: os arbustos ali somem e não renascem.
 	if multiplayer.is_server():
-		Bush.clear_around.call_deferred(get_tree(), structure.position)
+		# Cerca, portão e coluna ficam no terreno: não apagam arbusto (só a fundação o impede de renascer).
+		if not (structure is Structure and (structure as Structure).kind in [&"fence", &"gate", &"column"]):
+			Bush.clear_around.call_deferred(get_tree(), structure.position)
 		if structure is ThatchFloor and not data.has("save"):
 			_lift_items_onto.call_deferred(structure as ThatchFloor)
 	return structure
@@ -385,12 +387,11 @@ func _name_piece(piece: Structure, data: Dictionary) -> void:
 	if builder_name is String:
 		piece.built_by = (builder_name as String).left(MAX_NAME_LENGTH)
 	# A profundidade do piso vem no pedido (novo) ou no save (carregado); vale em todos os computadores.
-	if piece is ThatchFloor:
-		var depth: Variant = data.get("depth")
-		if depth == null and data.get("save") is Dictionary:
-			depth = (data["save"] as Dictionary).get("depth")
-		if (depth is float or depth is int) and is_finite(float(depth)):
-			(piece as ThatchFloor).depth = float(depth)
+	var depth: Variant = data.get("depth")
+	if depth == null and data.get("save") is Dictionary:
+		depth = (data["save"] as Dictionary).get("depth")
+	if (depth is float or depth is int) and is_finite(float(depth)):
+		piece.apply_depth(float(depth))
 
 
 func _create_arrow(data: Dictionary) -> Node:

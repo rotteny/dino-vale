@@ -29,6 +29,10 @@ func _ready() -> void:
 	_apply_depth()
 
 
+func apply_depth(value: float) -> void:
+	depth = value
+
+
 func get_save_data() -> Dictionary:
 	var data := super.get_save_data()
 	data["depth"] = depth

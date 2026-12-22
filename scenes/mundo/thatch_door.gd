@@ -26,6 +26,8 @@ var open: bool = false:
 
 
 func _ready() -> void:
+	# Quer saber quando outra peça entra ou sai (a rampa de fora depende das vizinhas).
+	add_to_group(StructureRules.LISTENER_GROUP)
 	_apply_open()
 
 
