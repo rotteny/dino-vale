@@ -1,6 +1,6 @@
 class_name Nameplate
 extends Node3D
-## Placa sobre o dino: só sexo, nome e nível.
+## Placa sobre o dino: sexo, nome e nível, com sinais discretos (casal, cuidado, defensor, vigilante).
 ##
 ## Cada peça vira para a câmera sozinha, girando em torno do próprio centro.
 ## Por isso todas ficam no mesmo ponto e se afastam só pelo offset, em pixels.
@@ -28,6 +28,10 @@ const SHIELD_GAP: float = 24.0
 const SHIELD_COLOR: Color = Color(0.7, 0.8, 0.95, 0.75)
 const SHIELD_TEXTURE: Texture2D = preload("res://assets/ui/defender_shield.svg")
 
+## Aviso pequeno do modo vigilante, abaixo do nome (nada aparece desligado).
+const WATCH_OFFSET: float = -34.0
+const WATCH_FONT_SIZE: int = 20
+
 var _is_near: bool = false
 
 @onready var _dino: Dino = get_parent() as Dino
@@ -35,8 +39,9 @@ var _is_near: bool = false
 @onready var _sex_sprite: Sprite3D = $SexSprite
 @onready var _pair_sprite: Sprite3D = $PairSprite
 @onready var _care_label: Label3D = $CareLabel
-## Criado em código (a cena da placa não muda).
+## Criados em código (a cena da placa não muda).
 var _shield_sprite: Sprite3D
+var _watch_label: Label3D
 
 
 func _process(_delta: float) -> void:
@@ -80,6 +85,25 @@ func show_identity(title: String, sex: DinoGenes.Sex, has_pair: bool = false, is
 	_show_shield(is_defender, title_width)
 	if is_defender and is_cared:
 		_care_label.position.x += SHIELD_GAP * _care_label.pixel_size
+
+
+## Texto pequeno "Modo vigilante" sob o nome, criado na primeira vez que é preciso.
+func show_watch(shown: bool) -> void:
+	if _watch_label == null:
+		if not shown:
+			return
+		_watch_label = Label3D.new()
+		_watch_label.text = "UI_DINO_WATCH_TAG"
+		_watch_label.pixel_size = _title_label.pixel_size
+		_watch_label.billboard = _title_label.billboard
+		_watch_label.render_priority = _title_label.render_priority
+		_watch_label.outline_render_priority = _title_label.outline_render_priority
+		_watch_label.font_size = WATCH_FONT_SIZE
+		_watch_label.outline_size = 8
+		_watch_label.modulate = SHIELD_COLOR
+		_watch_label.offset.y = WATCH_OFFSET
+		add_child(_watch_label)
+	_watch_label.visible = shown
 
 
 ## Escudo pequeno e apagado do modo defensor, criado na primeira vez que é preciso.
