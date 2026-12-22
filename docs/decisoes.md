@@ -421,3 +421,11 @@ O autor confirmou que "frutas em 20 min e legumes em 40 min" é o **máximo**. C
 **Cuidado do Parasauro:** só com o modo vigilante ligado (autor; o "modo protetor" é ele), perto (4 m da borda do corpo) ou na mira de um Parasauro seu em condição de cuidar (o cuidado em si continua valendo sempre), aparecem o anel do raio dele (azul) e um ícone sobre os filhotes e jovens que ele cuida (`is_cared`, que já respeita o limite de 6). Com a tela do dino aberta o jogador está perto, então não há ligação com o HUD. No cliente, com dois Parasauros sobrepostos, o filhote cuidado por um pode mostrar o ícone ao olhar o outro (a rede não diz quem cuida).
 
 Tudo local e visual, sem rede nova; a conta roda a cada 0,3 s (`RangeMarks`).
+
+## 2026-12-22: ajustes de arte dos ícones e da armadura (bloco 111)
+
+**Ícones a 32 px:** cantil, arco, picaretas (comum, reforçada e de ferro) e carvão ficaram mais claros e grossos; as três picaretas dividem a mesma forma (`_pick_head`) e se distinguem pelo metal (pedra clara, azul com amarras de osso, prata). **Palha x madeira:** a diferença não é mais só de cor. Palha tem feixes em pé, contorno desfiado e cordas; madeira tem tábuas largas deitadas, frestas escuras, postes e pregos.
+
+**Armadura de ferro:** tiras atrás das coxas e uma placa curta atrás da panturrilha. O "pontinho" no cinto e na caneleira vinha da barra da túnica e do cano da bota (malhas de outras peças), que não entravam no ajuste, e do raio máximo curto demais; agora entram.
+
+**Engasgo:** o `ArmorMesh` mede os raios numa grade dividida entre vértices vizinhos e só testa os triângulos cortados pelo plano dos raios (mesma malha, cerca de 8x mais rápido), e o `PlayerAvatar` monta as três peças ao carregar o modelo (`_warm_armor`). Total medido em headless: cerca de 0,07 s no carregamento, contra 0,3 a 0,45 s na primeira vez em jogo antes.

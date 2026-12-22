@@ -274,6 +274,7 @@ func _build_model() -> void:
 	_build_hand(skeleton)
 	_build_shield_nodes(skeleton)
 	_build_animation_tree(skeleton)
+	_warm_armor(skeleton)
 	_apply_held_item()
 	_apply_worn()
 	_apply_body_hidden()
@@ -509,6 +510,28 @@ func _apply_worn() -> void:
 	_apply_armor()
 
 
+## Monta as placas de ferro já no carregamento do modelo: ficam no cache do ArmorMesh e a
+## primeira vez que a armadura aparece não trava o jogo.
+func _warm_armor(skeleton: Skeleton3D) -> void:
+	for slot: EquipmentRules.Slot in [EquipmentRules.Slot.CHEST, EquipmentRules.Slot.LEGS, EquipmentRules.Slot.FEET]:
+		var covered := _get_covered_meshes(slot)
+		if not covered.is_empty():
+			ArmorMesh.build(skeleton, covered, slot, String(_gender))
+
+
+## As malhas da roupa que a peça `slot` cobre (a primeira é a da própria peça: é a pele dela
+## que a placa usa). O cinto passa por cima da barra da túnica e a caneleira, do cano da bota:
+## sem essas malhas no ajuste, elas furavam a chapa.
+func _get_covered_meshes(slot: EquipmentRules.Slot) -> Array[MeshInstance3D]:
+	var covered: Array[MeshInstance3D] = []
+	covered.assign(_get_body_meshes().filter(
+		func(mesh: MeshInstance3D) -> bool: return WORN_PARTS.get(_part_of(mesh), -1) == slot))
+	if slot == EquipmentRules.Slot.LEGS and not covered.is_empty():
+		covered.append_array(_get_body_meshes().filter(
+			func(mesh: MeshInstance3D) -> bool: return _part_of(mesh) in [&"Peasant_Body", &"Peasant_Feet"]))
+	return covered
+
+
 ## Põe (ou tira) as placas das peças de ferro. A malha é pronta e dividida entre os
 ## jogadores; aqui só entra o nó que a veste neste esqueleto.
 func _apply_armor() -> void:
@@ -525,9 +548,7 @@ func _apply_armor() -> void:
 			continue
 		if _armor.has(slot):
 			continue
-		var covered: Array[MeshInstance3D] = []
-		covered.assign(_get_body_meshes().filter(
-			func(mesh: MeshInstance3D) -> bool: return WORN_PARTS.get(_part_of(mesh), -1) == slot))
+		var covered := _get_covered_meshes(slot)
 		if covered.is_empty():
 			continue
 		var armor := MeshInstance3D.new()
