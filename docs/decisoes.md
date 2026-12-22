@@ -400,3 +400,13 @@ DPS do Carnotauro 11,9 > 15,7 (Trike 13,4). Luta de selvagens, os dois batendo, 
 ## 2026-12-22: tempos de estrago de frutas e legumes são o máximo (bloco 104)
 
 O autor confirmou que "frutas em 20 min e legumes em 40 min" é o **máximo**. Como o estrago conta duas épocas (fresca → velha → estragada), a época caiu pela metade: frutas 600 s (estragam entre 10 e 20 min), legumes, assados e cozido 1200 s (entre 20 e 40 min). Na geladeira, 5x isso.
+
+## 2026-12-22: alcance do cocho e do Parasauro à vista (bloco 106)
+
+**Anel:** ao posicionar o cocho aparece um anel fino no chão com o alcance (verde onde cabe, vermelho onde não), e os cochos já feitos mostram o deles, mais apagado. Genérico: `ItemData.placement_range_hint` e `placement_range_group`; o componente é `RangeRing`. O número vive em `Feeder.FEED_RANGE` e se repete no `kit_feeder.tres` (um `.tres` não lê constante): mudando um, mude o outro.
+
+**Ícone do cocho (leitura escolhida):** aparece sobre os dinos dentro do alcance que de fato comem do cocho (`Dino.can_eat_from_feeders`, a mesma condição de `_process_hunger`: domado, vivo, não filhote), de qualquer jogador (co-op: todos são aliados), só enquanto se posiciona um cocho ou se mira/está perto (4 m) de um já feito.
+
+**Cuidado do Parasauro:** só com o modo vigilante ligado (autor; o "modo protetor" é ele), perto (4 m da borda do corpo) ou na mira de um Parasauro seu em condição de cuidar (o cuidado em si continua valendo sempre), aparecem o anel do raio dele (azul) e um ícone sobre os filhotes e jovens que ele cuida (`is_cared`, que já respeita o limite de 6). Com a tela do dino aberta o jogador está perto, então não há ligação com o HUD. No cliente, com dois Parasauros sobrepostos, o filhote cuidado por um pode mostrar o ícone ao olhar o outro (a rede não diz quem cuida).
+
+Tudo local e visual, sem rede nova; a conta roda a cada 0,3 s (`RangeMarks`).

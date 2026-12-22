@@ -56,6 +56,10 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 ## Se preenchida, o item é um kit de construção: instalá-lo no mundo gasta 1
 ## kit e coloca esta cena. Vazia = item comum.
 @export var placed_scene: PackedScene
+## Alcance, em metros, mostrado como anel no chão ao posicionar o kit (cocho). 0 = sem anel.
+@export var placement_range_hint: float = 0.0
+## Grupo das construções iguais já instaladas, que mostram o anel delas enquanto se posiciona.
+@export var placement_range_group: StringName = &""
 ## Se preenchido, o kit é uma peça da grade de construção ("floor", "wall", "door" ou
 ## "roof"): ele se encaixa em células de 2 m e gira de 90 em 90 graus (veja StructureRules).
 ## Vazio = construção de mira livre.
