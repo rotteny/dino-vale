@@ -73,6 +73,9 @@ func _refresh_body() -> void:
 		set_piece_mesh(make_mesh(WoodPieceMesh.Part.COLUMN, 0.0))
 		box.size = Vector3(StructureRules.COLUMN_SIZE, StructureRules.COLUMN_HEIGHT, StructureRules.COLUMN_SIZE)
 		shape_node.position = Vector3(0.0, StructureRules.COLUMN_HEIGHT / 2.0, 0.0)
+		if has_skirt():
+			box.size.y += SKIRT
+			shape_node.position.y -= SKIRT / 2.0
 	else:
 		var height := StructureRules.FENCE_HEIGHT
 		set_piece_mesh(make_mesh(WoodPieceMesh.Part.FENCE, depth))

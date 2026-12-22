@@ -138,6 +138,8 @@ const RIDE_ACCELERATION: float = 8.0
 ## quando também está em cima, na mesma altura; senão anda até quase embaixo dele (para achar a
 ## escada em linha reta: não há busca de caminho).
 const FOLLOW_STOREY_HEIGHT: float = 0.6
+## Altura do cavaleiro sentado, acima do assento (para a trava de teto).
+const RIDER_HEIGHT: float = 1.85
 const FOLLOW_UNDER_DISTANCE: float = 1.0
 ## Até onde procurar, para baixo, a peça em que alguém está pisando.
 const FOLLOW_FLOOR_PROBE: float = 0.8
@@ -313,6 +315,10 @@ var _model: Node3D
 ## Escala do último desenho do corpo, para redesenhar só quando mudar o bastante.
 var _shown_scale: float = 1.0
 var _animation: AnimationPlayer
+## O dino está parado porque o teto à frente é baixo demais, e a animação que ele pediu.
+var _is_ceiling_blocked: bool = false
+var _wanted_action: String = "Idle"
+var _wanted_action_speed: float = 1.0
 var _strength: float = 0.0
 var _is_catching_up: bool = false
 ## O que o cavaleiro pediu neste passo.
@@ -1576,7 +1582,7 @@ func _process_mounted(delta: float) -> void:
 	var forward := -global_basis.z
 	var wanted_speed := 0.0
 	# Ele se recusa a andar para um precipício, mas desce degraus pequenos.
-	if is_moving and _has_ground(global_position + forward * (species.body_length * 0.5 + 0.5)):
+	if is_moving and _has_headroom(forward) and _has_ground(global_position + forward * (species.body_length * 0.5 + 0.5)):
 		wanted_speed = species.run_speed if is_running else species.ride_speed
 	if wanted_speed == 0.0 and is_moving:
 		_ride_current_speed = 0.0
@@ -1753,6 +1759,7 @@ func _enter(state: State) -> void:
 		# O posto de "ficar" é onde a ordem foi dada; voltar da colheita não o desloca.
 		if state == State.STAY and previous != State.FORAGE:
 			forager.post = global_position
+	_is_ceiling_blocked = false
 	if state in EXACT_ANIMATION_STATES and _animation != null:
 		_set_animation_step(0.0)
 	match state:
@@ -1793,11 +1800,32 @@ func _move_towards(direction: Vector3, speed: float, delta: float) -> void:
 	# Anda sempre para a própria frente: um bicho pesado faz a curva, não desliza.
 	var forward := -global_basis.z
 	# Sem caminho livre à frente, vira parado. Senão cairia do mapa na curva.
-	if not _is_clear(forward):
+	# Alto demais para o teto à frente: para na borda, sem atravessar.
+	var is_too_tall := not _has_headroom(forward)
+	# Barrado pelo teto, fica na animação de parado (sem andar no lugar).
+	_set_ceiling_blocked(is_too_tall)
+	if not _is_clear(forward) or is_too_tall:
 		_stop()
 		return
 	velocity.x = forward.x * speed
 	velocity.z = forward.z * speed
+
+
+## Altura atual, com o cavaleiro se montado.
+func get_standing_height() -> float:
+	var height := species.body_height if species.body_height > 0.0 else species.body_radius * 2.0
+	height *= get_growth_scale()
+	if _state == State.MOUNTED:
+		height = maxf(height, get_seat_position().y - global_position.y + RIDER_HEIGHT)
+	return height
+
+
+func _has_headroom(forward: Vector3) -> bool:
+	var size := get_growth_scale()
+	return StructureRules.has_headroom(
+		get_tree(), global_position, forward,
+		species.body_length * 0.5 * size, species.body_radius * size, get_standing_height()
+	)
 
 
 func _turn_to(direction: Vector3, delta: float) -> void:
@@ -1932,7 +1960,19 @@ func _is_dedicated_server() -> bool:
 	return network != null and network.get("is_dedicated") == true
 
 
+func _set_ceiling_blocked(is_blocked: bool) -> void:
+	if is_blocked == _is_ceiling_blocked:
+		return
+	_is_ceiling_blocked = is_blocked
+	_play(_wanted_action, _wanted_action_speed)
+
+
 func _play(action: String, speed_scale: float = 1.0) -> void:
+	_wanted_action = action
+	_wanted_action_speed = speed_scale
+	if _is_ceiling_blocked and (action == "Walk" or action == "Run"):
+		action = "Idle"
+		speed_scale = 1.0
 	_action = action
 	_action_speed = speed_scale
 	# O segundo valor é a mistura: 0.2 s de transição entre uma animação e outra.

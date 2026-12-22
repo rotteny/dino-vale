@@ -21,6 +21,7 @@ name_key = "SPECIES_STEGOSAURUS"
 model = ExtResource("1_model")
 model_scale = 0.3
 animation_prefix = "Armature|Stegosaurus_"
+body_height = 3.2
 body_radius = 1.0
 body_length = 5.0
 max_health = 320.0

@@ -68,6 +68,10 @@ const GATE_LEAF_HEIGHT: float = 2.4
 const GATE_GIANT_CLEAR_WIDTH: float = 5.6
 const GATE_GIANT_CLEAR_HEIGHT: float = 7.0
 const GATE_GIANT_LEAF_HEIGHT: float = 4.0
+## Espessura da verga do portão, acima do vão. O que se empilha sobre o portão começa em cima dela.
+const GATE_LINTEL_HEIGHT: float = 0.2
+## O menor pedaço de parede que vale a pena pôr sobre a verga.
+const GATE_WALL_MIN: float = 0.1
 ## Desnível máximo ao longo da borda da cerca ou do portão no terreno, e quanto o corpo desce
 ## abaixo do ponto mais baixo (sem fresta).
 const FENCE_MAX_SLOPE: float = 0.5
@@ -83,6 +87,12 @@ const SUPPORT_REACH: int = 1
 ## sanidade contra dado forjado.
 const STOREY: float = 2.6
 const MAX_LEVEL: int = 64
+## Trava de altura dos dinos: folga à frente do corpo e altura mínima para um teto contar como
+## "acima" (abaixo disso é o piso em que o dino pisa).
+const HEADROOM_MARGIN: float = 0.3
+const DECK_UNDERFOOT: float = 0.5
+## Até onde (em células) um teto sobre o portão procura as paredes empilhadas do salão.
+const HALL_SEARCH: int = 3
 ## Um andar acima do térreo só é escolhido se o piso dele estiver no máximo tanto acima dos pés
 ## do jogador (ou seja: para construir lá em cima é preciso subir).
 const LEVEL_REACH: float = 1.0
@@ -560,7 +570,7 @@ static func check(
 	var spot_cell := cell_of(spot)
 	var spot_edge := edge_near(spot, steps % 2)
 	# O andar sai da grade e da altura dos PÉS do jogador (nunca do ponto enviado).
-	result.level = _pick_level(index, kind, spot, steps, from_position.y)
+	result.level = _pick_level(index, kind, spot, steps, from_position.y, tier)
 	var existing: Structure = null
 	match kind:
 		FLOOR:
@@ -604,6 +614,14 @@ static func check(
 		var box := get_body_box(kind)
 		if is_stairs(kind):
 			box = get_stair_box(stair_width(kind), result.run, result.rise)
+		elif kind == WALL and result.level > 0:
+			# Sobre o portão a parede é cortada: quem está no vão não impede.
+			var bottom := wall_bottom(context.get_tree(), result.edge, result.position.y)
+			if bottom > box.position.y:
+				box = AABB(
+					Vector3(box.position.x, bottom, box.position.z),
+					Vector3(box.size.x, maxf(box.end.y - bottom, SHRINK), box.size.z)
+				)
 		result.reason = _find_body_reason(context, kind, result.position, result.yaw, box)
 		if result.is_ok() and kind == FLOOR:
 			result.reason = _find_buried_reason(context, result.position, result.depth)
@@ -651,15 +669,169 @@ static func surface_of(piece: Structure) -> float:
 ## O andar em que a peça seria posta: o mais alto em que o lugar tem peça ou apoio e cujo piso
 ## o jogador alcança (`LEVEL_REACH` acima dos pés). Sem nenhum, o térreo.
 static func _pick_level(
-	index: Index, kind: StringName, spot: Vector3, steps: int, feet_y: float
+	index: Index, kind: StringName, spot: Vector3, steps: int, feet_y: float, tier: int
 ) -> int:
 	if kind != WALL and kind != DOOR and kind != FENCE and kind != ROOF and kind != COLUMN:
 		return 0
-	for level in range(mini(index.top_level + 1, MAX_LEVEL), 0, -1):
+	# Sobre o portão gigante a primeira parede é a do 2º andar, mesmo sem nada no 1º.
+	var highest := maxi(index.top_level + 1, gate_first_level(GATE_GIANT))
+	for level in range(mini(highest, MAX_LEVEL), 0, -1):
 		var base := _level_base(index, kind, spot, steps, level)
-		if not is_nan(base) and base <= feet_y + LEVEL_REACH:
+		if is_nan(base):
+			continue
+		# Empilhar parede e coluna (e fechar o teto do salão) se faz do chão, sem limite de altura.
+		if base <= feet_y + LEVEL_REACH or _is_ground_stack(index, kind, spot, steps, level, tier, feet_y):
 			return level
 	return 0
+
+
+## Dá para pôr esta peça neste andar sem subir mais? Parede e coluna: a pilha em que ela se apoia
+## (sem teto no meio) começa no piso em que o jogador está, ou abaixo, e já é de material igual ou
+## melhor (senão o clique melhora a de baixo). Teto: a célula é de um salão de paredes empilhadas
+## (`_is_open_hall`) cujo piso o jogador alcança.
+static func _is_ground_stack(
+	index: Index, kind: StringName, spot: Vector3, steps: int, level: int, tier: int, feet_y: float
+) -> bool:
+	if kind == ROOF:
+		var cell := cell_of(spot)
+		if not _is_open_hall(index, cell, level):
+			return false
+		for below in range(level - 1, -1, -1):
+			var deck: Structure = index.roofs.get(cell_key(cell, below))
+			if deck != null:
+				return deck.base_y + STOREY <= feet_y + LEVEL_REACH
+		return true
+	if kind != WALL and kind != COLUMN:
+		return false
+	var edge := edge_near(spot, steps % 2)
+	var corner := corner_near(spot)
+	var at := level
+	var bottom: Structure = null
+	while true:
+		var piece := _piece_below(index, kind, edge, corner, at)
+		if piece == null:
+			break
+		if piece.tier < tier:
+			return false
+		bottom = piece
+		at -= 1
+	return bottom != null and bottom.base_y <= feet_y + LEVEL_REACH
+
+
+## A parede (ou porta) ou coluna logo abaixo, no mesmo lugar, sem teto no meio: é nela que a peça
+## do andar `level` se apoia quando não há piso. `edge` vale para parede; `corner`, para coluna.
+static func _piece_below(
+	index: Index, kind: StringName, edge: Vector3i, corner: Vector2i, level: int
+) -> Structure:
+	if level <= 0:
+		return null
+	for cell in (corner_cells(corner) if kind == COLUMN else edge_cells(edge)):
+		if index.roofs.has(cell_key(cell, level - 1)):
+			return null
+	if kind == COLUMN:
+		return index.columns.get(cell_key(corner, level - 1))
+	var under: Structure = index.edges.get(edge_key(edge, level - 1))
+	if under != null:
+		return under
+	# Sobre um portão em fundação, a primeira parede acima da verga se apoia nele.
+	var gate := _gate_under(index, edge)
+	if gate != null and gate.depth <= LEVEL_EPSILON and level == gate_first_level(gate.kind):
+		return gate
+	return null
+
+
+## O portão (no térreo) que ocupa esta borda, ou null.
+static func _gate_under(index: Index, edge: Vector3i) -> WoodGate:
+	return index.fences.get(edge_key(edge, 0)) as WoodGate
+
+
+## A altura da face de cima da verga, contada da base do portão.
+static func gate_top(kind: StringName) -> float:
+	var clear := GATE_GIANT_CLEAR_HEIGHT if kind == GATE_GIANT else GATE_CLEAR_HEIGHT
+	return clear + GATE_LINTEL_HEIGHT
+
+
+## O primeiro andar cuja parede passa da verga (médio: 1; gigante: 2).
+static func gate_first_level(kind: StringName) -> int:
+	return floori((gate_top(kind) + GATE_WALL_MIN - WALL_HEIGHT) / STOREY) + 1
+
+
+## Onde começa uma parede de andar de cima, contado da base dela: na saia (abaixo do pé) ou,
+## sobre um portão, na face de cima da verga (a parede fica cortada e fecha a fresta).
+static func wall_bottom(tree: SceneTree, edge: Vector3i, base_y: float) -> float:
+	var bottom := WALL_HEIGHT - STOREY
+	var gate := _gate_under(build_index(tree), edge)
+	if gate != null:
+		bottom = maxf(bottom, gate.base_y + gate_top(gate.kind) - base_y)
+	return minf(bottom, WALL_HEIGHT - GATE_WALL_MIN)
+
+
+## Porta ou cerca no andar de cima, ou parede sem nada acima da verga, taparia o vão do portão.
+static func _blocks_gate(kind: StringName, base_y: float, gate_base: float, gate_kind: StringName) -> bool:
+	var top := gate_base + gate_top(gate_kind)
+	if kind == WALL:
+		return base_y + WALL_HEIGHT < top + GATE_WALL_MIN - LEVEL_EPSILON
+	return base_y < top - LEVEL_EPSILON
+
+
+## A célula, neste andar, é o topo de um salão alto: sem teto logo abaixo, sem parede própria que
+## tenha ficado mais baixa (aí é casa comum) e com parede ou coluna empilhada sustentando.
+static func _is_open_hall(index: Index, cell: Vector2i, level: int) -> bool:
+	if level <= 0:
+		return false
+	if index.roofs.has(cell_key(cell, level - 1)):
+		return false
+	for edge in cell_edges(cell):
+		if index.edges.has(edge_key(edge, level - 1)) and not index.edges.has(edge_key(edge, level)):
+			return false
+	for corner in cell_corners(cell):
+		if index.columns.has(cell_key(corner, level)) and _piece_below(index, COLUMN, Vector3i.ZERO, corner, level) != null:
+			return true
+	for near in _cells_within(cell, SUPPORT_REACH):
+		for edge in cell_edges(near):
+			if index.edges.has(edge_key(edge, level)) and _piece_below(index, WALL, edge, Vector2i.ZERO, level) != null:
+				return true
+	# Sobre um portão não há parede empilhada: ele conta se o salão tem pilha por perto.
+	if _gate_support(index, cell, level) == null:
+		return false
+	for near in _cells_within(cell, HALL_SEARCH):
+		for edge in cell_edges(near):
+			if index.edges.has(edge_key(edge, level)) and _piece_below(index, WALL, edge, Vector2i.ZERO, level) != null:
+				return true
+	return false
+
+
+## O portão (sobre fundação) que sustenta o teto desta célula neste andar, ou null. O portão
+## sustenta os tetos que ficam ACIMA do vão dele (nunca o do térreo).
+static func _gate_support(index: Index, cell: Vector2i, level: int, ignored: Structure = null) -> Structure:
+	if level <= 0:
+		return null
+	var underside := level * STOREY + WALL_HEIGHT
+	for near in _cells_within(cell, SUPPORT_REACH):
+		for edge in cell_edges(near):
+			var gate := index.fences.get(edge_key(edge, 0)) as WoodGate
+			if gate == null or gate == ignored or gate.depth > LEVEL_EPSILON:
+				continue
+			var clear := GATE_GIANT_CLEAR_HEIGHT if gate.kind == GATE_GIANT else GATE_CLEAR_HEIGHT
+			if underside >= clear:
+				return gate
+	return null
+
+
+## A peça está no alto sem piso embaixo (parede ou coluna empilhada, teto de salão): quem a
+## desmonta está no chão, então a altura não conta na distância.
+static func is_raised(tree: SceneTree, piece: Structure) -> bool:
+	if piece.level <= 0:
+		return false
+	var index := build_index(tree)
+	match piece.kind:
+		WALL, DOOR:
+			return _piece_below(index, WALL, piece.edge, Vector2i.ZERO, piece.level) != null
+		COLUMN:
+			return _piece_below(index, COLUMN, Vector3i.ZERO, piece.cell, piece.level) != null
+		ROOF:
+			return _is_open_hall(index, piece.cell, piece.level)
+	return false
 
 
 static func _level_base(index: Index, kind: StringName, spot: Vector3, steps: int, level: int) -> float:
@@ -679,12 +851,18 @@ static func _level_base(index: Index, kind: StringName, spot: Vector3, steps: in
 					var wall: Structure = index.edges.get(edge_key(edge, level))
 					if wall != null:
 						return wall.base_y
+			var gate := _gate_support(index, cell, level)
+			if gate != null:
+				return gate.base_y + level * STOREY
 			return NAN
 		COLUMN:
 			var corner := corner_near(spot)
 			var column: Structure = index.columns.get(cell_key(corner, level))
 			if column != null:
 				return column.base_y
+			var under := _piece_below(index, COLUMN, Vector3i.ZERO, corner, level)
+			if under != null:
+				return under.base_y + (level - under.level) * STOREY
 			cells = corner_cells(corner)
 		_:
 			var edge := edge_near(spot, steps % 2)
@@ -694,6 +872,10 @@ static func _level_base(index: Index, kind: StringName, spot: Vector3, steps: in
 				piece = index.fences.get(key)
 			if piece != null:
 				return piece.base_y
+			if kind == WALL:
+				var under := _piece_below(index, WALL, edge, Vector2i.ZERO, level)
+				if under != null:
+					return under.base_y + (level - under.level) * STOREY
 			cells = edge_cells(edge)
 	for cell in cells:
 		var base := _support_base(index, cell, level)
@@ -767,6 +949,11 @@ static func _check_edge_piece(
 		var base := _support_base(index, cell, result.level)
 		if not is_nan(base):
 			heights.append(base)
+	if heights.is_empty() and result.kind == WALL:
+		# Parede sobre parede, sem piso entre elas: é assim que se levanta um salão alto.
+		var under := _piece_below(index, WALL, edge, Vector2i.ZERO, result.level)
+		if under != null:
+			heights.append(under.base_y + (result.level - under.level) * STOREY)
 	if heights.is_empty():
 		result.position.y = _ground_at(context, result.position, from_position.y)
 		result.reason = "NOTICE_STRUCT_NEEDS_FLOOR"
@@ -775,6 +962,14 @@ static func _check_edge_piece(
 		if heights.size() == 2 and absf(heights[1] - heights[0]) > LEVEL_EPSILON:
 			result.reason = "NOTICE_STRUCT_LEVEL"
 	_check_edge_free(index, result, edge)
+	_check_gate_opening(index, result, edge)
+
+
+## No andar de cima de um portão, nada pode descer no vão.
+static func _check_gate_opening(index: Index, result: Placement, edge: Vector3i) -> void:
+	var gate := _gate_under(index, edge)
+	if result.level > 0 and gate != null and _blocks_gate(result.kind, result.position.y, gate.base_y, gate.kind):
+		result.reason = "NOTICE_STRUCT_TAKEN"
 
 
 static func _check_edge_free(index: Index, result: Placement, edge: Vector3i) -> void:
@@ -812,6 +1007,9 @@ static func _check_roof(
 			var wall: Structure = index.edges.get(edge_key(edge, level))
 			if wall != null:
 				levels.append(wall.base_y)
+	var gate := _gate_support(index, cell, level)
+	if gate != null:
+		levels.append(gate.base_y + level * STOREY)
 	for neighbor in cell_neighbors(cell):
 		var roof: Structure = index.roofs.get(cell_key(neighbor, level))
 		if roof != null:
@@ -868,6 +1066,42 @@ static func has_roof_support(index: Index, cell: Vector2i, level: int = 0, ignor
 	for near in _cells_within(cell, SUPPORT_REACH):
 		if _has_edge_support(index, near, level, ignored):
 			return true
+	return _gate_support(index, cell, level, ignored) != null
+
+
+## O corpo de um dino, andando para `forward`, passa por baixo dos tetos à frente? `height` é a
+## altura dele (com o cavaleiro); `half_length` e `half_width`, a pegada. Quem já está sob um teto
+## baixo pode sair; escada não é barrada. Só consulta o índice pelas células (custo pequeno).
+static func has_headroom(
+	tree: SceneTree, at: Vector3, forward: Vector3, half_length: float, half_width: float, height: float
+) -> bool:
+	var index := build_index(tree)
+	if index.roofs.is_empty() or _is_under_low_roof(index, at, at.y, height):
+		return true
+	var front := at + forward * (half_length + HEADROOM_MARGIN)
+	var side := Vector3(-forward.z, 0.0, forward.x) * half_width
+	var points: Array[Vector3] = [at, at + forward * (half_length * 0.5), front, front + side, front - side]
+	if not index.stair_cells.is_empty():
+		for point in points:
+			for level in index.top_level + 1:
+				if index.stair_cells.has(cell_key(cell_of(point), level)):
+					return true
+	for point in points:
+		if _is_under_low_roof(index, point, at.y, height):
+			return false
+	return true
+
+
+## Há, sobre este ponto, um teto cuja face de baixo está acima dos pés mas abaixo da altura?
+static func _is_under_low_roof(index: Index, point: Vector3, feet_y: float, height: float) -> bool:
+	var cell := cell_of(point)
+	for level in index.top_level + 1:
+		var roof: Structure = index.roofs.get(cell_key(cell, level))
+		if roof == null:
+			continue
+		var clearance := roof.base_y + WALL_HEIGHT - feet_y
+		if clearance > DECK_UNDERFOOT and clearance < height:
+			return true
 	return false
 
 
@@ -889,6 +1123,7 @@ static func _check_fence(
 			var base := _support_base(index, cell, result.level)
 			if not is_nan(base):
 				result.position.y = base
+				_check_gate_opening(index, result, edge)
 				return
 		result.reason = "NOTICE_STRUCT_NEEDS_FLOOR"
 		return
@@ -918,6 +1153,17 @@ static func _check_gate(
 		if not result.is_ok():
 			return
 	_fit_to_ground(context, index, result, edges, from_position)
+	if not result.is_ok():
+		return
+	# Parede já de pé no andar de cima é cortada pela verga; a que ficaria dentro do vão barra.
+	for edge in edges:
+		for level in range(1, index.top_level + 1):
+			var above: Structure = index.edges.get(edge_key(edge, level))
+			if above == null:
+				above = index.fences.get(edge_key(edge, level))
+			if above != null and _blocks_gate(above.kind, above.base_y, result.position.y, kind):
+				result.reason = "NOTICE_STRUCT_TAKEN"
+				return
 
 
 ## Põe cerca ou portão sobre o que há embaixo das bordas: sobre fundação apoia no topo dela
@@ -994,6 +1240,10 @@ static func _check_column(
 		elif absf(level - base) > LEVEL_EPSILON:
 			result.reason = "NOTICE_STRUCT_LEVEL"
 			return
+	if is_nan(level):
+		var under := _piece_below(index, COLUMN, Vector3i.ZERO, corner, result.level)
+		if under != null:
+			level = under.base_y + STOREY
 	if is_nan(level):
 		result.reason = "NOTICE_STRUCT_NEEDS_FLOOR"
 		return
@@ -1145,9 +1395,46 @@ static func check_dismantle(tree: SceneTree, piece: Structure) -> String:
 			if piece.is_walkable() and _holds_something(index, piece, piece.level + 1):
 				return "NOTICE_STRUCT_REMOVE_ABOVE"
 		WALL, DOOR, COLUMN:
+			if _holds_stacked(index, piece):
+				return "NOTICE_STRUCT_REMOVE_WALL_ABOVE"
+			if _would_orphan_roof(index, piece):
+				return "NOTICE_STRUCT_REMOVE_ROOF"
+		GATE, GATE_GIANT:
+			if _holds_wall_over_gate(index, piece):
+				return "NOTICE_STRUCT_REMOVE_WALL_ABOVE"
 			if _would_orphan_roof(index, piece):
 				return "NOTICE_STRUCT_REMOVE_ROOF"
 	return ""
+
+
+## Há parede sobre a verga deste portão que ficaria no ar (sem piso no andar dela)?
+static func _holds_wall_over_gate(index: Index, piece: Structure) -> bool:
+	var level := gate_first_level(piece.kind)
+	for edge in gate_edges(piece.kind, piece.edge):
+		if not index.edges.has(edge_key(edge, level)):
+			continue
+		var held := false
+		for cell in edge_cells(edge):
+			held = held or not is_nan(_support_base(index, cell, level))
+		if not held:
+			return true
+	return false
+
+
+## Há parede ou coluna empilhada em cima desta que ficaria no ar (sem piso no andar dela)?
+static func _holds_stacked(index: Index, piece: Structure) -> bool:
+	var level := piece.level + 1
+	var is_column := piece.kind == COLUMN
+	var above: Structure = (
+		index.columns.get(cell_key(piece.cell, level)) if is_column
+		else index.edges.get(edge_key(piece.edge, level))
+	)
+	if above == null:
+		return false
+	for cell in (corner_cells(piece.cell) if is_column else edge_cells(piece.edge)):
+		if not is_nan(_support_base(index, cell, level)):
+			return false
+	return true
 
 
 ## Alguma peça do andar `level` depende deste piso (fundação ou teto)? Parede, porta, cerca e
@@ -1186,18 +1473,25 @@ static func _holds_something(index: Index, piece: Structure, level: int) -> bool
 static func _would_orphan_roof(index: Index, piece: Structure) -> bool:
 	var seen: Dictionary[Vector2i, bool] = {}
 	var touched: Array[Vector2i] = []
+	var levels: Array = [piece.level]
 	if piece.kind == COLUMN:
 		touched = corner_cells(piece.cell)
+	elif gate_span(piece.kind) > 0:
+		for edge in gate_edges(piece.kind, piece.edge):
+			touched.append_array(edge_cells(edge))
+		# O portão fica no térreo e sustenta tetos de andares acima.
+		levels = range(1, index.top_level + 1)
 	else:
 		touched = edge_cells(piece.edge)
-	var level := piece.level
-	for cell in touched:
-		for near in _cells_within(cell, SUPPORT_REACH):
-			if seen.has(near) or not index.roofs.has(cell_key(near, level)):
-				continue
-			seen[near] = true
-			if has_roof_support(index, near, level) and not has_roof_support(index, near, level, piece):
-				return true
+	for level: int in levels:
+		seen.clear()
+		for cell in touched:
+			for near in _cells_within(cell, SUPPORT_REACH):
+				if seen.has(near) or not index.roofs.has(cell_key(near, level)):
+					continue
+				seen[near] = true
+				if has_roof_support(index, near, level) and not has_roof_support(index, near, level, piece):
+					return true
 	return false
 
 

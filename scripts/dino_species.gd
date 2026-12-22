@@ -162,6 +162,12 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 ## Segundos até o selvagem morto ser reposto, contados de quando o corpo some. 0 = não repõe.
 @export var respawn_seconds: float = 0.0
 
+@export_group("Porte")
+## Altura do chão ao ponto mais alto do modelo adulto, em metros. Decide se o dino passa por
+## baixo de um teto (0 = o dobro de `body_radius`).
+@export var body_height: float = 0.0
+
+
 @export_group("Montaria")
 @export var is_rideable: bool = false
 ## A sela da espécie. Sem ela (null), o dino não usa sela e portanto não é montado.

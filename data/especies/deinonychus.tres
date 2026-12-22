@@ -17,6 +17,7 @@ name_key = "SPECIES_DEINONYCHUS"
 model = ExtResource("2_frb2l")
 model_scale = 0.261
 animation_prefix = "Armature|Velociraptor_"
+body_height = 1.6
 body_radius = 0.45
 body_length = 2.0
 max_health = 80.0
