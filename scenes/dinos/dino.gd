@@ -86,6 +86,10 @@ const CORPSE_MAX_HEIGHT: float = 0.9
 const DETOURS: Array[float] = [0.0, 35.0, -35.0, 70.0, -70.0, 110.0, -110.0, 180.0]
 ## Grupo com todos os seres vivos que podem virar presa.
 const BEINGS_GROUP: StringName = &"beings"
+## Estados calmos: longe de todo jogador, o dino só pensa a 4 Hz neles (DinoLod).
+const CALM_STATES: Array[State] = [State.IDLE, State.WANDER, State.FOLLOW, State.STAY, State.WORK, State.FORAGE, State.EAT, State.UNCONSCIOUS, State.MATE]
+## Estados em que o fim da animação conta para a regra: sem passo reduzido.
+const EXACT_ANIMATION_STATES: Array[State] = [State.ATTACK, State.MOUNTED, State.DEAD]
 ## Quadros seguidos em que um dino parado no chão não precisa do move_and_slide.
 const REST_SKIP_TICKS: int = 9
 ## Segundos entre uma procura por presas e outra.
@@ -287,6 +291,17 @@ var _shown_speed: float = 0.0
 var _nameplate_tamed: bool = false
 ## Quadros seguidos parado no chão (veja _can_skip_slide).
 var _rest_ticks: int = 0
+## LOD (DinoLod). Animação: passo atual (0 = a cada quadro), tempo acumulado e quando reavaliar.
+var _anim_step: float = 0.0
+var _anim_accum: float = 0.0
+var _anim_eval_left: float = 0.0
+var _lod_visual: bool = false
+## IA (só no host): longe de todo jogador, pensa a 4 Hz com o tempo acumulado.
+var _ai_far: bool = false
+var _ai_eval_left: float = 0.0
+var _ai_accum: float = 0.0
+## Alterna os quadros de física de quem está longe e em movimento (move_and_slide a 30 Hz).
+var _far_slide_skip: bool = false
 @onready var _wounds: Wounds = $Wounds
 @onready var carcass: Carcass = $Carcass
 @onready var _state_sync: MultiplayerSynchronizer = $StateSync
@@ -336,6 +351,7 @@ func _ready() -> void:
 	taming.tamed.connect(_on_tamed)
 	taming.changed.connect(_on_taming_changed)
 	health.damaged.connect(_on_damaged)
+	health.fatal_hit.connect(_on_fatal_hit)
 	health.died.connect(_on_died)
 	carcass.rotted.connect(_on_carcass_rotted)
 	health.damaged.connect(breeding.on_damaged)
@@ -359,7 +375,8 @@ func _ready() -> void:
 
 
 ## Só o visual: a sela segue o corpo animado.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_update_animation_lod(delta)
 	_update_saddle_pose()
 
 
@@ -369,6 +386,9 @@ func _physics_process(delta: float) -> void:
 		NetMotion.follow_position(self, net_position, delta)
 		NetMotion.follow_yaw(self, net_yaw, delta)
 		return
+	if _update_ai_lod(delta):
+		return
+	delta = _take_ai_delta(delta)
 	if taming.is_tamed() and not health.is_dead():
 		_process_hunger(delta)
 		_process_growth(delta)
@@ -415,6 +435,96 @@ func _physics_process(delta: float) -> void:
 		return
 	move_and_slide()
 	_publish_motion()
+	defender.update_cell()
+
+
+## Longe de todo jogador (DinoLod.AI_FAR_RANGE) e fazendo algo calmo, o dino só pensa a cada
+## AI_THINK_STEP, com o tempo acumulado (fome, crescimento e relógios continuam certos). Nos
+## quadros entre um pensamento e outro só a física roda, a 30 Hz se ele anda. Devolve true
+## se este quadro é só de física (e já foi tratado).
+func _update_ai_lod(delta: float) -> bool:
+	_ai_eval_left -= delta
+	if _ai_eval_left <= 0.0:
+		_ai_eval_left = DinoLod.AI_EVAL_SECONDS * randf_range(0.75, 1.25)
+		_ai_far = DinoLod.is_far_from_players(get_tree(), global_position, _is_dedicated_server())
+	if not DinoLod.enabled or not _ai_far or not _state in CALM_STATES:
+		return false
+	_ai_accum += delta
+	if _ai_accum >= DinoLod.AI_THINK_STEP:
+		return false
+	_physics_only(delta)
+	return true
+
+
+## O tempo que o pensamento deste quadro cobre: o do quadro, ou o acumulado de quem estava longe.
+func _take_ai_delta(delta: float) -> float:
+	if _ai_accum <= 0.0:
+		return delta
+	var total := maxf(_ai_accum, delta)
+	_ai_accum = 0.0
+	return total
+
+
+## Quadro sem pensar: gravidade e movimento. Parado no chão pula (_can_skip_slide); andando,
+## faz o move_and_slide a cada 2 quadros com a velocidade dobrada (30 Hz, mesmo deslocamento).
+func _physics_only(delta: float) -> void:
+	if not is_on_floor():
+		velocity += get_gravity() * delta
+	if _can_skip_slide():
+		return
+	_far_slide_skip = not _far_slide_skip
+	if _far_slide_skip:
+		return
+	var kept := velocity
+	velocity *= 2.0
+	move_and_slide()
+	velocity = Vector3(kept.x, velocity.y * 0.5, kept.z) if is_on_floor() else velocity * 0.5
+	_publish_motion()
+	defender.update_cell()
+
+
+## Animação com passo reduzido (DinoLod): o AnimationPlayer passa a ser avançado à mão, em
+## passos maiores com o tempo acumulado, então o fim do clipe chega com no máximo um passo
+## de atraso. Quem depende do fim exato (golpe, morte, montado) volta ao quadro a quadro.
+func _update_animation_lod(delta: float) -> void:
+	if not _lod_visual:
+		return
+	_anim_eval_left -= delta
+	if _anim_eval_left <= 0.0:
+		_anim_eval_left = DinoLod.ANIM_EVAL_SECONDS * randf_range(0.75, 1.25)
+		_set_animation_step(_wanted_animation_step())
+	if _anim_step > 0.0:
+		_anim_accum += delta
+		if _anim_accum >= _anim_step:
+			_animation.advance(_anim_accum)
+			_anim_accum = 0.0
+
+
+func _wanted_animation_step() -> float:
+	if not DinoLod.enabled or _state in EXACT_ANIMATION_STATES:
+		return 0.0
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return 0.0
+	var distance := camera.global_position.distance_to(global_position)
+	if distance <= DinoLod.ANIM_ALWAYS_RANGE:
+		return 0.0
+	var top := global_position + Vector3.UP * species.get_nameplate_height() * _shown_scale
+	var on_screen := camera.is_position_in_frustum(global_position) or camera.is_position_in_frustum(top)
+	return DinoLod.animation_step(distance, on_screen)
+
+
+func _set_animation_step(step: float) -> void:
+	if is_equal_approx(step, _anim_step):
+		return
+	_anim_step = step
+	if step > 0.0:
+		_animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		return
+	_animation.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	if _anim_accum > 0.0:
+		_animation.advance(_anim_accum)
+	_anim_accum = 0.0
 
 
 ## Parado no chão (sem velocidade) não há o que mover: o move_and_slide só confere o chão e
@@ -1412,6 +1522,8 @@ func _enter(state: State) -> void:
 		# O posto de "ficar" é onde a ordem foi dada; voltar da colheita não o desloca.
 		if state == State.STAY and previous != State.FORAGE:
 			forager.post = global_position
+	if state in EXACT_ANIMATION_STATES and _animation != null:
+		_set_animation_step(0.0)
 	match state:
 		State.STAY, State.MATE:
 			_play("Idle")
@@ -1560,6 +1672,9 @@ func _setup_model() -> void:
 	DinoHorns.attach(model, _skeleton, species)
 	if _is_dedicated_server():
 		_keep_only_animation_timing()
+	else:
+		_lod_visual = true
+		_anim_eval_left = randf() * DinoLod.ANIM_EVAL_SECONDS
 	for action: String in ["Idle", "Walk", "Run"]:
 		_animation.get_animation(species.animation_prefix + action).loop_mode = Animation.LOOP_LINEAR
 	_refresh_saddle()
@@ -1774,6 +1889,12 @@ func _on_damaged(source: Node3D) -> void:
 	# Um dino domado se defende de outros dinos, nunca do jogador.
 	elif source is Dino or (source is Player and not taming.is_tamed()):
 		_react_to(source)
+
+
+## Um golpe matou de uma vez: `damaged` não saiu, mas os defensores do dono ainda entram na briga.
+func _on_fatal_hit(source: Node3D) -> void:
+	if taming.is_tamed() and source is Dino:
+		Defender.report_hurt(self, source)
 
 
 func _on_knocked_out() -> void:

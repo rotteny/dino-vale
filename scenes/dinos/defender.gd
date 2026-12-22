@@ -6,9 +6,10 @@ extends Node
 ## HELP_RADIUS dele, e desiste se a briga o leva além de LEAVE_RADIUS do dono (seguindo) ou do
 ## ponto onde ficou (em "ficar"). O passivo nunca entra em briga, nem revida.
 ##
-## Sem varredura por quadro: quem apanha avisa (report_hurt) e só aí se percorrem os dinos
-## domados, uma vez por golpe. Não há teto de dinos. A decisão é só de quem hospeda; o dono
-## troca o modo por RPC e o host confere quem pediu.
+## Sem varredura por quadro: quem apanha (ou morre de um golpe) avisa (report_hurt) e só aí se
+## olham os dinos domados, e só os das células vizinhas de uma grade de CELL_SIZE m mantida pelos
+## próprios domados, então o custo não cresce com o total. Não há teto de dinos. A decisão é só
+## de quem hospeda; o dono troca o modo por RPC e o host confere quem pediu.
 
 enum Mode { PASSIVE, DEFENDER }
 
@@ -25,6 +26,12 @@ const RETURN_TIMEOUT: float = 30.0
 ## Grupo de todos os dinos domados (só no host): onde o aviso de golpe procura defensores.
 const GROUP: StringName = &"tamed_dinos"
 const NODE_NAME: String = "Defender"
+## Lado de cada célula da grade, em metros. Maior que HELP_RADIUS: as 3x3 células em volta da
+## vítima cobrem todo defensor a até HELP_RADIUS dela.
+const CELL_SIZE: float = 16.0
+
+## Grade dos domados (só no host): célula -> {id da instância: dino}.
+static var _cells: Dictionary[Vector2i, Dictionary] = {}
 
 var dino: Dino
 
@@ -32,6 +39,8 @@ var _anchor: Vector3 = Vector3.ZERO
 var _has_anchor: bool = false
 var _is_fighting: bool = false
 var _return_left: float = 0.0
+var _cell: Vector2i = Vector2i.ZERO
+var _in_grid: bool = false
 
 
 static func create() -> Defender:
@@ -64,20 +73,70 @@ static func sanitize_mode(value: Variant) -> int:
 static func report_hurt(victim: Node3D, attacker: Node3D) -> void:
 	if victim == null or not attacker is Dino or not victim.is_inside_tree():
 		return
-	for node: Node in victim.get_tree().get_nodes_in_group(GROUP):
-		var defender := node as Dino
-		# Quem apanha ele mesmo já revida por conta própria (Dino._on_damaged).
-		# Só defensor entra na conta; a checagem barata vem antes da chamada (200 domados = 1,6 ms por golpe).
-		if defender != null and defender != victim and defender.behavior == Mode.DEFENDER and defender.defender != null:
-			defender.defender.consider(victim, attacker as Dino)
+	# Só as 3x3 células em volta da vítima: o custo não depende de quantos domados existem.
+	var center := _cell_of(victim.global_position)
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			var bucket: Dictionary = _cells.get(Vector2i(center.x + dx, center.y + dz), {})
+			for member: Variant in bucket.values():
+				var defender := member as Dino
+				# Quem apanha ele mesmo já revida por conta própria (Dino._on_damaged).
+				if defender != null and is_instance_valid(defender) and defender != victim \
+						and defender.behavior == Mode.DEFENDER and defender.defender != null:
+					defender.defender.consider(victim, attacker as Dino)
 
 
-## Só no host: mantém o dino no grupo de domados (a placa e o save mudam o dono).
+static func _cell_of(point: Vector3) -> Vector2i:
+	return Vector2i(floori(point.x / CELL_SIZE), floori(point.z / CELL_SIZE))
+
+
+## Quantos domados a grade guarda (para teste e medição).
+static func grid_size() -> int:
+	var total := 0
+	for bucket: Dictionary in _cells.values():
+		total += bucket.size()
+	return total
+
+
+## Só no host: mantém o dino no grupo de domados e na grade (a placa e o save mudam o dono).
 func refresh_membership() -> void:
 	if dino.taming.is_tamed():
 		dino.add_to_group(GROUP)
+		_enter_grid()
 	else:
 		dino.remove_from_group(GROUP)
+		_leave_grid()
+
+
+## Chamado pelo dino depois de andar: troca de célula se cruzou a divisa (só 2 contas por quadro).
+func update_cell() -> void:
+	if _in_grid and _cell_of(dino.global_position) != _cell:
+		_leave_grid()
+		_enter_grid()
+
+
+func _enter_grid() -> void:
+	if _in_grid or not dino.is_inside_tree():
+		return
+	_cell = _cell_of(dino.global_position)
+	var bucket: Dictionary = _cells.get(_cell, {})
+	bucket[dino.get_instance_id()] = dino
+	_cells[_cell] = bucket
+	_in_grid = true
+
+
+func _leave_grid() -> void:
+	if not _in_grid:
+		return
+	_in_grid = false
+	var bucket: Dictionary = _cells.get(_cell, {})
+	bucket.erase(dino.get_instance_id())
+	if bucket.is_empty():
+		_cells.erase(_cell)
+
+
+func _exit_tree() -> void:
+	_leave_grid()
 
 
 ## Este ser é aliado do dino. O jogo é cooperativo (sem luta entre jogadores): todo

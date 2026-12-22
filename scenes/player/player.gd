@@ -128,6 +128,7 @@ func _ready() -> void:
 	health.caps_dino_hits = true
 	health.changed.connect(_on_health_for_cursor)
 	health.damaged.connect(_report_hurt)
+	health.fatal_hit.connect(_report_hurt)
 	net_position = global_position
 	_name_label.text = player_name
 	_name_label.visible = not is_multiplayer_authority()
