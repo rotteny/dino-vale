@@ -16,5 +16,5 @@ food_value = 12.0
 weight = 0.25
 world_mesh = SubResource("Mesh_item")
 player_food = 5.0
-spoil_epoch_seconds = 2400.0
+spoil_epoch_seconds = 1200.0
 spoils_into = ExtResource("9_rot")
