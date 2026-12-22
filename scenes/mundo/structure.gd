@@ -12,7 +12,7 @@ extends StaticBody3D
 ## Parte da vida que a peça ferida devolve em ingredientes ao sair do lugar.
 const REFUND_RATIO: float = 0.4
 
-## Qual peça é: "floor", "wall", "door" ou "roof".
+## Qual peça é: "floor", "wall", "door", "roof", "fence", "gate" ou "column".
 @export var kind: StringName = &"floor"
 ## Id do kit que gerou a peça (volta ao inventário ao desmontar). Id, e não o item,
 ## porque o kit aponta para esta cena e a referência dupla não carregaria.
@@ -37,7 +37,7 @@ func _enter_tree() -> void:
 	base_y = position.y
 	locate_on_grid()
 	add_to_group(StructureRules.GROUP)
-	StructureRules.invalidate_index()
+	StructureRules.index_add(self)
 	_queue_notify(global_position)
 	# Com vida zerada de fábrica, quem hospeda enche. Quem recebe já tem o valor do spawn.
 	if health <= 0.0:
@@ -55,9 +55,9 @@ func is_foundation() -> bool:
 	return kind == StringName("floor")
 
 
-## Verdadeiro para a peça que bloqueia o passo (parede e porta).
+## Verdadeiro para a peça que bloqueia o passo (parede, porta, cerca, portão e coluna).
 func is_barrier() -> bool:
-	return kind == StringName("wall") or kind == StringName("door")
+	return kind in [&"wall", &"door", &"fence", &"gate", &"column"]
 
 
 ## Quanto da peça volta ao jogador quando ela sai do lugar (desmonte ou melhoria):
@@ -79,6 +79,12 @@ func get_refund() -> Dictionary[ItemData, int]:
 		if amount > 0:
 			refund[ingredient] = amount
 	return refund
+
+
+## A fundação e as peças que descem até o terreno recebem aqui a profundidade do corpo (vem do
+## pedido validado pelo host ou do save). As outras ignoram.
+func apply_depth(_value: float) -> void:
+	pass
 
 
 ## O que a peça nova herda quando esta é melhorada no lugar (no formato do save):
@@ -113,7 +119,7 @@ func load_save_data(data: Dictionary) -> void:
 
 
 func _exit_tree() -> void:
-	StructureRules.invalidate_index()
+	StructureRules.index_remove(self)
 	if is_inside_tree():
 		_queue_notify(global_position)
 
@@ -144,17 +150,24 @@ static func _flush_notify(tree: SceneTree) -> void:
 	var points := _changed_points
 	_changed_points = PackedVector3Array()
 	if is_instance_valid(tree):
-		tree.call_group(StructureRules.GROUP, "on_pieces_changed", points)
+		tree.call_group(StructureRules.LISTENER_GROUP, "on_pieces_changed", points)
 
 
 ## Descobre a célula ou a borda a partir da posição e do giro. Público porque o mundo
 ## precisa do nome da peça (que vem da grade) antes de ela entrar na árvore.
 func locate_on_grid() -> void:
-	if is_barrier():
-		var axis := StructureRules.yaw_steps(kind, rotation.y) % 2
-		edge = StructureRules.edge_near(position, axis)
-	else:
-		cell = StructureRules.cell_of(position)
+	var axis := StructureRules.yaw_steps(kind, rotation.y) % 2
+	match kind:
+		StructureRules.COLUMN:
+			# O canto da grade que a coluna ocupa (guardado em `cell`).
+			cell = StructureRules.corner_near(position)
+		StructureRules.GATE:
+			# O portão fica no canto entre as duas bordas; `edge` é a de menor coordenada.
+			edge = StructureRules.gate_edge_from_center(position, axis)
+		StructureRules.WALL, StructureRules.DOOR, StructureRules.FENCE:
+			edge = StructureRules.edge_near(position, axis)
+		_:
+			cell = StructureRules.cell_of(position)
 
 
 ## Esconde ou mostra o desenho da peça neste computador (o teto some sobre quem está

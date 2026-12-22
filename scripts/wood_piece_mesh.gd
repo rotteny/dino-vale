@@ -8,7 +8,7 @@ extends PieceMeshBase
 ## As peças vizinhas se encontram em vigas (postes) idênticas, então as junções não
 ## brigam em profundidade (z-fighting). Medidas em metros, na célula de 2 m.
 
-enum Part { FLOOR, WALL, DOOR_FRAME, DOOR_LEAF, ROOF, BED }
+enum Part { FLOOR, WALL, DOOR_FRAME, DOOR_LEAF, ROOF, BED, FENCE, GATE_FRAME, GATE_LEAF, COLUMN }
 
 const PLANKS: Array[Color] = [
 	Color(0.50, 0.33, 0.18), Color(0.44, 0.29, 0.16), Color(0.56, 0.38, 0.22),
@@ -26,6 +26,12 @@ const POST: float = 0.2
 const PLANK_WIDTH: float = 0.2
 ## Espessura da tábua na parede (a peça tem 0,2 m; a tábua deixa uma folga).
 const WALL_PLANK_DEPTH: float = 0.15
+## Cerca, portão e coluna (iguais aos de StructureRules, repetidos pelo mesmo motivo).
+const FENCE_HEIGHT: float = 1.6
+const GATE_CLEAR_HEIGHT: float = 4.2
+const GATE_LEAF_HEIGHT: float = 2.4
+const COLUMN_SIZE: float = 0.3
+const COLUMN_HEIGHT: float = 2.4
 
 @export var part: Part = Part.FLOOR:
 	set(value):
@@ -133,6 +139,58 @@ func _build_door_leaf() -> void:
 		for side in [-1.0, 1.0]:
 			_box(Vector3(0.6, y, 0.055 * side), Vector3(1.1, 0.12, 0.03), BEAM)
 	_box(Vector3(1.04, 0.95, 0.07), Vector3(0.05, 0.16, 0.05), BEAM)
+
+func _build_fence() -> void:
+	# Postes nas pontas (iguais nos vizinhos), duas travessas e estacas em pé. O corpo
+	# desce `depth` abaixo da cota, para cobrir o desnível do terreno sem fresta.
+	var top := FENCE_HEIGHT
+	for x in [-1.0, 1.0]:
+		_box(Vector3(x, (top - depth) / 2.0, 0.0), Vector3(0.16, top + depth, 0.16), BEAM)
+	for y in [0.4, 1.1]:
+		_box(Vector3(0.0, y, 0.0), Vector3(1.84, 0.1, 0.15), BEAM)
+	var count := 8
+	var step := 1.8 / count
+	for i in count:
+		var x := -0.9 + step * (i + 0.5)
+		var height := top - 0.1 + depth
+		_box(Vector3(x, (top - 0.1 - depth) / 2.0, 0.0), Vector3(step - 0.03, height, 0.07), PLANKS[i % 3])
+
+
+func _build_gate_frame() -> void:
+	# Dois esteios altos e a verga a 4,2 m do chão (o vão livre dos grandes), com mãos-francesas.
+	var height := GATE_CLEAR_HEIGHT + 0.2
+	for x in [-1.9, 1.9]:
+		_box(Vector3(x, (height - depth) / 2.0, 0.0), Vector3(0.2, height + depth, 0.24), BEAM)
+		_box(Vector3(x, 0.45, 0.0), Vector3(0.26, 0.5, 0.3), PLANKS[0])
+	_box(Vector3(0.0, GATE_CLEAR_HEIGHT + 0.1, 0.0), Vector3(SIDE * 2.0, 0.2, 0.24), BEAM)
+	for x in [-1.0, 1.0]:
+		_box(Vector3(x * 1.55, GATE_CLEAR_HEIGHT - 0.25, 0.0), Vector3(0.5, 0.12, 0.14), BEAM)
+
+
+func _build_gate_leaf() -> void:
+	# A folha parte da dobradiça (x = 0) e vai até x = 1,8. O corpo desce `depth`.
+	var top := GATE_LEAF_HEIGHT
+	var length := 1.8
+	for x in [0.05, length - 0.05]:
+		_box(Vector3(x, (top - depth) / 2.0, 0.0), Vector3(0.1, top + depth, 0.12), BEAM)
+	for y in [0.4, top - 0.4]:
+		_box(Vector3(length / 2.0, y, 0.0), Vector3(length - 0.1, 0.12, 0.14), BEAM)
+	var count := 8
+	var step := (length - 0.2) / count
+	for i in count:
+		var x := 0.1 + step * (i + 0.5)
+		_box(Vector3(x, (top - 0.05 - depth) / 2.0, 0.0), Vector3(step - 0.02, top - 0.05 + depth, 0.07), PLANKS[i % 3])
+
+
+func _build_column() -> void:
+	# Fuste de madeira com base e capitel mais largos, e duas cintas escuras.
+	var size := COLUMN_SIZE
+	_box(Vector3(0.0, COLUMN_HEIGHT / 2.0, 0.0), Vector3(size, COLUMN_HEIGHT, size), PLANKS[1])
+	_box(Vector3(0.0, 0.1, 0.0), Vector3(size + 0.1, 0.2, size + 0.1), BEAM)
+	_box(Vector3(0.0, COLUMN_HEIGHT - 0.1, 0.0), Vector3(size + 0.1, 0.2, size + 0.1), BEAM)
+	for y in [0.8, 1.6]:
+		_box(Vector3(0.0, y, 0.0), Vector3(size + 0.04, 0.08, size + 0.04), BEAM)
+
 
 
 func _build_roof() -> void:

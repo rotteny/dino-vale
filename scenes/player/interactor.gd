@@ -75,8 +75,9 @@ func _find_nearest() -> Interactable:
 	var nearest: Interactable = null
 	var nearest_distance := INF
 	for area in get_overlapping_areas():
-		# Um item recém-coletado ainda existe até o fim do quadro.
-		if not area is Interactable or area.is_queued_for_deletion():
+		# Um item recém-coletado ainda existe até o fim do quadro, e a área de uma peça desmontada
+		# já saiu da árvore (a peça é tirada na hora e liberada depois).
+		if not area is Interactable or area.is_queued_for_deletion() or not area.is_inside_tree():
 			continue
 		var distance := global_position.distance_squared_to(area.global_position)
 		if distance < nearest_distance:

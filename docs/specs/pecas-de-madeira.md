@@ -216,3 +216,23 @@ Ordem: 1 a 4 não dependem da etapa B; 5 e 6 pedem o `Index` ampliado; 7 é o ma
 1. **Dinos sobem escadas.** É essencial para acessarem locais altos e pisos suspensos (seção 7).
 2. **Sim:** selas de Trike e Stego usam tábua e exigem a serraria; a do Parasauro segue sem tábua.
 3. **Sem limite de altura.** O que impede torre absurda é só a regra de apoio (seção 7, regra 3).
+
+## 16. Estado dos blocos 5 e 6 (implementado, 2026-12-21)
+
+Feito: cerca, portão e coluna (cenas `wood_fence`, `wood_gate`, `wood_column`; receitas na bancada com os custos da seção 2: cerca 4 tábuas + 2 fibra rende 2, portão 8 + 4, coluna 3 tábuas + 1 pedra); regra de apoio do teto por distância (`SUPPORT_REACH` = 1); desmonte recusado quando deixaria teto, coluna, cerca ou portão sem apoio. Onde difere ou acrescenta ao texto acima:
+- O portão fechado tem folhas de 2,4 m (como a parede); acima delas, entre os esteios de 4,4 m, só a verga a 4,2 m. Aberto, as folhas ficam sem colisão (como a porta) e giram 95 graus.
+- Portão metade sobre fundação e metade no terreno é recusado ("O portão não pode ficar metade sobre a fundação"); sobre fundação as bordas precisam ter a mesma cota.
+- Portão e cerca não avisam "Seu dino está lá dentro" (como a spec manda) e qualquer jogador abre e fecha, como a porta hoje (não há dono nem aliado na porta).
+- O teto deixa de ser apoiado por outro teto vizinho (regra antiga da palha): só parede, porta ou coluna. Nada instalado é revalidado.
+- Fica para jogar: critério 12 (20 dinos seguindo pelo portão sem travar). Sem pathfinding, um dino que chega ao portão desalinhado (mais de ~1 m do centro) pode ficar preso no canto da cerca (medido: Stego a 2,1 m do centro do vão, parado para sempre): o raio de visão do dino não considera a largura do corpo.
+
+## 17. Dois tamanhos de portão (autor, 2026-12-22)
+
+"Precisamos de 2 tamanhos de portões: medianos, que passam dinossauros médios como Stegos e Trikes, e gigantes, que passam qualquer tamanho de dino, como Brontos e Rex."
+
+| Portão | Bordas | Vão (largura × altura) | Passa | Base da medida |
+|---|---|---|---|---|
+| **Médio** (o atual) | 2 (4 m) | 3,6 × 4,2 m | Trike 3,1, Stego 3,2, Parasauro 3,7, Carno, Nychus, Comp | alturas medidas na seção 1 |
+| **Gigante** | 3 (6 m) | 5,6 × 7,0 m | qualquer dino, inclusive Bronto (corpo físico em pé: pegada 2,4 m de raio = 4,8 m, altura 5 m) e Rex (dorso 3,9 m, cabeça ~5 m), com cavaleiro | `para-rex-bronto.md`, tabela de tamanhos e 7.2 |
+
+Proposta minha (a confirmar jogando): portão gigante custa 20 tábuas + 8 fibra + 4 pedra, vida 400, uma receita na bancada; o pescoço do Bronto é só visual e pode passar acima da verga. Paredes atuais são mais baixas que 7 m: o portão gigante fica com a verga acima delas (como portões de fortaleza); a parede alta fica para depois, se o autor quiser.
