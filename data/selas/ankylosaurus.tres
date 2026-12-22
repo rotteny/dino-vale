@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="SaddleData" format=3]
+
+[ext_resource type="Script" path="res://scripts/saddle_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/saddle_level.gd" id="2_level"]
+[ext_resource type="Resource" path="res://data/itens/saddle_ankylosaurus.tres" id="3_item"]
+[ext_resource type="Resource" path="res://data/itens/saddle_ankylosaurus_2.tres" id="4_item2"]
+[ext_resource type="Resource" path="res://data/itens/saddle_ankylosaurus_3.tres" id="5_item3"]
+
+[sub_resource type="Resource" id="Level_1"]
+script = ExtResource("2_level")
+name_key = "SADDLE_LEVEL_1"
+item = ExtResource("3_item")
+damage_reduction = 0.1
+
+[sub_resource type="Resource" id="Level_2"]
+script = ExtResource("2_level")
+name_key = "SADDLE_LEVEL_2"
+item = ExtResource("4_item2")
+damage_reduction = 0.2
+
+[sub_resource type="Resource" id="Level_3"]
+script = ExtResource("2_level")
+name_key = "SADDLE_LEVEL_3"
+item = ExtResource("5_item3")
+damage_reduction = 0.3
+
+[resource]
+script = ExtResource("1_data")
+levels = Array[ExtResource("2_level")]([SubResource("Level_1"), SubResource("Level_2"), SubResource("Level_3")])

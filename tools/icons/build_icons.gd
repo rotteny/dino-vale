@@ -345,6 +345,10 @@ func _icon_egg_brontosaurus() -> void:
 	_fertile_egg(&"brontosaurus")
 
 
+func _icon_egg_ankylosaurus() -> void:
+	_fertile_egg(&"ankylosaurus")
+
+
 # --- Comida ---
 
 func _icon_red_berry() -> void:
@@ -597,6 +601,23 @@ func _icon_saddle_carnotaurus() -> void:
 	_saddle(Color("8c332a"))
 	c.group(c.path([28, 27, 22, 19, 19, 7], 6.0), BONE)
 	c.group(c.path([37, 27, 43, 19, 46, 7], 6.0), BONE)
+
+
+func _icon_saddle_ankylosaurus() -> void:
+	_saddle(Color("9a7228"))
+	for x: float in [20.0, 32.0, 44.0]:
+		c.part(c.oval(x, 22, 6, 7, 0), Color("6b3814"))
+	c.dot(54, 14, 6.5, BONE)
+
+
+func _icon_saddle_ankylosaurus_2() -> void:
+	_icon_saddle_ankylosaurus()
+	_studs()
+
+
+func _icon_saddle_ankylosaurus_3() -> void:
+	_icon_saddle_ankylosaurus()
+	_plates()
 
 
 # --- Oficina de carpinteiro ---

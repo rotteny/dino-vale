@@ -235,7 +235,8 @@ func _boulder_fits(point: Vector2, half: float) -> bool:
 		return false
 	# Zona com dinos (ou de pasto) fica livre: selvagem nenhum nasce dentro de uma pedra.
 	for zone in _layout.zones:
-		var reserved := zone.keep_clear or zone.scene_seeded or not zone.spawns.is_empty()
+		var reserved := zone.keep_clear or zone.scene_seeded \
+				or zone.spawns.any(func(entry: ZoneSpawn) -> bool: return entry.reserves_ground)
 		if reserved and point.distance_to(zone.center) < zone.radius + half:
 			return false
 	for other in _boulders:

@@ -12,7 +12,7 @@ extends RefCounted
 ## Distância mínima de um jogador e de uma fundação para um selvagem nascer, em metros.
 const PLAYER_CLEARANCE: float = 40.0
 const FOUNDATION_CLEARANCE: float = 50.0
-## Folga de uma árvore ou rocha, para o bicho não nascer encaixado nela.
+## Folga de árvore, rocha, veio e pedregulho, para o bicho não nascer encaixado nela.
 const OBSTACLE_CLEARANCE: float = 3.5
 ## Segundos de espera quando a zona não tem lugar que sirva agora.
 const RETRY_SECONDS: float = 60.0
@@ -281,7 +281,9 @@ func _create_herd(species_id: StringName, zone: ZoneData, id: int = 0) -> Herd:
 ## Lugares para um bando inteiro, a poucos metros um do outro. Vazio se não couber.
 func pick_herd_spots(tree: SceneTree, zone: ZoneData, species: DinoSpecies, amount: int) -> Array[Vector3]:
 	for attempt in HERD_TRIES:
-		var anchor := pick_spot(tree, zone, _clearance(species))
+		var spawn := zone.get_spawn(species.id)
+		var max_slope := spawn.max_slope if spawn != null else 90.0
+		var anchor := pick_spot(tree, zone, _clearance(species), max_slope)
 		if not anchor.is_finite():
 			break
 		var spots: Array[Vector3] = [anchor]
@@ -311,7 +313,8 @@ func _fill_spots(tree: SceneTree, spots: Array[Vector3], species: DinoSpecies, a
 
 
 ## Um ponto da zona que serve para nascer. Vetor não finito se nenhum das tentativas serviu.
-func pick_spot(tree: SceneTree, zone: ZoneData, clearance: float = OBSTACLE_CLEARANCE) -> Vector3:
+func pick_spot(tree: SceneTree, zone: ZoneData, clearance: float = OBSTACLE_CLEARANCE,
+		max_slope: float = 90.0) -> Vector3:
 	for attempt in SPOT_TRIES:
 		var angle := rng.randf() * TAU
 		var distance := sqrt(rng.randf()) * zone.radius * 0.9
@@ -320,7 +323,7 @@ func pick_spot(tree: SceneTree, zone: ZoneData, clearance: float = OBSTACLE_CLEA
 		if absf(x) > layout.half_size - 20.0 or absf(z) > layout.half_size - 20.0:
 			continue
 		var spot := layout.ground_point(x, z) + Vector3.UP * 0.15
-		if is_spot_free(tree, spot, clearance):
+		if layout.slope_at(x, z) <= max_slope and is_spot_free(tree, spot, clearance):
 			return spot
 	return Vector3(INF, INF, INF)
 
@@ -339,7 +342,11 @@ func is_spot_free(tree: SceneTree, spot: Vector3, clearance: float = OBSTACLE_CL
 		if piece != null and piece.is_foundation() and not piece.is_queued_for_deletion() \
 				and piece.global_position.distance_to(spot) < FOUNDATION_CLEARANCE:
 			return false
-	for group in [&"trees", &"rocks"]:
+	for node: Node in tree.get_nodes_in_group(Boulder.GROUP):
+		var boulder := node as Boulder
+		if boulder.global_position.distance_to(spot) < clearance + boulder.size * WorldScatter.BOULDER_HALF_WIDTH:
+			return false
+	for group in [&"trees", &"rocks", &"ore_veins"]:
 		for node: Node in tree.get_nodes_in_group(group):
 			if (node as Node3D).global_position.distance_to(spot) < clearance:
 				return false

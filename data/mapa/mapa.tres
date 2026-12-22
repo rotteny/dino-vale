@@ -156,12 +156,23 @@ rocks = 6
 bushes = 20
 ground_dirt = 0.45
 
+[sub_resource type="Resource" id="Resource_anky"]
+script = ExtResource("3_6lspy")
+species_id = &"ankylosaurus"
+herds_min = 4
+herds_max = 4
+level_min = 5
+level_max = 20
+reserves_ground = false
+max_slope = 35.0
+
 [sub_resource type="Resource" id="Resource_d1myg"]
 script = ExtResource("2_kujo7")
 id = &"z6_serra"
 name_key = "ZONE_Z6_SERRA"
 center = Vector2(40, 150)
 radius = 45.0
+spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_anky")])
 trees = 8
 rocks = 40
 ground_gravel = 0.7

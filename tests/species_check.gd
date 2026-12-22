@@ -15,17 +15,18 @@ const CHECKED: Array[StringName] = [
 ## Todas as espécies que devem ter ficha.
 const ALL_SPECIES: Array[StringName] = [
 	&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus",
-	&"tyrannosaurus", &"brontosaurus",
+	&"tyrannosaurus", &"brontosaurus", &"ankylosaurus",
 ]
 ## Ordem crescente da base de cada atributo (a do porte, com as exceções da spec: na Vida o
 ## Stego é o maior, depois o Trike, e o Carnotauro fica abaixo deles, pedido do autor;
 ## o Parasaur tem Força menor que a do Nychus e mais Vigor que o Stego, por ser montaria;
-## o Vigor do Carnotauro empata com o do Trike, 200, e por isso ele fica fora dessa ordem).
+## o Vigor do Carnotauro empata com o do Trike, 200, e o do Anky com o do Parasaur, 180, e por
+## isso os dois ficam fora dessa ordem).
 const ORDER: Dictionary = {
-	&"max_health": [&"compsognathus", &"deinonychus", &"parasaurolophus", &"carnotaurus", &"triceratops", &"stegosaurus", &"tyrannosaurus", &"brontosaurus"],
-	&"strength": [&"compsognathus", &"parasaurolophus", &"deinonychus", &"stegosaurus", &"triceratops", &"carnotaurus"],
+	&"max_health": [&"compsognathus", &"deinonychus", &"parasaurolophus", &"ankylosaurus", &"carnotaurus", &"triceratops", &"stegosaurus", &"tyrannosaurus", &"brontosaurus"],
+	&"strength": [&"compsognathus", &"parasaurolophus", &"deinonychus", &"stegosaurus", &"ankylosaurus", &"triceratops", &"carnotaurus"],
 	&"max_stamina": [&"compsognathus", &"deinonychus", &"stegosaurus", &"parasaurolophus", &"triceratops", &"tyrannosaurus", &"brontosaurus"],
-	&"max_torpor": [&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus", &"tyrannosaurus", &"brontosaurus"],
+	&"max_torpor": [&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus", &"ankylosaurus", &"tyrannosaurus", &"brontosaurus"],
 }
 ## Valores que coincidem com o padrão de propósito: espécie -> atributo -> motivo.
 const ALLOWED: Dictionary = {
@@ -35,6 +36,9 @@ const ALLOWED: Dictionary = {
 	},
 	&"brontosaurus": {
 		&"strength_per_point": "0,05 é o ritmo de Força da referência (dano baixo, pedido do autor)",
+	},
+	&"ankylosaurus": {
+		&"strength_per_point": "0,05 é o ritmo de Força da referência (spec oficinas 2.2)",
 	},
 	&"triceratops": {
 		&"max_torpor": "100 é o padrão e é o que se quer: 4 flechas de sono",
@@ -60,7 +64,7 @@ const ALLOWED: Dictionary = {
 ## o Parasauro vigia (alert_radius) e não dispara.
 const ALERT_LEVELS: Dictionary = {
 	&"compsognathus": 1, &"triceratops": 1, &"stegosaurus": 1, &"deinonychus": 2, &"parasaurolophus": 0, &"carnotaurus": 2,
-	&"tyrannosaurus": 2, &"brontosaurus": 2,
+	&"tyrannosaurus": 2, &"brontosaurus": 2, &"ankylosaurus": 1,
 }
 var _fails: int = 0
 

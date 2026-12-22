@@ -28,6 +28,29 @@ const HARMONIC_CEILING: float = 4500.0
 ## Passo do tremor de tom, em amostras.
 const JITTER_STEP: int = 64
 ## Corte do filtro que tira a componente contínua, em Hz.
+# Anky: ronco grave e fechado, de peito largo, mais fundo que o Stego.
+static func _ankylosaurus() -> Dictionary:
+	var timbre := {
+		"formants": [Vector3(150.0, 80.0, 3.0), Vector3(380.0, 140.0, 1.4)], "tilt": 1.35,
+		"noise": 0.1, "noise_freq": 300.0, "rough_rate": 22.0, "rough_depth": 0.55, "jitter": 0.015,
+		"vibrato_rate": 4.0, "vibrato_depth": 0.012, "attack": 0.07, "release": 0.25, "peak": 0.6,
+	}
+	return {
+		IDLE: _recipe(timbre, {}, [
+			[[0.0, 0.9, 52.0, 66.0, 50.0, 1.0]],
+			[[0.0, 0.35, 60.0, 72.0, 56.0, 0.85], [0.48, 0.6, 55.0, 62.0, 44.0, 1.0]],
+			[[0.0, 0.22, 70.0, 82.0, 62.0, 0.8], [0.3, 0.22, 66.0, 76.0, 58.0, 0.9],
+				[0.62, 0.45, 58.0, 68.0, 46.0, 1.0]],
+		]),
+		AGGRO: _recipe(timbre, {"rough_depth": 0.75, "noise": 0.3, "noise_freq": 500.0, "peak": 0.75}, [
+			[[0.0, 0.4, 62.0, 90.0, 72.0, 0.9], [0.5, 0.8, 70.0, 100.0, 52.0, 1.0]],
+		]),
+		HURT: _recipe(timbre, {"attack": 0.02, "jitter": 0.03, "peak": 0.7}, [
+			[[0.0, 0.6, 130.0, 150.0, 68.0, 1.0]],
+		]),
+	}
+
+
 const HIGH_PASS_HZ: float = 22.0
 ## Rampa final contra estalo, em amostras (8 ms).
 const EDGE_FADE: int = 176
@@ -207,6 +230,7 @@ static func _get_recipes() -> Dictionary:
 			&"carnotaurus": _carnotaurus(),
 			&"tyrannosaurus": _tyrannosaurus(),
 			&"brontosaurus": _brontosaurus(),
+			&"ankylosaurus": _ankylosaurus(),
 		}
 	return _recipes
 

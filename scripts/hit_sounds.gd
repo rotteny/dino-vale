@@ -58,6 +58,7 @@ const SPECIES: Dictionary[StringName, Array] = {
 	&"carnotaurus": [BITE, LARGE],
 	&"tyrannosaurus": [BITE, LARGE],
 	&"brontosaurus": [TAIL, LARGE],
+	&"ankylosaurus": [TAIL, LARGE],
 }
 
 static var _cache: Dictionary[String, AudioStreamWAV] = {}
