@@ -1,9 +1,10 @@
 class_name Taming
 extends Node
-## Doma por nocaute de um dino: torpor, alimentação e eficiência.
+## Doma de um dino: torpor, alimentação e eficiência.
 ##
 ## Flechas de sono enchem o torpor. Cheio, o dino dorme e pode ser alimentado. A cada
 ## comida a doma avança; se o torpor acabar antes, ele acorda e ela recomeça.
+## A espécie com passive_taming (dodô) também come acordada, sem nocaute.
 
 ## Emitido quando torpor, doma ou eficiência mudam.
 signal changed
@@ -49,9 +50,15 @@ var _owner_name: String = ""
 
 
 func _physics_process(delta: float) -> void:
-	if not is_multiplayer_authority() or _torpor <= 0.0:
+	if not is_multiplayer_authority():
 		return
-	_digestion_left = maxf(_digestion_left - delta, 0.0)
+	# A mastigação corre mesmo sem torpor (doma sem nocaute).
+	if _digestion_left > 0.0:
+		_digestion_left = maxf(_digestion_left - delta, 0.0)
+		if _torpor <= 0.0:
+			changed.emit()
+	if _torpor <= 0.0:
+		return
 	_since_last_torpor += delta
 	if _is_asleep:
 		_torpor = maxf(_torpor - asleep_decay * delta, 0.0)
@@ -147,11 +154,40 @@ func find_ration(player: Player) -> ItemData:
 	return null
 
 
-## Dá uma ração (se o jogador tiver) ou a comida comum. Devolve false se não deu.
+## A comida preferida da espécie que o jogador tem, ou null.
+func find_favorite(player: Player) -> ItemData:
+	var favorite := _species.favorite_food
+	if player == null or favorite == null or not _species.tameable or player.inventory.get_amount(favorite) <= 0:
+		return null
+	return favorite
+
+
+## A comida que o próximo [E] gasta: ração, preferida e, por último, a comum.
+func get_next_food(player: Player) -> ItemData:
+	var food := find_ration(player)
+	if food == null:
+		food = find_favorite(player)
+	return food if food != null else get_food()
+
+
+## Dá para dar comida agora? Dormindo, ou acordado na doma sem nocaute.
+func can_take_food() -> bool:
+	if not _species.tameable or is_tamed():
+		return false
+	return _is_asleep or _species.passive_taming
+
+
+## Há uma doma em andamento (para o painel)? Dormindo, ou já comeu sem nocaute.
+func is_in_progress() -> bool:
+	return _is_asleep or (_species != null and _species.passive_taming and not is_tamed() and _progress > 0.0)
+
+
+## Dá a ração, a comida preferida ou a comum (nesta ordem). Devolve false se não deu.
 func feed(player: Player) -> bool:
-	if not _species.tameable or not _is_asleep or is_digesting():
+	if not can_take_food() or is_digesting():
 		return false
 	var ration := find_ration(player)
+	var favorite := find_favorite(player) if ration == null else null
 	var speed := 1.0
 	var loss := _species.food_effectiveness_loss
 	var digestion := _species.digestion_seconds
@@ -161,6 +197,11 @@ func feed(player: Player) -> bool:
 		speed = ration.taming_speed
 		loss = ration.effectiveness_loss
 		digestion *= ration.digestion_factor
+	elif favorite != null:
+		if not player.inventory.spend({favorite: 1}):
+			return false
+		speed = _species.favorite_food_portions
+		loss = _species.favorite_food_loss
 	elif not player.inventory.spend({_species.taming_food: 1}):
 		return false
 	var before := _progress

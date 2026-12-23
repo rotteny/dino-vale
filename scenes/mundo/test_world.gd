@@ -393,6 +393,8 @@ func _create_pickup(data: Dictionary) -> Node:
 	pickup.item = Catalog.get_item(data["item"])
 	pickup.amount = data["amount"]
 	pickup.age = clampf(float(data.get("age", 0.0)), 0.0, 100000.0) if (data.get("age") is float or data.get("age") is int) else 0.0
+	pickup.life_left = float(data.get("life", 0.0))
+	pickup.zone_id = StringName(data.get("zone", &""))
 	pickup.transform = data["transform"]
 	return pickup
 
@@ -546,6 +548,29 @@ func _watch_dino(dino: Dino) -> void:
 	dino.wild_place_vacated.connect(_on_wild_place_vacated)
 	dino.breeding.egg_laid.connect(_on_dino_laid_egg.bind(dino))
 	dino.taming.tamed.connect(_on_dino_tamed.bind(dino))
+	if dino.ground_layer != null:
+		dino.ground_layer.laid.connect(_on_ground_egg.bind(dino))
+
+
+## Só no host: o ovo da fêmea selvagem vai para o chão, se a zona dela não está no teto.
+func _on_ground_egg(dino: Dino) -> void:
+	if dino.herd == null or dino.herd.zone_id.is_empty():
+		return
+	var zone_id := dino.herd.zone_id
+	var count := 0
+	for pickup: Pickup in $Pickups.get_children():
+		if pickup.zone_id == zone_id and pickup.item == dino.species.ground_egg and not pickup.is_queued_for_deletion():
+			count += 1
+	if count >= GroundEggLayer.ZONE_CAP:
+		return
+	var side := dino.global_basis.x * (dino.species.body_radius + 0.4)
+	_pickup_spawner.spawn({
+		"item": dino.species.ground_egg.id,
+		"amount": 1,
+		"transform": Transform3D(Basis.IDENTITY, dino.global_position + Vector3(side.x, 0.1, side.z)),
+		"life": GroundEggLayer.EGG_LIFE_SECONDS,
+		"zone": zone_id,
+	})
 
 
 ## Um bando acabou (o último corpo sumiu ou o último foi domado), ou um selvagem sem bando saiu:
@@ -752,13 +777,17 @@ func save_world() -> void:
 	var pickups: Array = []
 	for pickup: Pickup in $Pickups.get_children():
 		if pickup.amount > 0 and not pickup.is_queued_for_deletion():
-			pickups.append({
+			var saved_pickup := {
 				"item": String(pickup.item.id),
 				"amount": pickup.amount,
 				"position": SaveGame.from_vector(pickup.global_position),
 				"yaw": pickup.rotation.y,
 				"age": pickup.age,
-			})
+			}
+			if pickup.life_left > 0.0:
+				saved_pickup["life"] = pickup.life_left
+				saved_pickup["zone"] = String(pickup.zone_id)
+			pickups.append(saved_pickup)
 	var structures: Array = []
 	for structure: Node3D in $Structures.get_children():
 		var entry := {
@@ -814,7 +843,7 @@ func _load_world(saved: Dictionary) -> void:
 	_spawn_new_species(saved.get("map_species"))
 	for data: Dictionary in saved["pickups"]:
 		var at := Transform3D(Basis(Vector3.UP, data["yaw"]), SaveGame.to_vector(data["position"]))
-		var loaded := spawn_pickup(Catalog.get_item(StringName(data["item"])), int(data["amount"]), at)
+		var loaded := _load_pickup(data, at)
 		if loaded != null and (data.get("age") is float or data.get("age") is int):
 			loaded.age = clampf(float(data["age"]), 0.0, 100000.0)
 	for data: Dictionary in saved["structures"]:
@@ -846,6 +875,16 @@ func _load_world(saved: Dictionary) -> void:
 			bush = $OrangeTrees.get_node_or_null(bush_name) as Bush
 		if bush:
 			bush.load_save_data(saved["bushes"][bush_name])
+
+
+## Um item do chão vindo do save. O ovo selvagem volta com o tempo que lhe resta e a zona.
+func _load_pickup(data: Dictionary, at: Transform3D) -> Pickup:
+	var spawn := {"item": StringName(data["item"]), "amount": int(data["amount"]), "transform": at}
+	var life: Variant = data.get("life")
+	if (life is float or life is int) and is_finite(float(life)) and float(life) > 0.0:
+		spawn["life"] = minf(float(life), GroundEggLayer.EGG_LIFE_SECONDS)
+		spawn["zone"] = StringName(str(data.get("zone", "")))
+	return _pickup_spawner.spawn(spawn) as Pickup
 
 
 ## Save de antes dos morros: quem estava onde agora há relevo sobe para o chão. Construção não

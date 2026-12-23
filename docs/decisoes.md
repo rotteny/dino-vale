@@ -723,7 +723,7 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 ## 2026-12-23: dodô no jogo, exceção à regra dos pré-históricos (bloco 160, decisão do autor)
 
 - **Exceção:** o dodô entra, mesmo extinto só em 1681. A regra passa a aceitar animais extintos que existiram de verdade, mesmo recentes. Continuam proibidos os fictícios e os monstruosos.
-- **Pendência do autor:** atualizar o GDD (https://claude.ai/artifact/V7ehRqt2WYfHMAEKar39Qy) e a regra em `CLAUDE.md`.
+- **Pendência do autor:** atualizar o GDD (https://claude.ai/artifact/V7ehRqt2WYfHMAEKar39Qy); a regra em `CLAUDE.md` já foi atualizada.
 - **Papel:** a galinha do jogo. É quem trabalha no galinheiro e põe os ovos úteis na doma; fonte inicial de carne e couro.
 - **Revisa 2026-12-20:** o "Ninhal" volta a ser Galinheiro e o Compsognathus deixa de trabalhar nele; `compy_egg` passa a `egg_dodo`.
 - **Comp (decidido pela `SHIRO`; o autor pode rever):** a função principal passa a ser achar mel, quando o mel existir.
@@ -736,3 +736,14 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Passada calculada:** as pernas seguem a velocidade da ficha (0,8 e 3,5 m/s) para o pé não patinar. Mudou a velocidade, mude as constantes e rode o build de novo.
 - **`Attack`:** é só a bicada de `Eat`, para o jogo nunca pedir uma animação que não existe; o dodô não ataca.
 - **Teste:** `tests/dodo_model_check.gd`.
+
+## 2026-12-23: dodô no jogo (blocos 160a a 160d)
+
+- **Espécie e posto:** `data/especies/dodo.tres`; o galinheiro (id `henhouse`) passa ao dodô adulto e produz `egg_dodo` (30 s, 25 s com Aptidão 10, guarda 30). O Comp fica sem posto e sem função principal até existir o mel.
+- **Saves antigos:** `compy_egg` vira `egg_dodo` (`Catalog.LEGACY_ITEM_IDS`, também na chave do baú e do cocho); Comp que trabalhava volta a seguir, com aviso por espécie (`Dino.FREED_NOTICES`).
+- **Clareira:** a zona é semeada pela cena, então o `ZoneSpawn` do dodô usa `seeded_by_population`. Em save antigo com base no meio da clareira, a vaga espera um lugar a 50 m de fundação.
+- **Doma:** `passive_taming` (dodô, acordado) e `favorite_food` (ovo para Comp e Nychus: 2 comidas, -1,5%, sem vínculo). O painel de doma aparece também na doma acordada.
+- **Ovo selvagem:** `GroundEggLayer` (só no host) e `Pickup.life_left`/`zone_id`, com o tempo no save.
+- **Arquivos editados à mão:** `mapa.tres` (dois `ZoneSpawn` do dodô) e `henhouse.tscn` (só o caminho do item produzido).
+- **Regra:** a exceção dos extintos recentes já está em `CLAUDE.md`; falta o GDD.
+- **Pendências:** voz do dodô (está mudo) e print no README.

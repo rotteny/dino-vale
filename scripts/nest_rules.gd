@@ -8,10 +8,10 @@ static func key_of(zone_id: StringName, species_id: StringName) -> String:
 	return "%s/%s" % [zone_id, species_id]
 
 
-## Fêmea selvagem adulta, viva, acordada e fora de briga, de espécie domável.
+## Fêmea selvagem adulta, viva, acordada e fora de briga, de espécie domável que faz ninho.
 static func can_lay(species: DinoSpecies, sex: DinoGenes.Sex, is_adult: bool, is_dead: bool,
 		is_asleep: bool, is_tamed: bool, is_fighting: bool) -> bool:
-	return species.tameable and sex == DinoGenes.Sex.FEMALE and is_adult and not is_dead \
+	return species.tameable and species.wild_nest and sex == DinoGenes.Sex.FEMALE and is_adult and not is_dead \
 			and not is_asleep and not is_tamed and not is_fighting
 
 

@@ -16,7 +16,7 @@ const CHECKED: Array[StringName] = [
 const ALL_SPECIES: Array[StringName] = [
 	&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus",
 	&"tyrannosaurus", &"brontosaurus", &"ankylosaurus",
-	&"citipati",
+	&"citipati", &"dodo",
 ]
 ## Ordem crescente da base de cada atributo (a do porte, com as exceções da spec: na Vida o
 ## Stego é o maior, depois o Trike, e o Carnotauro fica abaixo deles, pedido do autor;
@@ -24,10 +24,10 @@ const ALL_SPECIES: Array[StringName] = [
 ## o Vigor do Carnotauro empata com o do Trike, 200, e o do Anky com o do Parasaur, 180, e por
 ## isso os dois ficam fora dessa ordem).
 const ORDER: Dictionary = {
-	&"max_health": [&"compsognathus", &"citipati", &"deinonychus", &"parasaurolophus", &"ankylosaurus", &"carnotaurus", &"triceratops", &"stegosaurus", &"tyrannosaurus", &"brontosaurus"],
-	&"strength": [&"compsognathus", &"citipati", &"parasaurolophus", &"deinonychus", &"stegosaurus", &"ankylosaurus", &"triceratops", &"carnotaurus"],
-	&"max_stamina": [&"compsognathus", &"deinonychus", &"citipati", &"stegosaurus", &"parasaurolophus", &"triceratops", &"tyrannosaurus", &"brontosaurus"],
-	&"max_torpor": [&"compsognathus", &"citipati", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus", &"ankylosaurus", &"tyrannosaurus", &"brontosaurus"],
+	&"max_health": [&"dodo", &"compsognathus", &"citipati", &"deinonychus", &"parasaurolophus", &"ankylosaurus", &"carnotaurus", &"triceratops", &"stegosaurus", &"tyrannosaurus", &"brontosaurus"],
+	&"strength": [&"dodo", &"compsognathus", &"citipati", &"parasaurolophus", &"deinonychus", &"stegosaurus", &"ankylosaurus", &"triceratops", &"carnotaurus"],
+	&"max_stamina": [&"dodo", &"compsognathus", &"deinonychus", &"citipati", &"stegosaurus", &"parasaurolophus", &"triceratops", &"tyrannosaurus", &"brontosaurus"],
+	&"max_torpor": [&"dodo", &"compsognathus", &"citipati", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus", &"ankylosaurus", &"tyrannosaurus", &"brontosaurus"],
 }
 ## Valores que coincidem com o padrão de propósito: espécie -> atributo -> motivo.
 const ALLOWED: Dictionary = {
@@ -66,7 +66,7 @@ const ALLOWED: Dictionary = {
 const ALERT_LEVELS: Dictionary = {
 	&"compsognathus": 1, &"triceratops": 1, &"stegosaurus": 1, &"deinonychus": 2, &"parasaurolophus": 0, &"carnotaurus": 2,
 	&"tyrannosaurus": 2, &"brontosaurus": 2, &"ankylosaurus": 1,
-	&"citipati": 1,
+	&"citipati": 1, &"dodo": 0,
 }
 var _fails: int = 0
 

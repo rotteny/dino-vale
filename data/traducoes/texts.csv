@@ -62,8 +62,8 @@ ITEM_FLINT,Sílex,Flint
 PROMPT_PICK_GRASS,[E] Colher palha,[E] Gather thatch
 RECIPE_SAWMILL,Serraria,Sawmill
 PROMPT_TAKE_PRODUCT,[E] {station}: pegar {item} ({count}/{capacity}),[E] {station}: take {item} ({count}/{capacity})
-ITEM_COMPY_EGG,Ovo de Comp,Comp egg
-RECIPE_HENHOUSE,Ninhal,Nesting ground
+ITEM_EGG_DODO,Ovo de dodô,Dodo egg
+RECIPE_HENHOUSE,Galinheiro,Coop
 SPECIES_COMPSOGNATHUS,Comp,Comp
 ITEM_RATION_HERBIVORE,Ração herbívora,Herbivore ration
 ITEM_RATION_CARNIVORE,Ração carnívora,Carnivore ration
@@ -103,7 +103,7 @@ NOTICE_FEED_NO_FOOD,Sem comida da dieta no inventário,No diet food in inventory
 ITEM_KIT_CAMPFIRE,Fogueira,Campfire
 ITEM_KIT_FEEDER,Comedouro,Feeder
 ITEM_KIT_SAWMILL,Serraria,Sawmill
-ITEM_KIT_HENHOUSE,Ninhal,Nesting ground
+ITEM_KIT_HENHOUSE,Galinheiro,Coop
 ITEM_KIT_COOKING_POT,Panela,Cooking pot
 INV_CLOSE_HINT,Tab / Esc: fechar,Tab / Esc: close
 INV_BAG_TITLE,Mochila,Backpack
@@ -719,3 +719,6 @@ INV_PAD_HOTBAR,"LB/RB: espaço {slot} · X: pôr ou tirar da barra","LB/RB: slot
 BAG_DETAIL_EMPTY,Selecione um item,Select an item
 BAG_PAD_HINT,X: mover 1 · Y: mover tudo,X: move 1 · Y: move all
 SLOT_WEIGHT,{weight}kg,{weight}kg
+SPECIES_DODO,Dodô,Dodo
+ITEM_EGG_DODO_FERTILE,Ovo fértil de dodô,Fertile dodo egg
+LOG_COMP_FREED,Comp liberado do galinheiro: agora quem põe ovos é o dodô,Comp freed from the coop: dodos lay the eggs now

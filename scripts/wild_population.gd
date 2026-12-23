@@ -85,9 +85,9 @@ func count_pending(zone: ZoneData, species_id: StringName, pending: Array[Dictio
 func seed_zones(tree: SceneTree, pending: Array[Dictionary]) -> int:
 	var created := 0
 	for zone in layout.zones:
-		if zone.scene_seeded:
-			continue
 		for entry in zone.spawns:
+			if zone.scene_seeded and not entry.seeded_by_population:
+				continue
 			var missing := get_herd_target(zone, entry) - count_herds(zone, entry.species_id) \
 					- count_pending(zone, entry.species_id, pending)
 			for index in maxi(missing, 0):

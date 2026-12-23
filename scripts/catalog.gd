@@ -20,7 +20,7 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/thatch.tres",
 	"res://data/itens/flint.tres",
 	"res://data/itens/plank.tres",
-	"res://data/itens/compy_egg.tres",
+	"res://data/itens/egg_dodo.tres",
 	"res://data/itens/egg_triceratops.tres",
 	"res://data/itens/egg_deinonychus.tres",
 	"res://data/itens/egg_compsognathus.tres",
@@ -123,6 +123,7 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/saddle_ankylosaurus_2.tres",
 	"res://data/itens/saddle_ankylosaurus_3.tres",
 	"res://data/itens/egg_citipati.tres",
+	"res://data/itens/egg_dodo_fertile.tres",
 ]
 ## Receitas feitas à mão. A posição na lista é o número que viaja pela rede no pedido.
 const RECIPE_PATHS: PackedStringArray = [
@@ -206,6 +207,7 @@ const MIX_PATHS: PackedStringArray = [
 const LEGACY_ITEM_IDS: Dictionary[StringName, StringName] = {
 	&"dart": &"arrow_sleep",
 	&"branch": &"wood",
+	&"compy_egg": &"egg_dodo",
 }
 const SPECIES: Array[DinoSpecies] = [
 	preload("res://data/especies/triceratops.tres"),
@@ -218,6 +220,7 @@ const SPECIES: Array[DinoSpecies] = [
 	preload("res://data/especies/brontosaurus.tres"),
 	preload("res://data/especies/ankylosaurus.tres"),
 	preload("res://data/especies/citipati.tres"),
+	preload("res://data/especies/dodo.tres"),
 ]
 
 static var _items: Array[ItemData] = []

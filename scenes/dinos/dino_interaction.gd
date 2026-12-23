@@ -51,10 +51,8 @@ func get_prompt() -> String:
 		return tr("NOTICE_TAME_NOT_YET")
 	if dino.taming.is_digesting():
 		return tr("PROMPT_DIGESTING").format({"dino": dino_name})
-	# Com a ração certa no inventário, o aviso mostra ela no lugar da comida comum.
-	var food := dino.taming.find_ration(Player.get_local(get_tree()))
-	if food == null:
-		food = dino.taming.get_food()
+	# Com a ração ou a preferida no inventário, o aviso mostra ela no lugar da comida comum.
+	var food := dino.taming.get_next_food(Player.get_local(get_tree()))
 	return tr("PROMPT_FEED").format({"dino": dino_name, "item": tr(food.name_key)})
 
 
@@ -66,7 +64,7 @@ func is_gathering() -> bool:
 func interact(player: Player) -> void:
 	if dino.health.is_dead():
 		dino.harvest(player)
-	elif dino.taming.is_asleep():
+	elif dino.taming.can_take_food():
 		dino.taming.feed(player)
 	# Dono: o [E] abre a tela do dino no jogador local (opens_local_ui); nada a fazer no host.
 
@@ -124,10 +122,11 @@ func _local_has_axe() -> bool:
 	return tool != null and tool.tool_kind == &"axe"
 
 
-## Só dá para interagir com dino dormindo, domado ou morto.
+## Só dá para interagir com dino dormindo, domado, morto ou de doma sem nocaute.
 func refresh() -> void:
 	var can_interact := (
 		dino.taming.is_asleep() or dino.taming.is_tamed() or dino.health.is_dead()
+		or dino.species.passive_taming
 	)
 	collision_layer = INTERACTABLE_LAYER if can_interact else 0
 	var prompt := get_prompt()

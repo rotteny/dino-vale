@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/gather_rule.gd" id="10_rule"]
 [ext_resource type="Resource" path="res://data/coleta/carcass_compsognathus.tres" id="11_carcass"]
 [ext_resource type="Resource" path="res://data/itens/meat_cooked.tres" id="d_meat_cooked"]
+[ext_resource type="Resource" path="res://data/itens/egg_dodo.tres" id="d_egg"]
 
 [resource]
 script = ExtResource("4_cs001")
@@ -48,8 +49,7 @@ voice_interval_max = 14.0
 max_torpor = 20.0
 taming_food = ExtResource("1_cs001")
 diet = &"carnivore"
-work_kind = &"henhouse"
-work_seconds = 30.0
+favorite_food = ExtResource("d_egg")
 diet_foods = Array[ExtResource("2_cs001")]([ExtResource("1_cs001"), ExtResource("d_meat_cooked")])
 taming_food_amount = 2
 follow_distance = 2.0

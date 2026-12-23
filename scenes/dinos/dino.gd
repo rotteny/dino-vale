@@ -27,6 +27,8 @@ enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY,
 ## trabalha e luta com dano reduzido; adulto (ADULT) faz tudo.
 enum GrowthStage { BABY, JUVENILE, ADULT }
 
+## Aviso de quem o load liberou de um posto, por espécie (o padrão é o do Trike).
+const FREED_NOTICES: Dictionary[StringName, String] = {&"compsognathus": "LOG_COMP_FREED"}
 ## Segundos de vida para virar jovem e adulto. Quem nasce tem 0; os outros já são adultos.
 const JUVENILE_SECONDS: float = 600.0
 const ADULT_SECONDS: float = 1800.0
@@ -337,6 +339,8 @@ var _work_station: WorkStation
 ## Só no host: o load liberou o dino de um posto e o dono ainda não foi avisado.
 var _freed_notice_pending: bool = false
 var _work_left: float = 0.0
+## Só na espécie que larga ovo no chão (ground_egg). Só no host.
+var ground_layer: GroundEggLayer
 var _work_spot: Vector3
 ## Segundos até trocar de ponto no anel do posto.
 var _work_spot_left: float = 0.0
@@ -487,6 +491,10 @@ func _ready() -> void:
 		gatherer = StrikeGatherer.new()
 		gatherer.dino = self
 		add_child(gatherer)
+	if species.ground_egg != null:
+		ground_layer = GroundEggLayer.new()
+		ground_layer.dino = self
+		add_child(ground_layer)
 	_apply_genes()
 	if birth_data.is_empty():
 		_enter(State.IDLE)
@@ -792,8 +800,9 @@ func get_next_order() -> State:
 
 ## O posto da função deste dino mais perto, ou nada.
 func find_work_station() -> WorkStation:
-	# Filhote ainda não trabalha.
-	if species.work_kind.is_empty() or get_growth_stage() == GrowthStage.BABY:
+	# Filhote ainda não trabalha; o dodô só trabalha adulto.
+	if species.work_kind.is_empty() or get_growth_stage() == GrowthStage.BABY \
+			or (species.work_needs_adult and not is_adult()):
 		return null
 	return WorkStation.find_nearest(get_tree(), species.work_kind, global_position, WORK_ASSIGN_RANGE)
 
@@ -2206,7 +2215,7 @@ func _enter(state: State) -> void:
 			_has_hit = false
 			_play("Attack", species.attack_speed)
 		State.WORK:
-			_work_left = species.work_seconds
+			_work_left = get_work_seconds()
 			_work_spot_left = 0.0
 		State.DEAD, State.UNCONSCIOUS:
 			_play("Death")
@@ -2403,7 +2412,9 @@ func _setup_model() -> void:
 		_keep_only_animation_timing()
 	else:
 		_lod_visual = true
-		_scratch = Scratching.new(self)
+		# A coçada é montada para os ossos dos modelos com ombros; o dodô não tem (e não coça).
+		if _skeleton.find_bone("Shoulders") >= 0:
+			_scratch = Scratching.new(self)
 		_anim_eval_left = randf() * DinoLod.ANIM_EVAL_SECONDS
 	for action: String in ["Idle", "Walk", "Run"]:
 		_animation.get_animation(_get_clip(action)).loop_mode = Animation.LOOP_LINEAR
@@ -2621,7 +2632,7 @@ func _tell_owner_freed() -> void:
 	var owner_player := taming.get_tamer()
 	if owner_player != null:
 		_freed_notice_pending = false
-		owner_player.send_activity(&"info", "LOG_TRIKE_FREED")
+		owner_player.send_activity(&"info", FREED_NOTICES.get(species.id, "LOG_TRIKE_FREED"))
 
 
 func _refresh_mate() -> void:
@@ -2754,9 +2765,13 @@ func _on_damaged(source: Node3D) -> void:
 	# Dino domado ferido por outro dino chama os defensores do dono que estão perto.
 	if taming.is_tamed() and source is Dino:
 		Defender.report_hurt(self, source)
+	# Golpe de dino mais rápido tira menos eficiência por golpe.
+	var hit_weight := (source as Dino).species.strike_power_scale if source is Dino else 1.0
+	# Na doma sem nocaute, apanhar também custa, e o bicho ainda foge.
+	if species.passive_taming and not taming.is_asleep() and not taming.is_tamed() and taming.get_progress() > 0.0:
+		taming.register_hit(hit_weight)
 	if taming.is_asleep():
-		# Golpe de dino mais rápido tira menos eficiência por golpe.
-		taming.register_hit((source as Dino).species.strike_power_scale if source is Dino else 1.0)
+		taming.register_hit(hit_weight)
 	# Montado, ele espera a ordem do cavaleiro para revidar.
 	elif _state == State.MOUNTED:
 		return
@@ -2922,6 +2937,8 @@ func get_save_data() -> Dictionary:
 		"bag_spoil": bag.get_spoil_save_data() if bag != null else {},
 		"herd": herd.to_dict() if herd != null else {},
 	}
+	if ground_layer != null:
+		data["egg_timer"] = ground_layer.left
 	if health.is_dead():
 		data["dead"] = true
 		data.merge(carcass.get_save_data())
@@ -2968,6 +2985,8 @@ func load_save_data(data: Dictionary) -> void:
 	# Save antigo não tem bolsa: ela volta vazia. Depois dos genes, que dão a capacidade.
 	if bag != null:
 		bag.load_save_data(data.get("bag"), data.get("bag_spoil"))
+	if ground_layer != null:
+		ground_layer.load_left(data.get("egg_timer"))
 	if data.get("dead") == true or health.is_dead():
 		_restore_corpse(data)
 	elif taming.is_tamed():
@@ -3135,6 +3154,12 @@ func _eat_from_feeders() -> void:
 			food = minf(food + item.food_value, species.max_food)
 
 
+## Segundos entre uma unidade e outra no posto, já com o ganho da Aptidão.
+func get_work_seconds() -> float:
+	var points := genes.get_effective_points(DinoGenes.Attribute.APTITUDE)
+	return species.work_seconds / (1.0 + minf(points * species.work_bonus_per_point, species.work_bonus_max))
+
+
 ## Trabalhando: circula em volta do posto (ninhal) e, a cada work_seconds, guarda
 ## uma unidade nele. Com o posto cheio, espera.
 func _process_work(delta: float) -> void:
@@ -3167,5 +3192,5 @@ func _work_at_station(delta: float) -> void:
 		return
 	_work_left -= delta
 	if _work_left <= 0.0:
-		_work_left = species.work_seconds
+		_work_left = get_work_seconds()
 		_work_station.add_product(1)

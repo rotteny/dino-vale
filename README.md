@@ -41,13 +41,13 @@ Dino Vale é um jogo de **sobrevivência cooperativo** em terceira pessoa. Você
 
 ## 🦴 Os dinos
 
-Dez espécies até agora, só animais pré-históricos que existiram de verdade, sem versões monstruosas. Todos têm uma função principal única.
+Onze espécies até agora, só animais extintos que existiram de verdade, sem versões monstruosas. Todos têm uma função principal única.
 
 <table>
 <tr>
 <td width="50%"><img src="docs/readme/prints/comp.jpg" alt="Comp"><br>
 <b>Comp</b> · <i>Compsognathus</i><br>
-Pequeno e curioso. Trabalha no galinheiro e tira couro e carne das carcaças. Selvagem, ataca em grupo e foge quando apanha.<br>
+Pequeno e curioso. Tira couro e carne das carcaças. Selvagem, ataca em grupo e foge quando apanha.<br>
 <sub>🍖 carnívoro · ❤️ 30 · domável · não montável</sub></td>
 <td width="50%"><img src="docs/readme/prints/nychus.jpg" alt="Nychus"><br>
 <b>Nychus</b> · <i>Deinonychus</i><br>
@@ -101,6 +101,12 @@ Ovos precisam de calor na faixa certa de cada espécie: fogueira, ou um Citi cho
 <td><img src="docs/readme/prints/bando.jpg" alt="Bando de Trikes"><br>
 <b>Bandos</b><br>
 Cada espécie tem o tamanho de bando próprio: Comps de 3 a 4, Nychus em trio, Trikes de 1 a 3. Fora da briga, eles passeiam e vocalizam pelo vale.</td>
+</tr>
+<tr>
+<td><b>Dodô</b> · <i>Raphus cucullatus</i><br>
+A galinha do vale: põe ovos no galinheiro, e o ovo é a comida preferida de Comp e Nychus na doma. Pacífico, doma com frutas sem nocaute; selvagem, foge.<br>
+<sub>🌿 herbívoro · ❤️ 25 · domável · não montável</sub></td>
+<td></td>
 </tr>
 </table>
 

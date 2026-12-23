@@ -151,6 +151,13 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 ## Dieta da espécie ("herbivore" ou "carnivore"): decide qual ração ela aceita
 ## na doma. Não é derivada de diet_foods.
 @export var diet: StringName
+## Doma sem nocaute: acordado, o selvagem aceita comida com [E]. Só o dodô.
+@export var passive_taming: bool = false
+## Comida preferida na doma (ovo de dodô para Comp e Nychus): cada uma vale favorite_food_portions
+## comidas e perde favorite_food_loss de eficiência, sem vínculo. Ordem: ração, esta, comida comum.
+@export var favorite_food: ItemData
+@export var favorite_food_portions: float = 2.0
+@export var favorite_food_loss: float = 0.015
 
 @export_group("Trabalho")
 ## Posto em que a espécie trabalha ("henhouse" = ninhal; a serraria é do jogador, nenhum dino
@@ -158,6 +165,11 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 @export var work_kind: StringName
 ## Segundos entre uma unidade produzida e outra.
 @export var work_seconds: float = 4.0
+## Só adulto trabalha (o jovem não bota ovo).
+@export var work_needs_adult: bool = false
+## Ganho de ritmo por ponto de Aptidão e o teto dele (0 = a Aptidão não muda o posto).
+@export var work_bonus_per_point: float = 0.0
+@export var work_bonus_max: float = 0.0
 
 @export_group("Fome")
 ## O que o dino come no comedouro, na ordem de preferência.
@@ -265,6 +277,11 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 @export var egg_heat_max: float = 6.0
 ## Quem pega o ovo de um ninho é perseguido até se afastar isto dele, em metros.
 @export var egg_guard_radius: float = 40.0
+## Falso: a fêmea selvagem não faz ninho com ovo fértil.
+@export var wild_nest: bool = true
+## Ovo de comida que a fêmea selvagem adulta larga no chão (null = não larga), e o intervalo.
+@export var ground_egg: ItemData
+@export var ground_egg_seconds: float = 600.0
 
 
 ## Altura da placa de nome, em metros, a partir do chão.

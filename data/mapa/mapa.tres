@@ -22,12 +22,20 @@ species_id = &"deinonychus"
 herds_min = 1
 herds_max = 1
 
+[sub_resource type="Resource" id="Resource_dodo0"]
+script = ExtResource("3_6lspy")
+species_id = &"dodo"
+herds_min = 2
+herds_max = 2
+reserves_ground = false
+seeded_by_population = true
+
 [sub_resource type="Resource" id="Resource_bovst"]
 script = ExtResource("2_kujo7")
 id = &"z0_clareira"
 name_key = "ZONE_Z0_CLAREIRA"
 radius = 60.0
-spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_2apnt"), SubResource("Resource_058sc"), SubResource("Resource_m8hqa")])
+spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_2apnt"), SubResource("Resource_058sc"), SubResource("Resource_m8hqa"), SubResource("Resource_dodo0")])
 flat = true
 scene_seeded = true
 
@@ -45,13 +53,20 @@ herds_max = 2
 level_min = 1
 level_max = 15
 
+[sub_resource type="Resource" id="Resource_dodo1"]
+script = ExtResource("3_6lspy")
+species_id = &"dodo"
+herds_min = 1
+herds_max = 2
+reserves_ground = false
+
 [sub_resource type="Resource" id="Resource_2qkuc"]
 script = ExtResource("2_kujo7")
 id = &"z1_campina"
 name_key = "ZONE_Z1_CAMPINA"
 center = Vector2(-85, 50)
 radius = 38.0
-spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_qm5wb"), SubResource("Resource_citi")])
+spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_qm5wb"), SubResource("Resource_citi"), SubResource("Resource_dodo1")])
 trees = 10
 rocks = 8
 bushes = 14

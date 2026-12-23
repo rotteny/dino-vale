@@ -9,6 +9,10 @@ extends Interactable
 @export var amount: int = 1
 ## Segundos no chão (só perecível, só no host). Vai ao save e ao pickup que se cria de novo.
 var age: float = 0.0
+## Segundos até sumir (ovo largado no chão). 0 = não some. Só no host; vai ao save.
+var life_left: float = 0.0
+## Zona do ovo selvagem, para o teto por zona.
+var zone_id: StringName = &""
 
 @onready var _mesh: MeshInstance3D = $Mesh
 
@@ -16,16 +20,23 @@ var age: float = 0.0
 func _ready() -> void:
 	_mesh.mesh = item.world_mesh
 	$StateSync.delta_synchronized.connect(prompt_changed.emit)
-	set_physics_process(multiplayer.is_server() and item.is_perishable())
+	set_physics_process(multiplayer.is_server() and (item.is_perishable() or life_left > 0.0))
 
 
 func _physics_process(delta: float) -> void:
 	tick(delta)
 
 
-## Só quem hospeda: o perecível envelhece. Público para os testes.
+## Só quem hospeda: o perecível envelhece e o ovo selvagem some. Público para os testes.
 func tick(delta: float) -> void:
-	if multiplayer.is_server() and item != null and item.is_perishable():
+	if not multiplayer.is_server():
+		return
+	if life_left > 0.0:
+		life_left -= delta
+		if life_left <= 0.0:
+			queue_free()
+			return
+	if item != null and item.is_perishable():
 		age = minf(age + delta, item.spoil_epoch_seconds * 2.0)
 
 

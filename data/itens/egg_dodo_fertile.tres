@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="Material"]
+albedo_color = Color(0.91, 0.88, 0.78, 1)
+
+[sub_resource type="SphereMesh" id="Mesh"]
+material = SubResource("Material")
+radius = 0.18
+height = 0.42
+radial_segments = 10
+rings = 5
+
+[resource]
+script = ExtResource("1")
+id = &"egg_dodo_fertile"
+name_key = "ITEM_EGG_DODO_FERTILE"
+weight = 0.5
+world_mesh = SubResource("Mesh")
+egg_species = &"dodo"

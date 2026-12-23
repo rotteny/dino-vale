@@ -52,7 +52,7 @@ func get_active_players() -> Array[AudioStreamPlayer3D]:
 func _process(delta: float) -> void:
 	_idle_gap_left -= delta
 	for index in _players.size():
-		if _players[index].playing and is_instance_valid(_speakers[index]):
+		if _players[index].playing and is_instance_valid(_speakers[index]) and _speakers[index].is_inside_tree():
 			_players[index].global_position = _speakers[index].global_position
 
 

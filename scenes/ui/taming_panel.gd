@@ -1,6 +1,6 @@
 class_name TamingPanel
 extends PanelContainer
-## Barras de doma e torpor do dino dormindo ao lado do jogador.
+## Barras de doma e torpor do dino ao lado do jogador (dormindo, ou na doma sem nocaute).
 
 const NARCOTIC_ID: StringName = &"narcotic"
 
@@ -34,7 +34,7 @@ func bind_taming(taming: Taming) -> void:
 
 
 func _refresh() -> void:
-	visible = _taming != null and _taming.is_asleep()
+	visible = _taming != null and _taming.is_in_progress()
 	if not visible:
 		return
 	_progress_bar.value = _taming.get_progress()
@@ -46,6 +46,6 @@ func _refresh() -> void:
 	})
 	# Dica discreta: o painel só aparece com o dino nocauteado.
 	var narcotic := Catalog.find_item(NARCOTIC_ID)
-	_narcotic_label.visible = _inventory != null and narcotic != null
+	_narcotic_label.visible = _taming.is_asleep() and _inventory != null and narcotic != null
 	if _narcotic_label.visible:
 		_narcotic_label.text = tr("TAMING_NARCOTIC_HINT").format({"n": _inventory.get_amount(narcotic)})

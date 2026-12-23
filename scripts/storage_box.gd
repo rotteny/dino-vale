@@ -244,7 +244,9 @@ func load_save_data(data: Dictionary) -> void:
 			continue
 		var count := clampi(DinoGenes.to_int(saved_stock[id], 0), 0, room)
 		if count > 0:
-			loaded[id] = count
+			# Chave pelo id atual: um item antigo (ovo de Comp) soma no que o substituiu.
+			var key := String(item.id)
+			loaded[key] = int(loaded.get(key, 0)) + count
 			room -= count
 	stock = loaded
 	stock_old = SpoilRules.sanitize(loaded, _read_dictionary(data.get("stock_old")))

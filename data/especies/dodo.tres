@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="DinoSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/dino_species.gd" id="1_species"]
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="2_item"]
+[ext_resource type="PackedScene" path="res://assets/models/dinos/dodo.scn" id="3_model"]
+[ext_resource type="Resource" path="res://data/itens/yellow_berry.tres" id="4_yellow"]
+[ext_resource type="Resource" path="res://data/itens/red_berry.tres" id="5_red"]
+[ext_resource type="Resource" path="res://data/itens/lilac_berry.tres" id="6_lilac"]
+[ext_resource type="Resource" path="res://data/itens/orange.tres" id="7_orange"]
+[ext_resource type="Resource" path="res://data/itens/turnip.tres" id="8_turnip"]
+[ext_resource type="Resource" path="res://data/itens/potato.tres" id="9_potato"]
+[ext_resource type="Resource" path="res://data/itens/corn_ear.tres" id="10_corn"]
+[ext_resource type="Resource" path="res://data/itens/potato_baked.tres" id="11_potato_baked"]
+[ext_resource type="Resource" path="res://data/itens/corn_roasted.tres" id="12_corn_roasted"]
+[ext_resource type="Resource" path="res://data/itens/meat.tres" id="14_meat"]
+[ext_resource type="Resource" path="res://data/itens/hide.tres" id="15_hide"]
+[ext_resource type="Resource" path="res://data/itens/egg_dodo.tres" id="16_egg"]
+
+[resource]
+script = ExtResource("1_species")
+id = &"dodo"
+name_key = "SPECIES_DODO"
+model = ExtResource("3_model")
+model_scale = 1.0
+animation_prefix = ""
+body_height = 1.0
+body_radius = 0.3
+body_length = 1.0
+nameplate_offset = 1.3
+health_stars = 1
+stamina_stars = 1
+strength_stars = 1
+carry_stars = 1
+aptitude_stars = 4
+max_health = 25.0
+health_per_level = 0.015
+health_per_point = 0.04
+strength = 1.0
+strength_per_point = 0.04
+max_stamina = 60.0
+walk_speed = 0.8
+run_speed = 3.5
+attack_range = 0.6
+flees_when_attacked = true
+herd_size_min = 3
+herd_size_max = 4
+voice_interval_min = 8.0
+voice_interval_max = 18.0
+max_torpor = 15.0
+taming_food = ExtResource("5_red")
+diet = &"herbivore"
+passive_taming = true
+work_kind = &"henhouse"
+work_seconds = 30.0
+work_needs_adult = true
+work_bonus_per_point = 0.02
+work_bonus_max = 0.2
+diet_foods = Array[ExtResource("2_item")]([ExtResource("6_lilac"), ExtResource("5_red"), ExtResource("4_yellow"), ExtResource("8_turnip"), ExtResource("9_potato"), ExtResource("10_corn"), ExtResource("7_orange"), ExtResource("11_potato_baked"), ExtResource("12_corn_roasted")])
+taming_food_amount = 3
+digestion_seconds = 10.0
+follow_distance = 2.0
+meat_item = ExtResource("14_meat")
+meat_amount = 3
+hide_item = ExtResource("15_hide")
+hide_amount = 2
+respawn_seconds = 300.0
+egg_color = Color(0.91, 0.88, 0.78, 1)
+egg_heat_min = 0.0
+egg_heat_max = 3.0
+wild_nest = false
+ground_egg = ExtResource("16_egg")
+regen_per_second = 0.001
+graze_bonus_per_second = 0.006
+body_mass = 15.0

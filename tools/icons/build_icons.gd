@@ -41,12 +41,6 @@ func _initialize() -> void:
 		if not only.is_empty() and not only.has(id):
 			continue
 		count += _save(id)
-	# Ovos do dodô: desenhados mesmo antes de os itens entrarem no Catalog.
-	for id: String in ["egg_dodo", "egg_dodo_fertile"]:
-		if Catalog.get_items().any(func(item: ItemData) -> bool: return String(item.id) == id) \
-				or (not only.is_empty() and not only.has(id)):
-			continue
-		count += _save(id)
 	if only.is_empty() or only.has("dodo"):
 		_save_dodo_portrait()
 	print(count, " ícones gerados em ", OUT_DIR)
@@ -338,14 +332,8 @@ func _icon_memory_tea() -> void:
 	_leaf(22, 45, 14, -10, LEAF_LIGHT)
 
 
-func _icon_compy_egg() -> void:
-	c.part(c.pts([32, 6, 41, 10, 48, 21, 52, 35, 50, 47, 42, 56, 32, 59, 22, 56, 14, 47, 12, 35, 16, 21, 23, 10]), Color("e4d9b4"))
-	for at: Vector3 in [Vector3(26, 22, 3.2), Vector3(40, 30, 4.0), Vector3(23, 40, 4.4), Vector3(37, 47, 3.0), Vector3(34, 15, 2.0)]:
-		c.dot(at.x, at.y, at.z, Color("8a9a54"))
-
-
 ## Ovo fértil: casca na cor da espécie, manchas escuras e o anel quente do embrião
-## (o que o separa do ovo do ninhal).
+## (o que o separa do ovo de comida).
 func _fertile_egg(species_id: StringName) -> void:
 	var shell: Color = Catalog.get_species(species_id).egg_color
 	c.part(c.pts([32, 4, 42, 9, 50, 21, 54, 36, 52, 48, 43, 58, 32, 61, 21, 58, 12, 48, 10, 36, 14, 21, 22, 9]), shell)

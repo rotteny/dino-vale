@@ -43,7 +43,7 @@ LICENSE.md   termo de uso do jogo (freeware, todos os direitos reservados)
 
 Antes de propor mecânica, espécie, item, máquina ou chefe, confira o GDD (ou a skill `guardiao-gdd-dino-vale`, se estiver instalada). Resumo:
 
-- Só animais pré-históricos que existiram; nada de criaturas fictícias ou versões monstruosas. Penas são livres, pela estética.
+- Só animais pré-históricos que existiram; nada de criaturas fictícias ou versões monstruosas. Penas são livres, pela estética. Exceção (decisão do autor, 2026-12-23): valem animais extintos que existiram de verdade, mesmo recentes (ex.: dodô).
 - Todo dino tem uma função principal única. Os dinos fazem tudo; máquinas nunca substituem um animal.
 - Tecnologia vai até um steampunk leve (vapor, geradores, lampiões, refrigerador, chocadeira, forja), fixo na base. Armas de fogo só rústicas (rifle, pistola, revólver e canhão), de fim de jogo. Nada de tek, armas modernas, eletrônicos, robôs ou veículos (carros, motos, trens, barcos a motor, planadores).
 - Morte de dino é permanente e sem compensação; só o loot do corpo pode ser recuperado.
