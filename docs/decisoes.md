@@ -773,3 +773,8 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Nychus saiu da clareira** para a z1b (campina leste), 1 bando, níveis 1 a 10: continua sendo a primeira montaria carnívora, longe do início. Em save antigo, o que já está na clareira fica, mas não renasce lá.
 - **Níveis do começo:** clareira 1 a 8, campina (z1) 1 a 12.
 - **Teste:** `tests/spawn_check.gd`.
+## 2026-12-23: API para a IA jogar (BotBridge, bloco 165)
+
+- **Motivo:** playtest automático por IA, jogando como um jogador real (pedido do autor).
+- **Como:** autoload `scripts/bot_bridge.gd`, servidor TCP com um JSON por linha; cliente em `tools/bot/`. A entrada é injetada como `InputEventAction` e movimento de mouse, pelo mesmo caminho do teclado e do controle; a ponte só lê o estado, nunca chama funções do jogador para agir.
+- **Segurança:** só liga em build de depuração, só com `-- --bot-port=NNNN` e só escuta em `127.0.0.1`, um cliente por vez. Uma linha que não é JSON derruba a conexão (barra requisição HTTP de página web). Sem o argumento não abre porta nem processa.
