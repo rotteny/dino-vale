@@ -84,17 +84,24 @@ func _find_nearest() -> Interactable:
 		if not area is Interactable or area.is_queued_for_deletion() or not area.is_inside_tree():
 			continue
 		var distance := global_position.distance_squared_to(area.global_position)
-		if distance < nearest_distance:
+		# Coleta coberta nem aparece, para não esconder outro alvo ao alcance.
+		if distance < nearest_distance and not _is_covered(area as Interactable):
 			nearest = area
 			nearest_distance = distance
 	return nearest
+
+
+## Coleta atrás de parede, porta ou portão fechado não se alcança.
+func _is_covered(target: Interactable) -> bool:
+	return target.is_gathering() and StructureDamage.is_covered(player, target)
 
 
 ## Quem hospeda confere a distância e faz a interação acontecer.
 @rpc("authority", "call_local", "reliable")
 func _request_interact(target_path: NodePath) -> void:
 	var target := get_node_or_null(target_path) as Interactable
-	if multiplayer.is_server() and target and not player.is_dead() and player.is_near(target):
+	if multiplayer.is_server() and target and not player.is_dead() and player.is_near(target) \
+			and not _is_covered(target):
 		target.interact(player)
 
 

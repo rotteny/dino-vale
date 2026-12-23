@@ -487,3 +487,13 @@ Pedido do autor. `strike_power_scale` 0,54 > 0,675 (golpe de nível 1: 21,6 > 27
 **Limite conhecido:** a lista confirma o jogador de quem entra, não cada jogador criado depois para quem já estava; um terceiro que entra num PC muito atrasado poderia, em teoria, repetir a mensagem uma vez.
 
 **Junto, outra corrida da entrada:** se a conexão terminava antes de o mundo entrar na árvore (carga lenta), o sinal `connected_to_server` passava sem ninguém ouvir e o pedido de entrada nunca saía (o cliente ficava sem personagem). `TestWorld._ready` agora pede a entrada na hora quando a conexão já está de pé.
+
+## 2026-12-22: cobertura na coleta e melhoria sob ataque (bloco 116)
+
+**Motivo:** sobras do bloco 112; a parede protegia do golpe, mas não da coleta, e a melhoria de material contornava o bloqueio do reparo.
+
+**Cobertura:** a mesma linha do golpe (`StructureDamage.is_covered`) vale para ferramenta do jogador em árvore, rocha e veio; esfolar com o machado; [E] no corpo, no arbusto, na laranjeira, na grama e na flor; e golpe de dino em fonte ou carcaça (o contorno de mira também some). No [E], o alvo coberto nem aparece na dica e o host recusa o pedido. `Interactable.is_gathering()` diz quem é coleta. Itens soltos no chão, sacolas, canteiro, móveis, alimentar dino e a colheita autônoma do Parasaurolophus não mudaram.
+
+**Alvo coberto:** com o alvo perto e atrás de peça que o dino não fere (pedra contra quem não é Rex, metal, ou dino domado contra qualquer peça), depois de **8 s** sem acertar ele desiste: dá tempo de contornar uma parede curta sem deixar o bicho preso para sempre. A conta zera se o golpe acerta ou se o caminho fica livre por 3 s. Caçador selvagem descansa da caçada (`hunt_rest`), pacífico se acalma, domado volta à ordem. Por 30 s não escolhe o mesmo alvo (nem como defensor) enquanto ele seguir coberto; se sair da cobertura, volta a valer. Só em quem hospeda.
+
+**Melhoria:** peça que levou dano de dino há menos de 10 s não aceita material melhor (`NOTICE_UPGRADE_COMBAT`, nada é cobrado). Escolhido o mesmo bloqueio do reparo, e não manter a fração de vida, porque a regra e o relógio (`Structure.is_under_attack`) já existiam. Desmontar e instalar outra durante o combate segue permitido (gasta um kit e devolve só 40%).

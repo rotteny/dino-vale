@@ -29,6 +29,10 @@ func get_prompt() -> String:
 	return tr("PROMPT_PICK_GRASS")
 
 
+func is_gathering() -> bool:
+	return true
+
+
 ## Quem hospeda: respeita a recarga, põe 1 palha na mochila e só então gasta da reserva.
 ## Mochila cheia: o inventário avisa o peso e nada sai do tufo.
 func interact(player: Player) -> void:

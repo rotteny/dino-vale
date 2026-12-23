@@ -123,6 +123,11 @@ static func find_blocker(attacker: Node3D, target: Node3D) -> Dictionary:
 	return {}
 
 
+## Há parede (ou outra peça sólida) entre os dois? Vale para golpe, coleta e esfola.
+static func is_covered(from: Node3D, target: Node3D) -> bool:
+	return not find_blocker(from, target).is_empty()
+
+
 ## Um golpe na peça (só quem hospeda). Devolve o dano aplicado; a peça sem vida cai pelo mundo.
 static func strike(dino: Dino, piece: Structure, point: Vector3) -> float:
 	var damage := get_damage(dino, piece.tier)

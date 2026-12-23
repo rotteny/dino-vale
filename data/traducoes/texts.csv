@@ -276,6 +276,7 @@ BUILD_HINT_GRID_PAD,A: colocar · LB/RB: girar 90° · B: cancelar,A: place · L
 DISMANTLE_HINT,Segure [X]: desmontar,Hold [X]: dismantle
 REPAIR_HINT,[Z] Reparar: {item} x{amount},[Z] Repair: {item} x{amount}
 NOTICE_REPAIR_COMBAT,"Sob ataque: espere 10 s para reparar","Under attack: wait 10 s to repair"
+NOTICE_UPGRADE_COMBAT,"Sob ataque: espere 10 s para melhorar","Under attack: wait 10 s to upgrade"
 NOTICE_REPAIR_NO_MATERIAL,Falta material para reparar,Not enough material to repair
 NOTICE_STRUCT_REPAIRED,Peça reparada,Piece repaired
 LOG_BASE_ATTACKED,Sua base está sendo atacada,Your base is under attack

@@ -220,7 +220,7 @@ func _confirm_gain(item_id: StringName, amount: int) -> void:
 func _find_dino(facing: Vector3) -> Dino:
 	for hit in _query_sphere(facing, DINO_MASK):
 		# Quem está atrás de parede, porta ou portão fechado não é alcançado.
-		if hit.collider is Dino and StructureDamage.find_blocker(player, hit.collider as Dino).is_empty():
+		if hit.collider is Dino and not StructureDamage.is_covered(player, hit.collider as Dino):
 			return hit.collider
 	return null
 
@@ -229,7 +229,7 @@ func _find_dino(facing: Vector3) -> Dino:
 func _find_resource(facing: Vector3) -> Node3D:
 	for hit in _query_sphere(facing, RESOURCE_MASK):
 		var body := hit.collider as Node3D
-		if body and not _get_resource_group(body).is_empty():
+		if body and not _get_resource_group(body).is_empty() and not StructureDamage.is_covered(player, body):
 			return body
 	return null
 
@@ -256,7 +256,8 @@ func _find_carcass(facing: Vector3) -> Dino:
 			continue
 		offset.y = 0.0
 		var distance := offset.length()
-		if distance <= radius + body.get_extent(offset) and distance < best_distance:
+		if distance <= radius + body.get_extent(offset) and distance < best_distance \
+				and not StructureDamage.is_covered(player, body):
 			best = body
 			best_distance = distance
 	return best

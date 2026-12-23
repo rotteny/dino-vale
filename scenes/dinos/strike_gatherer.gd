@@ -75,6 +75,9 @@ static func _add_if_reached(found: Array[Dictionary], from: Dino, node: Node3D, 
 	offset.y = 0.0
 	if offset.length() > from.species.attack_range + radius:
 		return
+	# Fonte ou carcaça do outro lado de uma parede não se coleta (nem ganha contorno de mira).
+	if StructureDamage.is_covered(from, node):
+		return
 	found.append({"node": node, "distance": offset.length(), "in_arc": from.is_in_strike_arc(offset)})
 
 

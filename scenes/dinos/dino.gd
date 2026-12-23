@@ -141,6 +141,13 @@ const PAIR_CHECK_SECONDS: float = 1.0
 const PAIR_MIN_RADIUS: float = 8.0
 ## Diferença de altura que o golpe ainda alcança, em metros.
 const STRIKE_HEIGHT: float = 2.0
+## Tempo com o alvo coberto por peça que o dino não fere, sem acertar, até desistir dele.
+## Dá para contornar uma parede curta antes; a conta zera se o caminho fica livre por
+## COVER_CLEAR_SECONDS ou se um golpe acerta.
+const COVER_GIVE_UP_SECONDS: float = 8.0
+const COVER_CLEAR_SECONDS: float = 3.0
+## Depois de desistir, por quanto tempo ele não volta a escolher o mesmo alvo enquanto coberto.
+const COVER_IGNORE_SECONDS: float = 30.0
 ## Ganho de velocidade montado, em metros por segundo ao quadrado.
 const RIDE_ACCELERATION: float = 8.0
 ## Seguindo um dono que está num andar de cima (sobre um teto ou uma escada), o dino só para
@@ -346,6 +353,14 @@ var _strike_warning: StrikeWarning
 var _obstacle: Structure
 var _obstacle_point: Vector3
 var _obstacle_left: float = 0.0
+## Contagem do alvo coberto (só em quem hospeda), ver _give_up_if_covered.
+var _cover_target: Node3D
+var _cover_time: float = 0.0
+var _cover_clear_time: float = 0.0
+var _cover_scan_left: float = 0.0
+var _is_target_covered: bool = false
+var _given_up_foe: Node3D
+var _given_up_until_frame: int = 0
 ## Animação atual, também enviada pela rede.
 var _action: String = "Idle"
 var _action_speed: float = 1.0
@@ -1122,7 +1137,7 @@ func _look_for_curiosity(delta: float) -> void:
 		if distance < nearest_distance and not player.is_dead() and not player.rider.is_mounted():
 			nearest = player
 			nearest_distance = distance
-	if nearest:
+	if nearest and not _is_given_up_on(nearest):
 		_target = nearest
 		_enter(State.CURIOUS)
 
@@ -1253,7 +1268,7 @@ func _find_prey(ignored: Node3D, max_distance: float) -> Node3D:
 		# Quem está montado fica fora de alcance; a presa é a montaria.
 		if being is Player and (being as Player).rider.is_mounted():
 			continue
-		if not Health.of(being).is_dead():
+		if not Health.of(being).is_dead() and not _is_given_up_on(being):
 			nearest = being
 			nearest_distance = distance
 	return nearest
@@ -1517,6 +1532,8 @@ func _process_chase(delta: float) -> void:
 		return
 	var to_target := _flat(_target.global_position - global_position)
 	_update_obstacle(delta, _get_reach(_target, to_target))
+	if _give_up_if_covered(delta):
+		return
 	if _obstacle != null:
 		_process_obstacle(delta)
 		return
@@ -1550,6 +1567,60 @@ func _update_obstacle(delta: float, target_reach: float) -> void:
 
 func _has_obstacle() -> bool:
 	return is_instance_valid(_obstacle) and _obstacle.is_inside_tree() and not taming.is_tamed()
+
+
+## Alvo perto, coberto por peça que este dino não fere (inclusive domado): depois de
+## COVER_GIVE_UP_SECONDS sem acertar, larga o alvo. Devolve true se largou.
+func _give_up_if_covered(delta: float) -> bool:
+	if _target != _cover_target:
+		_reset_cover()
+		_cover_target = _target
+	_cover_scan_left -= delta
+	if _cover_scan_left <= 0.0:
+		_cover_scan_left = StructureDamage.SCAN_SECONDS
+		_is_target_covered = _is_cover_unbreakable()
+	if not _is_target_covered:
+		_cover_clear_time += delta
+		if _cover_clear_time >= COVER_CLEAR_SECONDS:
+			_cover_time = 0.0
+		return false
+	_cover_clear_time = 0.0
+	_cover_time += delta
+	if _cover_time < COVER_GIVE_UP_SECONDS:
+		return false
+	_given_up_foe = _target
+	_given_up_until_frame = Engine.get_physics_frames() \
+			+ int(COVER_IGNORE_SECONDS * Engine.physics_ticks_per_second)
+	# Caçador descansa da caçada; domado volta à ordem e os outros apenas se acalmam.
+	if taming.is_tamed() or species.sight_range <= 0.0:
+		_calm_down()
+	else:
+		_give_up_chase()
+	return true
+
+
+func _is_cover_unbreakable() -> bool:
+	if _obstacle != null:
+		return false
+	var to_target := _flat(_target.global_position - global_position)
+	# De longe ele ainda está chegando: só conta quando já devia estar brigando.
+	if to_target.length() > _get_reach(_target, to_target) + look_ahead:
+		return false
+	var blocker := StructureDamage.find_blocker(self, _target)
+	return not blocker.is_empty() and not StructureDamage.can_damage(self, (blocker["piece"] as Structure).tier)
+
+
+func _is_given_up_on(other: Node3D) -> bool:
+	return other == _given_up_foe and Engine.get_physics_frames() < _given_up_until_frame \
+			and StructureDamage.is_covered(self, other)
+
+
+func _reset_cover() -> void:
+	_cover_target = null
+	_cover_time = 0.0
+	_cover_clear_time = 0.0
+	_cover_scan_left = 0.0
+	_is_target_covered = false
 
 
 ## Vai direto à peça (sem contornar) e, encostado, golpeia como golpearia o alvo.
@@ -1595,6 +1666,8 @@ func _process_attack(delta: float) -> void:
 	if species.attack_lunge and not _has_hit and _obstacle == null:
 		_lunge(delta)
 	_since_provoked += delta
+	if is_instance_valid(_target) and _give_up_if_covered(delta):
+		return
 	if not _has_hit and _state_time >= species.attack_hit_time:
 		_has_hit = true
 		_has_killed_target = false
@@ -1685,6 +1758,9 @@ func can_defend() -> bool:
 
 ## Começa a luta contra `foe` em defesa de um aliado (só no host).
 func start_defense(foe: Dino) -> void:
+	# Aliado ferido de novo não manda de volta contra a parede de quem ele acabou de largar.
+	if _is_given_up_on(foe):
+		return
 	defender.begin_fight()
 	_target = foe
 	_since_provoked = 0.0
@@ -1859,6 +1935,7 @@ func _strike_area() -> void:
 		if being == _target:
 			# Acertou: a briga renova o interesse. Só se cansa de quem não consegue morder.
 			_interest_target = null
+			_cover_time = 0.0
 		if killed and being == _target:
 			_has_killed_target = true
 			_killed_victim = being as Dino
@@ -1972,6 +2049,7 @@ func _enter(state: State) -> void:
 	if state != State.CHASE and state != State.ATTACK:
 		_obstacle = null
 		_obstacle_left = 0.0
+		_reset_cover()
 	if forager != null:
 		# Qualquer saída da colheita (ordem, montaria, ferida, nocaute, morte) solta o arbusto.
 		if previous == State.FORAGE and state != State.FORAGE:

@@ -58,6 +58,11 @@ func get_prompt() -> String:
 	return tr("PROMPT_FEED").format({"dino": dino_name, "item": tr(food.name_key)})
 
 
+## Só o corpo é coleta; o dino vivo (alimentar, tela) não passa por esta regra.
+func is_gathering() -> bool:
+	return dino.health.is_dead()
+
+
 func interact(player: Player) -> void:
 	if dino.health.is_dead():
 		dino.harvest(player)
