@@ -9,6 +9,8 @@ extends Resource
 @export var center: Vector2 = Vector2.ZERO
 @export var radius: float = 40.0
 @export var spawns: Array[ZoneSpawn] = []
+## Maior perigo (`DinoSpecies.danger`) que pode nascer aqui: zona fácil não recebe predador forte.
+@export_range(1, 5) var max_danger: int = 5
 ## Recursos espalhados dentro da zona.
 @export var trees: int = 0
 @export var rocks: int = 0
@@ -17,8 +19,8 @@ extends Resource
 @export var keep_clear: bool = false
 ## O relevo some dentro dela (chão plano para construir ou para bicho grande).
 @export var flat: bool = false
-## Os recursos e os dinos iniciais desta zona vêm da cena (a clareira inicial); a população
-## só repõe as vagas, não semeia.
+## Os recursos desta zona vêm da cena (a clareira inicial): o chão fica reservado, sem
+## pedregulho nem veio. Os dinos nascem pela população, como nas outras.
 @export var scene_seeded: bool = false
 ## Quanto o chão da zona puxa para terra e para cascalho (0 a 1), só visual.
 @export_range(0.0, 1.0) var ground_dirt: float = 0.0

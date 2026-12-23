@@ -143,11 +143,16 @@ func _build_map() -> void:
 	scatter.scatter_ores(ores, [$Trees, $Rocks, $Bushes, oranges])
 
 
-## Só quem hospeda: liga a população por zona e semeia o que a cena e o save não trouxeram.
+## Só quem hospeda: liga a população por zona e semeia o que o save não trouxe.
 ## Em save antigo, as zonas novas ganham seus selvagens; o que já vivia no mapa fica onde estava.
 func _start_population(is_new_world: bool) -> void:
 	population.adopt_strays(get_tree(), is_new_world)
+	# Os jogadores ainda não entraram: quem está no save volta onde estava, e nada nasce ali.
+	for saved: Variant in _player_saves.values():
+		if saved is Dictionary and _is_valid_position((saved as Dictionary).get("position")):
+			population.keep_away.append(SaveGame.to_vector(saved["position"]))
 	population.seed_zones(get_tree(), pending_respawns)
+	population.keep_away.clear()
 
 
 func spawn_dino_by_id(species_id: StringName, level: int, at: Transform3D) -> Dino:
@@ -207,6 +212,7 @@ func _ready() -> void:
 			_on_connected_to_server()
 		return
 	population = WildPopulation.new(layout, spawn_dino_by_id, _players)
+	population.start_point = _spawn_point.position
 	nests.prepare(layout)
 	var saved := SaveGame.read()
 	if saved.is_empty():

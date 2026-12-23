@@ -13,7 +13,5 @@ extends Resource
 ## A zona fica livre de pedregulho por causa desta espécie. Falso para espécie que entrou numa
 ## zona depois: reservar o chão mudaria os pedregulhos (e o que se desvia deles) de um save antigo.
 @export var reserves_ground: bool = true
-## Em zona semeada pela cena (a clareira), esta espécie não está na cena: a população a semeia.
-@export var seeded_by_population: bool = false
 ## Inclinação máxima do chão onde o bando nasce, em graus (90 = qualquer uma).
 @export_range(0.0, 90.0) var max_slope: float = 90.0

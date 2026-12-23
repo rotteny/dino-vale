@@ -8,10 +8,23 @@ extends RefCounted
 ## quando o último membro some e reabre dentro da zona da espécie, a >= 50 m de fundação e
 ## >= 40 m de qualquer jogador, adultos e com os dois sexos. Zona sem lugar que sirva (base em
 ## cima, jogador perto): a vaga espera e tenta de novo. Não há teto para o mundo todo.
+##
+## Nenhum selvagem vem posto na cena: todos nascem aqui, em pontos sorteados na zona, com os
+## bandos afastados uns dos outros, longe do ponto de início e sem passar do perigo da zona.
 
 ## Distância mínima de um jogador e de uma fundação para um selvagem nascer, em metros.
 const PLAYER_CLEARANCE: float = 40.0
 const FOUNDATION_CLEARANCE: float = 50.0
+## Distância mínima do ponto de início para um carnívoro (o Comp também) nascer, em metros.
+## Os outros seguem `PLAYER_CLEARANCE`.
+const PREDATOR_START_CLEARANCE: float = 50.0
+## Fração do raio da zona em que os bandos são sorteados.
+const SPAWN_RADIUS_FRACTION: float = 0.97
+## Espaçamento entre bandos, como fração de sqrt(área da zona / total de bandos da zona):
+## maior entre bandos da mesma espécie, menor entre espécies diferentes. Se não couber, cede
+## a cada tentativa (`HERD_TRIES`) até zero.
+const SAME_SPECIES_SPACING: float = 0.7
+const OTHER_SPECIES_SPACING: float = 0.35
 ## Folga de árvore, rocha, veio e pedregulho, para o bicho não nascer encaixado nela.
 const OBSTACLE_CLEARANCE: float = 3.5
 ## Segundos de espera quando a zona não tem lugar que sirva agora.
@@ -32,6 +45,10 @@ var spawn_dino: Callable
 ## Raiz dos jogadores (os filhos são Player).
 var players_root: Node
 var rng := RandomNumberGenerator.new()
+## Onde o jogador nasce e renasce: nada nasce perto, mesmo sem jogador no mundo ainda.
+var start_point := Vector3.INF
+## Outros pontos a evitar (onde os jogadores do save vão voltar), só na primeira semeadura.
+var keep_away: Array[Vector3] = []
 ## Bandos do mundo, por id. Bando sem ninguém sai na próxima contagem.
 var herds: Dictionary[int, Herd] = {}
 ## Quantos bandos cada zona mantém neste mundo: "zona/espécie" -> número sorteado. Vai no save.
@@ -81,12 +98,17 @@ func count_pending(zone: ZoneData, species_id: StringName, pending: Array[Dictio
 	return amount
 
 
-## Semeia os bandos que faltam nas zonas que a cena não povoou. Devolve quantos selvagens criou.
+## A zona aceita uma espécie deste perigo?
+static func is_allowed(zone: ZoneData, species: DinoSpecies) -> bool:
+	return species.danger <= zone.max_danger
+
+
+## Semeia os bandos que faltam em todas as zonas. Devolve quantos selvagens criou.
 func seed_zones(tree: SceneTree, pending: Array[Dictionary]) -> int:
 	var created := 0
 	for zone in layout.zones:
 		for entry in zone.spawns:
-			if zone.scene_seeded and not entry.seeded_by_population:
+			if not _check_allowed(zone, Catalog.get_species(entry.species_id)):
 				continue
 			var missing := get_herd_target(zone, entry) - count_herds(zone, entry.species_id) \
 					- count_pending(zone, entry.species_id, pending)
@@ -147,6 +169,8 @@ func count_herds(zone: ZoneData, species_id: StringName) -> int:
 ## Cria um bando adulto na zona, com os membros juntos. Null se não cabe em lugar nenhum agora.
 func spawn_herd(tree: SceneTree, zone: ZoneData, entry: ZoneSpawn) -> Herd:
 	var species := Catalog.get_species(entry.species_id)
+	if not _check_allowed(zone, species):
+		return null
 	var amount := rng.randi_range(species.herd_size_min, maxi(species.herd_size_min, species.herd_size_max))
 	var spots := pick_herd_spots(tree, zone, species, amount)
 	if spots.is_empty():
@@ -198,6 +222,8 @@ func fill_vacancy(tree: SceneTree, entry: Dictionary) -> bool:
 			dino.join_herd(_create_herd(species_id, null))
 		return true
 	var spawn := zone.get_spawn(species_id)
+	if not _check_allowed(zone, Catalog.get_species(species_id)):
+		return true
 	if count_herds(zone, species_id) >= get_herd_target(zone, spawn):
 		return true
 	return spawn_herd(tree, zone, spawn) != null
@@ -283,14 +309,45 @@ func _create_herd(species_id: StringName, zone: ZoneData, id: int = 0) -> Herd:
 	return herd
 
 
+func _check_allowed(zone: ZoneData, species: DinoSpecies) -> bool:
+	if is_allowed(zone, species):
+		return true
+	push_warning("%s (perigo %d) recusado na zona %s (máximo %d)." % [species.id, species.danger, zone.id, zone.max_danger])
+	return false
+
+
+## Espaçamento pedido entre um bando novo e outro da mesma espécie, em metros.
+func get_herd_spacing(zone: ZoneData) -> float:
+	var total := 0
+	for entry in zone.spawns:
+		total += get_herd_target(zone, entry)
+	var radius := zone.radius * SPAWN_RADIUS_FRACTION
+	return SAME_SPECIES_SPACING * sqrt(PI * radius * radius / maxi(total, 1))
+
+
+## Nenhum selvagem de outro bando perto demais? `spacing` é a da mesma espécie.
+func _is_spaced(spot: Vector3, species_id: StringName, spacing: float) -> bool:
+	if spacing <= 0.0:
+		return true
+	var other := spacing * OTHER_SPECIES_SPACING / SAME_SPECIES_SPACING
+	for herd: Herd in herds.values():
+		var needed := spacing if herd.species_id == species_id else other
+		for member in herd.get_members():
+			if not member.taming.is_tamed() and _flat_distance(member.global_position, spot) < needed:
+				return false
+	return true
+
+
 ## Lugares para um bando inteiro, a poucos metros um do outro. Vazio se não couber.
 func pick_herd_spots(tree: SceneTree, zone: ZoneData, species: DinoSpecies, amount: int) -> Array[Vector3]:
 	for attempt in HERD_TRIES:
 		var spawn := zone.get_spawn(species.id)
 		var max_slope := spawn.max_slope if spawn != null else 90.0
-		var anchor := pick_spot(tree, zone, _clearance(species), max_slope)
+		# A última tentativa já não pede espaçamento: melhor bandos vizinhos que bando nenhum.
+		var spacing := get_herd_spacing(zone) * (1.0 - float(attempt) / float(HERD_TRIES - 1))
+		var anchor := pick_spot(tree, zone, _clearance(species), max_slope, species, spacing)
 		if not anchor.is_finite():
-			break
+			continue
 		var spots: Array[Vector3] = [anchor]
 		_fill_spots(tree, spots, species, amount)
 		if spots.size() == amount:
@@ -310,7 +367,7 @@ func _fill_spots(tree: SceneTree, spots: Array[Vector3], species: DinoSpecies, a
 		if absf(x) > layout.half_size - 20.0 or absf(z) > layout.half_size - 20.0:
 			continue
 		var spot := layout.ground_point(x, z) + Vector3.UP * 0.15
-		var is_clear := is_spot_free(tree, spot, _clearance(species))
+		var is_clear := is_spot_free(tree, spot, _clearance(species), _is_predator(species))
 		for other in spots:
 			is_clear = is_clear and other.distance_to(spot) >= gap * 0.8
 		if is_clear:
@@ -319,16 +376,18 @@ func _fill_spots(tree: SceneTree, spots: Array[Vector3], species: DinoSpecies, a
 
 ## Um ponto da zona que serve para nascer. Vetor não finito se nenhum das tentativas serviu.
 func pick_spot(tree: SceneTree, zone: ZoneData, clearance: float = OBSTACLE_CLEARANCE,
-		max_slope: float = 90.0) -> Vector3:
+		max_slope: float = 90.0, species: DinoSpecies = null, spacing: float = 0.0) -> Vector3:
 	for attempt in SPOT_TRIES:
 		var angle := rng.randf() * TAU
-		var distance := sqrt(rng.randf()) * zone.radius * 0.9
+		var distance := sqrt(rng.randf()) * zone.radius * SPAWN_RADIUS_FRACTION
 		var x := zone.center.x + cos(angle) * distance
 		var z := zone.center.y + sin(angle) * distance
 		if absf(x) > layout.half_size - 20.0 or absf(z) > layout.half_size - 20.0:
 			continue
 		var spot := layout.ground_point(x, z) + Vector3.UP * 0.15
-		if layout.slope_at(x, z) <= max_slope and is_spot_free(tree, spot, clearance):
+		if layout.slope_at(x, z) > max_slope or not is_spot_free(tree, spot, clearance, _is_predator(species)):
+			continue
+		if species == null or _is_spaced(spot, species.id, spacing):
 			return spot
 	return Vector3(INF, INF, INF)
 
@@ -338,9 +397,20 @@ func _clearance(species: DinoSpecies) -> float:
 	return maxf(OBSTACLE_CLEARANCE, species.body_length * 0.5)
 
 
-func is_spot_free(tree: SceneTree, spot: Vector3, clearance: float = OBSTACLE_CLEARANCE) -> bool:
+func is_spot_free(tree: SceneTree, spot: Vector3, clearance: float = OBSTACLE_CLEARANCE,
+		predator: bool = false) -> bool:
+	var start_clearance := PREDATOR_START_CLEARANCE if predator else PLAYER_CLEARANCE
+	if start_point.is_finite() and _flat_distance(start_point, spot) < start_clearance:
+		return false
+	for point in keep_away:
+		if _flat_distance(point, spot) < PLAYER_CLEARANCE:
+			return false
 	for player in players_root.get_children():
 		if (player as Node3D).global_position.distance_to(spot) < PLAYER_CLEARANCE:
+			return false
+	# Cama e saco de dormir: é lá que o jogador renasce.
+	for node: Node in tree.get_nodes_in_group(RespawnRules.GROUP):
+		if (node as Node3D).global_position.distance_to(spot) < PLAYER_CLEARANCE:
 			return false
 	for node: Node in tree.get_nodes_in_group(Bush.STRUCTURES_GROUP):
 		var piece := node as Structure
@@ -356,3 +426,11 @@ func is_spot_free(tree: SceneTree, spot: Vector3, clearance: float = OBSTACLE_CL
 			if (node as Node3D).global_position.distance_to(spot) < clearance:
 				return false
 	return true
+
+
+func _is_predator(species: DinoSpecies) -> bool:
+	return species != null and species.diet == &"carnivore"
+
+
+func _flat_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()

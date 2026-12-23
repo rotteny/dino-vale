@@ -52,6 +52,7 @@ voice_interval_max = 36.0
 herd_size_max = 3
 taming_food = ExtResource("4_1tp03")
 diet = &"herbivore"
+danger = 2
 diet_foods = Array[ExtResource("1_wp8y5")]([ExtResource("4_1tp03"), ExtResource("3_64w5k"), ExtResource("4_g7nas"), ExtResource("d_turnip"), ExtResource("d_potato"), ExtResource("d_corn_ear"), ExtResource("20_orange"), ExtResource("d_potato_baked"), ExtResource("d_corn_roasted"), ExtResource("d_stew")])
 meat_item = ExtResource("1_1tp03")
 meat_amount = 8

@@ -9,33 +9,41 @@ script = ExtResource("3_6lspy")
 species_id = &"compsognathus"
 herds_min = 1
 herds_max = 1
+level_min = 1
+level_max = 8
 
 [sub_resource type="Resource" id="Resource_058sc"]
 script = ExtResource("3_6lspy")
 species_id = &"triceratops"
 herds_min = 3
 herds_max = 3
+level_min = 1
+level_max = 8
 
 [sub_resource type="Resource" id="Resource_m8hqa"]
 script = ExtResource("3_6lspy")
 species_id = &"deinonychus"
 herds_min = 1
 herds_max = 1
+level_min = 1
+level_max = 10
 
 [sub_resource type="Resource" id="Resource_dodo0"]
 script = ExtResource("3_6lspy")
 species_id = &"dodo"
 herds_min = 2
 herds_max = 2
+level_min = 1
+level_max = 8
 reserves_ground = false
-seeded_by_population = true
 
 [sub_resource type="Resource" id="Resource_bovst"]
 script = ExtResource("2_kujo7")
 id = &"z0_clareira"
 name_key = "ZONE_Z0_CLAREIRA"
 radius = 60.0
-spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_2apnt"), SubResource("Resource_058sc"), SubResource("Resource_m8hqa"), SubResource("Resource_dodo0")])
+spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_2apnt"), SubResource("Resource_058sc"), SubResource("Resource_dodo0")])
+max_danger = 2
 flat = true
 scene_seeded = true
 
@@ -44,6 +52,8 @@ script = ExtResource("3_6lspy")
 species_id = &"parasaurolophus"
 herds_min = 1
 herds_max = 5
+level_min = 1
+level_max = 12
 
 [sub_resource type="Resource" id="Resource_citi"]
 script = ExtResource("3_6lspy")
@@ -51,13 +61,15 @@ species_id = &"citipati"
 herds_min = 1
 herds_max = 2
 level_min = 1
-level_max = 15
+level_max = 12
 
 [sub_resource type="Resource" id="Resource_dodo1"]
 script = ExtResource("3_6lspy")
 species_id = &"dodo"
 herds_min = 1
 herds_max = 2
+level_min = 1
+level_max = 12
 reserves_ground = false
 
 [sub_resource type="Resource" id="Resource_2qkuc"]
@@ -67,6 +79,7 @@ name_key = "ZONE_Z1_CAMPINA"
 center = Vector2(-85, 50)
 radius = 38.0
 spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_qm5wb"), SubResource("Resource_citi"), SubResource("Resource_dodo1")])
+max_danger = 2
 trees = 10
 rocks = 8
 bushes = 14
@@ -82,7 +95,8 @@ script = ExtResource("2_kujo7")
 id = &"z1b_campina_leste"
 name_key = "ZONE_Z1B_CAMPINA_LESTE"
 center = Vector2(110, 20)
-spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_larlq")])
+spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_larlq"), SubResource("Resource_m8hqa")])
+max_danger = 3
 trees = 10
 rocks = 8
 bushes = 14
@@ -110,6 +124,7 @@ name_key = "ZONE_Z2_PLANICIE"
 center = Vector2(-150, 110)
 radius = 45.0
 spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_52xh1"), SubResource("Resource_bronto")])
+max_danger = 3
 keep_clear = true
 flat = true
 
@@ -136,6 +151,7 @@ name_key = "ZONE_Z3_VALE_PREDADORES"
 center = Vector2(125, -125)
 radius = 65.0
 spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_llxxp"), SubResource("Resource_rex")])
+max_danger = 5
 trees = 14
 rocks = 10
 bushes = 6
@@ -156,6 +172,7 @@ name_key = "ZONE_Z4_MATA_CARNOTAURO"
 center = Vector2(-20, -150)
 radius = 45.0
 spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_olev0")])
+max_danger = 4
 trees = 30
 rocks = 8
 bushes = 8
@@ -174,6 +191,7 @@ name_key = "ZONE_Z5_FLORESTA"
 center = Vector2(140, 120)
 radius = 50.0
 spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_yvf7s")])
+max_danger = 3
 trees = 70
 rocks = 6
 bushes = 20
@@ -196,6 +214,7 @@ name_key = "ZONE_Z6_SERRA"
 center = Vector2(40, 150)
 radius = 45.0
 spawns = Array[ExtResource("3_6lspy")]([SubResource("Resource_anky")])
+max_danger = 3
 trees = 8
 rocks = 40
 ground_gravel = 0.7

@@ -45,6 +45,7 @@ sight_range = 14.0
 max_torpor = 50.0
 taming_food = ExtResource("1_a5mwh")
 diet = &"carnivore"
+danger = 3
 favorite_food = ExtResource("d_egg")
 diet_foods = Array[ExtResource("1_frb2l")]([ExtResource("1_a5mwh"), ExtResource("d_meat_cooked")])
 taming_food_amount = 4

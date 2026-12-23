@@ -55,6 +55,7 @@ max_torpor = 45.0
 taming_food = ExtResource("4_yellow")
 taming_food_amount = 4
 diet = &"herbivore"
+danger = 1
 diet_foods = Array[ExtResource("2_item")]([ExtResource("6_lilac"), ExtResource("5_red"), ExtResource("4_yellow"), ExtResource("8_turnip"), ExtResource("9_potato"), ExtResource("10_corn"), ExtResource("7_orange"), ExtResource("11_potato_baked"), ExtResource("12_corn_roasted"), ExtResource("13_stew")])
 follow_distance = 3.0
 meat_item = ExtResource("14_meat")

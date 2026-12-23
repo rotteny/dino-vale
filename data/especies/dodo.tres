@@ -49,6 +49,7 @@ voice_interval_max = 18.0
 max_torpor = 15.0
 taming_food = ExtResource("5_red")
 diet = &"herbivore"
+danger = 1
 passive_taming = true
 work_kind = &"henhouse"
 work_seconds = 30.0

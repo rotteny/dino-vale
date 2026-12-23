@@ -56,6 +56,7 @@ tameable = false
 max_torpor = 240.0
 taming_food = ExtResource("1_meat")
 diet = &"carnivore"
+danger = 5
 diet_foods = Array[ExtResource("1_item")]([ExtResource("1_meat"), ExtResource("d_meat_cooked")])
 meat_item = ExtResource("1_meat")
 meat_amount = 14

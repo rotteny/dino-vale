@@ -49,6 +49,7 @@ voice_interval_max = 14.0
 max_torpor = 20.0
 taming_food = ExtResource("1_cs001")
 diet = &"carnivore"
+danger = 2
 favorite_food = ExtResource("d_egg")
 diet_foods = Array[ExtResource("2_cs001")]([ExtResource("1_cs001"), ExtResource("d_meat_cooked")])
 taming_food_amount = 2

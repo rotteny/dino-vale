@@ -152,6 +152,9 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 ## Dieta da espécie ("herbivore" ou "carnivore"): decide qual ração ela aceita
 ## na doma. Não é derivada de diet_foods.
 @export var diet: StringName
+## Perigo para o jogador: 1 inofensivo, 2 baixo, 3 médio, 4 alto, 5 extremo. A zona só
+## mantém espécie até o `max_danger` dela.
+@export_range(1, 5) var danger: int = 1
 ## Doma sem nocaute: acordado, o selvagem aceita comida com [E]. Só o dodô.
 @export var passive_taming: bool = false
 ## Comida preferida na doma (ovo de dodô para Comp e Nychus): cada uma vale favorite_food_portions

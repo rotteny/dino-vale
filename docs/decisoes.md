@@ -762,3 +762,14 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Sela:** 4 madeira, 8 fibra e 2 couro na bancada rústica (a do Carno pede 10, 10, 6 pedra e 4 couro). Níveis 2 e 3 também mais baratos que os do Carno; redução de 10/20/30%, como as outras.
 - **Coleta:** sem mudança. Montado, o golpe rende cerca de 21x o melhor humano (mínimo 5x) e menos da metade do Carno (46x).
 - **Assento:** ossos Hips e Torso, dorso medido em `data/selas/dorsos/deinonychus.tres`.
+
+## 2026-12-23: selvagens espalhados pelo mapa e perigo por zona (bloco 166, pedido do autor)
+
+- **Problema:** o jogo começava com os Comps cercando o jogador. Os 9 selvagens da clareira estavam postos à mão em `test_world.tscn`, a 4 m ou mais do ponto de início, e sem nível na cena (sorteado de 1 a 30). Além disso, a semeadura roda antes de o jogador entrar, então os 40 m de folga do jogador não valiam no começo do mundo.
+- **Nenhum selvagem fixo na cena:** todos nascem pelo `WildPopulation`, em ponto sorteado na zona (até 97% do raio). `seeded_by_population` saiu. `scene_seeded` ficou só para os recursos da cena (chão sem pedregulho nem veio), senão as fontes mudariam de lugar em saves antigos.
+- **Longe do início:** nada nasce a menos de 40 m do `SpawnPoint`, carnívoro (Comp também) a menos de 50 m, nem a 40 m de jogador, cama, saco de dormir ou de onde um jogador do save vai voltar. Sem lugar, a vaga espera e tenta de novo.
+- **Espaçamento:** entre bandos da mesma espécie, 0,7 x sqrt(área da zona / total de bandos); entre espécies diferentes, metade. Cede em 5 passos (100%, 75%, 50%, 25%, 0) se não couber. O número de bandos continua o do mapa.
+- **Perigo:** `DinoSpecies.danger` de 1 a 5 e `ZoneData.max_danger`. Espécie acima do teto é recusada com aviso. Perigo 1: dodô, Parasauro, Citipati; 2: Comp, Trike, Stego; 3: Nychus, Anky, Bronto; 4: Carno; 5: Rex. Teto: z0 e z1: 2; z1b, z2, z5 e z6: 3; z4: 4; z3: 5.
+- **Nychus saiu da clareira** para a z1b (campina leste), 1 bando, níveis 1 a 10: continua sendo a primeira montaria carnívora, longe do início. Em save antigo, o que já está na clareira fica, mas não renasce lá.
+- **Níveis do começo:** clareira 1 a 8, campina (z1) 1 a 12.
+- **Teste:** `tests/spawn_check.gd`.

@@ -49,6 +49,7 @@ wander_radius = 30.0
 max_torpor = 110.0
 taming_food = ExtResource("1_meat")
 diet = &"carnivore"
+danger = 4
 diet_foods = Array[ExtResource("1_item")]([ExtResource("1_meat"), ExtResource("d_meat_cooked")])
 taming_food_amount = 6
 meat_item = ExtResource("1_meat")
