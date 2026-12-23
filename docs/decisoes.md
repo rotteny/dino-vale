@@ -784,3 +784,8 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Ordem da lista de criação:** primeiro o que dá para fazer (ou instalar, se o kit já está na mochila) agora, depois o que falta material ou estação, por último o bloqueado por nível. Dentro de cada grupo vale a ordem do `Catalog`; nada é escondido. Kit na mochila conta como primeiro grupo para o "Instalar" não sumir lá embaixo depois de criar.
 - **Degrau da montaria:** o montado não pula, então a montaria sobe sozinha um degrau baixo com um salto do tamanho dele. Altura: 0,55 x comprimento do corpo, entre 0,5 e 1,5 m (Nychus: 1,1 m, o pulo do jogador). Cerca (1,9 m), paredes e corpos de dino continuam barrando. Vale só montado; dino seguindo ou selvagem não muda.
 - **Proteção ao nascer:** 5 s sem levar golpe de dino ao entrar no mundo e ao renascer, decidida por quem hospeda (`Health.immune_to_dinos`). Acaba antes se o jogador atacar (golpe, tiro ou golpe do dino montado). Sem indicação na tela. O jogo não tem dano de queda; se ganhar, deve respeitar a mesma proteção.
+
+## 2026-12-23: Comp corre menos que o jogador (bloco 169)
+
+- **Decisão do autor:** `run_speed` do Compsognathus de 7,0 para 5,5 m/s, abaixo da corrida do jogador.
+- **Motivo:** no playtest, um bando de Comps alcançava qualquer jogador e não havia como fugir. Agora dá para escapar correndo; quem fica parado ainda morre para o bando.
