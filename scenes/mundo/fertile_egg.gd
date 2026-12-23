@@ -22,6 +22,8 @@ signal spoiled
 const HEAT_GROUP: StringName = &"heat_source"
 ## Todos os ovos no mundo, para os chocadores e os ícones.
 const EGGS_GROUP: StringName = &"fertile_eggs"
+## Lado da célula da grade de ovos, em metros.
+const CELL_SIZE: float = 4.0
 const TEMPERATURE_KEYS: Array[String] = ["EGG_COLD", "EGG_WARM", "EGG_HOT"]
 
 ## Segundos de incubação no calor até nascer.
@@ -54,9 +56,53 @@ var brooder: Brooder
 var is_brooded: bool = false
 
 var _is_finished: bool = false
+var _cell: Vector2i
+
+## Ovos na árvore, por célula do chão: o chocador só olha as células do seu raio.
+static var _grid: Dictionary[Vector2i, Array] = {}
 
 @onready var _mesh: MeshInstance3D = $Mesh
 @onready var _label: Label3D = $Label
+
+
+func _enter_tree() -> void:
+	_cell = _cell_of(global_position)
+	_grid.get_or_add(_cell, []).append(self)
+	set_notify_transform(true)
+
+
+func _exit_tree() -> void:
+	_leave_cell()
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_TRANSFORM_CHANGED or not is_inside_tree() or _cell_of(global_position) == _cell:
+		return
+	_leave_cell()
+	_cell = _cell_of(global_position)
+	_grid.get_or_add(_cell, []).append(self)
+
+
+## Ovos das células que o raio alcança. Vêm também alguns de fora dele: meça a distância.
+static func find_near(at: Vector3, radius: float) -> Array:
+	var found: Array = []
+	var from := _cell_of(at - Vector3(radius, 0.0, radius))
+	var to := _cell_of(at + Vector3(radius, 0.0, radius))
+	for x in range(from.x, to.x + 1):
+		for z in range(from.y, to.y + 1):
+			found.append_array(_grid.get(Vector2i(x, z), []))
+	return found
+
+
+static func _cell_of(at: Vector3) -> Vector2i:
+	return Vector2i(floori(at.x / CELL_SIZE), floori(at.z / CELL_SIZE))
+
+
+func _leave_cell() -> void:
+	var cell: Array = _grid.get(_cell, [])
+	cell.erase(self)
+	if cell.is_empty():
+		_grid.erase(_cell)
 
 
 func _ready() -> void:

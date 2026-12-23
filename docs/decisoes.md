@@ -552,3 +552,11 @@ Critérios 3.1 da spec. O Citipati domado, adulto, acordado, com comida e na ord
 - **Vínculo 50:** o ovo guarda quantos segundos o Citipati incubou (`brooded`, no save e na mochila). Nasce com 50 se passou da metade de 300 s; senão 25.
 - **Ovo de qualquer dono:** ele choca os mais perto, sem olhar de quem são; o filhote continua do dono do ovo. **Motivo:** co-op, a spec não restringe.
 - **Visual:** anel e ícone laranja sobre os ovos aquecidos, quando o dono está perto ou mira um Citipati seu em "ficar" (mesma regra do Parasauro; a ordem faz o papel do modo vigilante). A placa do ovo diz "Chocando". Só o `is_brooded` vai pela rede.
+
+## 2026-12-22: custo do choco e chamado do bando (bloco 139)
+
+Revisão dos blocos da noite.
+
+- **Grade de ovos:** o `FertileEgg` se registra numa grade de células de 4 m e o chocador olha só as células do seu raio, medindo a distância antes das outras regras; `_can_take` roda só no ovo que entraria nos 3 mais próximos (sem ordenar a lista inteira). **Motivo:** bases sem teto de dinos e ovos, e o custo era Citipatis x ovos do mundo. Grade em vez de `Area3D`: o ovo não tem corpo de colisão e não se mexe.
+- **Medida** (headless, 100 Citipatis e 400 ovos, tempo de `tick()` por segundo de jogo): base de 40x40 m, 61 -> 5 ms; base de 10x10 m, 117 -> 31 ms; todos no mesmo raio (pior caso), 435 -> 98 ms.
+- **Chamado do bando:** quem parte para o ataque pelo bando esquece o agressor antigo (`_provoker`), senão um tiro de longe anterior esticava a perseguição além de `forget_distance`. Não usa `_react_to` para não trocar o ataque por fuga em quem está tonto.

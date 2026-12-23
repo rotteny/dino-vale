@@ -1190,6 +1190,8 @@ func _process_curious(delta: float) -> void:
 		_curious_left = SCAN_INTERVAL
 		if _is_pack_ready(player, CURIOUS_PACK_RADIUS):
 			_since_provoked = 0.0
+			# Partida do bando, não revide: um agressor antigo não estica a perseguição.
+			_provoker = null
 			_enter(State.CHASE)
 			_call_pack(player)
 			return
@@ -1247,6 +1249,7 @@ func _call_pack(player: Node3D) -> void:
 		if dino.global_position.distance_to(global_position) <= Herd.ALERT_RANGE:
 			dino._target = player
 			dino._since_provoked = 0.0
+			dino._provoker = null
 			dino._enter(State.CHASE)
 
 
