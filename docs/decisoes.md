@@ -636,3 +636,8 @@ Perguntas da spec `docs/specs/ferramentas-durabilidade.md`: **decidido pelo Clau
 - **Na mochila:** LB/RB andam o cursor da barra (o mesmo que o D-pad move no jogo) e X põe o item focado nesse espaço; X de novo no mesmo espaço tira. Com o foco em um botão do detalhe, vale o item selecionado. O D-pad continua para navegar na grade, por isso não escolhe o espaço aqui.
 - **Sem ação nova:** reaproveita `build_rotate_left`, `build_rotate_right` e `interact`, só quando o evento é botão de controle; teclado e mouse não mudam e `project.godot` não foi tocado.
 - **Tela limpa:** uma linha pequena abaixo da mochila, só com controle. O cursor também aparece sobre o item que está na mão.
+## 2026-12-23: galhos ao golpear árvore (bloco 150), sem mudança no jogo
+
+- **Galho é a madeira.** Não existe item de galho: desde 2026-12-20 `branch` e `wood` são um item só (`Catalog.LEGACY_ITEM_IDS`). Receitas que diziam "galhos" (a panela: 8 pedras e 6 galhos) pedem `wood`.
+- **Fontes atuais:** machado na árvore (`wood`, a cada 10 golpes), golpe de dino na árvore (`data/coleta/wood_tree.tres`), serraria e galhos soltos no chão.
+- **Decisão:** não criar o galho extra. Seria só mais `wood` no mesmo golpe (um bônus de rendimento, não um recurso novo) e mexeria na razão de 5x entre dino e humano.
