@@ -648,3 +648,10 @@ Perguntas da spec `docs/specs/ferramentas-durabilidade.md`: **decidido pelo Clau
 - **B fora dos menus** continua sendo montaria e cancelar construção: a pausa só fecha com ele (quem abre é o Esc) e o mouse só é solto pelo Esc.
 - **B num menu** fecha a tela e o toque é consumido; montaria e pulo já paravam com menu aberto.
 - **Em aberto:** não há botão de controle para abrir a pausa.
+
+## 2026-12-23: carga do dino em grade e peso por item (bloco 154)
+
+- **Mesmo slot da mochila:** a carga (tela do dino) usa `InventorySlot` em duas grades com rolagem (`ItemGrid`, 4 colunas, 3 linhas à vista), no lugar das listas com botões. Os textos do detalhe (tipo, peso, efeito) saíram do `InventoryPanel` para `ItemText`, usado pelos dois.
+- **Mover:** clique escolhe e o detalhe tem "Pôr/Tirar 1" e "tudo"; duplo clique ou arrastar para a outra grade movem a pilha; clique direito move 1. Os pedidos ao host não mudaram.
+- **Controle:** A escolhe, X move 1, Y move tudo, B fecha. X num slot não fecha mais a tela (com o foco fora das grades, continua fechando).
+- **Peso (pedido do autor: decidir o que fica):** total da pilha em texto pequeno no canto inferior esquerdo de cada slot, da mochila e da carga; peso de cada um e total na dica e no detalhe, com até duas casas (há itens de 0,02 kg).

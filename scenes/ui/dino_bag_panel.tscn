@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scenes/ui/dino_bag_panel.gd" id="1"]
 [ext_resource type="Theme" path="res://assets/ui/rpg_theme.tres" id="2"]
+[ext_resource type="Script" path="res://scenes/ui/item_grid.gd" id="3"]
 
 [node name="DinoBagPanel" type="PanelContainer"]
 visible = false
@@ -52,10 +53,9 @@ theme_override_constants/separation = 6
 theme_override_font_sizes/font_size = 20
 text = "BAG_YOU_TITLE"
 
-[node name="YouList" type="VBoxContainer" parent="Rows/Columns/YouColumn"]
+[node name="YouGrid" type="ScrollContainer" parent="Rows/Columns/YouColumn"]
 unique_name_in_owner = true
-mouse_filter = 2
-theme_override_constants/separation = 4
+script = ExtResource("3")
 
 [node name="Separator" type="VSeparator" parent="Rows/Columns"]
 
@@ -70,10 +70,9 @@ unique_name_in_owner = true
 theme_override_font_sizes/font_size = 20
 text = "BAG_BAG_TITLE"
 
-[node name="BagList" type="VBoxContainer" parent="Rows/Columns/BagColumn"]
+[node name="BagGrid" type="ScrollContainer" parent="Rows/Columns/BagColumn"]
 unique_name_in_owner = true
-mouse_filter = 2
-theme_override_constants/separation = 4
+script = ExtResource("3")
 
 [node name="WeightBar" type="ProgressBar" parent="Rows"]
 unique_name_in_owner = true

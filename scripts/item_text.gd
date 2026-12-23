@@ -1,0 +1,132 @@
+class_name ItemText
+extends RefCounted
+## Textos do detalhe de um item (tipo, peso e efeito), usados pela mochila e pela carga do dino.
+
+## Chave do texto de cada tipo de item.
+const KIND_KEYS: Dictionary[ItemData.Kind, String] = {
+	ItemData.Kind.RESOURCE: "INV_KIND_RESOURCE",
+	ItemData.Kind.FOOD: "INV_KIND_FOOD",
+	ItemData.Kind.RATION: "INV_KIND_RATION",
+	ItemData.Kind.BUILDING: "INV_KIND_BUILDING",
+	ItemData.Kind.TOOL: "INV_KIND_TOOL",
+	ItemData.Kind.SADDLE: "INV_KIND_SADDLE",
+	ItemData.Kind.EGG: "INV_KIND_EGG",
+	ItemData.Kind.ARMOR: "INV_KIND_ARMOR",
+}
+
+
+## Quilos sem zeros sobrando: 0.02, 0.5, 10. Há itens de 20 g, por isso duas casas.
+static func format_kg(kg: float) -> String:
+	return ("%.2f" % kg).rstrip("0").rstrip(".")
+
+
+## "Peso: 0.5 kg cada (10 kg no total)".
+static func weight_line(item: ItemData, amount: int) -> String:
+	return _t("INV_DETAIL_WEIGHT").format(
+		{"weight": format_kg(item.weight), "total": format_kg(item.weight * amount)}
+	)
+
+
+## O que o item faz, em uma frase. Só o que já existe no jogo.
+static func describe(item: ItemData, inventory: Inventory, equipment: Equipment) -> String:
+	if item.accepts_ammo != &"":
+		return _t("INV_EFFECT_BOW")
+	if item.is_ammo():
+		return _t("INV_EFFECT_AMMO").format({
+			"damage": "%.0f" % item.ammo_damage,
+			"torpor": "%.0f" % item.ammo_torpor,
+		})
+	match item.get_kind():
+		ItemData.Kind.EGG:
+			return _describe_egg(item, inventory)
+		ItemData.Kind.BUILDING:
+			return _t("INV_EFFECT_KIT")
+		ItemData.Kind.TOOL:
+			var parts: PackedStringArray = []
+			for entry in item.tool_yields:
+				if entry != null and entry.item != null:
+					parts.append(_t("INV_TOOL_YIELD").format({
+						"product": _t(entry.item.name_key),
+						"hits": entry.hits,
+						"target": _t("INV_TARGET_" + String(entry.target_group).to_upper()),
+					}))
+			return _t("INV_EFFECT_TOOL").format({
+				"yields": "; ".join(parts),
+				"damage": "%.0f" % item.tool_damage,
+				"stamina": "%.0f" % item.tool_stamina,
+			})
+		ItemData.Kind.ARMOR:
+			return _describe_armor(item, equipment)
+		ItemData.Kind.SADDLE:
+			var protection := 0.0
+			var dino_name := ""
+			if Catalog.has_species(item.saddle_species):
+				var species := Catalog.get_species(item.saddle_species)
+				dino_name = _t(species.name_key)
+				protection = species.saddle.get_reduction(item.saddle_level) if species.saddle else 0.0
+			return _t("INV_EFFECT_SADDLE").format({"dino": dino_name, "percent": roundi(protection * 100.0)})
+		ItemData.Kind.RATION:
+			return _t("INV_EFFECT_RATION").format({
+				"diet": _t("DIET_" + String(item.ration_diet).to_upper()),
+				"speed": "%.1f" % item.taming_speed,
+			})
+		ItemData.Kind.FOOD:
+			var text := _t("INV_EFFECT_FOOD").format({"value": "%.0f" % item.food_value}) if item.food_value > 0.0 else ""
+			if item.is_edible_by_player():
+				text += ("\n" if not text.is_empty() else "") + _describe_player_food(item)
+			return text
+	if item.is_canteen():
+		return _t("INV_EFFECT_CANTEEN").format({"sips": item.canteen_sips, "value": "%.0f" % NeedsConfig.get_default().sip_value})
+	if item.is_edible_by_player():
+		return _describe_player_food(item)
+	if item.resets_points:
+		return _t("INV_EFFECT_MEMORY_TEA")
+	if item.narcotic_torpor > 0.0:
+		return _t("INV_EFFECT_NARCOTIC").format({"value": "%.0f" % item.narcotic_torpor})
+	return _t("INV_EFFECT_RESOURCE")
+
+
+## "Você come: repõe 6 de fome e 8 de sede."
+static func _describe_player_food(item: ItemData) -> String:
+	var parts: PackedStringArray = []
+	if item.player_food > 0.0:
+		parts.append(_t("INV_EFFECT_PLAYER_FOOD").format({"value": "%.0f" % item.player_food}))
+	if item.player_thirst > 0.0:
+		parts.append(_t("INV_EFFECT_PLAYER_THIRST").format({"value": "%.0f" % item.player_thirst}))
+	return "; ".join(parts)
+
+
+## A faixa de calor da espécie e o estado de cada ovo carregado dela.
+static func _describe_egg(item: ItemData, inventory: Inventory) -> String:
+	var species := Catalog.get_species(item.egg_species)
+	var key := "INV_EFFECT_EGG" if species.egg_heat_min > 0.0 else "INV_EFFECT_EGG_ANY"
+	var lines: PackedStringArray = [_t(key).format({
+		"min": "%.1f" % species.egg_heat_min, "max": "%.1f" % species.egg_heat_max,
+	})]
+	if inventory != null:
+		for egg in inventory.get_eggs():
+			if StringName(egg["species"]) == item.egg_species:
+				lines.append(_t("INV_EGG_STATE").format({
+					"percent": roundi(float(egg["incubation"]) / EggRules.HATCH_SECONDS * 100.0),
+					"integrity": roundi(float(egg["integrity"])),
+				}))
+	# Muitos ovos não podem estourar o painel: mostra os primeiros (são os que saem antes).
+	return "\n".join(lines.slice(0, 5))
+
+
+## Efeito da roupa ou do escudo, com a mudança de proteção ao selecionar uma peça que não está vestida.
+static func _describe_armor(item: ItemData, equipment: Equipment) -> String:
+	if item.is_shield():
+		return _t("INV_EFFECT_SHIELD").format({"percent": roundi(item.block_reduction * 100.0)})
+	var text := _t("INV_EFFECT_ARMOR").format({"percent": roundi(item.damage_reduction * 100.0)})
+	if equipment != null and not equipment.is_equipped(item):
+		var slot := EquipmentRules.slot_of(item)
+		var before := equipment.get_armor_reduction()
+		var worn := equipment.get_in_slot(slot as EquipmentRules.Slot)
+		var after := minf(before - (worn.damage_reduction if worn != null else 0.0) + item.damage_reduction, EquipmentRules.ARMOR_MAX_REDUCTION)
+		text += "\n" + _t("INV_EQUIP_CHANGE").format({"from": roundi(before * 100.0), "to": roundi(after * 100.0)})
+	return text
+
+
+static func _t(key: String) -> String:
+	return String(TranslationServer.translate(key))

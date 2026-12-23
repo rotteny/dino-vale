@@ -36,18 +36,6 @@ const SLOT_COUNT: int = 30
 const FIT_TOP_MARGIN: float = 6.0
 const FIT_BOTTOM_RESERVE: float = 122.0
 const FIT_SIDE_MARGIN: float = 8.0
-## Chave do texto de cada tipo de item.
-const KIND_KEYS: Dictionary[ItemData.Kind, String] = {
-	ItemData.Kind.RESOURCE: "INV_KIND_RESOURCE",
-	ItemData.Kind.FOOD: "INV_KIND_FOOD",
-	ItemData.Kind.RATION: "INV_KIND_RATION",
-	ItemData.Kind.BUILDING: "INV_KIND_BUILDING",
-	ItemData.Kind.TOOL: "INV_KIND_TOOL",
-	ItemData.Kind.SADDLE: "INV_KIND_SADDLE",
-	ItemData.Kind.EGG: "INV_KIND_EGG",
-	ItemData.Kind.ARMOR: "INV_KIND_ARMOR",
-}
-
 ## Ids das entradas do menu de clique direito.
 const POPUP_INSTALL: int = 0
 const POPUP_CANCEL: int = 1
@@ -363,87 +351,16 @@ func _update_detail() -> void:
 	_detail_icon.set_item(item)
 	_drop_one_button.visible = amount > 1
 	_detail_name.text = tr(item.name_key)
-	_detail_kind.text = tr(KIND_KEYS[item.get_kind()])
+	_detail_kind.text = tr(ItemText.KIND_KEYS[item.get_kind()])
 	_detail_amount.text = tr("INV_DETAIL_AMOUNT").format({"amount": amount})
-	_detail_weight.text = tr("INV_DETAIL_WEIGHT").format(
-		{"weight": "%.1f" % item.weight, "total": "%.1f" % (item.weight * amount)}
-	)
-	_detail_effect.text = _describe_effect(item)
+	_detail_weight.text = ItemText.weight_line(item, amount)
+	_detail_effect.text = ItemText.describe(item, _inventory, _equipment)
 	if item.is_perishable() and _inventory != null:
 		var old_amount := _inventory.get_old_amount(item)
 		_detail_effect.text += "\n" + tr("INV_AGING").format({
 			"fresh": amount - old_amount, "old": old_amount,
 			"min": ceili(item.spoil_epoch_seconds / 60.0),
 		})
-
-
-## O que o item faz, em uma frase. Só o que já existe no jogo.
-func _describe_effect(item: ItemData) -> String:
-	if item.accepts_ammo != &"":
-		return tr("INV_EFFECT_BOW")
-	if item.is_ammo():
-		return tr("INV_EFFECT_AMMO").format({
-			"damage": "%.0f" % item.ammo_damage,
-			"torpor": "%.0f" % item.ammo_torpor,
-		})
-	match item.get_kind():
-		ItemData.Kind.EGG:
-			return _describe_egg(item)
-		ItemData.Kind.BUILDING:
-			return tr("INV_EFFECT_KIT")
-		ItemData.Kind.TOOL:
-			var parts: PackedStringArray = []
-			for entry in item.tool_yields:
-				if entry != null and entry.item != null:
-					parts.append(tr("INV_TOOL_YIELD").format({
-						"product": tr(entry.item.name_key),
-						"hits": entry.hits,
-						"target": tr("INV_TARGET_" + String(entry.target_group).to_upper()),
-					}))
-			return tr("INV_EFFECT_TOOL").format({
-				"yields": "; ".join(parts),
-				"damage": "%.0f" % item.tool_damage,
-				"stamina": "%.0f" % item.tool_stamina,
-			})
-		ItemData.Kind.ARMOR:
-			return _describe_armor(item)
-		ItemData.Kind.SADDLE:
-			var protection := 0.0
-			var dino_name := ""
-			if Catalog.has_species(item.saddle_species):
-				var species := Catalog.get_species(item.saddle_species)
-				dino_name = tr(species.name_key)
-				protection = species.saddle.get_reduction(item.saddle_level) if species.saddle else 0.0
-			return tr("INV_EFFECT_SADDLE").format({"dino": dino_name, "percent": roundi(protection * 100.0)})
-		ItemData.Kind.RATION:
-			return tr("INV_EFFECT_RATION").format({
-				"diet": tr("DIET_" + String(item.ration_diet).to_upper()),
-				"speed": "%.1f" % item.taming_speed,
-			})
-		ItemData.Kind.FOOD:
-			var text := tr("INV_EFFECT_FOOD").format({"value": "%.0f" % item.food_value}) if item.food_value > 0.0 else ""
-			if item.is_edible_by_player():
-				text += ("\n" if not text.is_empty() else "") + _describe_player_food(item)
-			return text
-	if item.is_canteen():
-		return tr("INV_EFFECT_CANTEEN").format({"sips": item.canteen_sips, "value": "%.0f" % NeedsConfig.get_default().sip_value})
-	if item.is_edible_by_player():
-		return _describe_player_food(item)
-	if item.resets_points:
-		return tr("INV_EFFECT_MEMORY_TEA")
-	if item.narcotic_torpor > 0.0:
-		return tr("INV_EFFECT_NARCOTIC").format({"value": "%.0f" % item.narcotic_torpor})
-	return tr("INV_EFFECT_RESOURCE")
-
-
-## "Você come: repõe 6 de fome e 8 de sede."
-func _describe_player_food(item: ItemData) -> String:
-	var parts: PackedStringArray = []
-	if item.player_food > 0.0:
-		parts.append(tr("INV_EFFECT_PLAYER_FOOD").format({"value": "%.0f" % item.player_food}))
-	if item.player_thirst > 0.0:
-		parts.append(tr("INV_EFFECT_PLAYER_THIRST").format({"value": "%.0f" % item.player_thirst}))
-	return "; ".join(parts)
 
 
 func _on_slot_pressed(slot: InventorySlot) -> void:
@@ -509,24 +426,6 @@ func _on_install_pressed() -> void:
 ## Texto do botão principal de um item que se coloca no mundo.
 func _place_key(item: ItemData) -> String:
 	return "INV_PLACE_BUTTON" if item.is_egg() else "INV_INSTALL_BUTTON"
-
-
-## A faixa de calor da espécie e o estado de cada ovo carregado dela.
-func _describe_egg(item: ItemData) -> String:
-	var species := Catalog.get_species(item.egg_species)
-	var key := "INV_EFFECT_EGG" if species.egg_heat_min > 0.0 else "INV_EFFECT_EGG_ANY"
-	var lines: PackedStringArray = [tr(key).format({
-		"min": "%.1f" % species.egg_heat_min, "max": "%.1f" % species.egg_heat_max,
-	})]
-	if _inventory != null:
-		for egg in _inventory.get_eggs():
-			if StringName(egg["species"]) == item.egg_species:
-				lines.append(tr("INV_EGG_STATE").format({
-					"percent": roundi(float(egg["incubation"]) / EggRules.HATCH_SECONDS * 100.0),
-					"integrity": roundi(float(egg["integrity"])),
-				}))
-	# Muitos ovos não podem estourar o painel: mostra os primeiros (são os que saem antes).
-	return "\n".join(lines.slice(0, 5))
 
 
 ## Dá para comer ou beber (fruta, carne, cantil).
@@ -787,20 +686,6 @@ func _is_equipped(item: ItemData) -> bool:
 func _refresh_equipped_tags() -> void:
 	for slot in _slots:
 		slot.set_equipped(slot.item != null and _is_equipped(slot.item))
-
-
-## Efeito da roupa ou do escudo, com a mudança de proteção ao selecionar uma peça que não está vestida.
-func _describe_armor(item: ItemData) -> String:
-	if item.is_shield():
-		return tr("INV_EFFECT_SHIELD").format({"percent": roundi(item.block_reduction * 100.0)})
-	var text := tr("INV_EFFECT_ARMOR").format({"percent": roundi(item.damage_reduction * 100.0)})
-	if _equipment != null and not _equipment.is_equipped(item):
-		var slot := EquipmentRules.slot_of(item)
-		var before := _equipment.get_armor_reduction()
-		var worn := _equipment.get_in_slot(slot as EquipmentRules.Slot)
-		var after := minf(before - (worn.damage_reduction if worn != null else 0.0) + item.damage_reduction, EquipmentRules.ARMOR_MAX_REDUCTION)
-		text += "\n" + tr("INV_EQUIP_CHANGE").format({"from": roundi(before * 100.0), "to": roundi(after * 100.0)})
-	return text
 
 
 ## Encolhe o painel (sem mexer no desenho) quando a janela é baixa demais para ele: em

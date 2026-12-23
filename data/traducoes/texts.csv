@@ -717,3 +717,6 @@ INV_DROP,Largar,Drop
 INV_DROP_ONE,Largar 1,Drop 1
 PROMPT_PICK_DROPPED,[E] Pegar {item},[E] Pick up {item}
 INV_PAD_HOTBAR,"LB/RB: espaço {slot} · X: pôr ou tirar da barra","LB/RB: slot {slot} · X: add or remove from hotbar"
+BAG_DETAIL_EMPTY,Selecione um item,Select an item
+BAG_PAD_HINT,X: mover 1 · Y: mover tudo,X: move 1 · Y: move all
+SLOT_WEIGHT,{weight}kg,{weight}kg

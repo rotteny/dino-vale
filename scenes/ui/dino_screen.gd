@@ -162,6 +162,8 @@ func _show_screen(with_bag: bool) -> void:
 	show()
 	_player.set_menu_open(true)
 	_stats.open_for(_dino)
+	if with_bag:
+		_bag.focus_start()
 	_station_timer = 0.0
 	_refresh()
 
