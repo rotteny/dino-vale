@@ -21,6 +21,8 @@ signal died
 var saddle_multiplier: float = 1.0
 ## Fator do dano de um golpe por causa do bônus de casal.
 var pair_multiplier: float = 1.0
+## Fator do vínculo com o dono (BonusRules.bond_receive_factor). Só dinos usam.
+var bond_multiplier: float = 1.0
 ## Fator do dano de um golpe por causa da roupa (só o jogador; vem do Equipment, em quem hospeda).
 var armor_multiplier: float = 1.0
 ## Pergunta ao escudo, a cada golpe com fonte: (dano, fator da roupa, fonte) -> fator do escudo
@@ -119,7 +121,7 @@ func take_damage(amount: float, source: Node3D, point: Vector3 = Vector3.INF) ->
 		return false
 	# Só golpe tem fonte: fome e outros danos sem fonte passam inteiros.
 	if source != null:
-		amount *= BonusRules.receive_multiplier([saddle_multiplier, pair_multiplier])
+		amount *= BonusRules.receive_multiplier([saddle_multiplier, pair_multiplier, bond_multiplier])
 		amount *= _get_protection(amount, source)
 		# Trava contra jogador: depois da roupa e do escudo, sobre a Vida máxima.
 		if caps_dino_hits and source is Dino:

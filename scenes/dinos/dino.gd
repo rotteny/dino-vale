@@ -2005,12 +2005,14 @@ func get_strike_power() -> float:
 			* BonusRules.cause_multiplier(get_cause_bonuses()))
 
 
-## Bônus de causar de agora (+0,10 = +10%), que se somam com teto. Hoje só o casal; o vínculo
-## (+0%, +3%, +6%, +10% por nível, spec seção 8) entra aqui quando existir.
+## Bônus de causar de agora (+0,10 = +10%), que se somam com teto: casal e vínculo.
 func get_cause_bonuses() -> Array[float]:
 	var bonuses: Array[float] = []
 	if has_mate:
 		bonuses.append(species.pair_damage_dealt - 1.0)
+	var bond_bonus := BonusRules.bond_cause_bonus(taming.bond)
+	if bond_bonus > 0.0:
+		bonuses.append(bond_bonus)
 	return bonuses
 
 
@@ -2421,6 +2423,7 @@ func _on_state_received() -> void:
 ## Só no host: a doma mudou. Ser adotado (filhote, mundo de teste) não passa por `tamed`,
 ## então a placa confere aqui se o dono mudou e pinta o nome de novo.
 func _on_taming_changed() -> void:
+	health.bond_multiplier = BonusRules.bond_receive_factor(taming.bond)
 	if taming.is_tamed() != _nameplate_tamed:
 		defender.refresh_membership()
 		_refresh_nameplate()
@@ -2838,7 +2841,7 @@ func _restore_corpse(data: Dictionary) -> void:
 
 ## Filhote que acabou de nascer: já é do dono, com a barriga cheia, e o segue.
 func _adopt_newborn() -> void:
-	taming.adopt(String(birth_data.get("owner", "")))
+	taming.adopt(String(birth_data.get("owner", "")), BonusRules.BOND_NEWBORN)
 	food = species.max_food
 	_order = State.FOLLOW
 	_enter(_order)

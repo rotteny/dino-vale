@@ -517,3 +517,19 @@ Pedido do autor. `strike_power_scale` 0,54 > 0,675 (golpe de nível 1: 21,6 > 27
 
 **Desmonte:** peça que levou dano de dino há menos de 10 s não desmonta (`NOTICE_DISMANTLE_COMBAT`, nada muda), com o mesmo relógio do reparo e da melhoria (`Structure.is_under_attack`). Instalar peça nova durante o combate segue permitido. Canteiro não leva dano e não entra na regra.
 - 2026-12-22 — Bloco 128, polimento de comportamento. **Atacado de longe:** o selvagem lembra de quem atacou até a distância do golpe mais metade do `forget_distance` (nunca menos que o `forget_distance`); antes, flecha de mais de 25 m não fazia o Parasauro fugir nem o Trike/Stego revidar, porque o alvo era esquecido no mesmo instante. **Bando:** golpe que mata de uma vez e torpor que apaga de uma vez também avisam o bando (antes só o dano comum avisava); quando um curioso parte para o ataque, os calmos do bando a até 40 m partem junto. **Voz:** o domado chama 2,5x mais raro que o selvagem (`DinoVoice.TAMED_INTERVAL_SCALE`), e o domado que ruge (Rex) usa o chamado calmo; antes usava o mesmo intervalo do selvagem. **Sela do Stego:** com sela, as placas do dorso que entram no trecho dela somem (`DinoSpecies.saddle_hides_material`, `SaddleClearance`), porque atravessavam o assento; voltam ao tirar a sela. Custo aceito: a malha recortada fica sem os LODs da importação, só nos Stegos selados.
+## 2026-12-22: rações estragam (bloco 122)
+
+Rações têm época de 2400 s (duram de 40 a 80 min na mochila). A herbívora vira comida estragada e a carnívora, carne estragada. Só dados (`ItemData.spoil_epoch_seconds` e `spoils_into`): cocho 2x e geladeira 5x saem do sistema que já existia. A bolsa dos dinos não leva ração (só a carga que a espécie coleta), então o 2x da bolsa citado na spec não se aplica a ela. Save antigo carrega a ração fresca.
+
+**Perguntas da spec da chocadeira** (decidido pelo Claude seguindo a recomendação da spec; o autor pode rever): vínculo mínimo agora, só o valor inicial (convivência depois); chocadeira antes da era do vapor, com caldeira própria a lenha ou carvão; Citipati herbívoro; Citipati antes da chocadeira.
+
+## 2026-12-22: vínculo mínimo (bloco 123)
+
+Não existia vínculo no jogo (o ícone `vinculo` do cartão do dino é o do filhote sendo cuidado, e continua assim). Decisões técnicas:
+
+- **Onde fica:** `Taming.bond` (0 a 100), junto do dono, no mesmo save e na mesma sincronização (`Taming:bond` entrou no `StateSync` de `dino.tscn`, `properties/31`). Só quem hospeda altera. Save antigo carrega 0.
+- **De onde vem:** na doma, `ItemData.ration_bond` (50) x fração do progresso feita com ração x eficiência, arredondado para baixo (é o que dá 23 no caso da metade). Acordar zera a conta. Filhote nasce com 25 (`BonusRules.BOND_NEWBORN`). Filhotes já nascidos ficam com 0.
+- **Efeito:** faixas e números em `BonusRules`; causar/coletar soma com o casal (teto +30%), receber multiplica com sela e casal (piso 0,55), só em golpe (fome passa inteira).
+- **Tela do dino:** linha "Vínculo: nível (valor/100)" abaixo dos atributos.
+
+Ficou para depois: vínculo que cresce com a convivência e o 50 do choco do Citipati (bloco 125).

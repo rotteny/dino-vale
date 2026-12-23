@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="ItemData" format=3]
 
 [ext_resource type="Script" path="res://scripts/item_data.gd" id="1_ration_herbivore"]
+[ext_resource type="Resource" path="res://data/itens/food_rotten.tres" id="2_rot"]
 
 [sub_resource type="StandardMaterial3D" id="Material_ration_herbivore"]
 albedo_color = Color(0.45, 0.6, 0.25, 1)
@@ -17,3 +18,6 @@ food_value = 40.0
 weight = 0.3
 world_mesh = SubResource("BoxMesh_ration_herbivore")
 ration_diet = &"herbivore"
+ration_bond = 50
+spoil_epoch_seconds = 2400.0
+spoils_into = ExtResource("2_rot")
