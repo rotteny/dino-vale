@@ -487,3 +487,13 @@ Pedido do autor. `strike_power_scale` 0,54 > 0,675 (golpe de nível 1: 21,6 > 27
 **Limite conhecido:** a lista confirma o jogador de quem entra, não cada jogador criado depois para quem já estava; um terceiro que entra num PC muito atrasado poderia, em teoria, repetir a mensagem uma vez.
 
 **Junto, outra corrida da entrada:** se a conexão terminava antes de o mundo entrar na árvore (carga lenta), o sinal `connected_to_server` passava sem ninguém ouvir e o pedido de entrada nunca saía (o cliente ficava sem personagem). `TestWorld._ready` agora pede a entrada na hora quando a conexão já está de pé.
+
+## 2026-12-22: dardos e comida pela barra rápida (bloco 117)
+
+**Já existia:** a tecla de um slot de comida ou cantil come ou bebe na hora (`PlayerNeeds.request_use`, o mesmo pedido da mochila, conferido pelo host), e a de um slot de flecha a tornava a munição ativa. Carne podre não alimenta o jogador, pela barra ou pela mochila.
+
+**Dardo:** o dardo é a flecha de sono do arco (`arrow_sleep`), então não há arma nova. A tecla da flecha agora também põe na mão um arco da mochila (entra num slot livre se preciso); repetir a tecla não guarda o arco. Sem arco, avisa "Você precisa de um arco". **Motivo:** escolher a munição sem o arco na mão não mudava nada na tela. O host continua conferindo o arco, a flecha e a recarga no disparo.
+
+**Comer com um toque:** mantido, sem um estado "comida na mão" para comer no botão de ataque. **Motivo:** seriam dois toques para o que um resolve, e o golpe deixaria de sair com o slot de comida selecionado.
+
+**Dica de tecla:** só o número do slot no fim do texto de munição ("[2]").

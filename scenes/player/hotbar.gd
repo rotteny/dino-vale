@@ -6,7 +6,7 @@ extends Node
 ## Usar um slot:
 ## - ferramenta: equipa (usar de novo desequipa);
 ## - kit de construção e ovo: entram no modo de posicionamento (Builder.start_placement);
-## - flecha: vira a munição ativa do arco (get_active_ammo);
+## - flecha (a de sono é o antigo dardo): vira a munição ativa e põe o arco na mão (select_ammo);
 ## - comida e cantil: comem ou bebem (PlayerNeeds);
 ## - outros itens: nada por enquanto.
 ## Slot cujo item não está no inventário fica "apagado" (a interface mostra esmaecido).
@@ -22,6 +22,8 @@ signal changed
 signal equipped_changed
 ## Não deu para pôr na barra, com a chave do texto do motivo.
 signal assign_failed(reason_key: String)
+## Não deu para usar o item do slot, com a chave do texto do motivo.
+signal use_failed(reason_key: String)
 
 const SLOT_COUNT: int = 9
 ## Ações do Input Map, na ordem dos slots.
@@ -181,8 +183,7 @@ func use_slot(index: int) -> void:
 	elif item.is_placeable():
 		player.builder.start_placement(item)
 	elif item.is_ammo():
-		ammo_id = item.id
-		changed.emit()
+		select_ammo(item)
 	elif item.resets_points:
 		# Chá da memória: a tela pede a confirmação antes de gastar.
 		player.progress.ask_reset(item)
@@ -204,6 +205,22 @@ func equip_tool(item: ItemData) -> void:
 		if find_slot_of(item) < 0:
 			return
 	_equip(item.id)
+
+
+## Escolhe a munição e, se a arma na mão não a dispara, equipa uma que dispare (nunca
+## desequipa: repetir a tecla só mantém). Sem arma na mochila, avisa. Roda no dono.
+func select_ammo(ammo: ItemData) -> void:
+	if ammo == null or not ammo.is_ammo() or inventory.get_amount(ammo) <= 0:
+		return
+	ammo_id = ammo.id
+	changed.emit()
+	if ammo.is_ammo_for(get_equipped_tool()):
+		return
+	var weapon := _find_weapon_for(ammo)
+	if weapon == null:
+		use_failed.emit("NOTICE_NO_BOW")
+		return
+	equip_tool(weapon)
 
 
 ## Deixa a mão direita livre. Roda no dono.
@@ -285,6 +302,19 @@ func _sanitize(raw: Variant) -> Array[StringName]:
 		if item != null and not ids.has(item.id):
 			ids[index] = item.id
 	return ids
+
+
+## A arma da mochila que dispara a munição: primeiro a que já está na barra. Null sem nenhuma.
+func _find_weapon_for(ammo: ItemData) -> ItemData:
+	var fallback: ItemData = null
+	for item in Catalog.get_items():
+		if not ammo.is_ammo_for(item) or inventory.get_amount(item) <= 0:
+			continue
+		if find_slot_of(item) >= 0:
+			return item
+		if fallback == null:
+			fallback = item
+	return fallback
 
 
 ## A ferramenta equipada precisa estar na barra e no inventário.

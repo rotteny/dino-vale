@@ -3,6 +3,7 @@ extends Label
 ## Mostra, acima da barra rápida, a munição ativa do arco e quanto o jogador tem dela.
 ##
 ## Só aparece com o arco equipado. Sem nenhuma flecha, mostra o aviso "Sem flechas".
+## Se a munição está na barra, a tecla dela vem discreta no fim ("[2]").
 
 var _hotbar: Hotbar
 
@@ -40,3 +41,6 @@ func _refresh() -> void:
 		text = tr("NOTICE_NO_ARROWS")
 	else:
 		text = tr("HUD_AMMO").format({"item": tr(ammo.name_key), "amount": _hotbar.inventory.get_amount(ammo)})
+		var slot := _hotbar.find_slot_of(ammo)
+		if slot >= 0:
+			text += "  [%d]" % (slot + 1)

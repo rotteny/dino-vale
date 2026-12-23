@@ -182,6 +182,7 @@ func bind_player(player: Player) -> void:
 	_center.hotbar_bar.assign_requested.connect(player.hotbar.assign)
 	_center.hotbar_bar.clear_requested.connect(player.hotbar.clear_slot)
 	player.hotbar.assign_failed.connect(_show_notice)
+	player.hotbar.use_failed.connect(_show_notice)
 	player.melee_attack.gathered.connect(_on_gathered)
 	_bind_dino_screen(player)
 	_bind_sawmill_panel(player)

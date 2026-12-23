@@ -113,7 +113,7 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 
 ## Inventário: ficou para depois (kits e layout RPG feitos em 2026-12-20)
 
-- **Barra rápida com dardos e comida:** a barra 1 a 9 já existe (ferramentas e kits); falta usar dardos e comida por ela.
+- **Barra rápida com dardos e comida:** feito (bloco 117). A tecla da comida come na hora; a da flecha (a de sono é o antigo dardo) a escolhe e põe o arco na mão.
 - **Desmontar construção:** pegar a construção de volta devolvendo o kit (e talvez uma perda de material).
 - **Arrastar e soltar entre slots:** reorganizar a grade e, no co-op, passar um kit para outro jogador. Hoje a ordem dos slots segue o catálogo.
 - **Ações "Comer" e "Largar":** entram no detalhe do item quando o jogador ganhar essas ações.
@@ -140,7 +140,7 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 - **Durabilidade das ferramentas** e **ferramentas melhores** (mais rendimento por golpe, menos vigor).
 - **Galhos extras ao golpear árvore:** hoje o machado só rende madeira.
 - **Energia a vapor da geladeira:** hoje a geladeira funciona sem combustível; quando o vapor entrar (gerador fixo na base), ela deve depender dele.
-- **Barra rápida com comida:** quando a fome do jogador existir, itens de comida poderão ser usados pela barra.
+- **Barra rápida com comida:** feito (junto da fome; conferido no bloco 117).
 - **Atribuir pelo controle:** só dá para pôr na barra com mouse e teclado por enquanto (o controle usa a barra, mas não monta).
 - **Therizinosaurus coletor de palha e fibra:** em escala (função principal única), junta palha e fibra dos arbustos e das árvores, como o Triceratops faz com a madeira.
 - **Construções de palha** (próximo bloco): paredes e telhados de palha para a era 1, usando a palha que agora existe no jogo.
