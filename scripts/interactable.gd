@@ -18,6 +18,11 @@ func interact(_player: Player) -> void:
 	pass
 
 
+## Verdadeiro se o [E] deste alvo é coleta (recurso ou corpo): não se faz através de parede.
+func is_gathering() -> bool:
+	return false
+
+
 ## Verdadeiro se o [E] deste alvo abre uma tela só do jogador local (sem pedir nada ao host).
 func opens_local_ui(_player: Player) -> bool:
 	return false

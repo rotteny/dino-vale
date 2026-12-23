@@ -402,6 +402,10 @@ func _build_grid_piece(kit: ItemData, spot: Vector3, yaw: float, cost: Dictionar
 ## Como tudo roda sem esperar quadro, outro pedido para a mesma peça já a encontra trocada
 ## ("Já é de madeira") e nada é cobrado nem devolvido duas vezes.
 func _replace_piece(kit: ItemData, previous: Structure, cost: Dictionary[ItemData, int]) -> void:
+	# A peça nova nasce com vida cheia: sob ataque, melhorar contornaria o bloqueio do reparo.
+	if previous.is_under_attack():
+		_report_build_failed.rpc_id(get_multiplayer_authority(), "NOTICE_UPGRADE_COMBAT")
+		return
 	var refund := previous.get_refund()
 	if not player.inventory.has_room_after_exchange(cost, refund):
 		_report_build_failed.rpc_id(get_multiplayer_authority(), "NOTICE_STRUCT_FULL")

@@ -86,6 +86,10 @@ func get_prompt() -> String:
 	return tr("PROMPT_PICK_BUSH").format({"items": ", ".join(parts)})
 
 
+func is_gathering() -> bool:
+	return true
+
+
 ## Colhe tudo o que couber no inventário. Vazio, o arbusto some e espera.
 func interact(player: Player) -> void:
 	var fibers := player.inventory.add_item(fiber_item, fiber_left)
