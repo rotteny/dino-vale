@@ -789,3 +789,11 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 
 - **Decisão do autor:** `run_speed` do Compsognathus de 7,0 para 5,5 m/s, abaixo da corrida do jogador.
 - **Motivo:** no playtest, um bando de Comps alcançava qualquer jogador e não havia como fugir. Agora dá para escapar correndo; quem fica parado ainda morre para o bando.
+
+## 2026-12-23: descer encosta sempre é possível (bloco 170)
+
+- **Relato:** montado no Parasaurolophus, o autor subiu o vulcão e o dino não descia.
+- **Causa medida:** a checagem de precipício (`Dino._has_ground`) só procurava chão de 1,5 m acima a 2,2 m abaixo dos pés do dino, num ponto à frente. Numa rampa de 37 graus o corpo grande se apoia só na ponta de cima, fica alto em relação ao chão e não "vê" o chão à frente: a montaria parava (0 m andados, sem encostar em nada). Subir passava. Valia para Parasaurolophus, Stego, Trike e Rex; o Bronto nem subia a rampa em linha reta.
+- **Regra:** quem está sobre relevo natural (terreno ou pedregulho) sempre pode descer. A beirada continua recusada só para quem está sobre uma construção. Lugar inacessível é barrado na subida (limite de 45 graus da física), nunca na descida.
+- **Efeito colateral aceito:** selvagens e dinos seguindo também descem encostas, e a montaria desce de um pedregulho alto (o jogo não tem dano de queda). O mapa não mudou.
+- **Teste:** `tests/volcano_descent_test.gd` (39 falhas antes, 0 depois).

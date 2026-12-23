@@ -83,6 +83,9 @@ const LOW_RAY_HEIGHT: float = 0.3
 const PROFILE_STEP: float = 0.4
 const PROFILE_MAX_RISE: float = 0.42
 const PROFILE_PROBE: float = 1.2
+## Quanto acima de um ponto à frente começa a busca do relevo, e até onde ela desce, em metros.
+const SLOPE_PROBE_HEIGHT: float = 12.0
+const SLOPE_PROBE_DEPTH: float = 60.0
 ## Altura máxima da colisão do corpo caído: baixa o bastante para subir pulando.
 const CORPSE_MAX_HEIGHT: float = 0.9
 ## Desvios testados, em graus, quando o caminho está bloqueado.
@@ -2359,12 +2362,22 @@ func _hits_solid(from: Vector3, to: Vector3) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
 
-## Se há chão embaixo de um ponto, até uns 2 metros abaixo dos pés.
+## Se há chão para pisar num ponto à frente. Perto da altura dos pés vale qualquer chão (piso,
+## rampa, ladeira). Fora dessa faixa só o relevo natural vale: terreno e pedregulho não têm
+## precipício, então numa encosta sempre se desce (bloco 170: os grandes, apoiados só na ponta
+## da cápsula, ficavam altos demais para "ver" o chão à frente e travavam no alto do vulcão).
+## De cima de uma construção, a beirada continua recusada.
 func _has_ground(spot: Vector3) -> bool:
-	var query := PhysicsRayQueryParameters3D.create(
-		spot + Vector3.UP * 1.5, spot + Vector3.DOWN * 2.2, SOLID_MASK
-	)
-	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+	if not _hits_solid(spot + Vector3.UP * 1.5, spot + Vector3.DOWN * 2.2).is_empty():
+		return true
+	return _is_natural_ground(global_position + Vector3.UP * 0.5) \
+			and _is_natural_ground(spot + Vector3.UP * SLOPE_PROBE_HEIGHT)
+
+
+## Se a primeira coisa sólida abaixo do ponto é terreno ou pedregulho.
+func _is_natural_ground(from: Vector3) -> bool:
+	var hit := _hits_solid(from, from + Vector3.DOWN * SLOPE_PROBE_DEPTH)
+	return not hit.is_empty() and (hit.collider is Terrain or hit.collider is Boulder)
 
 
 func _flat(vector: Vector3) -> Vector3:
