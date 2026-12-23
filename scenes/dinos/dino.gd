@@ -301,6 +301,9 @@ var _interest_left: float = 0.0
 var _hunt_rest_left: float = 0.0
 ## Segundos desde o último golpe de quem ele persegue.
 var _since_provoked: float = 0.0
+## Quem atacou e até onde ele é lembrado: de longe (flecha) o alcance cresce junto.
+var _provoker: Node3D
+var _provoked_reach: float = 0.0
 ## Segundos desde o último golpe recebido (de alguém, não de fome).
 var _since_hit: float = 1000000.0
 ## Relógio do dino em segundos (para o prazo de quem o atacou).
@@ -979,9 +982,26 @@ func _refresh_saddle() -> void:
 			_saddle_bones = Vector2i(_skeleton.find_bone(species.saddle_rear_bone), _skeleton.find_bone(species.saddle_front_bone))
 		(_saddle.get_child(0) as MeshInstance3D).mesh = item.world_mesh
 		_update_saddle_pose()
+	_clear_saddle_plates()
 	saddle_changed.emit()
 	if _interaction != null:
 		_interaction.refresh()
+
+
+## Com sela, as placas do dorso no lugar dela somem (Stego); sem sela, voltam.
+func _clear_saddle_plates() -> void:
+	if species.saddle_hides_material.is_empty():
+		return
+	var rest := Transform3D.IDENTITY
+	var box := AABB()
+	if _saddle != null and _saddle_bones.x >= 0 and _saddle_bones.y >= 0:
+		var to_dino := global_transform.affine_inverse() * _skeleton.global_transform
+		var pose := _get_saddle_transform(
+				to_dino * _skeleton.get_bone_global_rest(_saddle_bones.x).origin,
+				to_dino * _skeleton.get_bone_global_rest(_saddle_bones.y).origin)
+		rest = to_dino.affine_inverse() * pose
+		box = (_saddle.get_child(0) as MeshInstance3D).mesh.get_aabb()
+	SaddleClearance.apply(_skeleton, species.saddle_hides_material, box.has_volume(), rest, box)
 
 
 ## A sela acompanha o corpo animado: fica entre o quadril e os ombros e inclina
@@ -992,9 +1012,14 @@ func _update_saddle_pose() -> void:
 	var to_dino := global_transform.affine_inverse() * _skeleton.global_transform
 	var rear := to_dino * _skeleton.get_bone_global_pose(_saddle_bones.x).origin
 	var front := to_dino * _skeleton.get_bone_global_pose(_saddle_bones.y).origin
+	_saddle.transform = _get_saddle_transform(rear, front)
+
+
+## Onde a sela fica para um quadril e ombros nesses pontos (espaço do dino).
+func _get_saddle_transform(rear: Vector3, front: Vector3) -> Transform3D:
 	var spine := front - rear
 	var tilt := Basis.looking_at(Vector3(0.0, spine.y * SADDLE_TILT, spine.z).normalized(), Vector3.UP)
-	_saddle.transform = Transform3D(tilt, (rear + front) * 0.5 + tilt * species.saddle_offset)
+	return Transform3D(tilt, (rear + front) * 0.5 + tilt * species.saddle_offset)
 
 
 ## A sela do corpo é entregue com o resto do saque, no mesmo nível.
@@ -1093,9 +1118,13 @@ func get_extent(direction: Vector3) -> float:
 func receive_torpor(torpor: float, thrower: Player) -> void:
 	if health.is_dead() or taming.is_tamed():
 		return
+	var was_asleep := taming.is_asleep()
 	taming.add_torpor(torpor)
 	if not taming.is_asleep():
 		_react_to(thrower)
+	elif _state == State.UNCONSCIOUS and not was_asleep:
+		# Apagou de uma vez: o bando reage mesmo assim.
+		_call_herd(thrower)
 
 
 func _look_for_prey(delta: float) -> void:
@@ -1157,6 +1186,7 @@ func _process_curious(delta: float) -> void:
 		if _is_pack_ready(player, CURIOUS_PACK_RADIUS):
 			_since_provoked = 0.0
 			_enter(State.CHASE)
+			_call_pack(player)
 			return
 	var to_player := _flat(player.global_position - global_position)
 	var gap := to_player.length() - species.curious_ring
@@ -1198,6 +1228,21 @@ func _is_pack_ready(player: Node3D, radius: float) -> bool:
 		if count >= species.pack_attack_size:
 			return true
 	return false
+
+
+## Um curioso partiu para o ataque: os calmos do mesmo bando partem junto.
+func _call_pack(player: Node3D) -> void:
+	if herd == null:
+		return
+	for dino in herd.get_members():
+		if dino == self or not dino.is_ready_to_mob() or dino.get_growth_stage() == GrowthStage.BABY:
+			continue
+		if dino.get_state() not in [State.IDLE, State.WANDER, State.CURIOUS]:
+			continue
+		if dino.global_position.distance_to(global_position) <= Herd.ALERT_RANGE:
+			dino._target = player
+			dino._since_provoked = 0.0
+			dino._enter(State.CHASE)
 
 
 ## Selvagem acordado, calmo ou já atacando, que conta para o grupo.
@@ -2024,8 +2069,16 @@ func _has_lost_target() -> bool:
 	return (
 		not is_instance_valid(_target)
 		or Health.of(_target).is_dead()
-		or global_position.distance_to(_target.global_position) > species.forget_distance
+		or global_position.distance_to(_target.global_position) > _get_forget_distance()
 	)
+
+
+## Até onde o alvo é lembrado. O selvagem atacado de longe não esquece no mesmo instante:
+## foge ou revida até se afastar além de onde estava quem atacou.
+func _get_forget_distance() -> float:
+	if _target == _provoker and not taming.is_tamed():
+		return maxf(species.forget_distance, _provoked_reach)
+	return species.forget_distance
 
 
 ## Domado que se afastou demais do dono (ou do ponto onde ficou) desiste da briga.
@@ -2035,6 +2088,7 @@ func _is_out_of_leash() -> bool:
 
 func _calm_down() -> void:
 	_target = null
+	_provoker = null
 	defender.end_fight()
 	# Passa a morar onde parou, em vez de atravessar o mapa de volta. O territorial não muda.
 	if not _is_leashed():
@@ -2388,6 +2442,8 @@ func _react_to(attacker: Node3D, alert_herd: bool = true) -> void:
 		return
 	_target = attacker
 	_since_provoked = 0.0
+	_provoker = attacker
+	_provoked_reach = global_position.distance_to(attacker.global_position) + species.forget_distance * 0.5
 	if taming.is_tamed():
 		defender.begin_fight()
 	if alert_herd:
@@ -2551,6 +2607,8 @@ func _on_damaged(source: Node3D) -> void:
 func _on_fatal_hit(source: Node3D) -> void:
 	if taming.is_tamed() and source is Dino:
 		Defender.report_hurt(self, source)
+	elif not taming.is_tamed() and source != null:
+		_call_herd(source)
 
 
 func _on_knocked_out() -> void:

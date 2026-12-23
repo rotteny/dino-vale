@@ -11,6 +11,8 @@ const IDLE_STATES: Array[Dino.State] = [
 	Dino.State.EAT, Dino.State.FORAGE, Dino.State.WORK,
 ]
 const AGGRO_STATES: Array[Dino.State] = [Dino.State.CHASE, Dino.State.ATTACK]
+## O domado chama mais raro que o selvagem.
+const TAMED_INTERVAL_SCALE: float = 2.5
 ## Descanso entre uma ameaça e outra e entre um grito e outro, em segundos.
 const AGGRO_COOLDOWN: float = 8.0
 const HURT_COOLDOWN: float = 1.2
@@ -33,7 +35,7 @@ var _step_left: float = 0.0
 func _init(dino: Dino) -> void:
 	_dino = dino
 	# Cada um começa num ponto diferente do intervalo, sem coro na entrada.
-	_idle_left = randf() * dino.species.voice_interval_max
+	_idle_left = randf() * dino.species.voice_interval_max * _get_interval_scale()
 	dino.health.changed.connect(_on_health_changed)
 
 
@@ -51,11 +53,16 @@ func tick(delta: float) -> void:
 		_last_state = state
 	if _idle_left > 0.0:
 		return
-	_idle_left = randf_range(_dino.species.voice_interval_min, _dino.species.voice_interval_max)
+	_idle_left = randf_range(_dino.species.voice_interval_min, _dino.species.voice_interval_max) * _get_interval_scale()
 	if state in IDLE_STATES and not _dino.health.is_dead():
 		# Quem ruge patrulhando (Rex) solta a ameaça no lugar do chamado calmo.
-		var kind := DinoVoices.AGGRO if _dino.species.roar_range > 0.0 else DinoVoices.IDLE
+		var roars := _dino.species.roar_range > 0.0 and not _dino.taming.is_tamed()
+		var kind := DinoVoices.AGGRO if roars else DinoVoices.IDLE
 		DinoVoicePool.speak(_dino, kind)
+
+
+func _get_interval_scale() -> float:
+	return TAMED_INTERVAL_SCALE if _dino.taming.is_tamed() else 1.0
 
 
 ## Passo pesado: treme a câmera de quem está perto de um gigante andando.

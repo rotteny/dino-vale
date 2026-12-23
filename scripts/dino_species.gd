@@ -218,6 +218,8 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 ## Ossos do quadril e dos ombros no modelo: a sela fica entre eles e inclina com a coluna.
 @export var saddle_rear_bone: StringName = &"Hips"
 @export var saddle_front_bone: StringName = &"Shoulders"
+## Material do modelo cujas peças soltas somem onde a sela assenta (placas do Stego). Vazio: nada.
+@export var saddle_hides_material: StringName = &""
 ## Onde ficam os pés do jogador, a partir do chão no centro do dino.
 ## Na Godot, Z negativo é para a frente.
 @export var seat_offset: Vector3 = Vector3(0.0, 2.0, 0.0)

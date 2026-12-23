@@ -64,6 +64,7 @@ saddle = ExtResource("5_saddle")
 saddle_offset = Vector3(0, 0.15, -1.0)
 saddle_rear_bone = &"Hips"
 saddle_front_bone = &"Shoulders"
+saddle_hides_material = &"Brown"
 ride_speed = 3.5
 alert_level = 1
 bag_capacity = 80.0

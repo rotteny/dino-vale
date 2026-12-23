@@ -146,3 +146,8 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 - **Atribuir pelo controle:** só dá para pôr na barra com mouse e teclado por enquanto (o controle usa a barra, mas não monta).
 - **Therizinosaurus coletor de palha e fibra:** em escala (função principal única), junta palha e fibra dos arbustos e das árvores, como o Triceratops faz com a madeira.
 - **Construções de palha** (próximo bloco): paredes e telhados de palha para a era 1, usando a palha que agora existe no jogo.
+
+## Sobras do bloco 128 (comportamento)
+
+- **Placas do Stego:** conferir no jogo se o dorso sem as placas sob a sela ficou bom (só medido sem render). Alternativa, se ficar pelado: encolher as placas em vez de escondê-las, ou uma sela que passe por cima.
+- **Curiosos sem bando** (ou de bandos diferentes) ainda entram no ataque cada um no seu tempo.
