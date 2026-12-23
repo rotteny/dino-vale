@@ -43,7 +43,7 @@ func advance(item: ItemData, delta: float, clock: SpoilClock) -> int:
 	var speed := clock.speed_mult if clock != null else 1.0
 	if speed <= 0.0 or factor <= 0.0 or delta <= 0.0 or not is_finite(delta):
 		return 0
-	var left := _get_left(item, clock) - delta * speed / factor
+	var left := get_left(item, clock) - delta * speed / factor
 	var turns := 0
 	while left <= 0.0:
 		left += item.spoil_epoch_seconds
@@ -63,13 +63,13 @@ func start(item: ItemData, clock: SpoilClock) -> void:
 func put(item: ItemData, count: int, old_part: int, has_item: bool, clock: SpoilClock) -> Vector3i:
 	if not has_item:
 		start(item, clock)
-	var diff := (_get_left(item, clock) - _outside_left(item, clock)) / item.spoil_epoch_seconds
+	var diff := (get_left(item, clock) - _outside_left(item, clock)) / item.spoil_epoch_seconds
 	return _age(item, count, old_part, diff)
 
 
 ## Unidades que saem para o ritmo 1x. Devolve (podres, velhas, frescas).
 func leave(item: ItemData, count: int, old_part: int, clock: SpoilClock) -> Vector3i:
-	var diff := (_outside_left(item, clock) - _get_left(item, clock)) / item.spoil_epoch_seconds
+	var diff := (_outside_left(item, clock) - get_left(item, clock)) / item.spoil_epoch_seconds
 	return _age(item, count, old_part, diff)
 
 
@@ -124,7 +124,8 @@ func _age(item: ItemData, count: int, old_part: int, diff: float) -> Vector3i:
 	return Vector3i(rotted, old_part - rotted + turned, fresh - turned)
 
 
-func _get_left(item: ItemData, clock: SpoilClock) -> float:
+## Segundos (no ritmo normal) que faltam para a virada do item aqui dentro.
+func get_left(item: ItemData, clock: SpoilClock) -> float:
 	return float(_left.get(String(item.id), _outside_left(item, clock)))
 
 

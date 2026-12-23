@@ -648,3 +648,11 @@ Perguntas da spec `docs/specs/ferramentas-durabilidade.md`: **decidido pelo Clau
 - **B fora dos menus** continua sendo montaria e cancelar construção: a pausa só fecha com ele (quem abre é o Esc) e o mouse só é solto pelo Esc.
 - **B num menu** fecha a tela e o toque é consumido; montaria e pulo já paravam com menu aberto.
 - **Em aberto:** não há botão de controle para abrir a pausa.
+
+## 2026-12-23: dino come da própria bolsa sem cocho (bloco 158, pedido do autor)
+
+- **Regra:** dino domado, não filhote, com fome e sem cocho ao alcance com comida dele, come um item de `diet_foods` que esteja na própria bolsa. O cocho tem prioridade. A podre nunca entra, pois não está na dieta.
+- **Qual item:** o que está mais perto de estragar; empate segue a ordem da dieta. Ganho igual ao do cocho (`food_value`), no máximo um item por segundo.
+- **Com fome:** na bolsa, só quando o item cabe inteiro na barriga, para não gastar comida com o dino quase cheio. O cocho continua como antes (come com qualquer falta).
+- **Onde:** `scenes/dinos/bag_meal.gd`, chamado junto do cocho em `Dino._process_hunger` (só o host). Sem RPC nova.
+- **Limite:** a regra não muda o que cada bolsa aceita (`bag_items`). Herbívoro só leva frutas e laranja, carnívoro só carne crua; Rex e Bronto não têm bolsa.

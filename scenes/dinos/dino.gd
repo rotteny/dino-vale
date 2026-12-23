@@ -3019,8 +3019,8 @@ func get_food_fraction() -> float:
 	return food / species.max_food
 
 
-## A barriga esvazia; perto de um comedouro, o dino come sozinho. Sem comida,
-## perde vida aos poucos até morrer.
+## A barriga esvazia; perto de um comedouro, o dino come sozinho, e sem cocho come da própria
+## bolsa (BagMeal). Sem comida, perde vida aos poucos até morrer.
 func _process_hunger(delta: float) -> void:
 	var is_baby := get_growth_stage() == GrowthStage.BABY
 	var rate := BABY_HUNGER_MULT if is_baby else 1.0
@@ -3031,6 +3031,7 @@ func _process_hunger(delta: float) -> void:
 	if _feed_check_left <= 0.0 and can_eat_from_feeders():
 		_feed_check_left = FEED_CHECK_SECONDS
 		_eat_from_feeders()
+		BagMeal.eat(self)
 	if food <= 0.0:
 		health.take_damage(health.max_health * species.starve_per_minute / 60.0 * delta, null)
 
