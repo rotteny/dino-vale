@@ -223,10 +223,12 @@ CHAT_LEFT,{name} saiu da partida,{name} left the game
 ITEM_SADDLE_TRICERATOPS,Sela de Trike,Trike Saddle
 ITEM_SADDLE_STEGOSAURUS,Sela de Stego,Stego Saddle
 ITEM_SADDLE_PARASAUROLOPHUS,Sela de Parasauro,Parasaur Saddle
+ITEM_SADDLE_DEINONYCHUS,Sela de Nychus,Nychus saddle
 ITEM_SADDLE_CARNOTAURUS,Sela de Carno,Carno Saddle
 RECIPE_SADDLE_TRICERATOPS,Sela de Trike,Trike Saddle
 RECIPE_SADDLE_STEGOSAURUS,Sela de Stego,Stego Saddle
 RECIPE_SADDLE_PARASAUROLOPHUS,Sela de Parasauro,Parasaur Saddle
+RECIPE_SADDLE_DEINONYCHUS,Sela de Nychus,Nychus saddle
 RECIPE_SADDLE_CARNOTAURUS,Sela de Carno,Carno Saddle
 SADDLE_LEVEL_1,Sela rústica,Rustic saddle
 INV_KIND_SADDLE,Sela,Saddle
@@ -633,10 +635,12 @@ RECIPE_PICKAXE_HARDENED,Picareta reforçada,Reinforced pickaxe
 ITEM_SADDLE_TRICERATOPS_2,Sela de couro de Trike,Leather Trike saddle
 ITEM_SADDLE_STEGOSAURUS_2,Sela de couro de Stego,Leather Stego saddle
 ITEM_SADDLE_PARASAUROLOPHUS_2,Sela de couro de Parasauro,Leather Parasaur saddle
+ITEM_SADDLE_DEINONYCHUS_2,Sela de couro de Nychus,Leather Nychus saddle
 ITEM_SADDLE_CARNOTAURUS_2,Sela de couro de Carno,Leather Carno saddle
 RECIPE_SADDLE_TRICERATOPS_2,Sela de couro de Trike,Leather Trike saddle
 RECIPE_SADDLE_STEGOSAURUS_2,Sela de couro de Stego,Leather Stego saddle
 RECIPE_SADDLE_PARASAUROLOPHUS_2,Sela de couro de Parasauro,Leather Parasaur saddle
+RECIPE_SADDLE_DEINONYCHUS_2,Sela de couro de Nychus,Leather Nychus saddle
 RECIPE_SADDLE_CARNOTAURUS_2,Sela de couro de Carno,Leather Carno saddle
 SADDLE_LEVEL_2,Sela de couro,Leather saddle
 RECIPE_NEEDS_LEVEL,Nível {level},Level {level}
@@ -691,7 +695,9 @@ RECIPE_SADDLE_TRICERATOPS_3,Sela reforçada de Trike,Reinforced Trike saddle
 ITEM_SADDLE_STEGOSAURUS_3,Sela reforçada de Stego,Reinforced Stego saddle
 RECIPE_SADDLE_STEGOSAURUS_3,Sela reforçada de Stego,Reinforced Stego saddle
 ITEM_SADDLE_PARASAUROLOPHUS_3,Sela reforçada de Parasauro,Reinforced Parasaur saddle
+ITEM_SADDLE_DEINONYCHUS_3,Sela reforçada de Nychus,Reinforced Nychus saddle
 RECIPE_SADDLE_PARASAUROLOPHUS_3,Sela reforçada de Parasauro,Reinforced Parasaur saddle
+RECIPE_SADDLE_DEINONYCHUS_3,Sela reforçada de Nychus,Reinforced Nychus saddle
 ITEM_SADDLE_CARNOTAURUS_3,Sela reforçada de Carno,Reinforced Carno saddle
 RECIPE_SADDLE_CARNOTAURUS_3,Sela reforçada de Carno,Reinforced Carno saddle
 SADDLE_LEVEL_3,Sela reforçada,Reinforced saddle

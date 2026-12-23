@@ -638,6 +638,12 @@ func _icon_saddle_carnotaurus() -> void:
 	c.group(c.path([37, 27, 43, 19, 46, 7], 6.0), BONE)
 
 
+func _icon_saddle_deinonychus() -> void:
+	_saddle(Color("4f5d3a"))
+	# A garra em foice da pata.
+	c.part(c.pts([22, 24, 24, 13, 32, 6, 43, 7, 49, 16, 41, 13, 34, 15, 32, 25]), BONE)
+
+
 func _icon_saddle_ankylosaurus() -> void:
 	_saddle(Color("9a7228"))
 	for x: float in [20.0, 32.0, 44.0]:
@@ -712,6 +718,11 @@ func _icon_saddle_stegosaurus_2() -> void:
 
 func _icon_saddle_parasaurolophus_2() -> void:
 	_icon_saddle_parasaurolophus()
+	_studs()
+
+
+func _icon_saddle_deinonychus_2() -> void:
+	_icon_saddle_deinonychus()
 	_studs()
 
 
@@ -1158,6 +1169,11 @@ func _icon_saddle_stegosaurus_3() -> void:
 
 func _icon_saddle_parasaurolophus_3() -> void:
 	_icon_saddle_parasaurolophus()
+	_plates()
+
+
+func _icon_saddle_deinonychus_3() -> void:
+	_icon_saddle_deinonychus()
 	_plates()
 
 

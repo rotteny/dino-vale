@@ -5,7 +5,7 @@
 | Dino | Papel | Regra |
 |---|---|---|
 | Carnotauro | carnívoro **montável** que coleta **couro e carne**; melhor nos dois | intermediário entre Nychus e Rex; guarda da base é função secundária (leitura nossa) |
-| Nychus | **escolta**: defende em lugar pequeno e no começo do jogo | não disputa a coleta, mas continua tirando algo ao golpear carcaça; não é montável (corte de 3,0 m) |
+| Nychus | **escolta**: defende em lugar pequeno e no começo do jogo | não disputa a coleta, mas continua tirando algo ao golpear carcaça; desde 2026-12-23 é montável, o primeiro degrau (ver docs/decisoes.md) |
 | Rex | predador de topo (doma só depois da fase 3) | sem mudança |
 
 Regras que valem: pedra só Rex e mamute (Carnotauro `structure_tier` 1: palha e madeira); morte permanente; velocidade fixa por espécie; sela própria (10/20/30%); atributos com base e ritmo próprios.
