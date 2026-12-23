@@ -283,6 +283,7 @@ NOTICE_DISMANTLE_COMBAT,"Sob ataque: espere 10 s para desmontar","Under attack: 
 NOTICE_REPAIR_NO_MATERIAL,Falta material para reparar,Not enough material to repair
 NOTICE_STRUCT_REPAIRED,Peça reparada,Piece repaired
 LOG_BASE_ATTACKED,Sua base está sendo atacada,Your base is under attack
+LOG_BASE_ATTACKED_AT,"Base atacada: {name}, {m} m {dir}","Base under attack: {name}, {m} m {dir}"
 NOTICE_STRUCT_NEEDS_FOUNDATION,Só pode ser instalado sobre uma fundação (piso),Can only be placed on a foundation (floor)
 DISMANTLE_HINT_BREAKS,Segure [X]: desmontar (o que está em cima quebra),Hold [X]: dismantle (what is on top breaks)
 BUILD_HINT_FLOOR,Clique: instalar · Q/E: girar · Roda: altura {height} m · Direito: cancelar,Click: install · Q/E: rotate · Wheel: height {height} m · Right click: cancel

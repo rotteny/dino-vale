@@ -1096,6 +1096,11 @@ static func has_headroom(
 	return true
 
 
+## O ponto (os pés) já está debaixo de um teto mais baixo que `height`?
+static func is_under_low_roof(tree: SceneTree, at: Vector3, height: float) -> bool:
+	return _is_under_low_roof(build_index(tree), at, at.y, height)
+
+
 ## Há, sobre este ponto, um teto cuja face de baixo está acima dos pés mas abaixo da altura?
 static func _is_under_low_roof(index: Index, point: Vector3, feet_y: float, height: float) -> bool:
 	var cell := cell_of(point)

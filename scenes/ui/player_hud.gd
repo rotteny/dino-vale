@@ -20,6 +20,7 @@ const PROMPT_LINE_HEIGHT: float = 34.0
 const PROMPT_DETAIL_LINE_HEIGHT: float = 17.0
 ## Chave de registro da coleta do dino (o texto é só o prefixo "{dino}: ").
 const GATHER_LOG_KEY: String = "LOG_DINO_GATHERED"
+const BASE_LOG_KEY: String = "LOG_BASE_ATTACKED"
 ## Distância da borda de baixo da tela até o texto de interação.
 const PROMPT_BOTTOM: float = -150.0
 
@@ -385,8 +386,28 @@ func _on_activity(kind: StringName, text_key: String, arg: String) -> void:
 	if text_key == GATHER_LOG_KEY:
 		_push_dino_gathered(kind, arg)
 		return
+	if text_key == BASE_LOG_KEY:
+		_push_base_attacked(kind, arg)
+		return
 	var shown := tr(arg) if arg.begins_with("SPECIES_") else arg
 	_activity_log.push(tr(text_key).format({"name": shown}), kind)
+
+## Base atacada ("Base atacada: Parede de madeira, 40 m atrás"). `arg` vem do host como
+## "chave do kit|ângulo|distância"; o rumo é dito pelo olhar da câmera, como no alerta do vigia.
+## Sem `arg` válido, fica o aviso simples.
+func _push_base_attacked(kind: StringName, arg: String) -> void:
+	var parts := arg.split("|")
+	if parts.size() != 3 or not parts[0].begins_with("ITEM_KIT_") \
+			or not parts[1].is_valid_int() or not parts[2].is_valid_int() \
+			or not AlertRules.is_valid(0, int(parts[1]), int(parts[2])):
+		_activity_log.push(tr(BASE_LOG_KEY), kind)
+		return
+	var camera := get_viewport().get_camera_3d()
+	var yaw := AlertRules.get_yaw(-camera.global_basis.z) if camera != null else 0.0
+	var direction := AlertRules.get_direction_key(AlertRules.get_sector(int(parts[1]), yaw))
+	_activity_log.push(tr("LOG_BASE_ATTACKED_AT").format(
+			{"name": tr(parts[0]), "m": int(parts[2]), "dir": tr(direction)}), kind)
+
 
 ## Coleta de um dino ("Stego: +3 Madeira"). `arg` vem do host como "espécie|item|quantidade";
 ## entrada malformada é descartada. Golpes seguidos do mesmo dino e item viram uma linha.

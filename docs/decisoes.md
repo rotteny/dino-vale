@@ -555,3 +555,14 @@ Critérios 3.1 da spec. O Citipati domado, adulto, acordado, com comida e na ord
 ## 2026-12-22: aviso de postura da fêmea domada (bloco 135)
 
 Quando a fêmea domada bota, **só o dono** recebe uma linha no registro de atividades (`LOG_EGG_LAID_*`, canal `send_activity`, cor de aviso), nunca um aviso no meio da tela. O prefixo é `LOG_` e não `NOTICE_` porque o registro só aceita chaves `LOG_` (como em `LOG_CARCASS_ROTTEN`). A linha diz o calor onde o ovo caiu: frio (texto da spec, "ponha perto de uma fogueira"), ideal ("perto do calor, chocando") ou quente demais ("afaste um pouco"), porque perto do fogo demais o ovo também se perde. Sai uma vez, no instante da postura: o ovo que o jogador pega e põe de novo, o restaurado do save e o de ninho selvagem não avisam. Dono fora da partida não recebe e não há fila. O RPC é confiável, no nó do jogador, então não precisa de `ReadyPeers`. A fogueira apagar ou acender depois não gera novo aviso (a placa do ovo mostra a temperatura).
+## 2026-12-22: Dano em escada e teto, e onde a base é atacada (bloco 137)
+
+**Escada e teto viram alvo** do dino selvagem, com os mesmos fatores de material do bloco 109 (domado nunca; pedra só o Rex). Como a fundação, só contam com o alvo fora do alcance, e nenhum dos dois passa a proteger do golpe.
+
+**Teto só se o dino alcança:** a face de baixo do teto (2,4 m acima da base do andar) tem de ficar abaixo da altura do dino, a mesma conta que o impede de passar por baixo. Trike, Stego, Carnotauro, Parasauro, Rex e Bronto alcançam; Comp, Deinonico, Citipati e Anky (2,2 m) passam por baixo e não ferem. **Motivo:** uma regra só para "barra" e "alcança", sem campo novo na espécie. Quem já está sob um teto baixo só o golpeia se o alvo está em cima. O teto é achado pelo índice da grade no caminho (não por raio). Parede mais longe que a borda do teto perde a vez para o teto.
+
+**Escada:** só é golpeada de lado ou por trás, onde é mais alta que um degrau. Pela boca e pela rampa o dino sobe, e não quebra.
+
+**Aviso de base:** "Base atacada: Parede de madeira, 40 m atrás". A direção é pelo olhar da câmera, como no alerta do Parasauro. **Motivo:** o jogo não tem bússola nem mapa, então "ao norte" não diria nada. A frase sem artigo evita a concordância ("Teto atacado" e "Parede atacada"). Distância de 10 em 10 m. Só o dono (`built_by`) recebe, pelo mesmo RPC confiável do registro de atividades (o `arg` leva "chave do kit|ângulo|distância"; nenhum RPC novo).
+
+**Agrupamento:** ataques a até 30 m de um ponto já avisado são a mesma base, com um aviso a cada 30 s. Outra base pode avisar antes, mas nunca a menos de 5 s do aviso anterior. O aviso sai no primeiro golpe, sem esperar a janela.
