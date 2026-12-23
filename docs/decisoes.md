@@ -669,3 +669,7 @@ Pedido: "A capacidade de carga dos dinos está muito baixa, principalmente os gr
 - **Coleta:** a coleta de dino é pelo menos 5x a humana; antes a bolsa enchia em menos de 2 min (Stego e Anky). Agora aguenta cerca de 12 min.
 - **Rex e Bronto:** ainda não são domáveis (decisão de 2026-12-21), então o número não tem efeito no jogo por enquanto. Falta definir `bag_items` de cada um no bloco da doma: sem isso a bolsa só aceita sementes.
 - **A conferir jogando:** se o peso 80%/100% ainda chega a importar para os grandes e se a coleta automática de frutas (para em metade da bolsa) não junta fruta demais e deixa estragar.
+
+## 2026-12-23 — Ajustes por "estrela" desfeitos
+
+O autor pediu ajustes de Carno, Parasauro, Nychus, Trike, Stego e Citi lendo as estrelas como característica da espécie. Elas eram sorte individual nos pontos, então ele pediu para esquecer esses ajustes (revertidos; fica só o aumento de carga deste bloco). A regra nova pedida: as estrelas devem mostrar onde cada espécie é mais forte e mais fraca (bloco 157).
