@@ -29,6 +29,8 @@ const PLAYERS_GROUP: StringName = &"players"
 ## Distância máxima aceita por quem hospeda para interagir, em metros. Folgada,
 ## porque um dino grande é alcançado longe do centro dele.
 const MAX_INTERACT_DISTANCE: float = 6.0
+## Segundos sem levar golpe de dino ao entrar no mundo e ao renascer.
+const SPAWN_PROTECTION_SECONDS: float = 5.0
 ## Segundos em que o cavaleiro fica virado para onde atirou.
 const SHOT_HOLD: float = 0.5
 
@@ -72,6 +74,8 @@ var net_exhausted: bool = false
 ## O dono está mirando em primeira pessoa. Serve só para o boneco dos outros.
 var net_aiming: bool = false
 var _teleports: int = 0
+## Quanto falta da proteção ao nascer (só conta em quem hospeda).
+var _protection_left: float = 0.0
 ## Depois de um tiro montado: por quanto tempo e para que lado o boneco ainda aponta.
 var _shot_left: float = 0.0
 var _shot_yaw: float = 0.0
@@ -132,6 +136,8 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	if multiplayer.is_server():
+		start_spawn_protection()
 	add_to_group(Dino.BEINGS_GROUP)
 	add_to_group(PLAYERS_GROUP)
 	health.caps_dino_hits = true
@@ -164,8 +170,33 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	tick_spawn_protection(delta)
 	_simulate(delta)
 	_avatar.tick(delta)
+
+
+## Só no host: ao entrar no mundo e ao renascer, golpes de dino não valem por uns segundos.
+func start_spawn_protection() -> void:
+	_protection_left = SPAWN_PROTECTION_SECONDS
+	health.immune_to_dinos = true
+
+
+## Acaba antes da hora: quem ataca perde a proteção.
+func end_spawn_protection() -> void:
+	_protection_left = 0.0
+	health.immune_to_dinos = false
+
+
+func tick_spawn_protection(delta: float) -> void:
+	if _protection_left <= 0.0:
+		return
+	_protection_left -= delta
+	if _protection_left <= 0.0:
+		end_spawn_protection()
+
+
+func is_spawn_protected() -> bool:
+	return _protection_left > 0.0
 
 
 ## Move o corpo: o dono lê os comandos, os outros seguem a posição que chega pela rede.
@@ -398,6 +429,7 @@ func _receive_respawn_refused(reason_key: String) -> void:
 ## Só no host: revive o jogador num lugar, com vida e Vigor cheios.
 func revive_at(spot: Vector3) -> void:
 	health.reset(health.max_health)
+	start_spawn_protection()
 	needs.reset_for_respawn()
 	_receive_revive.rpc()
 	move_to(spot)

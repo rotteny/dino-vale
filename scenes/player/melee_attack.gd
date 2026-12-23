@@ -93,6 +93,7 @@ func _show_swing() -> void:
 func _request_strike() -> void:
 	if not multiplayer.is_server() or not player.rider.is_mounted() or player.is_dead():
 		return
+	player.end_spawn_protection()
 	# Com o arco na mão o dino não golpeia (nem coleta).
 	var tool := player.hotbar.get_equipped_tool()
 	if tool == null or tool.tool_kind != &"bow":
@@ -110,6 +111,7 @@ func _request_hit(facing: Vector3) -> void:
 		return
 	# A folga evita recusar um pedido legítimo que a rede entregou adiantado.
 	_server_cooldown_left = (tool.tool_cooldown if tool else cooldown) * 0.8
+	player.end_spawn_protection()
 	var direction := facing.normalized()
 	_forget_spent_target()
 	var dino := _find_dino(direction)

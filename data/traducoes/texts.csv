@@ -728,3 +728,6 @@ SLOT_WEIGHT,{weight}kg,{weight}kg
 SPECIES_DODO,Dodô,Dodo
 ITEM_EGG_DODO_FERTILE,Ovo fértil de dodô,Fertile dodo egg
 LOG_COMP_FREED,Comp liberado do galinheiro: agora quem põe ovos é o dodô,Comp freed from the coop: dodos lay the eggs now
+RECIPE_PLACE_FOUNDATION,Instalar sobre um piso,Place on a floor
+RECIPE_PLACE_STONE,Instalar sobre fundação de pedra,Place on a stone foundation
+RECIPE_PLACE_BY_FLOOR,Instalar junto a um piso,Place next to a floor

@@ -152,6 +152,13 @@ const COVER_CLEAR_SECONDS: float = 3.0
 const COVER_IGNORE_SECONDS: float = 30.0
 ## Ganho de velocidade montado, em metros por segundo ao quadrado.
 const RIDE_ACCELERATION: float = 8.0
+## Degrau da montaria: altura por metro de corpo, com piso e teto.
+const RIDE_STEP_PER_LENGTH: float = 0.55
+const RIDE_STEP_MIN: float = 0.5
+const RIDE_STEP_MAX: float = 1.5
+## Quanto à frente se confere o degrau, e a folga acima do topo no salto.
+const RIDE_STEP_REACH: float = 0.3
+const RIDE_STEP_CLEARANCE: float = 0.15
 ## Seguindo um dono que está num andar de cima (sobre um teto ou uma escada), o dino só para
 ## quando também está em cima, na mesma altura; senão anda até quase embaixo dele (para achar a
 ## escada em linha reta: não há busca de caminho).
@@ -1988,11 +1995,36 @@ func _process_mounted(delta: float) -> void:
 	)
 	velocity.x = forward.x * _ride_current_speed
 	velocity.z = forward.z * _ride_current_speed
+	if wanted_speed > 0.0:
+		_try_step_up(forward)
 	if _ride_current_speed < 0.2:
 		_play("Idle")
 	else:
 		# A animação acompanha a velocidade, para os pés não patinarem.
 		_play("Run", maxf(_ride_current_speed / species.run_speed, 0.4))
+
+
+## Altura do degrau que a montaria sobe andando (o montado não pula): proporcional ao corpo.
+## O Nychus passa de um bloco de 1 m; o teto de RIDE_STEP_MAX fica abaixo da cerca (1,9 m).
+func get_mount_step_height() -> float:
+	return clampf(species.body_length * RIDE_STEP_PER_LENGTH, RIDE_STEP_MIN, RIDE_STEP_MAX) * get_growth_scale()
+
+
+## Encostada num degrau baixo, com o topo livre e firme logo à frente, a montaria dá um salto
+## do tamanho dele. Parede, porta e corpo de dino continuam barrando.
+func _try_step_up(forward: Vector3) -> void:
+	if not is_on_floor() or not is_on_wall() or get_wall_normal().dot(forward) > -0.3:
+		return
+	var step := get_mount_step_height()
+	var lift := Vector3.UP * (step + 0.05)
+	if test_move(global_transform, lift) or test_move(global_transform.translated(lift), forward * RIDE_STEP_REACH):
+		return
+	var nose := global_position + forward * (species.body_length * 0.5 * get_growth_scale() + RIDE_STEP_REACH * 0.5)
+	var top := _hits_solid(nose + lift, nose + Vector3.UP * 0.05)
+	if top.is_empty() or top.collider is Dino or (top.normal as Vector3).y < 0.7:
+		return
+	var rise: float = top.position.y - global_position.y
+	velocity.y = sqrt(2.0 * get_gravity().length() * (rise + RIDE_STEP_CLEARANCE))
 
 
 func _process_strike() -> void:

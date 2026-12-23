@@ -34,8 +34,10 @@ const SLOT_COUNT: int = 30
 ## Janelas baixas (o padrão do projeto é 1152x648): o painel encolhe para caber entre o topo
 ## da tela e a barra rápida. Margem de cima e o que a barra rápida e a vida ocupam embaixo, em px.
 const FIT_TOP_MARGIN: float = 6.0
-const FIT_BOTTOM_RESERVE: float = 122.0
+const FIT_BOTTOM_RESERVE: float = 126.0
 const FIT_SIDE_MARGIN: float = 8.0
+## Quanto o centro do painel fica acima do meio da tela quando há folga.
+const FIT_CENTER_LIFT: float = 28.0
 ## Ids das entradas do menu de clique direito.
 const POPUP_INSTALL: int = 0
 const POPUP_CANCEL: int = 1
@@ -327,6 +329,18 @@ func _refresh_rows() -> void:
 	for row in _rows:
 		var in_reach: bool = row.recipe.requires_station == &"" or _station_check.call(row.recipe.requires_station)
 		row.refresh(_inventory, in_reach, _level_source.call())
+	_sort_rows()
+
+
+## O que dá para fazer agora vem primeiro e o bloqueado por nível por último; dentro de cada
+## grupo vale a ordem do Catalog. Só muda a ordem na tela (`get_rows` segue a do Catalog).
+func _sort_rows() -> void:
+	var index := 0
+	for rank in 3:
+		for row in _rows:
+			if row.get_rank() == rank:
+				_recipe_list.move_child(row, index)
+				index += 1
 
 
 func _refresh_selection() -> void:
@@ -702,3 +716,11 @@ func _fit_to_viewport() -> void:
 		factor = minf(1.0, minf(free_height / size.y, free_width / size.x))
 	pivot_offset = size * 0.5
 	scale = Vector2(factor, factor)
+	# Centrado um pouco acima do meio, mas nunca descendo sobre a barra de atalhos: o centro
+	# sobe o quanto for preciso para a base (já escalada) parar antes da reserva.
+	var center := minf(view.y * 0.5 - FIT_CENTER_LIFT, view.y - FIT_BOTTOM_RESERVE - size.y * factor * 0.5)
+	var top := center - size.y * 0.5 - view.y * anchor_top
+	if not is_equal_approx(offset_top, top):
+		var height := size.y
+		offset_top = top
+		offset_bottom = top + height

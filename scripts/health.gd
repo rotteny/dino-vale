@@ -31,6 +31,9 @@ var guard: Callable = Callable()
 ## Só o jogador liga: um golpe de dino nunca tira mais que BonusRules.PLAYER_MAX_HIT_FRACTION
 ## da Vida máxima de uma vez (depois da roupa e do escudo). Não vale para dano contra dino.
 var caps_dino_hits: bool = false
+## Proteção ao nascer (só o jogador): enquanto ligada, golpe de dino não tira vida. Só quem
+## hospeda liga.
+var immune_to_dinos: bool = false
 
 ## Quantas fontes de golpe a vida lembra (para dividir o crédito de uma morte).
 const MAX_TRACKED_SOURCES: int = 16
@@ -117,7 +120,7 @@ func heal(amount: float) -> float:
 
 ## Aplica dano e devolve true se este golpe matou.
 func take_damage(amount: float, source: Node3D, point: Vector3 = Vector3.INF) -> bool:
-	if is_dead():
+	if is_dead() or (immune_to_dinos and source is Dino):
 		return false
 	# Só golpe tem fonte: fome e outros danos sem fonte passam inteiros.
 	if source != null:

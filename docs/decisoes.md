@@ -778,3 +778,9 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Motivo:** playtest automático por IA, jogando como um jogador real (pedido do autor).
 - **Como:** autoload `scripts/bot_bridge.gd`, servidor TCP com um JSON por linha; cliente em `tools/bot/`. A entrada é injetada como `InputEventAction` e movimento de mouse, pelo mesmo caminho do teclado e do controle; a ponte só lê o estado, nunca chama funções do jogador para agir.
 - **Segurança:** só liga em build de depuração, só com `-- --bot-port=NNNN` e só escuta em `127.0.0.1`, um cliente por vez. Uma linha que não é JSON derruba a conexão (barra requisição HTTP de página web). Sem o argumento não abre porta nem processa.
+
+## 2026-12-23: ajustes do playtest (bloco 168)
+
+- **Ordem da lista de criação:** primeiro o que dá para fazer (ou instalar, se o kit já está na mochila) agora, depois o que falta material ou estação, por último o bloqueado por nível. Dentro de cada grupo vale a ordem do `Catalog`; nada é escondido. Kit na mochila conta como primeiro grupo para o "Instalar" não sumir lá embaixo depois de criar.
+- **Degrau da montaria:** o montado não pula, então a montaria sobe sozinha um degrau baixo com um salto do tamanho dele. Altura: 0,55 x comprimento do corpo, entre 0,5 e 1,5 m (Nychus: 1,1 m, o pulo do jogador). Cerca (1,9 m), paredes e corpos de dino continuam barrando. Vale só montado; dino seguindo ou selvagem não muda.
+- **Proteção ao nascer:** 5 s sem levar golpe de dino ao entrar no mundo e ao renascer, decidida por quem hospeda (`Health.immune_to_dinos`). Acaba antes se o jogador atacar (golpe, tiro ou golpe do dino montado). Sem indicação na tela. O jogo não tem dano de queda; se ganhar, deve respeitar a mesma proteção.

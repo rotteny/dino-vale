@@ -79,6 +79,7 @@ func _request_shot(direction: Vector3, ammo_id: StringName) -> void:
 		return
 	if not player.inventory.spend({ammo: 1}):
 		return
+	player.end_spawn_protection()
 	# A agenda anda a recarga inteira: a folga não vira cadência maior em quem insiste.
 	_server_cooldown_left = maxf(_server_cooldown_left, 0.0) + wait
 	direction = direction.normalized()

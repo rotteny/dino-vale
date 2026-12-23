@@ -12,6 +12,8 @@ signal install_pressed(kit: ItemData)
 
 const COLOR_ENOUGH: Color = Color("d6d6d6")
 const COLOR_MISSING: Color = Color("ff6b5e")
+## Cor do aviso de onde o kit se instala.
+const COLOR_PLACE: Color = Color("c8b992")
 ## Tom que acinzenta a linha da receita cuja estação está longe.
 const COLOR_FAR: Color = Color(0.55, 0.55, 0.58, 1.0)
 
@@ -24,6 +26,8 @@ var _chips: Dictionary[ItemData, Label] = {}
 var _name_label: Label
 var _station_label: Label
 var _level_label: Label
+## Onde o kit pode ser instalado (piso, fundação de pedra); vazio se vale em qualquer chão.
+var _place_label: Label
 
 
 func _init() -> void:
@@ -70,6 +74,14 @@ func setup(new_recipe: RecipeData) -> void:
 	_level_label.add_theme_color_override("font_color", COLOR_MISSING)
 	_level_label.visible = false
 	texts.add_child(_level_label)
+
+	_place_label = Label.new()
+	var place_key := get_place_key(result)
+	_place_label.text = tr(place_key) if place_key != "" else ""
+	_place_label.visible = place_key != ""
+	_place_label.add_theme_font_size_override("font_size", 14)
+	_place_label.add_theme_color_override("font_color", COLOR_PLACE)
+	texts.add_child(_place_label)
 
 	var ingredients := HFlowContainer.new()
 	ingredients.add_theme_constant_override("h_separation", 10)
@@ -122,6 +134,29 @@ func refresh(inventory: Inventory, station_in_reach: bool = true, player_level: 
 	var kits := inventory.get_amount(recipe.result_item) if recipe.result_item.is_kit() else 0
 	install_button.visible = kits > 0
 	install_button.text = tr("INV_INSTALL_COUNT").format({"amount": kits})
+
+
+## A chave do requisito de instalação do kit, ou "" se ele vai em qualquer chão.
+static func get_place_key(item: ItemData) -> String:
+	if item.min_foundation_tier > 0:
+		return "RECIPE_PLACE_STONE"
+	if item.requires_foundation:
+		return "RECIPE_PLACE_FOUNDATION"
+	if item.grid_piece in [StructureRules.WALL, StructureRules.DOOR, StructureRules.COLUMN]:
+		return "RECIPE_PLACE_BY_FLOOR"
+	return ""
+
+
+func get_place_text() -> String:
+	return _place_label.text if _place_label.visible else ""
+
+
+## Ordem na lista (menor primeiro): 0 = dá para agir agora (criar ou instalar), 1 = falta
+## material ou estação, 2 = bloqueada por nível. Vale o estado do último refresh.
+func get_rank() -> int:
+	if not craft_button.disabled or install_button.visible:
+		return 0
+	return 2 if _level_label.visible else 1
 
 
 ## O texto de um ingrediente ("Madeira 3/5").
