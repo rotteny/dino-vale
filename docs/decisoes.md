@@ -653,6 +653,6 @@ Perguntas da spec `docs/specs/ferramentas-durabilidade.md`: **decidido pelo Clau
 
 - **Regra:** dino domado, não filhote, com fome e sem cocho ao alcance com comida dele, come um item de `diet_foods` que esteja na própria bolsa. O cocho tem prioridade. A podre nunca entra, pois não está na dieta.
 - **Qual item:** o que está mais perto de estragar; empate segue a ordem da dieta. Ganho igual ao do cocho (`food_value`), no máximo um item por segundo.
-- **Com fome:** na bolsa, só quando o item cabe inteiro na barriga, para não gastar comida com o dino quase cheio. O cocho continua como antes (come com qualquer falta).
+- **Com fome:** no cocho e na bolsa, o dino só come quando a fome faltando é pelo menos o `food_value` do item, para não desperdiçar (antes o cocho gastava até 1 item por segundo com qualquer falta). Com a barriga a zero (perdendo vida) come sempre. No cocho, um item grande que não cabe é pulado e um menor da dieta que cabe é comido.
 - **Onde:** `scenes/dinos/bag_meal.gd`, chamado junto do cocho em `Dino._process_hunger` (só o host). Sem RPC nova.
 - **Limite:** a regra não muda o que cada bolsa aceita (`bag_items`). Herbívoro só leva frutas e laranja, carnívoro só carne crua; Rex e Bronto não têm bolsa.

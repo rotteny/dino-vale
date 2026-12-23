@@ -6,8 +6,8 @@ extends RefCounted
 
 
 ## Come no máximo um item da dieta, o que está mais perto de estragar. Devolve o item comido,
-## ou nada. O ganho é o mesmo do cocho (food_value) e só come quando ele cabe inteiro na
-## barriga, para não gastar a bolsa com um dino quase cheio.
+## ou nada. O ganho é o mesmo do cocho (food_value) e vale a mesma regra de não desperdiçar
+## (`fits`).
 static func eat(dino: Dino) -> ItemData:
 	if dino.bag == null or not dino.can_eat_from_feeders() or has_feeder_food(dino):
 		return null
@@ -21,12 +21,20 @@ static func eat(dino: Dino) -> ItemData:
 		if best == null or left < best_left:
 			best = item
 			best_left = left
-	if best == null or dino.species.max_food - dino.food < minf(best.food_value, dino.species.max_food):
+	if best == null or not fits(dino, best):
 		return null
 	if dino.bag.remove(best, 1) != 1:
 		return null
 	dino.food = minf(dino.food + best.food_value, dino.species.max_food)
 	return best
+
+
+## O dino come este item agora, do cocho ou da bolsa? Só se o ganho couber inteiro na barriga,
+## para não desperdiçar. Com a barriga a zero (já perdendo vida) come sempre. Item maior que a
+## barriga toda espera ela esvaziar.
+static func fits(dino: Dino, item: ItemData) -> bool:
+	var missing := dino.species.max_food - dino.food
+	return dino.food <= 0.0 or missing >= minf(item.food_value, dino.species.max_food)
 
 
 ## Há algum cocho ao alcance com comida que este dino come (dieta ou ração)?
