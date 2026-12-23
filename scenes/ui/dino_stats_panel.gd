@@ -44,10 +44,15 @@ var _highlight_until: Dictionary = {}
 @onready var _hint_label: Label = %HintLabel
 ## Botão do modo de comportamento (passivo/defensor). Criado em código: a cena não muda.
 var _mode_button: Button
+## Nível do vínculo com o dono. Criado em código, como o botão acima.
+var _bond_label: Label
 
 
 func _ready() -> void:
 	hide()
+	_bond_label = _make_label("", HIGHLIGHT_COLOR)
+	$Rows.add_child(_bond_label)
+	$Rows.move_child(_bond_label, $Rows/Grid.get_index() + 1)
 	if embedded:
 		set_process_input(false)
 		set_process_unhandled_input(false)
@@ -159,6 +164,7 @@ func refresh() -> void:
 		if stars > 0:
 			quality_text = STAR_FULL.repeat(stars) + STAR_EMPTY.repeat(5 - stars) + "  " + tr(row["quality"])
 		_grid.add_child(_make_label(quality_text, QUALITY_COLORS[stars]))
+	_bond_label.text = build_bond_text(_dino.taming.bond)
 	_refresh_training()
 	if _mode_button != null:
 		_mode_button.text = build_mode_text(_dino.behavior)
@@ -218,6 +224,16 @@ func _make_label(text: String, color: Color = Color(1, 1, 1)) -> Label:
 	label.text = text
 	label.add_theme_color_override("font_color", color)
 	return label
+
+
+## Texto da linha do vínculo: "Vínculo: Companheiro (50/100)". Pura, para os testes.
+static func build_bond_text(bond: int) -> String:
+	var level: String = TranslationServer.translate("UI_BOND_%d" % BonusRules.bond_level(bond))
+	return TranslationServer.translate("UI_DINO_BOND").format({"level": level, "value": bond, "max": BonusRules.BOND_MAX})
+
+
+func get_bond_text() -> String:
+	return _bond_label.text
 
 
 ## Texto da linha de treino: "Treino 7/20  312/960 XP", ou "Treino completo". Pura, para os testes.

@@ -21,6 +21,16 @@ signal tamed
 ## Eficiência perdida quando ele acorda no meio da doma.
 @export var wake_penalty: float = 0.3
 
+## Vínculo com o dono, de 0 a BonusRules.BOND_MAX (o nível sai de BonusRules.bond_level). Nasce
+## da doma com ração ou do choco; quem hospeda altera e ele vai pela rede e pelo save.
+var bond: int = 0:
+	set(value):
+		var clamped := clampi(value, 0, BonusRules.BOND_MAX)
+		if clamped == bond:
+			return
+		bond = clamped
+		changed.emit()
+
 var _species: DinoSpecies
 var _genes: DinoGenes
 var _max_torpor: float = 0.0
@@ -29,6 +39,8 @@ var _torpor: float = 0.0
 var _progress: float = 0.0
 var _effectiveness: float = 1.0
 var _digestion_left: float = 0.0
+## Soma de ration_bond x progresso feito com ração, nesta tentativa de doma.
+var _ration_points: float = 0.0
 var _since_last_torpor: float = 0.0
 var _is_asleep: bool = false
 ## Nome do dono, ou vazio se é selvagem. Guardar o nome, e não o jogador, faz o
@@ -151,7 +163,10 @@ func feed(player: Player) -> bool:
 		digestion *= ration.digestion_factor
 	elif not player.inventory.spend({_species.taming_food: 1}):
 		return false
+	var before := _progress
 	_progress = minf(_progress + speed / _food_needed, 1.0)
+	if ration != null:
+		_ration_points += ration.ration_bond * (_progress - before)
 	_lose_effectiveness(loss)
 	_digestion_left = digestion
 	# A folga evita que 5 x 0,2 pare em 0,9999 por arredondamento.
@@ -172,13 +187,15 @@ func _wake_up() -> void:
 	if _progress > 0.0:
 		_lose_effectiveness(wake_penalty)
 	_progress = 0.0
+	_ration_points = 0.0
 	woke_up.emit()
 
 
 ## Um filhote nasce domado, sem passar pela doma. Não emite tamed: quem nasce
 ## não ganha níveis de eficiência.
-func adopt(owner_name: String) -> void:
+func adopt(owner_name: String, start_bond: int = 0) -> void:
 	_owner_name = owner_name
+	bond = start_bond
 	_is_asleep = false
 	_torpor = 0.0
 	changed.emit()
@@ -188,6 +205,8 @@ func _finish(player: Player) -> void:
 	_owner_name = player.player_name
 	_is_asleep = false
 	_torpor = 0.0
+	# Fração do progresso feita com ração, vezes a eficiência (a folga evita 49,9999).
+	bond = floori(_ration_points / maxf(_progress, 0.001) * _effectiveness + 0.001)
 	tamed.emit()
 
 
@@ -204,6 +223,8 @@ func get_save_data() -> Dictionary:
 		"effectiveness": _effectiveness,
 		"digestion": _digestion_left,
 		"asleep": _is_asleep,
+		"bond": bond,
+		"ration_points": _ration_points,
 	}
 
 
@@ -214,4 +235,10 @@ func load_save_data(data: Dictionary) -> void:
 	_effectiveness = data["effectiveness"]
 	_digestion_left = data["digestion"]
 	_is_asleep = data["asleep"]
+	# Save antigo não tem vínculo: começa em 0, sem mudar nada no dino.
+	bond = DinoGenes.to_int(data.get("bond"), 0)
+	var points: Variant = data.get("ration_points", 0.0)
+	_ration_points = 0.0
+	if (points is float or points is int) and is_finite(float(points)):
+		_ration_points = clampf(float(points), 0.0, float(BonusRules.BOND_MAX))
 	changed.emit()

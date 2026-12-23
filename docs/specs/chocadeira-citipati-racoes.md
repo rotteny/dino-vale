@@ -98,7 +98,7 @@ Oviraptorossauro com penas do Cretáceo da Mongólia, achado em posição de cho
 
 ### 4.1 Vínculo mínimo
 
-O vínculo ainda não existe no jogo. Os bônus já estão em `niveis-unicos.md` (seção 8). Aqui entram o valor (0 a 100, no save) e a origem. Como sobe com convivência fica para outra spec.
+Feito no bloco 123 (`Taming.bond`; antes não existia vínculo no jogo). Os bônus já estão em `niveis-unicos.md` (seção 8). Aqui entram o valor (0 a 100, no save) e a origem. Como sobe com convivência fica para outra spec.
 
 | Faixa | Nível | Causar/coletar | Receber |
 |---|---|---|---|
@@ -133,7 +133,7 @@ Custo, sem mudança: 1 ração = 1 ovo de Comp + 1 carne ou erva + 1 fibra, e va
 | Legumes, assados, cozido (existe) | 40 min | 80 min | 200 min |
 | **Rações (novo)** | **80 min** (época 2400 s) | 160 min | 400 min |
 
-Ração herbívora vira comida estragada; carnívora vira carne estragada. Dura o dobro do assado porque é a comida de expedição de doma. O ovo de Comp (ingrediente) continua sem estragar.
+Ração herbívora vira comida estragada; carnívora vira carne estragada. A bolsa dos dinos não leva ração (só a carga que a espécie coleta): vale o cocho (2x) e a geladeira (5x). Dura o dobro do assado porque é a comida de expedição de doma. O ovo de Comp (ingrediente) continua sem estragar.
 
 ### 4.4 Ovo fértil: não muda
 
@@ -145,7 +145,7 @@ Cada bloco com teste headless e sem limite novo de jogadores, dinos ou construç
 
 | Bloco | Entrega | Critérios de aceite |
 |---|---|---|
-| **122** | Ração estraga (só dados e teste) | Ração some em 40 a 80 min na mochila; herbívora vira comida estragada, carnívora vira carne estragada; na bolsa e cocho 2x, geladeira 5x; save antigo carrega ração fresca |
+| **122** | Ração estraga (só dados e teste) | Ração some em 40 a 80 min na mochila; herbívora vira comida estragada, carnívora vira carne estragada; no cocho 2x, geladeira 5x; save antigo carrega ração fresca |
 | **123** | Vínculo mínimo e `ration_bond` | Os 4 casos da tabela 4.2 dão 50, 23, 30 e 0; nascido tem 25; bônus entra em `get_cause_bonuses()` e na defesa; casal + vínculo respeita teto 1,30 e piso 0,55; tela do dino mostra o nível; vínculo vai no save e na rede |
 | **124** | Espécie Citipati, item de ovo, spawn | Aparece em `z1_campina`, foge ao apanhar, doma com fruta ou ração herbívora, não aceita sela; acasala e bota ovo; entra no mundo de teste; save e load ok |
 | **125** | Choco do Citipati | Critérios 1 a 8 de 3.1: ovo a 2 m choca em 300 s sem fogo; a 3 m não; 4º ovo fica de fora; 2 Citipatis não aceleram; Aptidão 10 choca em 250 s; fome 2x só com ovo; filhote nasce com 50 |

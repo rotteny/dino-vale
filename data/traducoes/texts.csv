@@ -116,7 +116,7 @@ INV_KIND_RATION,Ração,Ration
 INV_KIND_BUILDING,Construção,Building
 INV_EFFECT_RESOURCE,Material de criação.,Crafting material.
 INV_EFFECT_FOOD,Alimento: mata {value} de fome de um dino.,Food: restores {value} hunger of a dino.
-INV_EFFECT_RATION,Ração {diet}: doma {speed}x mais rápido que a comida comum.,Ration for {diet} diet: taming {speed}x faster than plain food.
+INV_EFFECT_RATION,"Ração {diet}: doma {speed}x mais rápido que a comida comum e cria vínculo.","Ration for {diet} diet: taming {speed}x faster than plain food, and builds a bond."
 INV_EFFECT_KIT,Kit de construção. Clique em Instalar para colocar no mundo.,Building kit. Click Install to place it in the world.
 DIET_HERBIVORE,herbívora,herbivore
 DIET_CARNIVORE,carnívora,carnivore
@@ -369,6 +369,11 @@ INV_TARGET_CARCASSES,carcaça,carcass
 UI_DINO_TRAINING,Treino {done}/{max},Training {done}/{max}
 UI_DINO_TRAINING_XP,{xp}/{need} XP,{xp}/{need} XP
 UI_DINO_TRAINING_DONE,Treino completo,Training complete
+UI_DINO_BOND,Vínculo: {level} ({value}/{max}),Bond: {level} ({value}/{max})
+UI_BOND_0,Arisco,Skittish
+UI_BOND_1,Leal,Loyal
+UI_BOND_2,Companheiro,Companion
+UI_BOND_3,Inseparável,Inseparable
 NOTICE_DINO_LEVEL_UP,{dino} subiu para o nível {level}!,{dino} reached level {level}!
 NOTICE_DINO_LEVELS_UP,{dino} subiu {count} níveis!,{dino} gained {count} levels!
 DEATH_TITLE,Você morreu,You died

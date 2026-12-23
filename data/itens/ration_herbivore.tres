@@ -18,5 +18,6 @@ food_value = 40.0
 weight = 0.3
 world_mesh = SubResource("BoxMesh_ration_herbivore")
 ration_diet = &"herbivore"
+ration_bond = 50
 spoil_epoch_seconds = 2400.0
 spoils_into = ExtResource("2_rot")

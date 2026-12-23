@@ -53,6 +53,8 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 @export var effectiveness_loss: float = 0.0
 ## Fração do tempo de mastigação da espécie; menor = o dino come de novo mais cedo.
 @export var digestion_factor: float = 0.5
+## Vínculo com que o dino fica quando a doma é feita só com esta ração, sem perder eficiência.
+@export_range(0, 100) var ration_bond: int = 0
 ## Se preenchida, o item é um kit de construção: instalá-lo no mundo gasta 1
 ## kit e coloca esta cena. Vazia = item comum.
 @export var placed_scene: PackedScene

@@ -512,3 +512,14 @@ Pedido do autor. `strike_power_scale` 0,54 > 0,675 (golpe de nível 1: 21,6 > 27
 Rações têm época de 2400 s (duram de 40 a 80 min na mochila). A herbívora vira comida estragada e a carnívora, carne estragada. Só dados (`ItemData.spoil_epoch_seconds` e `spoils_into`): cocho 2x e geladeira 5x saem do sistema que já existia. A bolsa dos dinos não leva ração (só a carga que a espécie coleta), então o 2x da bolsa citado na spec não se aplica a ela. Save antigo carrega a ração fresca.
 
 **Perguntas da spec da chocadeira** (decidido pelo Claude seguindo a recomendação da spec; o autor pode rever): vínculo mínimo agora, só o valor inicial (convivência depois); chocadeira antes da era do vapor, com caldeira própria a lenha ou carvão; Citipati herbívoro; Citipati antes da chocadeira.
+
+## 2026-12-22: vínculo mínimo (bloco 123)
+
+Não existia vínculo no jogo (o ícone `vinculo` do cartão do dino é o do filhote sendo cuidado, e continua assim). Decisões técnicas:
+
+- **Onde fica:** `Taming.bond` (0 a 100), junto do dono, no mesmo save e na mesma sincronização (`Taming:bond` entrou no `StateSync` de `dino.tscn`, `properties/31`). Só quem hospeda altera. Save antigo carrega 0.
+- **De onde vem:** na doma, `ItemData.ration_bond` (50) x fração do progresso feita com ração x eficiência, arredondado para baixo (é o que dá 23 no caso da metade). Acordar zera a conta. Filhote nasce com 25 (`BonusRules.BOND_NEWBORN`). Filhotes já nascidos ficam com 0.
+- **Efeito:** faixas e números em `BonusRules`; causar/coletar soma com o casal (teto +30%), receber multiplica com sela e casal (piso 0,55), só em golpe (fome passa inteira).
+- **Tela do dino:** linha "Vínculo: nível (valor/100)" abaixo dos atributos.
+
+Ficou para depois: vínculo que cresce com a convivência e o 50 do choco do Citipati (bloco 125).

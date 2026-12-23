@@ -86,7 +86,7 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 
 ## Rações e panela (para depois)
 
-- A ração melhora o vínculo inicial (GDD); `ItemData.ration_bond` fica reservado, sem uso por enquanto.
+- ~~A ração melhora o vínculo inicial (GDD).~~ Feito (bloco 123, `ItemData.ration_bond`). Falta o vínculo subir com a convivência; hoje só vem da doma e do nascimento.
 - ~~Estrago de ração.~~ Feito (bloco 122): 40 a 80 min na mochila. O ovo fértil já tem regra própria e o ovo de Comp não estraga.
 - Descoberta de receitas por combinação de ingredientes.
 - Receitas liberadas por nível.
