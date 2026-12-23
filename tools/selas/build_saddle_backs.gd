@@ -13,6 +13,8 @@ const SPECIES: Dictionary = {
 	"stegosaurus": {"z": Vector2(-0.42, 0.42), "materials": ["DarkBrown", "LightBrown"], "seat_floor": 0.07},
 	"parasaurolophus": {"z": Vector2(-0.6, 0.65)},
 	"carnotaurus": {"z": Vector2(-0.6, 0.6)},
+	# corpo pequeno: a manta para antes do pescoço
+	"deinonychus": {"z": Vector2(-0.3, 0.34)},
 	# os espinhos e a clava (material "AnkyBone") ficam de fora da manta
 	"ankylosaurus": {"z": Vector2(-0.45, 0.45), "materials": ["AnkySkin", "AnkyBelly", "AnkyArmor"]},
 }

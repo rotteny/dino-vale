@@ -754,3 +754,11 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Com fome:** no cocho e na bolsa, o dino só come quando a fome faltando é pelo menos o `food_value` do item, para não desperdiçar (antes o cocho gastava até 1 item por segundo com qualquer falta). Com a barriga a zero (perdendo vida) come sempre. No cocho, um item grande que não cabe é pulado e um menor da dieta que cabe é comido.
 - **Onde:** `scenes/dinos/bag_meal.gd`, chamado junto do cocho em `Dino._process_hunger` (só o host). Sem RPC nova.
 - **Limite:** a regra não muda o que cada bolsa aceita (`bag_items`). Herbívoro só leva frutas e laranja, carnívoro só carne crua; Rex e Bronto não têm bolsa.
+## 2026-12-23: Nychus montável, o primeiro degrau (bloco 159)
+
+- **Pedido do autor**, que reverte a decisão de 2026-12-21 (Nychus sem montaria pelo corte de 3,0 m): montaria rápida de início e ajuda na coleta de couro e carne. O corte continua; o Nychus é exceção por id no `tests/species_check.gd`, porque baixar a constante abriria também o Citipati (2,4 m).
+- **Escada das montarias carnívoras:** Nychus (início) > Carno (meio) > Rex (fim). O Nychus é o mais fácil de domar (4 carnes, torpor 50; o Carno pede 6 e torpor 110), tem a sela mais barata e menos Vida, Força, Vigor e Carga (80/12/120/10 kg contra 250/40/200/40 kg).
+- **Velocidade:** andar montado 4,5 (Carno 3,8; Parasauro 5,0) e correr 7,5, o mesmo do selvagem (Carno 6,3; Parasauro 8,5). É rápido, mas cansa logo: 12 s de corrida (87 m no teste), contra 20 s e 124 m do Carno e 18 s e 149 m do Parasauro. O Parasauro continua a montaria mais rápida e de maior alcance.
+- **Sela:** 4 madeira, 8 fibra e 2 couro na bancada rústica (a do Carno pede 10, 10, 6 pedra e 4 couro). Níveis 2 e 3 também mais baratos que os do Carno; redução de 10/20/30%, como as outras.
+- **Coleta:** sem mudança. Montado, o golpe rende cerca de 21x o melhor humano (mínimo 5x) e menos da metade do Carno (46x).
+- **Assento:** ossos Hips e Torso, dorso medido em `data/selas/dorsos/deinonychus.tres`.

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="Script" path="res://scripts/saddle_mesh.gd" id="2_mesh"]
+[ext_resource type="Resource" path="res://data/selas/dorsos/deinonychus.tres" id="3_back"]
+
+[sub_resource type="ArrayMesh" id="SaddleMesh_1"]
+script = ExtResource("2_mesh")
+back = ExtResource("3_back")
+half_width = 0.2
+flap_length = 0.18
+blanket_color = Color(0.34, 0.2, 0.11, 1)
+trim_color = Color(0.62, 0.44, 0.22, 1)
+length = 0.66
+seat_scale = 0.55
+has_roll = false
+
+[resource]
+script = ExtResource("1_item")
+id = &"saddle_deinonychus_2"
+name_key = "ITEM_SADDLE_DEINONYCHUS_2"
+weight = 3.0
+world_mesh = SubResource("SaddleMesh_1")
+saddle_species = &"deinonychus"
+saddle_level = 2

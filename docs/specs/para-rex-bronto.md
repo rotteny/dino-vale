@@ -48,6 +48,8 @@ Medidas do jogo (m). `body_length` e `body_radius` são a cápsula do corpo (tro
 | Bronto | 11,0 | sim |
 | Therizino | a definir | pela mesma conta |
 
+> **Revisão de 2026-12-23 (pedido do autor):** o Nychus é montável, mesmo abaixo do corte de 3,0 m. Ele é a exceção por id (`RIDE_EXCEPTIONS` em `tests/species_check.gd`); o corte continua em 3,0 m, e o Comp e o Citipati seguem sem montaria. Ver `docs/decisoes.md`.
+
 Teste de dados: falha se `is_rideable` e `body_length < 3,0`, ou se `is_rideable` e `saddle == null`.
 
 ## 3. Atributos (base, por nível, por ponto)

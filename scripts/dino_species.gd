@@ -2,7 +2,8 @@ class_name DinoSpecies
 extends Resource
 ## Ficha de uma espécie. Todos os dinos usam a mesma cena e mudam só a ficha.
 
-## Corpo mínimo (body_length, em metros) para o dino poder ser montaria.
+## Corpo mínimo (body_length, em metros) para o dino poder ser montaria. Exceção: o Nychus
+## (RIDE_EXCEPTIONS em tests/species_check.gd).
 const RIDE_MIN_BODY_LENGTH: float = 3.0
 
 ## Identificador único e estável. Será usado em saves e na rede.

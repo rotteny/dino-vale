@@ -51,8 +51,8 @@ Pequeno e curioso. Tira couro e carne das carcaças. Selvagem, ataca em grupo e 
 <sub>🍖 carnívoro · ❤️ 30 · domável · não montável</sub></td>
 <td width="50%"><img src="docs/readme/prints/nychus.jpg" alt="Nychus"><br>
 <b>Nychus</b> · <i>Deinonychus</i><br>
-Caçador de combate. Selvagem, é oportunista: persegue o jogador e foge de bichos bem maiores. Anda em trios.<br>
-<sub>🍖 carnívoro · ❤️ 80 · domável · não montável</sub></td>
+Montaria rápida de início, a primeira entre os carnívoros: corre muito, cansa logo e carrega pouco. Tira couro e carne das carcaças. Selvagem, é oportunista: persegue o jogador e foge de bichos bem maiores. Anda em trios.<br>
+<sub>🍖 carnívoro · ❤️ 80 · domável · montável</sub></td>
 </tr>
 <tr>
 <td><img src="docs/readme/prints/parasauro.jpg" alt="Parasauro"><br>

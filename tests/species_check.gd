@@ -18,6 +18,9 @@ const ALL_SPECIES: Array[StringName] = [
 	&"tyrannosaurus", &"brontosaurus", &"ankylosaurus",
 	&"citipati", &"dodo",
 ]
+## Montáveis abaixo do corte de corpo: o Nychus é a montaria carnívora inicial (pedido do autor,
+## 2026-12-23). Lista por id, sem baixar o corte, que abriria também o Citipati (2,4 m).
+const RIDE_EXCEPTIONS: Array[StringName] = [&"deinonychus"]
 ## Ordem crescente da base de cada atributo (a do porte, com as exceções da spec: na Vida o
 ## Stego é o maior, depois o Trike, e o Carnotauro fica abaixo deles, pedido do autor;
 ## o Parasaur tem Força menor que a do Nychus e mais Vigor que o Stego, por ser montaria;
@@ -120,10 +123,11 @@ func _check(condition: bool, what: String) -> void:
 		print("FAIL: ", what)
 
 
-## Regra do autor: todo dino com corpo de 3,0 m ou mais é montável, os menores não.
+## Regra do autor: todo dino com corpo de 3,0 m ou mais é montável, os menores não, salvo
+## as exceções de RIDE_EXCEPTIONS.
 ## Montável exige sela da própria espécie; sem corpo suficiente, nem sela.
 func _check_rideable(s: DinoSpecies) -> void:
-	var big_enough: bool = s.body_length >= DinoSpecies.RIDE_MIN_BODY_LENGTH
+	var big_enough: bool = s.body_length >= DinoSpecies.RIDE_MIN_BODY_LENGTH or RIDE_EXCEPTIONS.has(s.id)
 	# Só selvagem (Rex e Bronto até a fase 3): a sela e a montaria entram com a doma.
 	if not s.tameable:
 		_check(not s.is_rideable and s.saddle == null, "%s: só selvagem, sem montaria e sem sela" % s.id)
