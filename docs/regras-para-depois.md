@@ -141,7 +141,7 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 - **Saco de dormir:** conforto e sono com o ciclo dia/noite (hoje só define o ponto de renascimento); soltar um saco cujo dono nunca volta.
 - **Durabilidade e ferramentas melhores:** fechadas no bloco 144: sem durabilidade (plano B em `docs/specs/ferramentas-durabilidade.md`) e nenhum tier acima do ferro (quebraria a coleta 5x dos dinos, protegida por `tests/gather_ratio_check.gd`).
 - **Arco montado:** feito (blocos 145 e 146). Falta jogar: se 1,5 s parece lento e se o Parasauro vira torre móvel (se ficar fácil, recarga 2,0 s).
-- **Galhos extras ao golpear árvore:** hoje o machado só rende madeira.
+- **Galhos extras ao golpear árvore:** fechado no bloco 150, sem mudança: galho e madeira são o mesmo item (`wood`), que o machado e os dinos já tiram da árvore.
 - **Energia a vapor da geladeira:** hoje a geladeira funciona sem combustível; quando o vapor entrar (gerador fixo na base), ela deve depender dele.
 - **Barra rápida com comida:** feito (junto da fome; conferido no bloco 117).
 - **Atribuir pelo controle:** só dá para pôr na barra com mouse e teclado por enquanto (o controle usa a barra, mas não monta).

@@ -630,3 +630,9 @@ Perguntas da spec `docs/specs/ferramentas-durabilidade.md`: **decidido pelo Clau
 - **Mira:** o botão direito vale na sela, na mesma primeira pessoa de a pé (a câmera fica 1,7 m acima do assento, fora do modelo nas cinco espécies de sela). Mirando, o dino anda mas não corre. O escudo continua só a pé. Montar, desmontar e morrer soltam a mira.
 - **Boneco:** as pernas ficam sentadas; o tronco usa a pose de mira e o `Pistol_Shoot` do pacote (não há animação de arco; vale também a pé). Mirando ou logo após o tiro, o boneco inteiro gira até 80° para cada lado. **Motivo:** torcer só a coluna pediria um modificador de esqueleto; pode vir com animação de arco de verdade.
 - **Co-op:** o cliente pede, o host confere e cria a flecha. Depois o host avisa o tiro (`_show_shot`, não confiável, via `ReadyPeers`) só para a animação.
+
+## 2026-12-23: galhos ao golpear árvore (bloco 150), sem mudança no jogo
+
+- **Galho é a madeira.** Não existe item de galho: desde 2026-12-20 `branch` e `wood` são um item só (`Catalog.LEGACY_ITEM_IDS`). Receitas que diziam "galhos" (a panela: 8 pedras e 6 galhos) pedem `wood`.
+- **Fontes atuais:** machado na árvore (`wood`, a cada 10 golpes), golpe de dino na árvore (`data/coleta/wood_tree.tres`), serraria e galhos soltos no chão.
+- **Decisão:** não criar o galho extra. Seria só mais `wood` no mesmo golpe (um bônus de rendimento, não um recurso novo) e mexeria na razão de 5x entre dino e humano.
