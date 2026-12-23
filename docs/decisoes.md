@@ -630,3 +630,9 @@ Perguntas da spec `docs/specs/ferramentas-durabilidade.md`: **decidido pelo Clau
 - **Mira:** o botão direito vale na sela, na mesma primeira pessoa de a pé (a câmera fica 1,7 m acima do assento, fora do modelo nas cinco espécies de sela). Mirando, o dino anda mas não corre. O escudo continua só a pé. Montar, desmontar e morrer soltam a mira.
 - **Boneco:** as pernas ficam sentadas; o tronco usa a pose de mira e o `Pistol_Shoot` do pacote (não há animação de arco; vale também a pé). Mirando ou logo após o tiro, o boneco inteiro gira até 80° para cada lado. **Motivo:** torcer só a coluna pediria um modificador de esqueleto; pode vir com animação de arco de verdade.
 - **Co-op:** o cliente pede, o host confere e cria a flecha. Depois o host avisa o tiro (`_show_shot`, não confiável, via `ReadyPeers`) só para a animação.
+
+## 2026-12-23: barra rápida pelo controle (bloco 149)
+
+- **Na mochila:** LB/RB andam o cursor da barra (o mesmo que o D-pad move no jogo) e X põe o item focado nesse espaço; X de novo no mesmo espaço tira. Com o foco em um botão do detalhe, vale o item selecionado. O D-pad continua para navegar na grade, por isso não escolhe o espaço aqui.
+- **Sem ação nova:** reaproveita `build_rotate_left`, `build_rotate_right` e `interact`, só quando o evento é botão de controle; teclado e mouse não mudam e `project.godot` não foi tocado.
+- **Tela limpa:** uma linha pequena abaixo da mochila, só com controle. O cursor também aparece sobre o item que está na mão.

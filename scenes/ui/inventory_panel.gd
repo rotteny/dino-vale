@@ -18,6 +18,8 @@ signal install_requested(kit: ItemData)
 signal craft_requested(recipe: RecipeData)
 ## O jogador quer pôr o item na barra rápida (index -1 = no primeiro slot livre).
 signal hotbar_assign_requested(index: int, item: ItemData)
+## O jogador quer esvaziar este slot da barra rápida (pelo controle).
+signal hotbar_clear_requested(index: int)
 ## O jogador quer equipar (ou tirar, se já está equipado) este item.
 signal equip_requested(item: ItemData)
 ## O jogador quer comer ou beber este item (fruta, carne, cantil).
@@ -78,6 +80,10 @@ var _popup_item: ItemData
 ## O slot sob o mouse (para a tecla 1 a 9 atribuir).
 var _hovered_slot: InventorySlot
 var _hotbar: Hotbar
+## Dica discreta dos botões do controle para montar a barra (só com controle).
+var _pad_hint: Label
+## Já chegou algum botão de controle (vale como controle ligado).
+var _pad_seen: bool = false
 var _equipment: Equipment
 var _strip: EquipmentStrip
 var _drop_button: Button
@@ -148,6 +154,7 @@ func _ready() -> void:
 	$Rows/Columns.add_child(_player_stats)
 	_style_install_button()
 	_build_drop_buttons()
+	_build_pad_hint()
 	_popup = PopupMenu.new()
 	_popup.id_pressed.connect(_on_popup_id)
 	add_child(_popup)
@@ -162,7 +169,7 @@ func _input(event: InputEvent) -> void:
 		set_open(not visible)
 	elif visible and event.is_action_pressed("ui_cancel"):
 		set_open(false)
-	elif not (visible and _assign_to_hotbar_key(event)):
+	elif not (visible and (_assign_to_hotbar_key(event) or _assign_to_hotbar_pad(event))):
 		return
 	get_viewport().set_input_as_handled()
 
@@ -173,6 +180,7 @@ func set_open(open: bool) -> void:
 	if open:
 		_station_timer = STATION_CHECK_SECONDS
 		_refresh()
+		_refresh_pad_hint()
 		_focus_start()
 
 
@@ -619,7 +627,9 @@ func _style_install_button() -> void:
 func bind_hotbar(hotbar: Hotbar) -> void:
 	_hotbar = hotbar
 	hotbar.changed.connect(_refresh_hotbar_tags)
+	hotbar.changed.connect(_refresh_pad_hint)
 	_refresh_hotbar_tags()
+	_refresh_pad_hint()
 
 
 ## Liga a pergunta "há esta estação ao alcance?" (o HUD passa Player.is_near_station).
@@ -654,6 +664,57 @@ func _assign_to_hotbar_key(event: InputEvent) -> bool:
 			hotbar_assign_requested.emit(index, slot.item)
 		return true
 	return false
+
+
+## Controle com o painel aberto: LB/RB andam o cursor da barra (o mesmo do D-pad no jogo)
+## e X põe o item no slot do cursor, ou o tira se já está nele. Reaproveita as ações de girar
+## construção e de interagir, só pelo botão do controle (o teclado não muda).
+func _assign_to_hotbar_pad(event: InputEvent) -> bool:
+	if _hotbar == null or not event is InputEventJoypadButton or not event.is_pressed():
+		return false
+	if not _pad_seen:
+		_pad_seen = true
+		_refresh_pad_hint()
+	if event.is_action_pressed(&"build_rotate_left"):
+		_hotbar.select_slot(_hotbar.selected_slot - 1)
+	elif event.is_action_pressed(&"build_rotate_right"):
+		_hotbar.select_slot(_hotbar.selected_slot + 1)
+	elif event.is_action_pressed(&"interact"):
+		var item := _pad_item()
+		if item == null:
+			return true
+		if _hotbar.get_slot_item(_hotbar.selected_slot) == item:
+			hotbar_clear_requested.emit(_hotbar.selected_slot)
+		else:
+			hotbar_assign_requested.emit(_hotbar.selected_slot, item)
+	else:
+		return false
+	return true
+
+
+## O item que o controle está apontando: o do slot com foco; com o foco em um botão, o selecionado.
+func _pad_item() -> ItemData:
+	var slot := get_viewport().gui_get_focus_owner() as InventorySlot
+	return slot.item if slot != null else _selected
+
+
+func _build_pad_hint() -> void:
+	_pad_hint = Label.new()
+	_pad_hint.add_theme_font_size_override("font_size", 12)
+	_pad_hint.modulate.a = 0.7
+	_pad_hint.visible = false
+	_slot_grid.get_parent().add_child(_pad_hint)
+
+
+func _refresh_pad_hint() -> void:
+	if _hotbar == null:
+		return
+	_pad_hint.visible = _pad_seen or not Input.get_connected_joypads().is_empty()
+	_pad_hint.text = tr("INV_PAD_HOTBAR").format({"slot": _hotbar.selected_slot + 1})
+
+
+func get_pad_hint() -> Label:
+	return _pad_hint
 
 
 ## Com o painel aberto, reavalia a bancada de tempos em tempos (o jogador pode ser empurrado).

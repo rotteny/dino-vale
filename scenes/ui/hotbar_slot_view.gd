@@ -27,6 +27,7 @@ var _amount_label: Label
 var _normal_style: StyleBoxFlat
 var _equipped_style: StyleBoxFlat
 var _cursor_style: StyleBoxFlat
+var _equipped_cursor_style: StyleBoxFlat
 var _is_equipped: bool = false
 var _is_dimmed: bool = false
 
@@ -37,6 +38,7 @@ func _init() -> void:
 	_normal_style = _make_style(COLOR_NORMAL, COLOR_BORDER, 1)
 	_equipped_style = _make_style(COLOR_EQUIPPED_FILL, COLOR_EQUIPPED_BORDER, 2)
 	_cursor_style = _make_style(COLOR_NORMAL, COLOR_CURSOR_BORDER, 2)
+	_equipped_cursor_style = _make_style(COLOR_EQUIPPED_FILL, COLOR_CURSOR_BORDER, 2)
 	add_theme_stylebox_override("panel", _normal_style)
 	_icon = ItemIconView.new()
 	_icon.custom_minimum_size = SIZE - Vector2(8, 8)
@@ -62,7 +64,11 @@ func show_state(new_item: ItemData, amount: int, equipped: bool, is_cursor: bool
 	_is_equipped = equipped
 	queue_redraw()
 	_is_dimmed = new_item != null and amount <= 0
-	add_theme_stylebox_override("panel", _equipped_style if equipped else (_cursor_style if is_cursor else _normal_style))
+	var style := _cursor_style if is_cursor else _normal_style
+	if equipped:
+		# O cursor precisa aparecer também sobre o item na mão (é onde o controle vai pôr).
+		style = _equipped_cursor_style if is_cursor else _equipped_style
+	add_theme_stylebox_override("panel", style)
 	var alpha := DIM_ALPHA if _is_dimmed else 1.0
 	_icon.modulate.a = alpha
 	_amount_label.modulate.a = alpha

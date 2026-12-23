@@ -179,6 +179,7 @@ func bind_player(player: Player) -> void:
 	player.equipment.notice.connect(_on_equipment_notice)
 	player.stance.aiming_changed.connect(_crosshair.set_aiming)
 	_inventory_panel.hotbar_assign_requested.connect(player.hotbar.assign)
+	_inventory_panel.hotbar_clear_requested.connect(player.hotbar.clear_slot)
 	_center.bind_player(player)
 	_ammo_label.bind_hotbar(player.hotbar)
 	_bind_activity_log(player)

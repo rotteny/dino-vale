@@ -716,3 +716,4 @@ NOTICE_FEEDER_SPOILED,Um pouco da comida estragou na troca,Some food spoiled whi
 INV_DROP,Largar,Drop
 INV_DROP_ONE,Largar 1,Drop 1
 PROMPT_PICK_DROPPED,[E] Pegar {item},[E] Pick up {item}
+INV_PAD_HOTBAR,"LB/RB: espaço {slot} · X: pôr ou tirar da barra","LB/RB: slot {slot} · X: add or remove from hotbar"
