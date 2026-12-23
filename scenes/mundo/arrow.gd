@@ -25,6 +25,8 @@ var item: ItemData
 
 var _velocity: Vector3
 var _shooter: Player
+## A montaria de quem atirou: a flecha passa por ela.
+var _mount: Dino
 
 @onready var _mesh: MeshInstance3D = $Mesh
 
@@ -43,6 +45,7 @@ func _physics_process(delta: float) -> void:
 	_velocity += Vector3.DOWN * drop * delta
 	var next := global_position + _velocity * delta
 	var query := PhysicsRayQueryParameters3D.create(global_position, next, HIT_MASK)
+	query.exclude = _get_mount_rids()
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	hit = _closer_hurtbox_hit(global_position, next, hit)
 	if hit.is_empty():
@@ -62,12 +65,24 @@ func _closer_hurtbox_hit(from: Vector3, to: Vector3, hit: Dictionary) -> Diction
 	var query := PhysicsRayQueryParameters3D.create(from, to, Dino.HURTBOX_LAYER)
 	query.collide_with_areas = true
 	query.collide_with_bodies = false
+	query.exclude = _get_mount_rids()
 	var area_hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if area_hit.is_empty():
 		return hit
 	if not hit.is_empty() and from.distance_squared_to(hit.position) <= from.distance_squared_to(area_hit.position):
 		return hit
 	return {"collider": (area_hit.collider as Node).get_parent(), "position": area_hit.position}
+
+
+## O corpo e a área de flecha da própria montaria (vazio se atirou a pé).
+func _get_mount_rids() -> Array[RID]:
+	var rids: Array[RID] = []
+	if is_instance_valid(_mount):
+		rids.append(_mount.get_rid())
+		var area := _mount.get_node_or_null(^"Hurtbox") as Area3D
+		if area != null:
+			rids.append(area.get_rid())
+	return rids
 
 
 ## Dano e torpor do item. Dino domado não é ferido por engano.
@@ -96,7 +111,8 @@ func _finish() -> void:
 
 
 ## Chamado antes de a flecha entrar no mundo.
-func launch(shooter: Player, direction: Vector3, ammo: ItemData) -> void:
+func launch(shooter: Player, direction: Vector3, ammo: ItemData, mount: Dino = null) -> void:
 	_shooter = shooter
+	_mount = mount
 	item = ammo
 	_velocity = direction * speed

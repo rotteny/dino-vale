@@ -618,3 +618,15 @@ Perguntas da spec `docs/specs/ferramentas-durabilidade.md`: **decidido pelo Clau
 - **Sem flecha reforçada** (a de ferro já é ela) e sem recuperar flecha que acertou um dino.
 - **Teste dos 5x:** `tests/gather_ratio_check.gd` calcula dos `.tres`, do clipe de golpe do modelo e do tufo de grama, para toda espécie com coleta (nível 1, sem pausa): árvore, rocha, veio, palha e carcaça por minuto, solto e montado; arbusto e carcaça também pelo `yield_mult`. O humano é a melhor ferramenta existente, não só a de ferro, para uma ferramenta nova não passar despercebida. **Limite:** é conta, não simulação; se a regra de coleta mudar no código (`StrikeGatherer`, ciclo do golpe), o teste precisa mudar junto.
 - **Detalhe do item (bloco 147):** os números entram na frase que já existia no detalhe da mochila (golpes por unidade, dano e, agora, Vigor por golpe); nada novo na tela de jogo. No arco o dano é o da flecha.
+## 2026-12-23: arco montado, regra e host (bloco 145)
+
+- **Arco no lugar do golpe, sem atirar correndo** (decidido pelo Claude seguindo a recomendação da spec; o autor pode rever). Com o arco na mão o botão de ataque atira e o dino não golpeia nem coleta; somados, o dano montado passaria do dobro. Os contornos de coleta se apagam junto.
+- **Correr:** quem hospeda pergunta ao dino (passo de corrida ou ainda embalado acima da velocidade de sela). O cliente mede o deslocamento da montaria para avisar sem gastar Vigor.
+- **Recarga:** 1,5 s montado (1,0 s a pé), em `BowShooter`. O host mantém a folga de 20% para a rede, mas a agenda anda a recarga inteira: a folga não vira cadência maior.
+- **Própria montaria:** a flecha e a mira passam pelo dino de quem atira (o pedido de criação leva o caminho dele). O dino dos outros continua no caminho.
+
+## 2026-12-23: arco montado, mira, animação e co-op (bloco 146)
+
+- **Mira:** o botão direito vale na sela, na mesma primeira pessoa de a pé (a câmera fica 1,7 m acima do assento, fora do modelo nas cinco espécies de sela). Mirando, o dino anda mas não corre. O escudo continua só a pé. Montar, desmontar e morrer soltam a mira.
+- **Boneco:** as pernas ficam sentadas; o tronco usa a pose de mira e o `Pistol_Shoot` do pacote (não há animação de arco; vale também a pé). Mirando ou logo após o tiro, o boneco inteiro gira até 80° para cada lado. **Motivo:** torcer só a coluna pediria um modificador de esqueleto; pode vir com animação de arco de verdade.
+- **Co-op:** o cliente pede, o host confere e cria a flecha. Depois o host avisa o tiro (`_show_shot`, não confiável, via `ReadyPeers`) só para a animação.

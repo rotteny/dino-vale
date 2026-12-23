@@ -155,6 +155,7 @@ RECIPE_ARROW,Flechas (4),Arrows (4)
 RECIPE_ARROW_SLEEP,Flechas de sono (4),Sleep arrows (4)
 RECIPE_SLEEPING_BAG,Saco de dormir,Sleeping bag
 NOTICE_NO_ARROWS,Sem flechas,No arrows
+NOTICE_NO_SHOOT_RUNNING,Não dá para atirar correndo,Can't shoot while running
 NOTICE_NO_BOW,Você precisa de um arco,You need a bow
 HUD_AMMO,Munição: {item} x{amount},Ammo: {item} x{amount}
 INV_EFFECT_BOW,"Equipe pela barra rápida e atire com o botão de ataque (Vigor 6 por disparo; o dano é o da flecha). Escolha a munição apertando o número da flecha.","Equip it from the hotbar and shoot with the attack button (6 Stamina per shot; damage comes from the arrow). Pick the ammo by pressing the arrow's number."

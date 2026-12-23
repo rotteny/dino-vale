@@ -172,14 +172,14 @@ func get_camera_position() -> Vector3:
 
 
 ## Ponto do mundo que está no centro da tela, até max_distance metros.
-func get_aim_point(max_distance: float = 60.0) -> Vector3:
+func get_aim_point(max_distance: float = 60.0, exclude: Array[RID] = []) -> Vector3:
 	var forward := get_forward()
 	# Começa na altura do jogador, para ignorar o que está entre ele e a câmera.
 	var start := _camera.global_position + forward * _spring_arm.get_hit_length()
 	var end := start + forward * max_distance
 	var query := PhysicsRayQueryParameters3D.create(start, end, AIM_MASK)
 	var space := get_world_3d().direct_space_state
-	var skipped: Array[RID] = []
+	var skipped: Array[RID] = exclude.duplicate()
 	for i in MAX_CUT_SKIPS:
 		query.exclude = skipped
 		var hit := space.intersect_ray(query)

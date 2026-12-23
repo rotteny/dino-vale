@@ -14,7 +14,7 @@ const LOOPED: Array[StringName] = [
 ]
 ## Animações que tocam uma vez e param no último quadro.
 const ONE_SHOT: Array[StringName] = [
-	&"Jump_Start", &"Jump_Land", &"Sword_Attack", &"Punch_Cross", &"Punch_Jab", &"Hit_Chest",
+	&"Jump_Start", &"Jump_Land", &"Sword_Attack", &"Pistol_Shoot", &"Punch_Cross", &"Punch_Jab", &"Hit_Chest",
 	&"Death01",
 ]
 

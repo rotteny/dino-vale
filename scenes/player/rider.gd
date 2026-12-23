@@ -14,6 +14,10 @@ signal mount_failed(reason_key: String)
 const OBSTACLE_MASK: int = 169
 ## Camadas "world" e "structure": onde se pisa ao descer.
 const WORLD_MASK: int = 161
+## Folga acima da velocidade de sela para contar como corrida, em m/s.
+const RUN_MARGIN: float = 0.3
+## O quanto o cavaleiro se vira na sela para atirar, para cada lado, em radianos.
+const MAX_TWIST: float = deg_to_rad(80.0)
 
 @export var player: Player
 ## Distância da câmera a pé e montado, em metros.
@@ -26,6 +30,9 @@ var mount_path: String = ""
 var _mount: Dino
 var _foot_layer: int = 0
 var _foot_mask: int = 0
+## Velocidade da montaria medida pelo deslocamento: nos clientes o dino só segue a rede.
+var _mount_speed: float = 0.0
+var _mount_last: Vector3
 
 
 func _ready() -> void:
@@ -62,6 +69,22 @@ func get_mount() -> Dino:
 	return _mount
 
 
+## A montaria está correndo? Quem hospeda pergunta ao dino; o cliente mede o deslocamento.
+func is_running() -> bool:
+	if not is_mounted():
+		return false
+	if multiplayer.is_server():
+		return _mount.is_ride_running()
+	return _mount_speed > _mount.species.ride_speed + RUN_MARGIN
+
+
+## O giro do boneco do cavaleiro para apontar a `yaw`, sem passar do que a sela permite.
+func limit_yaw(yaw: float) -> float:
+	var forward := -_mount.global_basis.z
+	var mount_yaw := atan2(-forward.x, -forward.z)
+	return mount_yaw + clampf(wrapf(yaw - mount_yaw, -PI, PI), -MAX_TWIST, MAX_TWIST)
+
+
 ## Só em quem hospeda.
 func mount(dino: Dino) -> void:
 	mount_path = String(dino.get_path())
@@ -93,6 +116,10 @@ func catch_up() -> void:
 
 ## Prende o jogador à sela. Roda em todos os computadores.
 func follow_mount() -> void:
+	var step := _mount.global_position - _mount_last
+	_mount_last = _mount.global_position
+	step.y = 0.0
+	_mount_speed = lerpf(_mount_speed, step.length() / get_physics_process_delta_time(), 0.2)
 	player.velocity = Vector3.ZERO
 	player.global_position = _mount.get_seat_position()
 	player.face(-_mount.global_basis.z)
@@ -104,6 +131,8 @@ func drive(direction: Vector3, wants_run: bool) -> void:
 
 func _attach(dino: Dino) -> void:
 	_mount = dino
+	_mount_speed = 0.0
+	_mount_last = dino.global_position
 	# Sem colisão, para o corpo do jogador não empurrar o próprio dino.
 	player.collision_layer = 0
 	player.collision_mask = 0

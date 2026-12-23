@@ -1,7 +1,7 @@
 class_name MeleeAttack
 extends Node3D
 ## Golpe corpo a corpo do jogador: soco com as mãos ou golpe com a ferramenta equipada.
-## Com o arco equipado, o mesmo botão dispara uma flecha (veja BowShooter).
+## Com o arco equipado, o mesmo botão dispara uma flecha (veja BowShooter), também montado.
 ##
 ## O dono do jogador gasta o Vigor e pede; quem hospeda decide se acertou.
 ##
@@ -67,14 +67,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func attack() -> void:
+	var tool := player.hotbar.get_equipped_tool()
+	# O arco dispara no lugar do golpe, com o mesmo botão: o seu ou o do dino montado.
+	if tool and tool.tool_kind == &"bow":
+		player.bow_shooter.shoot()
+		return
 	# Montado, quem ataca é o dino.
 	if player.rider.is_mounted():
 		_request_strike.rpc_id(1)
-		return
-	var tool := player.hotbar.get_equipped_tool()
-	# O arco dispara no lugar do golpe, com o mesmo botão.
-	if tool and tool.tool_kind == &"bow":
-		player.bow_shooter.shoot()
 		return
 	var stamina := tool.tool_stamina if tool else stamina_cost
 	if _cooldown_left > 0.0 or not player.stamina.spend_stamina(stamina):
@@ -91,7 +91,11 @@ func _show_swing() -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _request_strike() -> void:
-	if multiplayer.is_server() and player.rider.is_mounted() and not player.is_dead():
+	if not multiplayer.is_server() or not player.rider.is_mounted() or player.is_dead():
+		return
+	# Com o arco na mão o dino não golpeia (nem coleta).
+	var tool := player.hotbar.get_equipped_tool()
+	if tool == null or tool.tool_kind != &"bow":
 		player.rider.get_mount().strike()
 
 

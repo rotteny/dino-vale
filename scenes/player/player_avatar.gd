@@ -42,6 +42,8 @@ const WORN_MATERIAL_PREFIX: String = "MI_Peasant"
 const SHIELD_RAISED_AT: Vector3 = Vector3(0.16, 1.18, 0.42)
 ## Quanto da pose de mira vale com o arco só na mão (sem mirar).
 const HELD_AIM_BLEND: float = 0.6
+## Segundos em que o braço fica estendido depois de soltar a flecha.
+const SHOT_POSE_TIME: float = 0.5
 ## Escala da arma na mão em primeira pessoa (corpo escondido).
 const FIRST_PERSON_HELD_SCALE: float = 0.45
 ## Passo entre uma pose e outra, em segundos.
@@ -101,6 +103,7 @@ var _air_time: float = 0.0
 var _was_grounded: bool = true
 var _land_left: float = 0.0
 var _aim_amount: float = 0.0
+var _shot_left: float = 0.0
 var _last_health: float = -1.0
 var _punch_index: int = 0
 
@@ -215,7 +218,7 @@ func tick(delta: float) -> void:
 		pose = _pick_pose(velocity)
 	_set_pose(pose)
 	_tree.set("parameters/Scale/scale", _get_time_scale(pose))
-	_update_aim(delta, mounted)
+	_update_aim(delta)
 
 
 ## Golpe com a ferramenta equipada (ou soco, com a mão livre). Toca no corpo de cima,
@@ -228,6 +231,19 @@ func play_swing() -> void:
 		_fire_action(&"Punch_Cross" if _punch_index % 2 == 0 else &"Punch_Jab", 1.8)
 	else:
 		_fire_action(&"Sword_Attack", 2.0)
+
+
+## Soltou uma flecha, a pé ou na sela (improvisado: o tiro do pacote é de pistola).
+func play_shot() -> void:
+	if _tree == null:
+		return
+	_shot_left = SHOT_POSE_TIME
+	_fire_action(&"Pistol_Shoot", 1.0)
+
+
+## A animação de ação disparada por último (para os testes).
+func get_action_animation() -> StringName:
+	return _action_animation.animation if _action_animation else &""
 
 
 ## Vida mudou: uma queda mostra o tranco do dano; cura e vida cheia ao renascer, não.
@@ -436,14 +452,16 @@ func _get_time_scale(pose: StringName) -> float:
 	return 1.0
 
 
-## Com o arco na mão, o corpo de cima fica na pose de mira (improvisada: a do pacote é de pistola).
+## Com o arco na mão, o corpo de cima fica na pose de mira (improvisada: a do pacote é de pistola),
+## também na sela (as pernas seguem sentadas).
 ## Só segurando, a pose vem pela metade; mirando (botão direito) ela fecha, e os outros
 ## jogadores veem a diferença.
-func _update_aim(delta: float, mounted: bool) -> void:
-	var wants := _held_item != null and _held_item.tool_kind == ARROW_TOOL and not mounted
+func _update_aim(delta: float) -> void:
+	_shot_left = maxf(_shot_left - delta, 0.0)
+	var wants := _held_item != null and _held_item.tool_kind == ARROW_TOOL
 	var target := 0.0
 	if wants:
-		target = 1.0 if _is_aiming_pose else HELD_AIM_BLEND
+		target = 1.0 if _is_aiming_pose or _shot_left > 0.0 else HELD_AIM_BLEND
 	_aim_amount = move_toward(_aim_amount, target, delta * 6.0)
 	_tree.set("parameters/Aim/blend_amount", _aim_amount)
 

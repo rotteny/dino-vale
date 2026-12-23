@@ -139,8 +139,8 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 - **Arco composto e besta:** a besta (mecânica, sem pólvora) usa as mesmas flechas, incluindo a de sono: basta uma arma com `accepts_ammo = &"arrow"`. Não entra ainda.
 - **Flecha reforçada:** cortada no bloco 144 (a flecha de ferro já é ela).
 - **Saco de dormir:** conforto e sono com o ciclo dia/noite (hoje só define o ponto de renascimento); soltar um saco cujo dono nunca volta.
-- **Arco montado:** hoje só o dino ataca montado.
 - **Durabilidade e ferramentas melhores:** fechadas no bloco 144: sem durabilidade (plano B em `docs/specs/ferramentas-durabilidade.md`) e nenhum tier acima do ferro (quebraria a coleta 5x dos dinos, protegida por `tests/gather_ratio_check.gd`).
+- **Arco montado:** feito (blocos 145 e 146). Falta jogar: se 1,5 s parece lento e se o Parasauro vira torre móvel (se ficar fácil, recarga 2,0 s).
 - **Galhos extras ao golpear árvore:** hoje o machado só rende madeira.
 - **Energia a vapor da geladeira:** hoje a geladeira funciona sem combustível; quando o vapor entrar (gerador fixo na base), ela deve depender dele.
 - **Barra rápida com comida:** feito (junto da fome; conferido no bloco 117).
