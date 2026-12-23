@@ -361,6 +361,8 @@ var _strength: float = 0.0
 var _is_catching_up: bool = false
 ## O que o cavaleiro pediu neste passo.
 var _ride_direction: Vector3
+## Montado e no passo de corrida agora (o arco não atira correndo).
+var _ride_is_running: bool = false
 var _ride_wants_run: bool = false
 var _ride_current_speed: float = 0.0
 var _is_striking: bool = false
@@ -1051,6 +1053,7 @@ func start_ride() -> void:
 	_target = null
 	_ride_direction = Vector3.ZERO
 	_ride_current_speed = 0.0
+	_ride_is_running = false
 	_is_striking = false
 	_nameplate.visible = false
 	_enter(State.MOUNTED)
@@ -1067,6 +1070,11 @@ func end_ride() -> void:
 func set_ride_command(direction: Vector3, wants_run: bool) -> void:
 	_ride_direction = direction
 	_ride_wants_run = wants_run
+
+
+## Montado e correndo, ou ainda embalado da corrida (só quem hospeda sabe).
+func is_ride_running() -> bool:
+	return _state == State.MOUNTED and (_ride_is_running or _ride_current_speed > species.ride_speed + 0.1)
 
 
 ## Onde ficam os pés do cavaleiro: no assento da sela, que acompanha o corpo.
@@ -1948,6 +1956,7 @@ func _process_mounted(delta: float) -> void:
 	# Carga cheia: o dino montado não anda; pesada: não corre (o sprint do jogador é ignorado).
 	is_moving = is_moving and CarryRules.can_walk(band)
 	var is_running := is_moving and _ride_wants_run and stamina.can_sprint() and CarryRules.can_run(band)
+	_ride_is_running = is_running
 	stamina.update_stamina(is_running, delta)
 	_turn_to(_ride_direction, delta)
 	var forward := -global_basis.z
@@ -1972,6 +1981,7 @@ func _process_mounted(delta: float) -> void:
 func _process_strike() -> void:
 	_stop()
 	_ride_current_speed = 0.0
+	_ride_is_running = false
 	if not _has_hit and _state_time >= species.attack_hit_time:
 		_has_hit = true
 		_strike_area()

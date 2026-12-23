@@ -608,3 +608,10 @@ Revisão dos blocos da noite.
 - **Parede:** cai 1,2 m à frente; com algo sólido no caminho, mais perto ou aos pés. Item coberto não pode ser pego (regra do bloco 120).
 - **Host:** o cliente só pede; o host confere dono, item e quantidade. No máximo 9999 unidades por sacolinha.
 - **Cantil:** a água é do jogador, não do cantil largado.
+
+## 2026-12-23: arco montado, regra e host (bloco 145)
+
+- **Arco no lugar do golpe, sem atirar correndo** (decidido pelo Claude seguindo a recomendação da spec; o autor pode rever). Com o arco na mão o botão de ataque atira e o dino não golpeia nem coleta; somados, o dano montado passaria do dobro. Os contornos de coleta se apagam junto.
+- **Correr:** quem hospeda pergunta ao dino (passo de corrida ou ainda embalado acima da velocidade de sela). O cliente mede o deslocamento da montaria para avisar sem gastar Vigor.
+- **Recarga:** 1,5 s montado (1,0 s a pé), em `BowShooter`. O host mantém a folga de 20% para a rede, mas a agenda anda a recarga inteira: a folga não vira cadência maior.
+- **Própria montaria:** a flecha e a mira passam pelo dino de quem atira (o pedido de criação leva o caminho dele). O dino dos outros continua no caminho.

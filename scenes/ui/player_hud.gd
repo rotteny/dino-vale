@@ -151,6 +151,7 @@ func bind_player(player: Player) -> void:
 	player.builder.rise_changed.connect(_on_rise_changed)
 	player.rider.mounted.connect(_on_mounted)
 	player.rider.dismounted.connect(_on_dismounted)
+	player.hotbar.equipped_changed.connect(_refresh_gather_aim)
 	player.crafter.craft_failed.connect(_show_notice)
 	player.interactor.mate_failed.connect(_show_notice)
 	player.interactor.feed_failed.connect(_show_notice)
@@ -313,8 +314,15 @@ func _set_prompt_visible(shown: bool) -> void:
 func _on_mounted(dino: Dino) -> void:
 	_mounted_dino = dino
 	_refresh_dino_card()
-	_aim.bind_dino(dino)
+	_refresh_gather_aim()
 	_show_notice("NOTICE_MOUNTED_TAIL" if dino.species.strikes_behind else "NOTICE_MOUNTED")
+
+
+## Os contornos de coleta só fazem sentido quando o botão é do golpe do dino, não do arco.
+func _refresh_gather_aim() -> void:
+	var tool := _player.hotbar.get_equipped_tool() if _player != null else null
+	var has_bow := tool != null and tool.tool_kind == &"bow"
+	_aim.bind_dino(_mounted_dino if is_instance_valid(_mounted_dino) and not has_bow else null)
 
 
 ## O golpe do dino montado não coletou: a carga dele está cheia.
@@ -733,7 +741,7 @@ func _on_menu_toggled(open: bool) -> void:
 ## Desmontou: o cartão volta a depender só da mira.
 func _on_dismounted() -> void:
 	_mounted_dino = null
-	_aim.bind_dino(null)
+	_refresh_gather_aim()
 	_refresh_dino_card()
 
 

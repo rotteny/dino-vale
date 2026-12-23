@@ -487,6 +487,7 @@ func _create_arrow(data: Dictionary) -> Node:
 		_players.get_node_or_null(data["shooter"]) as Player,
 		data["direction"],
 		Catalog.get_item(data["ammo"]),
+		get_node_or_null(String(data.get("mount", ""))) as Dino,
 	)
 	if multiplayer.is_server():
 		arrow.missed.connect(_on_arrow_missed)
@@ -671,6 +672,7 @@ func _on_arrow_shot(scene: PackedScene, ammo: ItemData, from: Vector3, direction
 		"position": from,
 		"direction": direction,
 		"shooter": String(player.name),
+		"mount": player.rider.mount_path,
 	})
 
 

@@ -289,7 +289,11 @@ func get_aim_hit(mask: int, max_distance: float) -> Dictionary:
 
 ## Ponto do mundo para onde a mira aponta.
 func get_aim_point() -> Vector3:
-	return _camera_rig.get_aim_point()
+	# Montado, a mira atravessa a própria montaria (a flecha também).
+	var exclude: Array[RID] = []
+	if rider.is_mounted():
+		exclude.append(rider.get_mount().get_rid())
+	return _camera_rig.get_aim_point(60.0, exclude)
 
 
 func is_near(node: Node3D) -> bool:
@@ -487,7 +491,7 @@ func set_camera_distance(distance: float, mounted: bool = false) -> void:
 
 ## Direção de um ponto do corpo até onde a mira aponta.
 func get_aim_direction(from: Vector3) -> Vector3:
-	var to_aim := _camera_rig.get_aim_point() - from
+	var to_aim := get_aim_point() - from
 	# Alvo colado no corpo daria uma direção torta; usa a da câmera.
 	return to_aim.normalized() if to_aim.length() > 1.0 else _camera_rig.get_forward()
 
