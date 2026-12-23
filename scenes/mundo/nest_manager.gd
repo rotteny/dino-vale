@@ -116,6 +116,7 @@ func place(species_id: StringName, zone_id: StringName, spot: Vector3, genes: Di
 	nest.left = clampf(seconds, 0.0, config.nest_seconds)
 	if mother != null:
 		nest.bind_mother(mother, config.mother_radius)
+	nest.egg_taken.connect(_on_egg_taken.bind(nest))
 	book.open(key)
 	return nest
 
@@ -125,6 +126,10 @@ func remove(nest: Nest) -> void:
 	book.close(nest.get_key())
 	nest.release_mother()
 	nest.queue_free()
+
+
+func _on_egg_taken(_player: Player, nest: Nest) -> void:
+	remove(nest)
 
 
 ## Um lugar livre ao lado da fêmea. Vetor não finito se não há.
