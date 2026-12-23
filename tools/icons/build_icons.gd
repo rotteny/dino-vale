@@ -40,18 +40,57 @@ func _initialize() -> void:
 		var id := String(item.id)
 		if not only.is_empty() and not only.has(id):
 			continue
-		c = Canvas.new()
-		var method := "_icon_" + id
-		if not has_method(method):
-			print("sem desenho (fica a malha): ", id)
+		count += _save(id)
+	# Ovos do dodô: desenhados mesmo antes de os itens entrarem no Catalog.
+	for id: String in ["egg_dodo", "egg_dodo_fertile"]:
+		if Catalog.get_items().any(func(item: ItemData) -> bool: return String(item.id) == id) \
+				or (not only.is_empty() and not only.has(id)):
 			continue
-		call(method)
-		var error := c.finish().save_png(OUT_DIR + id + ".png")
-		if error != OK:
-			push_error("Não salvou %s: %s" % [id, error_string(error)])
-		count += 1
+		count += _save(id)
+	if only.is_empty() or only.has("dodo"):
+		_save_dodo_portrait()
 	print(count, " ícones gerados em ", OUT_DIR)
 	quit()
+
+
+## Desenha e grava o ícone `id`. Devolve 1 se gravou (para a contagem).
+func _save(id: String) -> int:
+	c = Canvas.new()
+	var method := "_icon_" + id
+	if not has_method(method):
+		print("sem desenho (fica a malha): ", id)
+		return 0
+	call(method)
+	var error := c.finish().save_png(OUT_DIR + id + ".png")
+	if error != OK:
+		push_error("Não salvou %s: %s" % [id, error_string(error)])
+		return 0
+	return 1
+
+
+## Retrato do dodô (espécie, não item): fica ao lado dos ícones de item.
+func _save_dodo_portrait() -> void:
+	var folder := "res://assets/ui/icons/species/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
+	c = Canvas.new()
+	var blue := Color("5a6c80")
+	# Cauda enrolada.
+	for at: Vector3 in [Vector3(54, 30, 6.5), Vector3(57, 23, 5.5), Vector3(52, 20, 4.5)]:
+		c.part(c.oval(at.x, at.y, at.z, at.z), Color("ded6bd"))
+	for x in [28, 42]:
+		c.group(c.path([x, 46, x - 1, 57, x - 8, 59], 4.0), Color("dba828"))
+	c.part(c.oval(37, 38, 19, 16, -12), blue)
+	c.part(c.seg(27, 34, 25, 19, 12), blue)
+	c.part(c.oval(42, 37, 10, 7, 20), Color("3d4c5e"))
+	c.part(c.oval(25, 16, 10, 10), blue)
+	c.part(c.oval(19, 18, 6, 7), Color("a8a194"))
+	c.part(c.pts([19, 13, 11, 15, 5, 18, 5, 26, 8, 24, 10, 23, 19, 23]), Color("9ea854"))
+	c.part(c.pts([11, 15, 6, 17, 5, 26, 8, 24, 11, 21]), Color("4c3d24"))
+	c.dot(25, 13, 3.4, Color("e6b838"))
+	c.dot(25, 13, 2.0, Color("0a0808"))
+	var error := c.finish().save_png(folder + "dodo.png")
+	if error != OK:
+		push_error("Não salvou o retrato do dodô: %s" % error_string(error))
 
 
 # --- Peças repetidas ---
@@ -355,6 +394,21 @@ func _icon_egg_ankylosaurus() -> void:
 
 func _icon_egg_citipati() -> void:
 	_fertile_egg(&"citipati")
+
+
+## Ovo de comida do dodô: liso, creme, com poucas pintas cinza-azuladas.
+func _icon_egg_dodo() -> void:
+	c.part(c.pts([32, 5, 41, 9, 49, 20, 54, 35, 53, 47, 45, 57, 32, 61, 19, 57, 11, 47, 10, 35, 15, 20, 23, 9]), Color("e8e0c8"))
+	for at: Vector3 in [Vector3(25, 24, 2.4), Vector3(42, 38, 3.0), Vector3(21, 45, 2.0), Vector3(36, 51, 2.2)]:
+		c.dot(at.x, at.y, at.z, Color("7d8c9c"))
+
+
+## Ovo fértil do dodô: a mesma casca, com o anel quente dos ovos férteis.
+func _icon_egg_dodo_fertile() -> void:
+	_icon_egg_dodo()
+	c.dot(32, 37, 11, ORANGE)
+	c.dot(32, 37, 7, Color("f2ead2"))
+	c.dot(32, 37, 3.5, RED)
 
 
 # --- Comida ---

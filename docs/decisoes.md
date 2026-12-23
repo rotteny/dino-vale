@@ -720,3 +720,19 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 | Anky | 4 | 2 | 3 | 5 | 4 |
 | Rex | 5 | 4 | 5 | 3 | 1 |
 | Bronto | 5 | 5 | 2 | 5 | 1 |
+## 2026-12-23: dodô no jogo, exceção à regra dos pré-históricos (bloco 160, decisão do autor)
+
+- **Exceção:** o dodô entra, mesmo extinto só em 1681. A regra passa a aceitar animais extintos que existiram de verdade, mesmo recentes. Continuam proibidos os fictícios e os monstruosos.
+- **Pendência do autor:** atualizar o GDD (https://claude.ai/artifact/V7ehRqt2WYfHMAEKar39Qy) e a regra em `CLAUDE.md`.
+- **Papel:** a galinha do jogo. É quem trabalha no galinheiro e põe os ovos úteis na doma; fonte inicial de carne e couro.
+- **Revisa 2026-12-20:** o "Ninhal" volta a ser Galinheiro e o Compsognathus deixa de trabalhar nele; `compy_egg` passa a `egg_dodo`.
+- **Comp (decidido pela `SHIRO`; o autor pode rever):** a função principal passa a ser achar mel, quando o mel existir.
+- **Originalidade:** o animal é livre; nada é copiado de outros jogos que o usam. Regras e números em `docs/specs/dodo.md`.
+
+## 2026-12-23: modelo do dodô feito por código (bloco 160a)
+
+- **Sem terceiros:** o pombo CC0 do OpenGameArt (https://opengameart.org/content/low-poly-3d-pigeon-model-rigged-animated-untextured) só vem em `.blend`, que a Godot não importa sem o Blender. Malha, esqueleto e animações são gerados por `tools/dinos/build_dodo.gd`, a partir do animal real; nada vem de outro jogo.
+- **Tamanho real no arquivo:** `model_scale = 1.0`, `animation_prefix` vazio; frente em +Z, chão em y = 0.
+- **Passada calculada:** as pernas seguem a velocidade da ficha (0,8 e 3,5 m/s) para o pé não patinar. Mudou a velocidade, mude as constantes e rode o build de novo.
+- **`Attack`:** é só a bicada de `Eat`, para o jogo nunca pedir uma animação que não existe; o dodô não ataca.
+- **Teste:** `tests/dodo_model_check.gd`.
