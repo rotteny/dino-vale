@@ -657,3 +657,11 @@ Perguntas da spec `docs/specs/ferramentas-durabilidade.md`: **decidido pelo Clau
 - **Revisa 2026-12-20:** o "Ninhal" volta a ser Galinheiro e o Compsognathus deixa de trabalhar nele; `compy_egg` passa a `egg_dodo`.
 - **Comp (decidido pela `SHIRO`; o autor pode rever):** a função principal passa a ser achar mel, quando o mel existir.
 - **Originalidade:** o animal é livre; nada é copiado de outros jogos que o usam. Regras e números em `docs/specs/dodo.md`.
+
+## 2026-12-23: modelo do dodô feito por código (bloco 160a)
+
+- **Sem terceiros:** o pombo CC0 do OpenGameArt (https://opengameart.org/content/low-poly-3d-pigeon-model-rigged-animated-untextured) só vem em `.blend`, que a Godot não importa sem o Blender. Malha, esqueleto e animações são gerados por `tools/dinos/build_dodo.gd`, a partir do animal real; nada vem de outro jogo.
+- **Tamanho real no arquivo:** `model_scale = 1.0`, `animation_prefix` vazio; frente em +Z, chão em y = 0.
+- **Passada calculada:** as pernas seguem a velocidade da ficha (0,8 e 3,5 m/s) para o pé não patinar. Mudou a velocidade, mude as constantes e rode o build de novo.
+- **`Attack`:** é só a bicada de `Eat`, para o jogo nunca pedir uma animação que não existe; o dodô não ataca.
+- **Teste:** `tests/dodo_model_check.gd`.
