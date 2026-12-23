@@ -1,6 +1,7 @@
 class_name InventorySlot
 extends Button
-## Um quadrado da grade do inventário: ícone e quantidade no canto inferior direito.
+## Um quadrado da grade do inventário: ícone, quantidade no canto inferior direito e o peso da
+## pilha, pequeno, no inferior esquerdo. A dica mostra o nome, o peso de cada um e o total.
 ##
 ## Slot vazio continua visível (e focável). Clique seleciona; duplo clique (ou Y do controle) pede
 ## a ação principal do item (instalar, se for um kit); clique direito pede o menu do item.
@@ -17,12 +18,15 @@ const SLOT_SIZE: Vector2 = Vector2(64, 64)
 ## O que o slot guarda agora (null se vazio) e quantas unidades.
 var item: ItemData
 var amount: int = 0
+## Y do controle pede a ação principal de qualquer item (a carga do dino), não só de kit e roupa.
+var always_activates: bool = false
 
 var _icon: ItemIconView
 var _amount_label: Label
 var _badge: KitBadge
 var _equip_badge: EquipBadge
 var _hotbar_label: Label
+var _weight_label: Label
 
 
 func _init() -> void:
@@ -41,6 +45,14 @@ func _init() -> void:
 	_amount_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_amount_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	add_child(_amount_label)
+	_weight_label = Label.new()
+	_weight_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_weight_label.add_theme_font_size_override("font_size", 10)
+	_weight_label.add_theme_color_override("font_color", Color(0.78, 0.8, 0.82))
+	_weight_label.add_theme_constant_override("outline_size", 4)
+	_weight_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+	_weight_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	add_child(_weight_label)
 	_badge = KitBadge.new()
 	_badge.position = Vector2(3, 3)
 	_badge.visible = false
@@ -69,7 +81,8 @@ func set_content(new_item: ItemData, new_amount: int) -> void:
 	_badge.visible = item != null and item.is_kit()
 	if item == null:
 		_equip_badge.visible = false
-	tooltip_text = tr(item.name_key) if item else ""
+	_weight_label.text = tr("SLOT_WEIGHT").format({"weight": ItemText.format_kg(item.weight * amount)}) if item else ""
+	tooltip_text = "%s\n%s" % [tr(item.name_key), ItemText.weight_line(item, amount)] if item else ""
 
 
 func get_icon_view() -> ItemIconView:
@@ -87,7 +100,7 @@ func _gui_input(event: InputEvent) -> void:
 		activated.emit(item)
 	var pad := event as InputEventJoypadButton
 	# Y do controle no kit focado: instala (o X/A já são de interagir e confirmar).
-	if pad and pad.pressed and pad.button_index == JOY_BUTTON_Y and (item.is_placeable() or item.is_equippable()):
+	if pad and pad.pressed and pad.button_index == JOY_BUTTON_Y and (always_activates or item.is_placeable() or item.is_equippable()):
 		activated.emit(item)
 		accept_event()
 
@@ -115,7 +128,7 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 	holder.add_child(preview)
 	preview.position = -preview.size / 2.0
 	set_drag_preview(holder)
-	return {"item": item}
+	return {"item": item, "source": self}
 
 
 ## O selo de construção está aparecendo?
@@ -126,6 +139,11 @@ func is_kit_badge_visible() -> bool:
 ## O número escrito no canto do slot (vazio se for 1 unidade ou nenhuma).
 func get_amount_text() -> String:
 	return _amount_label.text
+
+
+## O peso da pilha escrito no canto do slot (vazio se o slot está vazio).
+func get_weight_text() -> String:
+	return _weight_label.text
 
 
 ## Mostra o selo "E" quando o item do slot está equipado.

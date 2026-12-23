@@ -667,3 +667,9 @@ Pedido do autor: "dinos parados ficam com animação de caminhando. Só move as 
 - **Quando:** a cada 8 a 20 s, por 2 s, parado em nada, ficar, seguir, montado parado ou no posto. Não coça andando, atacando, comendo, caçando, cruzando, nocauteado, dormindo, morto, nem o Citipati que está chocando.
 - **Rede:** nada é sincronizado; cada computador sorteia as coçadas dos seus dinos (é só visual). O servidor dedicado não calcula.
 - **Desempenho:** nenhuma coçada começa com o dino em passo de animação reduzido (`DinoLod`).
+## 2026-12-23: carga do dino em grade e peso por item (bloco 154)
+
+- **Mesmo slot da mochila:** a carga (tela do dino) usa `InventorySlot` em duas grades com rolagem (`ItemGrid`, 4 colunas, 3 linhas à vista), no lugar das listas com botões. Os textos do detalhe (tipo, peso, efeito) saíram do `InventoryPanel` para `ItemText`, usado pelos dois.
+- **Mover:** clique escolhe e o detalhe tem "Pôr/Tirar 1" e "tudo"; duplo clique ou arrastar para a outra grade movem a pilha; clique direito move 1. Os pedidos ao host não mudaram.
+- **Controle:** A escolhe, X move 1, Y move tudo, B fecha. X num slot não fecha mais a tela (com o foco fora das grades, continua fechando).
+- **Peso (pedido do autor: decidir o que fica):** total da pilha em texto pequeno no canto inferior esquerdo de cada slot, da mochila e da carga; peso de cada um e total na dica e no detalhe, com até duas casas (há itens de 0,02 kg).
