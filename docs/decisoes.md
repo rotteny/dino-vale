@@ -762,3 +762,9 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Sela:** 4 madeira, 8 fibra e 2 couro na bancada rústica (a do Carno pede 10, 10, 6 pedra e 4 couro). Níveis 2 e 3 também mais baratos que os do Carno; redução de 10/20/30%, como as outras.
 - **Coleta:** sem mudança. Montado, o golpe rende cerca de 21x o melhor humano (mínimo 5x) e menos da metade do Carno (46x).
 - **Assento:** ossos Hips e Torso, dorso medido em `data/selas/dorsos/deinonychus.tres`.
+
+## 2026-12-23: API para a IA jogar (BotBridge, bloco 165)
+
+- **Motivo:** playtest automático por IA, jogando como um jogador real (pedido do autor).
+- **Como:** autoload `scripts/bot_bridge.gd`, servidor TCP com um JSON por linha; cliente em `tools/bot/`. A entrada é injetada como `InputEventAction` e movimento de mouse, pelo mesmo caminho do teclado e do controle; a ponte só lê o estado, nunca chama funções do jogador para agir.
+- **Segurança:** só liga em build de depuração, só com `-- --bot-port=NNNN` e só escuta em `127.0.0.1`, um cliente por vez. Uma linha que não é JSON derruba a conexão (barra requisição HTTP de página web). Sem o argumento não abre porta nem processa.
