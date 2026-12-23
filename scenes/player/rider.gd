@@ -16,6 +16,8 @@ const OBSTACLE_MASK: int = 169
 const WORLD_MASK: int = 161
 ## Folga acima da velocidade de sela para contar como corrida, em m/s.
 const RUN_MARGIN: float = 0.3
+## O quanto o cavaleiro se vira na sela para atirar, para cada lado, em radianos.
+const MAX_TWIST: float = deg_to_rad(80.0)
 
 @export var player: Player
 ## Distância da câmera a pé e montado, em metros.
@@ -74,6 +76,13 @@ func is_running() -> bool:
 	if multiplayer.is_server():
 		return _mount.is_ride_running()
 	return _mount_speed > _mount.species.ride_speed + RUN_MARGIN
+
+
+## O giro do boneco do cavaleiro para apontar a `yaw`, sem passar do que a sela permite.
+func limit_yaw(yaw: float) -> float:
+	var forward := -_mount.global_basis.z
+	var mount_yaw := atan2(-forward.x, -forward.z)
+	return mount_yaw + clampf(wrapf(yaw - mount_yaw, -PI, PI), -MAX_TWIST, MAX_TWIST)
 
 
 ## Só em quem hospeda.

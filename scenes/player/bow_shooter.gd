@@ -9,6 +9,8 @@ extends Node3D
 ## Não dispara com a interface aberta.
 
 signal arrow_shot(scene: PackedScene, ammo: ItemData, from: Vector3, direction: Vector3)
+## Uma flecha saiu, visto em todos os computadores (serve à animação).
+signal shot(direction: Vector3)
 ## Emitido quando não deu para disparar, com a chave do texto do motivo.
 signal shoot_failed(reason_key: String)
 
@@ -81,3 +83,12 @@ func _request_shot(direction: Vector3, ammo_id: StringName) -> void:
 	_server_cooldown_left = maxf(_server_cooldown_left, 0.0) + wait
 	direction = direction.normalized()
 	arrow_shot.emit(arrow_scene, ammo, global_position + direction * 0.5, direction)
+	# Só efeito, num nó criado por spawner: passa pelo ReadyPeers.
+	ReadyPeers.send(self, &"_show_shot", [direction])
+
+
+## Quem manda é o host, que não é o dono deste nó: por isso "any_peer" com conferência.
+@rpc("any_peer", "call_local", "unreliable")
+func _show_shot(direction: Vector3) -> void:
+	if multiplayer.get_remote_sender_id() in [0, 1] and direction.is_finite():
+		shot.emit(direction)

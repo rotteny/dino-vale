@@ -8,9 +8,9 @@ extends Node
 ##    então o mesmo aperto não ergue escudo nem mira);
 ## 2. arma de disparo na mão (arco, hoje): mira;
 ## 3. escudo valendo na mão esquerda: ergue;
-## 4. senão, nada. Montado: nem mira nem ergue.
+## 4. senão, nada. Montado se mira (o arco atira da sela), mas não se ergue o escudo.
 ##
-## Soltar o botão, trocar de item, montar, morrer, abrir um painel ou perder o foco da janela
+## Soltar o botão, trocar de item, montar, desmontar, morrer, abrir um painel ou perder o foco da janela
 ## saem da mira. Depois de sair por outro motivo que não soltar o botão, só um novo aperto volta.
 ## Só existe no computador do dono; quem confere o escudo é o host (Equipment).
 
@@ -48,15 +48,16 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if _mode == Mode.NONE:
 		return
-	# Soltou (o evento pode ter sido engolido por um painel), abriu painel, montou...
-	if not Input.is_action_pressed(&"aim_guard") or player.is_ui_busy() or player.rider.is_mounted():
+	# Soltou (o evento pode ter sido engolido por um painel), abriu painel...
+	# Montar e desmontar também saem (o Player liga os sinais da montaria a `release`).
+	if not Input.is_action_pressed(&"aim_guard") or player.is_ui_busy():
 		release()
 		return
 	if _mode == Mode.AIM:
 		if player.hotbar.equipped_id != _aim_item or not _has_ranged_weapon():
 			release()
 		return
-	if not player.equipment.is_shield_active():
+	if player.rider.is_mounted() or not player.equipment.is_shield_active():
 		release()
 		return
 	_keep_guard(delta)
@@ -91,14 +92,14 @@ func release() -> void:
 
 
 func _press() -> void:
-	if _mode != Mode.NONE or player.is_ui_busy() or player.rider.is_mounted():
+	if _mode != Mode.NONE or player.is_ui_busy():
 		return
 	if _has_ranged_weapon():
 		_mode = Mode.AIM
 		_aim_item = player.hotbar.equipped_id
 		player.set_aiming(true)
 		aiming_changed.emit(true)
-	elif player.equipment.is_shield_active():
+	elif not player.rider.is_mounted() and player.equipment.is_shield_active():
 		_mode = Mode.GUARD
 		_retry_left = RETRY_SECONDS
 		if player.stamina.can_sprint():

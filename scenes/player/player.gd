@@ -29,6 +29,8 @@ const PLAYERS_GROUP: StringName = &"players"
 ## Distância máxima aceita por quem hospeda para interagir, em metros. Folgada,
 ## porque um dino grande é alcançado longe do centro dele.
 const MAX_INTERACT_DISTANCE: float = 6.0
+## Segundos em que o cavaleiro fica virado para onde atirou.
+const SHOT_HOLD: float = 0.5
 
 @export_group("Movimento")
 ## Velocidades em metros por segundo. São fixas: não sobem de nível (GDD).
@@ -70,6 +72,9 @@ var net_exhausted: bool = false
 ## O dono está mirando em primeira pessoa. Serve só para o boneco dos outros.
 var net_aiming: bool = false
 var _teleports: int = 0
+## Depois de um tiro montado: por quanto tempo e para que lado o boneco ainda aponta.
+var _shot_left: float = 0.0
+var _shot_yaw: float = 0.0
 ## Verdadeiro com o menu do Tab aberto: o mouse fica livre e o jogador não age no mundo.
 var _menu_open: bool = false
 ## Se a última leitura da vida era de morto (para o mouse mudar só na virada).
@@ -146,6 +151,9 @@ func _ready() -> void:
 	_avatar.on_health_changed(health.get_health(), health.max_health)
 	health.changed.connect(_avatar.on_health_changed)
 	hotbar.equipped_changed.connect(_refresh_held_tool)
+	rider.mounted.connect(stance.release.unbind(1))
+	rider.dismounted.connect(stance.release)
+	bow_shooter.shot.connect(_on_shot)
 	equipment.changed.connect(_refresh_gear)
 	_avatar.set_enabled(show_avatar)
 	_camera_rig.arm_close_changed.connect(_on_camera_close_changed)
@@ -163,8 +171,10 @@ func _physics_process(delta: float) -> void:
 ## Move o corpo: o dono lê os comandos, os outros seguem a posição que chega pela rede.
 func _simulate(delta: float) -> void:
 	rider.catch_up()
+	_shot_left = maxf(_shot_left - delta, 0.0)
 	if rider.is_mounted():
 		rider.follow_mount()
+		_turn_rider()
 	if not is_multiplayer_authority():
 		_avatar.set_aiming_pose(net_aiming)
 		if not rider.is_mounted() and net_teleports == _teleports:
@@ -178,7 +188,8 @@ func _simulate(delta: float) -> void:
 	var direction := _camera_rig.get_move_direction(input)
 	if rider.is_mounted():
 		stamina.update_stamina(false, delta)
-		rider.drive(direction, Input.is_action_pressed("sprint") and not _menu_open)
+		# Mirando se anda, mas não se corre, como a pé.
+		rider.drive(direction, Input.is_action_pressed("sprint") and not _menu_open and not is_aiming())
 	else:
 		_process_on_foot(direction, delta)
 	net_position = global_position
@@ -205,6 +216,29 @@ func _process_on_foot(direction: Vector3, delta: float) -> void:
 	# Com o escudo erguido (ou mirando) o corpo olha para onde a câmera olha.
 	_face_direction(_get_view_direction() if is_guarding or is_aiming() else direction, delta)
 	move_and_slide()
+
+
+## Na sela o boneco olha para a frente do dino; mirando ou logo depois de um tiro, para o
+## alvo. Vale em todos os computadores (os outros recebem a mira por `net_yaw`).
+func _turn_rider() -> void:
+	var wanted: float
+	if _shot_left > 0.0:
+		wanted = _shot_yaw
+	elif is_multiplayer_authority() and is_aiming():
+		var view := _get_view_direction()
+		wanted = atan2(-view.x, -view.z)
+	elif not is_multiplayer_authority() and net_aiming:
+		wanted = net_yaw
+	else:
+		return
+	_visual.rotation.y = rider.limit_yaw(wanted)
+
+
+## Uma flecha saiu deste jogador (avisado por quem hospeda).
+func _on_shot(direction: Vector3) -> void:
+	_shot_left = SHOT_HOLD
+	_shot_yaw = atan2(-direction.x, -direction.z)
+	_avatar.play_shot()
 
 
 ## O boneco some da vista do dono quando a câmera está dentro dele (colada por uma parede, num
