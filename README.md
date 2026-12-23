@@ -30,7 +30,7 @@ Dino Vale é um jogo de **sobrevivência cooperativo** em terceira pessoa. Você
 | 🦕 **Doma e vínculo** | Derrube com flecha de sono, alimente e conquiste. Cada dino domado tem nível, sexo e atributos sorteados: Vida, Vigor, Força, Carga e Aptidão. |
 | 🐾 **Os dinos trabalham** | O golpe de um dino num recurso coleta muito mais que um humano: o Stego derruba árvores, o Trike junta palha, o Anky quebra minério. |
 | 🏕️ **Base de verdade** | Paredes de palha, madeira e pedra, portões para dinos grandes, escadas, andares, cocho com alcance, geladeira, forja e mesa de ferreiro. |
-| 🥚 **Criação** | Casais, ovos que precisam de calor na temperatura certa, filhotes que crescem e herdam os atributos dos pais. |
+| 🥚 **Criação** | Casais, ovos que precisam de calor na temperatura certa (fogueira ou um Citi chocando), filhotes que crescem e herdam os atributos dos pais. |
 | ⚔️ **Natureza viva** | Bandos que passeiam, Comps curiosos, Nychus oportunistas, Carnos e Rex caçando, e herbívoros que revidam. Morte de dino é permanente. |
 | 🤝 **Co-op sem teto** | Hospede jogando ou rode um servidor dedicado. Quem limita o número de jogadores é o hardware, não o jogo. |
 
@@ -41,7 +41,7 @@ Dino Vale é um jogo de **sobrevivência cooperativo** em terceira pessoa. Você
 
 ## 🦴 Os dinos
 
-Só animais pré-históricos que existiram de verdade, sem versões monstruosas. Todos têm uma função principal única.
+Dez espécies até agora, só animais pré-históricos que existiram de verdade, sem versões monstruosas. Todos têm uma função principal única.
 
 <table>
 <tr>
@@ -89,6 +89,15 @@ O topo da cadeia. Caça até outros carnívoros e derruba paredes de pedra. Por 
 <b>Bronto</b> · <i>Brontosaurus</i><br>
 O gigante pacífico do vale. Anda em pequenos grupos e revida com força quando atacado. Por enquanto, só selvagem.<br>
 <sub>🌿 herbívoro · ❤️ 900 · doma em breve</sub></td>
+<td><img src="docs/readme/prints/citi.jpg" alt="Citi"><br>
+<b>Citi</b> · <i>Citipati</i><br>
+O guardião dos ovos. Domado e na ordem "ficar", choca até 3 ovos sem fogo, e o filhote nasce mais ligado ao dono. Selvagem, grita e foge.<br>
+<sub>🌿 herbívoro · ❤️ 70 · domável · não montável</sub></td>
+</tr>
+<tr>
+<td><img src="docs/readme/prints/choco.jpg" alt="Citi chocando três ovos"><br>
+<b>Choco</b><br>
+Ovos precisam de calor na faixa certa de cada espécie: fogueira, ou um Citi chocando por perto.</td>
 <td><img src="docs/readme/prints/bando.jpg" alt="Bando de Trikes"><br>
 <b>Bandos</b><br>
 Cada espécie tem o tamanho de bando próprio: Comps de 3 a 4, Nychus em trio, Trikes de 1 a 3. Fora da briga, eles passeiam e vocalizam pelo vale.</td>
