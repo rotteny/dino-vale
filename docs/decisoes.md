@@ -659,7 +659,7 @@ Pedido: "A capacidade de carga dos dinos está muito baixa, principalmente os gr
 | Citipati | 8 | 30 | 0,5 | 4% | pequeno, choco |
 | Nychus | 10 | 35 | 0,6 | 3,5% | pequeno, caça |
 | Parasaur | 20 | 300 | 5 | 4,5% | grande leve, montaria rápida |
-| Carnotaurus | 40 | 320 | 5,3 | 3,8% | carnívoro de combate |
+| Carnotaurus | 40 | 140 | 2,3 | 2% | caçador, não carregador (ajustado abaixo) |
 | Rex | sem carga | 450 | 7,5 | 4,2% | combate; leva o que caça, sem ser o carregador |
 | Stego | 80 | 500 | 8,3 | 5,2% | coleta de madeira |
 | Trike | 70 | 550 | 9,2 | 5,5% | coleta de palha |
@@ -669,3 +669,21 @@ Pedido: "A capacidade de carga dos dinos está muito baixa, principalmente os gr
 - **Coleta:** a coleta de dino é pelo menos 5x a humana; antes a bolsa enchia em menos de 2 min (Stego e Anky). Agora aguenta cerca de 12 min.
 - **Rex e Bronto:** ainda não são domáveis (decisão de 2026-12-21), então o número não tem efeito no jogo por enquanto. Falta definir `bag_items` de cada um no bloco da doma: sem isso a bolsa só aceita sementes.
 - **A conferir jogando:** se o peso 80%/100% ainda chega a importar para os grandes e se a coleta automática de frutas (para em metade da bolsa) não junta fruta demais e deixa estragar.
+
+## 2026-12-23: Carnotauro com mais vida e Força e menos carga (bloco 155, pedido do autor)
+
+Pedido: "Carnotauro está com vida fraca, aumente uma estrela. Carga está como excepcional, desça para 2 estrelas. Força sobe 1 estrela." As estrelas são de cada indivíduo (sorte nos pontos, `DinoStats.get_quality`); o autor escolheu mudar a **espécie**, então as estrelas de um Carno já existente não mudam, só os valores.
+
+| `carnotaurus.tres` | Antes | Depois |
+|---|---|---|
+| `max_health` | 250 | 290 |
+| `health_per_point` | 0,05 | 0,065 |
+| `strength` | 40 | 44 |
+| `strength_per_point` | 0,08 | 0,09 |
+| `bag_capacity` | 320 (40 antes do bloco 155) | 140 |
+| `bag_per_point` | 0,038 | 0,02 |
+
+- **Vida:** passa o Trike (260) e fica abaixo do Stego (320). Isso troca a regra anterior (Carno abaixo dos dois); a ordem em `tests/species_check.gd` foi atualizada.
+- **Golpe:** 27 > 29,7 no nível 1 (DPS 32,6 > 35,9). O Rex segue com golpe 40 e vida 500, mas o número "Força" do Carno (44) agora é maior que o do Rex (40), porque o Carno tem `strike_power_scale` 0,675.
+- **Carga:** 140 kg cabem cerca de duas carcaças grandes de carne e couro.
+- **Medido (headless, `fight.gd`):** Carno contra 2 Trikes vence 16/16 (antes 8/16). Jogador de 100 de vida aguenta 4 golpes no nível 1 e 3 no nível 30, como antes. Rex contra Carno: Rex vence 12/12.
