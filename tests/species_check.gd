@@ -19,12 +19,12 @@ const ALL_SPECIES: Array[StringName] = [
 	&"citipati",
 ]
 ## Ordem crescente da base de cada atributo (a do porte, com as exceções da spec: na Vida o
-## Stego é o maior, depois o Trike, e o Carnotauro fica entre os dois (pedido do autor, 2026-12-23);
+## Stego é o maior, depois o Trike, e o Carnotauro fica abaixo deles, pedido do autor;
 ## o Parasaur tem Força menor que a do Nychus e mais Vigor que o Stego, por ser montaria;
 ## o Vigor do Carnotauro empata com o do Trike, 200, e o do Anky com o do Parasaur, 180, e por
 ## isso os dois ficam fora dessa ordem).
 const ORDER: Dictionary = {
-	&"max_health": [&"compsognathus", &"citipati", &"deinonychus", &"parasaurolophus", &"ankylosaurus", &"triceratops", &"carnotaurus", &"stegosaurus", &"tyrannosaurus", &"brontosaurus"],
+	&"max_health": [&"compsognathus", &"citipati", &"deinonychus", &"parasaurolophus", &"ankylosaurus", &"carnotaurus", &"triceratops", &"stegosaurus", &"tyrannosaurus", &"brontosaurus"],
 	&"strength": [&"compsognathus", &"citipati", &"parasaurolophus", &"deinonychus", &"stegosaurus", &"ankylosaurus", &"triceratops", &"carnotaurus"],
 	&"max_stamina": [&"compsognathus", &"deinonychus", &"citipati", &"stegosaurus", &"parasaurolophus", &"triceratops", &"tyrannosaurus", &"brontosaurus"],
 	&"max_torpor": [&"compsognathus", &"citipati", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus", &"ankylosaurus", &"tyrannosaurus", &"brontosaurus"],
@@ -54,6 +54,7 @@ const ALLOWED: Dictionary = {
 	},
 	&"carnotaurus": {
 		&"health_per_level": "0,02 é o ritmo de Vida de referência (médio)",
+		&"health_per_point": "0,05 é o ritmo de Vida de referência (médio)",
 	},
 	&"parasaurolophus": {
 		&"strength": "Força 10 é o padrão e é o número da spec (coice leve)",
