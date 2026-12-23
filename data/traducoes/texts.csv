@@ -140,7 +140,7 @@ RECIPE_RUSTIC_WORKBENCH,Bancada rústica,Rustic workbench
 STATION_RUSTIC_WORKBENCH,Precisa de bancada rústica,Requires a rustic workbench
 INV_TAB_TOOLS,Ferramentas,Tools
 INV_KIND_TOOL,Ferramenta,Tool
-INV_EFFECT_TOOL,"Equipe pela barra rápida. Rende: {yields}. Dano: {damage}.","Equip it from the hotbar. Yields: {yields}. Damage: {damage}."
+INV_EFFECT_TOOL,"Equipe pela barra rápida. Rende: {yields}. Dano: {damage}. Vigor: {stamina} por golpe.","Equip it from the hotbar. Yields: {yields}. Damage: {damage}. Stamina: {stamina} per hit."
 INV_TOOL_YIELD,1 {product} a cada {hits} golpes ({target}),1 {product} per {hits} hits ({target})
 INV_TARGET_TREES,árvore,tree
 INV_TARGET_ROCKS,rocha,rock
@@ -157,7 +157,7 @@ RECIPE_SLEEPING_BAG,Saco de dormir,Sleeping bag
 NOTICE_NO_ARROWS,Sem flechas,No arrows
 NOTICE_NO_BOW,Você precisa de um arco,You need a bow
 HUD_AMMO,Munição: {item} x{amount},Ammo: {item} x{amount}
-INV_EFFECT_BOW,"Equipe pela barra rápida e atire com o botão de ataque (Vigor 6 por disparo). Escolha a munição apertando o número da flecha.","Equip it from the hotbar and shoot with the attack button (6 Stamina per shot). Pick the ammo by pressing the arrow's number."
+INV_EFFECT_BOW,"Equipe pela barra rápida e atire com o botão de ataque (Vigor 6 por disparo; o dano é o da flecha). Escolha a munição apertando o número da flecha.","Equip it from the hotbar and shoot with the attack button (6 Stamina per shot; damage comes from the arrow). Pick the ammo by pressing the arrow's number."
 INV_EFFECT_AMMO,"Munição. Dano: {damage}. Torpor: {torpor}.","Ammo. Damage: {damage}. Torpor: {torpor}."
 PROMPT_SET_SPAWN,[E] Definir ponto de renascimento,[E] Set respawn point
 PROMPT_SPAWN_MINE,Seu ponto de renascimento,Your respawn point
@@ -372,6 +372,7 @@ LOG_EGG_LAID_COLD,Seu {name} botou um ovo. Pegue com [E] e ponha perto de uma fo
 LOG_EGG_LAID_WARM,Seu {name} botou um ovo perto do calor. Ele está chocando.,Your {name} laid an egg near the heat. It is incubating.
 LOG_EGG_LAID_HOT,Seu {name} botou um ovo perto demais do fogo. Pegue com [E] e afaste um pouco.,Your {name} laid an egg too close to the fire. Pick it up with [E] and move it back a little.
 INV_TARGET_CARCASSES,carcaça,carcass
+INV_TARGET_ORE_VEINS,veio,vein
 UI_DINO_TRAINING,Treino {done}/{max},Training {done}/{max}
 UI_DINO_TRAINING_XP,{xp}/{need} XP,{xp}/{need} XP
 UI_DINO_TRAINING_DONE,Treino completo,Training complete

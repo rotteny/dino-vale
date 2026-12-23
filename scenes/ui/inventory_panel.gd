@@ -395,6 +395,7 @@ func _describe_effect(item: ItemData) -> String:
 			return tr("INV_EFFECT_TOOL").format({
 				"yields": "; ".join(parts),
 				"damage": "%.0f" % item.tool_damage,
+				"stamina": "%.0f" % item.tool_stamina,
 			})
 		ItemData.Kind.ARMOR:
 			return _describe_armor(item)
