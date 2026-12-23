@@ -603,6 +603,7 @@ GARDEN_FERTILIZED,adubado,fertilized
 POT_WATER_SIPS,{count} gole de água,{count} sip of water
 EGG_HOT,Quente,Hot
 PROMPT_PICK_EGG,[E] Pegar {item},[E] Pick up {item}
+PROMPT_PICK_NEST_EGG,[E] Pegar {item} do ninho,[E] Take {item} from the nest
 INV_KIND_EGG,Ovo fértil,Fertile egg
 INV_PLACE_BUTTON,Colocar {name},Place {name}
 INV_MENU_PLACE,Colocar,Place

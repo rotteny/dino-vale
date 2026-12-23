@@ -575,3 +575,22 @@ Revisão dos blocos da noite.
 - **Grade de ovos:** o `FertileEgg` se registra numa grade de células de 4 m e o chocador olha só as células do seu raio, medindo a distância antes das outras regras; `_can_take` roda só no ovo que entraria nos 3 mais próximos (sem ordenar a lista inteira). **Motivo:** bases sem teto de dinos e ovos, e o custo era Citipatis x ovos do mundo. Grade em vez de `Area3D`: o ovo não tem corpo de colisão e não se mexe.
 - **Medida** (headless, 100 Citipatis e 400 ovos, tempo de `tick()` por segundo de jogo): base de 40x40 m, 61 -> 5 ms; base de 10x10 m, 117 -> 31 ms; todos no mesmo raio (pior caso), 435 -> 98 ms.
 - **Chamado do bando:** quem parte para o ataque pelo bando esquece o agressor antigo (`_provoker`), senão um tiro de longe anterior esticava a perseguição além de `forget_distance`. Não usa `_react_to` para não trocar o ataque por fuga em quem está tonto.
+## 2026-12-22: ninho selvagem (blocos 131 e 132)
+
+**Perguntas da spec do ovo selvagem** (decidido pelo Claude seguindo a recomendação da spec; o autor pode rever): Rex e Bronto sem ninho até a doma deles; sem macho, não há ninho (não existe ovo estéril); ovo esquecido no ninho some, sem filhote selvagem.
+
+- **Onde fica a lógica:** regras puras em `NestRules` e `NestBook` (limite e recarga), números em `data/mapa/ninhos.tres`, mundo no `NestManager`, criado por código no `test_world.gd` com o próprio `MultiplayerSpawner` (sem mexer na cena).
+- **Rede:** o spawn leva só nome, espécie e posição. Genes (com o potencial), tempo e mãe ficam no host.
+- **Zona da fêmea:** é a do bando dela. Selvagem de bando sem zona não bota.
+- **Save:** chaves novas `nests` (com a mãe pelo nome do nó) e `nest_cooldowns`. Save antigo não tem: nasce sem ninho e com esperas sorteadas de 0 a 1200 s.
+- **Passeio:** a mãe deixa de seguir o líder e anda a até 10 m do ninho; o líder do bando passeia em volta dele. Depois de uma briga ela volta andando.
+- **Visual:** palha, gravetos e um ovo só (é um ovo por ninho), por código (`NestMesh`). Sem placa: o ninho não é marcado na tela.
+- **Mundo de teste:** um casal de Triceratops 30 m à frente do ponto de início, com o ninho pronto; o bando não conta nos da zona, mas o ninho ocupa a vaga de Triceratops dela.
+
+## 2026-12-22: pegar o ovo e mãe irritada (blocos 133 e 134)
+
+- **Pegar:** o [E] do ninho segue a regra da coleta (`is_gathering`): coberto por parede não aparece e o host recusa. O ovo vira o ovo comum com o relógio zerado e dono = quem pegou. Sem espaço na mochila, o ninho fica.
+- **Quem se irrita:** adulto acordado da espécie a até 30 m do ninho, e o bando dele a até 40 m, mesmo quem estava ocupado (diferente do chamado comum, que só alcança quem está calmo). Números em `ninhos.tres`; o raio de guarda é da espécie (`egg_guard_radius`, 40 m; Carno e Rex 90 m).
+- **Fim da raiva:** 60 s, ladrão fora do raio de guarda ou morto. Outro agressor que tome a atenção do dino encerra a raiva e vale a briga comum. Espécie que foge ainda para de fugir quando despista o ladrão, como em qualquer fuga.
+- **Voz:** a espécie que foge grita ao começar a fugir, por qualquer motivo (antes só quem atacava soltava a ameaça), para o alerta do ninho ser ouvido sem mensagem nova pela rede.
+- **Tabela 3.1 da spec:** confirmada em simulação headless em chão plano: Anky, Stego, Trike e Nychus não alcançam dentro de 40 m (Nychus chega a 5,3 m); o Carno alcança a 63,7 m do ninho.

@@ -13,6 +13,8 @@ var species_id: StringName = &""
 var zone_id: StringName = &""
 ## Ponto que indica a zona: é onde a vaga do bando é anotada quando ele some.
 var home: Vector3 = Vector3.ZERO
+## Ninho de uma fêmea do bando: enquanto existe, é o centro do passeio. INF = não há.
+var nest_spot: Vector3 = Vector3.INF
 
 var _members: Array[Dino] = []
 
