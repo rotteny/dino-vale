@@ -224,6 +224,8 @@ var has_mate: bool = false
 ## Quem cuida deste filhote (só no host) e se ele está sendo cuidado agora (vai pela rede,
 ## só para a placa e o aviso). O efeito é recalculado a cada quadro de crescimento.
 var caretaker: Caretaker
+## Choco de ovos (species.brood_radius). Só existe no host.
+var brooder: Brooder
 var is_cared: bool = false
 ## Carga (espécies com bag_capacity), colheita de frutas (gathers_fruit) e coleta no golpe
 ## (gather_rules). Os dois últimos só existem no host.
@@ -457,6 +459,9 @@ func _ready() -> void:
 	breeding.status_changed.connect(_interaction.refresh)
 	if species.cares_for_young:
 		add_child(Caretaker.new())
+	if species.brood_radius > 0.0:
+		brooder = Brooder.new()
+		add_child(brooder)
 	if species.gathers_fruit and bag != null:
 		forager = Forager.new()
 		forager.dino = self
@@ -2841,7 +2846,8 @@ func _restore_corpse(data: Dictionary) -> void:
 
 ## Filhote que acabou de nascer: já é do dono, com a barriga cheia, e o segue.
 func _adopt_newborn() -> void:
-	taming.adopt(String(birth_data.get("owner", "")), BonusRules.BOND_NEWBORN)
+	var bond := BonusRules.BOND_BROODED if birth_data.get("brooded") == true else BonusRules.BOND_NEWBORN
+	taming.adopt(String(birth_data.get("owner", "")), bond)
 	food = species.max_food
 	_order = State.FOLLOW
 	_enter(_order)
@@ -2916,6 +2922,8 @@ func get_food_fraction() -> float:
 func _process_hunger(delta: float) -> void:
 	var is_baby := get_growth_stage() == GrowthStage.BABY
 	var rate := BABY_HUNGER_MULT if is_baby else 1.0
+	if brooder != null and brooder.is_brooding():
+		rate *= EggRules.BROOD_HUNGER_MULT
 	food = maxf(food - species.max_food / species.food_seconds * rate * delta, 0.0)
 	_feed_check_left -= delta
 	if _feed_check_left <= 0.0 and can_eat_from_feeders():

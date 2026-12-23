@@ -542,3 +542,13 @@ Ficou para depois: vínculo que cresce com a convivência e o 50 do choco do Cit
 **Ritmos não dados na spec:** Vida 0,016/nível e 0,043/ponto, Força 0,04/ponto. **Motivo:** cada espécie tem os seus, abaixo da referência por ser um bicho de cuidado, não de luta. Alerta leve (nível 1), como os outros herbívoros.
 
 **Sem trabalho nem coleta:** a função dele é chocar ovos, que entra no bloco 125.
+
+## 2026-12-22: choco do Citipati (bloco 125)
+
+Critérios 3.1 da spec. O Citipati domado, adulto, acordado, com comida e na ordem "ficar" aquece até 3 ovos a 2,5 m (`Brooder`, só no host; raio e limite em `DinoSpecies.brood_radius`/`brood_max_eggs`).
+
+- **Fonte de calor própria, fora do grupo `heat_source`:** o grupo aquece pela distância e a faixa por espécie (no ovo de Citi, de 1,5 a 3,5 m) deixaria "quente" o ovo encostado nele. **Motivo:** a spec pede temperatura sempre ideal, mesmo com fogo quente demais perto. A faixa do bloco 90 continua valendo só para o fogo.
+- **Uma fonte por ovo:** o chocador nunca é mais lento que a fogueira (1,0x), então vale primeiro. Entre dois Citipatis, o ovo só troca para um mais rápido; o que sobra cobre outros ovos.
+- **Vínculo 50:** o ovo guarda quantos segundos o Citipati incubou (`brooded`, no save e na mochila). Nasce com 50 se passou da metade de 300 s; senão 25.
+- **Ovo de qualquer dono:** ele choca os mais perto, sem olhar de quem são; o filhote continua do dono do ovo. **Motivo:** co-op, a spec não restringe.
+- **Visual:** anel e ícone laranja sobre os ovos aquecidos, quando o dono está perto ou mira um Citipati seu em "ficar" (mesma regra do Parasauro; a ordem faz o papel do modo vigilante). A placa do ovo diz "Chocando". Só o `is_brooded` vai pela rede.

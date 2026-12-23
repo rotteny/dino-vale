@@ -6,6 +6,8 @@ extends Node3D
 ##
 ## Na temperatura ideal a incubação avança até virar filhote. Frio ou quente demais, a
 ## integridade cai até o ovo estragar. Passado spoil_seconds de idade, estraga de qualquer jeito.
+## Um chocador (Brooder, o Citipati) vale no lugar do fogo: temperatura sempre ideal, mais
+## rápido com Aptidão e recuperando integridade.
 ##
 ## Só quem hospeda roda a lógica (tick). Os outros computadores recebem a
 ## incubação e a integridade pelo StateSync e só mostram a placa.
@@ -18,6 +20,8 @@ signal spoiled
 ## Grupo das fontes de calor (a fogueira entra nele). Se a fonte tiver
 ## is_lit(), só conta acesa.
 const HEAT_GROUP: StringName = &"heat_source"
+## Todos os ovos no mundo, para os chocadores e os ícones.
+const EGGS_GROUP: StringName = &"fertile_eggs"
 const TEMPERATURE_KEYS: Array[String] = ["EGG_COLD", "EGG_WARM", "EGG_HOT"]
 
 ## Segundos de incubação no calor até nascer.
@@ -42,6 +46,12 @@ var incubation: float = 0.0
 var integrity: float = 100.0
 ## Temperatura agora. Replicada só para a placa.
 var temperature: EggRules.Temperature = EggRules.Temperature.COLD
+## Segundos de incubação feitos por um chocador (decide o vínculo do filhote).
+var brooded: float = 0.0
+## Quem choca este ovo (só no host; confirme com get_brooder).
+var brooder: Brooder
+## Há um chocador agora. Replicado para a placa e o ícone.
+var is_brooded: bool = false
 
 var _is_finished: bool = false
 
@@ -50,6 +60,7 @@ var _is_finished: bool = false
 
 
 func _ready() -> void:
+	add_to_group(EGGS_GROUP)
 	_paint()
 	_refresh_label()
 	if is_multiplayer_authority():
@@ -67,8 +78,16 @@ func tick(delta: float) -> void:
 	if _is_finished:
 		return
 	age += delta
-	temperature = read_temperature()
-	if temperature == EggRules.Temperature.IDEAL:
+	# Uma fonte só: o chocador nunca é mais lento que o fogo, então ele vale primeiro.
+	var sitter := get_brooder()
+	is_brooded = sitter != null
+	temperature = EggRules.Temperature.IDEAL if is_brooded else read_temperature()
+	if is_brooded:
+		var step := delta * sitter.get_speed()
+		incubation += step
+		brooded += step
+		integrity = minf(integrity + EggRules.BROOD_RECOVERY * delta, 100.0)
+	elif temperature == EggRules.Temperature.IDEAL:
 		incubation += delta
 	else:
 		integrity = maxf(integrity - integrity_loss_per_second * delta, 0.0)
@@ -89,6 +108,13 @@ func read_temperature() -> EggRules.Temperature:
 			continue
 		nearest = minf(nearest, source.global_position.distance_to(global_position))
 	return EggRules.temperature_at(Catalog.get_species(species_id), nearest)
+
+
+## O chocador que aquece o ovo agora, ou null (só no host).
+func get_brooder() -> Brooder:
+	if brooder != null and is_instance_valid(brooder) and brooder.holds(self):
+		return brooder
+	return null
 
 
 ## Só quem hospeda: o ovo vai para o inventário e sai do mundo, tudo no mesmo passo.
@@ -116,6 +142,8 @@ func get_birth_data() -> Dictionary:
 		"species": String(species_id),
 		"genes": get_child_genes().to_dict(),
 		"owner": owner_name,
+		# Vínculo maior: o chocador fez mais da metade da incubação.
+		"brooded": brooded > hatch_seconds * 0.5,
 	}
 
 
@@ -137,6 +165,7 @@ func load_data(data: Dictionary) -> bool:
 	age = minf(egg["age"], spoil_seconds)
 	incubation = minf(egg["incubation"], hatch_seconds)
 	integrity = egg["integrity"]
+	brooded = minf(egg["brooded"], incubation)
 	return true
 
 
@@ -149,6 +178,7 @@ func get_save_data() -> Dictionary:
 		"age": age,
 		"incubation": incubation,
 		"integrity": integrity,
+		"brooded": brooded,
 	}
 
 
@@ -171,7 +201,7 @@ func _paint() -> void:
 
 func _refresh_label() -> void:
 	_label.text = tr("EGG_LABEL").format({
-		"state": tr(TEMPERATURE_KEYS[temperature]),
+		"state": tr("EGG_BROODED" if is_brooded else TEMPERATURE_KEYS[temperature]),
 		"percent": roundi(get_incubation_fraction() * 100.0),
 		"integrity": roundi(integrity),
 	})

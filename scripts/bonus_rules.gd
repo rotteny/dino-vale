@@ -16,6 +16,8 @@ const BOND_LEVEL_FLOORS: Array[int] = [25, 50, 75]
 const BOND_MAX: int = 100
 ## Vínculo de quem nasce de um ovo na fogueira (Leal).
 const BOND_NEWBORN: int = 25
+## Vínculo de quem foi chocado por um Citipati (mais da metade da incubação).
+const BOND_BROODED: int = 50
 ## Por nível: quanto soma ao causar/coletar e por quanto multiplica o golpe recebido.
 const BOND_CAUSE_BONUS: Array[float] = [0.0, 0.03, 0.06, 0.10]
 const BOND_RECEIVE_FACTOR: Array[float] = [1.0, 0.98, 0.96, 0.94]

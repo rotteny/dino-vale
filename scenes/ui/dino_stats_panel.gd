@@ -107,6 +107,9 @@ static func format_value(species: DinoSpecies, genes: DinoGenes, attribute: Dino
 			var capacity := DinoStats.get_bag_capacity(species, genes)
 			return "%.1f kg" % capacity if capacity > 0.0 else "-"
 		DinoGenes.Attribute.APTITUDE:
+			# Quem choca ovos: a Aptidão acelera o choco, na mesma regra da coleta.
+			if species.brood_radius > 0.0:
+				return "+%d%%" % roundi(GatherRule.get_aptitude_bonus(genes.get_effective_points(attribute)) * 100.0)
 			if species.alert_radius <= 0.0:
 				# Quem coleta por Força (madeira, palha): bônus de rendimento do golpe.
 				if not species.gather_rules.any(func(rule: GatherRule) -> bool: return rule != null and rule.per_strength > 0.0):

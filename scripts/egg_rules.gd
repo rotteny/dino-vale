@@ -3,7 +3,7 @@ extends RefCounted
 ## Regras puras do ovo fértil, valendo no chão (FertileEgg), no inventário e na sacolinha.
 ##
 ## O estado de um ovo é um dicionário compatível com JSON: {"species", "genes", "owner",
-## "age", "incubation", "integrity"}. Os genes têm o potencial, que é segredo do host:
+## "age", "incubation", "integrity", "brooded"}. Os genes têm o potencial, que é segredo do host:
 ## o dicionário inteiro nunca vai pela rede.
 
 ## Temperatura do ovo conforme a distância da fonte acesa mais próxima.
@@ -17,6 +17,10 @@ const SPOIL_SECONDS: float = 900.0
 const BAD_TEMPERATURE_LOSS: float = 100.0 / 300.0
 ## Integridade perdida por segundo guardado (inventário ou sacolinha): 100 em 20 min.
 const CARRIED_LOSS: float = 100.0 / 1200.0
+## Integridade recuperada por segundo sob um chocador (100 em 600 s).
+const BROOD_RECOVERY: float = 100.0 / 600.0
+## Quanto a fome do chocador anda enquanto há ovo sob cuidado.
+const BROOD_HUNGER_MULT: float = 2.0
 const MAX_OWNER_LENGTH: int = 20
 ## Teto de ovos num inventário ou sacolinha vindos de um save.
 const MAX_STORED_EGGS: int = 500
@@ -47,6 +51,7 @@ static func sanitize(raw: Variant) -> Dictionary:
 		"age": _read_number(data.get("age"), 0.0, SPOIL_SECONDS),
 		"incubation": _read_number(data.get("incubation"), 0.0, HATCH_SECONDS),
 		"integrity": _read_number(data.get("integrity"), 100.0, 100.0),
+		"brooded": _read_number(data.get("brooded"), 0.0, HATCH_SECONDS),
 	}
 
 

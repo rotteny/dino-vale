@@ -91,6 +91,7 @@ ATTR_CARRY,Carga,Carry
 ATTR_APTITUDE,Aptidão,Aptitude
 EGG_COLD,Frio,Cold
 EGG_WARM,Ideal,Ideal
+EGG_BROODED,Chocando,Brooding
 EGG_LABEL,"{state} - {percent}%\nIntegridade: {integrity}%","{state} - {percent}%\nIntegrity: {integrity}%"
 GROWTH_BABY,Filhote,Baby
 GROWTH_JUVENILE,Jovem,Juvenile

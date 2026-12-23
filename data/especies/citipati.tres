@@ -65,3 +65,4 @@ bag_items = Array[ExtResource("2_item")]([ExtResource("5_red"), ExtResource("6_l
 regen_per_second = 0.001
 graze_bonus_per_second = 0.006
 body_mass = 80.0
+brood_radius = 2.5

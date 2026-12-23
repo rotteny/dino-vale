@@ -272,6 +272,13 @@ func get_nameplate_height() -> float:
 @export_range(1.0, 2.0) var care_growth_mult: float = 1.5
 
 
+@export_group("Choco")
+## Com mais que 0, na ordem "ficar" ele choca os ovos férteis neste raio, em metros (Brooder).
+@export var brood_radius: float = 0.0
+## Quantos ovos ele aquece ao mesmo tempo.
+@export var brood_max_eggs: int = 3
+
+
 @export_group("Carga e colheita")
 ## Capacidade da carga do dino (DinoBag), em kg, no nível 1, e o aumento por ponto de
 ## Carga, em fração. Com 0, a espécie não tem carga.
