@@ -567,3 +567,11 @@ Quando a fêmea domada bota, **só o dono** recebe uma linha no registro de ativ
 
 **Agrupamento:** ataques a até 30 m de um ponto já avisado são a mesma base, com um aviso a cada 30 s. Outra base pode avisar antes, mas nunca a menos de 5 s do aviso anterior. O aviso sai no primeiro golpe, sem esperar a janela.
 - 2026-12-22 — Sons de construção (bloco 138). `StructureSounds` (`scripts/structure_sounds.gd`) sintetiza por código, sem arquivo de terceiros, o golpe e o desabamento de palha, madeira e pedra (3 variações cada), reaproveitando as camadas do `HitSounds`. Golpe: o porte do dino muda tom e volume como nos outros golpes (pico 0,5 / 0,65 / 0,8; palha 20% mais baixa). Quebra: cerca de 0,8 a 1,5 s, pico 0,85, `unit_size` 14 e reserva própria de 3 tocadores; numa queda em cadeia só as 3 primeiras peças fazem som. Vai pelo mesmo aviso dos golpes (`HitEffects` e `send_hit_effect`, não confiável, com `ReadyPeers`, até 60 m, bus `SFX`), com códigos a partir de 100 no argumento `sound`; os computadores precisam da mesma versão do jogo. Timbres e volumes foram escolhidos sem ouvir: ajustar depois que o autor testar.
+
+## 2026-12-22: custo do choco e chamado do bando (bloco 139)
+
+Revisão dos blocos da noite.
+
+- **Grade de ovos:** o `FertileEgg` se registra numa grade de células de 4 m e o chocador olha só as células do seu raio, medindo a distância antes das outras regras; `_can_take` roda só no ovo que entraria nos 3 mais próximos (sem ordenar a lista inteira). **Motivo:** bases sem teto de dinos e ovos, e o custo era Citipatis x ovos do mundo. Grade em vez de `Area3D`: o ovo não tem corpo de colisão e não se mexe.
+- **Medida** (headless, 100 Citipatis e 400 ovos, tempo de `tick()` por segundo de jogo): base de 40x40 m, 61 -> 5 ms; base de 10x10 m, 117 -> 31 ms; todos no mesmo raio (pior caso), 435 -> 98 ms.
+- **Chamado do bando:** quem parte para o ataque pelo bando esquece o agressor antigo (`_provoker`), senão um tiro de longe anterior esticava a perseguição além de `forget_distance`. Não usa `_react_to` para não trocar o ataque por fuga em quem está tonto.
