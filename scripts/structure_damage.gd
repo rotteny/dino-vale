@@ -10,7 +10,8 @@ extends RefCounted
 ## Fator por material (`Structure.tier`): palha, madeira, pedra. Metal (3 em diante) não leva dano.
 const FACTORS: Array[float] = [1.0, 0.5, 0.25]
 
-## Tipos que um dino golpeia quando barram o caminho. Escada e teto ficam de fora.
+## Peças sólidas: barram o caminho e protegem do golpe. Escada e teto não protegem, mas também
+## são golpeados (`_is_stairs_in_the_way` e `_find_roof`).
 const TARGET_KINDS: Array[StringName] = [&"floor", &"wall", &"door", &"fence", &"gate", &"gate_giant", &"column"]
 
 ## De quanto em quanto tempo quem persegue confere o caminho, em segundos.
@@ -21,8 +22,15 @@ const MAX_SKIPS: int = 3
 ## para a cabeça de um gigante não passar por cima, alto o bastante para a fundação sob os pés do
 ## alvo não contar.
 const COVER_HEIGHT: float = 0.8
-## Intervalo mínimo entre dois avisos de base atacada ao mesmo dono, em segundos.
+## Ataques a até ALERT_BASE_RADIUS de um já avisado são a mesma base: um aviso só a cada
+## ALERT_SECONDS. Outra base pode avisar antes, mas nunca a menos de ALERT_GAP_SECONDS.
 const ALERT_SECONDS: float = 30.0
+const ALERT_BASE_RADIUS: float = 30.0
+const ALERT_GAP_SECONDS: float = 5.0
+## Face de escada com normal mais "em pé" que isto é lado ou costas, e não a rampa.
+const STAIR_SIDE_NORMAL_Y: float = 0.3
+## De quanto em quanto o caminho é amostrado à procura de um teto baixo, em metros.
+const ROOF_STEP: float = 0.25
 
 
 ## Este dino fere este material? Domado nunca; pedra só quem é marcado na espécie.
@@ -44,7 +52,8 @@ static func get_reach(dino: Dino) -> float:
 
 ## A peça que barra a linha reta até o alvo e que este dino sabe ferir: {"piece", "point"}, ou
 ## vazio. Raios no meio e nas laterais do corpo, em três alturas. Parede, porta, cerca, portão e
-## coluna vêm antes da fundação; a fundação só conta se o alvo não está ao alcance.
+## coluna vêm primeiro; fundação, escada e teto só contam se o alvo não está ao alcance. Um teto
+## mais perto que a parede vence: é nele que o corpo esbarra antes.
 static func find_obstacle(dino: Dino, target: Node3D, target_reach: float) -> Dictionary:
 	if dino.taming.is_tamed() or StructureRules.build_index(dino.get_tree()).count == 0:
 		return {}
@@ -52,16 +61,15 @@ static func find_obstacle(dino: Dino, target: Node3D, target_reach: float) -> Di
 	var height_gap := absf(offset.y)
 	offset.y = 0.0
 	var distance := offset.length()
-	if distance < 0.01:
-		return {}
-	var direction := offset / distance
+	# Alvo bem em cima (ou embaixo): vale a frente do dino.
+	var direction := offset / distance if distance >= 0.01 else -dino.global_basis.z
 	var length := minf(distance, get_reach(dino) + dino.look_ahead)
 	var side := direction.cross(Vector3.UP) * dino.species.body_radius * dino.get_growth_scale() * 0.8
 	var tall := dino.get_standing_height()
 	var space := dino.get_world_3d().direct_space_state
 	var target_out_of_reach := distance > target_reach or height_gap > Dino.STRIKE_HEIGHT
 	var best := {}
-	var best_floor := {}
+	var fallback := {}
 	# Com o alvo já ao alcance, só o que está entre os dois conta (a parede ao lado, não).
 	var laterals: Array[Vector3] = [Vector3.ZERO]
 	if target_out_of_reach:
@@ -80,21 +88,71 @@ static func find_obstacle(dino: Dino, target: Node3D, target_reach: float) -> Di
 				var piece := hit.collider as Structure
 				if piece == null:
 					break
+				var is_stairs := StructureRules.is_stairs(piece.kind)
+				if is_stairs and can_damage(dino, piece.tier) \
+						and _is_stairs_in_the_way(dino, piece as WoodStairs, hit.position, hit.normal):
+					_keep_nearest(fallback, piece, hit.position, from.distance_to(hit.position))
 				# Escada e o degrau que dá para subir não barram: o raio segue.
 				if not piece.kind in TARGET_KINDS or (piece.is_foundation() and
 						StructureRules.surface_of(piece) - dino.global_position.y <= Dino.PROFILE_MAX_RISE):
 					excluded.append(hit.rid)
 					continue
 				if can_damage(dino, piece.tier):
-					var found := {"piece": piece, "point": hit.position,
-							"distance": from.distance_to(hit.position)}
-					var slot := best_floor if piece.is_foundation() else best
-					if slot.is_empty() or float(found["distance"]) < float(slot["distance"]):
-						slot.assign(found)
+					var slot := fallback if piece.is_foundation() else best
+					_keep_nearest(slot, piece, hit.position, from.distance_to(hit.position))
 				break
-	if not best.is_empty():
+	if not target_out_of_reach:
 		return best
-	return best_floor if target_out_of_reach else {}
+	var side_full := direction.cross(Vector3.UP) * dino.species.body_radius * dino.get_growth_scale()
+	var roof := _find_roof(dino, direction, length, side_full, height_gap > Dino.STRIKE_HEIGHT)
+	if not roof.is_empty():
+		if not best.is_empty() and float(roof["distance"]) < float(best["distance"]) - ROOF_STEP:
+			return roof
+		_keep_nearest(fallback, roof["piece"], roof["point"], roof["distance"])
+	return best if not best.is_empty() else fallback
+
+
+static func _keep_nearest(slot: Dictionary, piece: Structure, point: Vector3, distance: float) -> void:
+	if slot.is_empty() or distance < float(slot["distance"]):
+		slot.assign({"piece": piece, "point": point, "distance": distance})
+
+
+## A rampa e o pé da escada se sobem; o lado e as costas, mais altos que um degrau, barram.
+static func _is_stairs_in_the_way(dino: Dino, stairs: WoodStairs, point: Vector3, normal: Vector3) -> bool:
+	if stairs == null or absf(normal.y) >= STAIR_SIDE_NORMAL_Y:
+		return false
+	var from_mouth := StructureRules.CELL / 2.0 - stairs.to_local(point).z
+	var surface := stairs.rise * clampf(from_mouth / (StructureRules.CELL * stairs.run), 0.0, 1.0)
+	return stairs.global_position.y + surface - dino.global_position.y > Dino.PROFILE_MAX_RISE
+
+
+## O primeiro teto no caminho que o dino alcança: a face de baixo mais baixa que a altura dele
+## (a mesma conta que o impede de passar, `StructureRules.has_headroom`). Dino baixo passa por
+## baixo e não alcança. Quem já está sob um teto baixo só o golpeia se o alvo está em cima.
+## Só consulta o índice pelas células do caminho.
+static func _find_roof(
+	dino: Dino, direction: Vector3, length: float, side: Vector3, is_target_above: bool
+) -> Dictionary:
+	var index := StructureRules.build_index(dino.get_tree())
+	if index.roofs.is_empty():
+		return {}
+	var origin := dino.global_position
+	var tall := dino.get_standing_height()
+	if not is_target_above and StructureRules.is_under_low_roof(dino.get_tree(), origin, tall):
+		return {}
+	for i in ceili(length / ROOF_STEP) + 1:
+		var along := minf(i * ROOF_STEP, length)
+		for lateral: Vector3 in [Vector3.ZERO, side, -side]:
+			var spot := origin + direction * along + lateral
+			for level in index.top_level + 1:
+				var roof: Structure = index.roofs.get(
+						StructureRules.cell_key(StructureRules.cell_of(spot), level))
+				if roof == null or not can_damage(dino, roof.tier):
+					continue
+				var underside := roof.base_y + StructureRules.WALL_HEIGHT
+				if underside - origin.y > StructureRules.DECK_UNDERFOOT and underside - origin.y < tall:
+					return {"piece": roof, "point": Vector3(spot.x, underside, spot.z), "distance": along}
+	return {}
 
 
 ## A primeira peça sólida (parede, porta ou portão fechado, cerca, coluna, fundação) entre um
@@ -145,14 +203,36 @@ static func strike(dino: Dino, piece: Structure, point: Vector3) -> float:
 	return damage
 
 
-## Aviso discreto a quem instalou a peça, se estiver na partida: no máximo um a cada ALERT_SECONDS.
-## O relógio é o da física (tempo de jogo) e fica no próprio jogador, só em quem hospeda.
+## Aviso discreto a quem instalou a peça, se estiver na partida: diz qual peça, o rumo e a
+## distância dele até ela. Ataques à mesma base se juntam (veja ALERT_SECONDS). O relógio é o da
+## física (tempo de jogo) e fica no próprio jogador, só em quem hospeda.
 static func _warn_owner(piece: Structure) -> void:
 	if piece.built_by.is_empty():
 		return
 	var now := Engine.get_physics_frames()
+	var rate := Engine.physics_ticks_per_second
+	var at := piece.global_position
 	for player: Player in piece.get_tree().get_nodes_in_group(Player.PLAYERS_GROUP):
 		if player.player_name != piece.built_by or now < player.next_base_alert_frame:
 			continue
-		player.next_base_alert_frame = now + int(ALERT_SECONDS * Engine.physics_ticks_per_second)
-		player.send_activity(&"warn", "LOG_BASE_ATTACKED")
+		var warned := player.warned_bases
+		for spot: Vector3 in warned.keys():
+			if now >= warned[spot]:
+				warned.erase(spot)
+		if warned.keys().any(func(spot: Vector3) -> bool: return spot.distance_to(at) <= ALERT_BASE_RADIUS):
+			continue
+		warned[at] = now + int(ALERT_SECONDS * rate)
+		player.next_base_alert_frame = now + int(ALERT_GAP_SECONDS * rate)
+		player.send_activity(&"warn", "LOG_BASE_ATTACKED", _describe(piece, player))
+
+
+## "chave do kit|ângulo|distância": quem lê monta a frase no seu idioma e pelo seu olhar.
+static func _describe(piece: Structure, player: Player) -> String:
+	var kit := piece.get_kit()
+	if kit == null:
+		return ""
+	var offset := piece.global_position - player.global_position
+	offset.y = 0.0
+	return "%s|%d|%d" % [kit.name_key,
+			AlertRules.get_bearing(player.global_position, piece.global_position),
+			AlertRules.round_distance(offset.length())]

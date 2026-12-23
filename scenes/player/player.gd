@@ -374,8 +374,9 @@ func _receive_revive() -> void:
 
 
 ## Só em quem hospeda: quadro de física a partir do qual este dono pode receber outro aviso de
-## base atacada.
+## base atacada, e as bases já avisadas (ponto -> quadro em que o silêncio acaba).
 var next_base_alert_frame: int = 0
+var warned_bases: Dictionary[Vector3, int] = {}
 
 
 ## Só em quem hospeda: avisa o dono do jogador de algo para o log de atividades.

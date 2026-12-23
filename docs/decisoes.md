@@ -542,3 +542,15 @@ Ficou para depois: vínculo que cresce com a convivência e o 50 do choco do Cit
 **Ritmos não dados na spec:** Vida 0,016/nível e 0,043/ponto, Força 0,04/ponto. **Motivo:** cada espécie tem os seus, abaixo da referência por ser um bicho de cuidado, não de luta. Alerta leve (nível 1), como os outros herbívoros.
 
 **Sem trabalho nem coleta:** a função dele é chocar ovos, que entra no bloco 125.
+
+## 2026-12-22: Dano em escada e teto, e onde a base é atacada (bloco 137)
+
+**Escada e teto viram alvo** do dino selvagem, com os mesmos fatores de material do bloco 109 (domado nunca; pedra só o Rex). Como a fundação, só contam com o alvo fora do alcance, e nenhum dos dois passa a proteger do golpe.
+
+**Teto só se o dino alcança:** a face de baixo do teto (2,4 m acima da base do andar) tem de ficar abaixo da altura do dino, a mesma conta que o impede de passar por baixo. Trike, Stego, Carnotauro, Parasauro, Rex e Bronto alcançam; Comp, Deinonico, Citipati e Anky (2,2 m) passam por baixo e não ferem. **Motivo:** uma regra só para "barra" e "alcança", sem campo novo na espécie. Quem já está sob um teto baixo só o golpeia se o alvo está em cima. O teto é achado pelo índice da grade no caminho (não por raio). Parede mais longe que a borda do teto perde a vez para o teto.
+
+**Escada:** só é golpeada de lado ou por trás, onde é mais alta que um degrau. Pela boca e pela rampa o dino sobe, e não quebra.
+
+**Aviso de base:** "Base atacada: Parede de madeira, 40 m atrás". A direção é pelo olhar da câmera, como no alerta do Parasauro. **Motivo:** o jogo não tem bússola nem mapa, então "ao norte" não diria nada. A frase sem artigo evita a concordância ("Teto atacado" e "Parede atacada"). Distância de 10 em 10 m. Só o dono (`built_by`) recebe, pelo mesmo RPC confiável do registro de atividades (o `arg` leva "chave do kit|ângulo|distância"; nenhum RPC novo).
+
+**Agrupamento:** ataques a até 30 m de um ponto já avisado são a mesma base, com um aviso a cada 30 s. Outra base pode avisar antes, mas nunca a menos de 5 s do aviso anterior. O aviso sai no primeiro golpe, sem esperar a janela.
