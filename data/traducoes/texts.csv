@@ -711,3 +711,6 @@ FEEDER_HINT,"Só comida. No cocho ela estraga 2x mais devagar.","Food only. In t
 NOTICE_FEEDER_FULL,O comedouro está cheio,The feeder is full
 NOTICE_FEEDER_NOT_NOW,O comedouro não pode ser usado agora,The feeder can't be used right now
 NOTICE_FEEDER_SPOILED,Um pouco da comida estragou na troca,Some food spoiled while moving it
+INV_DROP,Largar,Drop
+INV_DROP_ONE,Largar 1,Drop 1
+PROMPT_PICK_DROPPED,[E] Pegar {item},[E] Pick up {item}

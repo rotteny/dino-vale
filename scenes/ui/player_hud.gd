@@ -170,6 +170,7 @@ func bind_player(player: Player) -> void:
 	_inventory_panel.bind_equipment(player.equipment)
 	_inventory_panel.bind_player_stats(player.health, player.stamina, player.equipment, player.progress, player.inventory, player.needs)
 	_inventory_panel.use_requested.connect(_on_use_requested.bind(player))
+	_inventory_panel.drop_requested.connect(player.inventory.request_drop)
 	player.narcotic_applier.result.connect(_on_narcotic_result)
 	player.needs.notice.connect(_show_notice)
 	_inventory_panel.equip_requested.connect(player.equipment.toggle_item)

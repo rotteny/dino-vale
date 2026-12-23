@@ -18,6 +18,9 @@ signal item_rejected(item: ItemData)
 signal spoiled(item: ItemData, amount: int)
 ## Emitido quando os itens são trocados de uma vez pelos do save (não é ganho nem gasto).
 signal restored
+## No host: o dono pediu para largar unidades no chão (quantidade já conferida). Quem tira da
+## mochila e põe no chão é o DeathManager, que cuida das sacolinhas.
+signal drop_requested(item: ItemData, amount: int)
 
 ## Peso máximo, em quilos. Vai subir de nível com o atributo Carga.
 @export var max_weight: float = 30.0
@@ -118,6 +121,26 @@ func load_egg_save_data(data: Variant) -> void:
 			_eggs.append(egg)
 			_change_amount(item, 1)
 	_announce_change()
+
+
+## No dono: pede ao host para largar unidades no chão. Só intenção.
+func request_drop(item: ItemData, amount: int) -> void:
+	if item != null:
+		_request_drop.rpc_id(1, String(item.id), amount)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _request_drop(item_id: String, amount: int) -> void:
+	if not multiplayer.is_server() or item_id.length() > PlayerNeeds.MAX_ID_LENGTH:
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != _get_owner_id():
+		push_warning("Largar: pedido de quem não é o dono descartado")
+		return
+	var item := Catalog.find_item(StringName(item_id))
+	if item == null or amount < 1 or amount > get_amount(item):
+		return
+	drop_requested.emit(item, amount)
 
 
 ## Guarda o que couber e devolve quantas unidades entraram.

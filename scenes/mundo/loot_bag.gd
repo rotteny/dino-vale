@@ -16,6 +16,9 @@ const CHECK_SECONDS: float = 1.5
 const SNAP_TOLERANCE: float = 0.05
 const BEAM_HEIGHT: float = 8.0
 
+## Id do item, quando é uma pilha largada de propósito (vazio nos pertences de quem morreu).
+## Vem no pedido de criação, como o nome.
+var dropped_item: StringName = &""
 ## De quem eram os pertences. Vem no pedido de criação, igual em todos os computadores.
 var owner_name: String = "":
 	set(value):
@@ -73,6 +76,8 @@ func on_epoch_turned(item: ItemData) -> void:
 
 
 func get_prompt() -> String:
+	if dropped_item != &"":
+		return tr("PROMPT_PICK_DROPPED").format({"item": tr(Catalog.get_item(dropped_item).name_key)})
 	return tr("PROMPT_LOOT_BAG").format({"name": owner_name})
 
 
@@ -87,7 +92,8 @@ func interact(player: Player) -> void:
 		return
 	LootRules.give_to(_pack, player, player.player_name == owner_name)
 	if LootRules.is_empty(_pack):
-		player.send_activity(&"gain", "LOG_LOOT_ALL", owner_name)
+		if dropped_item == &"":
+			player.send_activity(&"gain", "LOG_LOOT_ALL", owner_name)
 		queue_free()
 	else:
 		player.send_activity(&"warn", "LOG_LOOT_PARTIAL", owner_name)
@@ -109,6 +115,7 @@ func get_save_data() -> Dictionary:
 		"owner": owner_name,
 		"position": SaveGame.from_vector(global_position),
 		"pack": _pack,
+		"item": String(dropped_item),
 	}
 
 
@@ -151,6 +158,12 @@ func _build_visual() -> void:
 	knot.material_override = cloth
 	knot.position = Vector3(0.0, 0.56, 0.0)
 	add_child(knot)
+	# Item largado é um embrulho pequeno, sem o facho de luz.
+	if dropped_item != &"":
+		for part: MeshInstance3D in [body, knot]:
+			part.scale = Vector3.ONE * 0.6
+			part.position *= 0.6
+		return
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

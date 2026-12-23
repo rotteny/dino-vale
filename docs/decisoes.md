@@ -599,3 +599,12 @@ Revisão dos blocos da noite.
 
 - **Mãe e o passeio antigo:** ao ganhar o ninho, a fêmea larga o passeio em curso, que podia levá-la para longe dele. Fugir (do Rex, por exemplo) e brigar continuam podendo afastá-la; depois ela volta andando. A regra de "até 10 m" vale para o passeio.
 - **Material pintado compartilhado:** a cor de mutação e da espécie usa uma cópia do material por cor, guardada para todos os dinos. A cópia por dino morria com o modelo e gerava `Parameter "material" is null` ao liberar mutantes. Com isso, o `--headless` também aplica a cor da espécie.
+
+## 2026-12-23: largar item da mochila (bloco 142)
+
+- **Comer:** já existia no detalhe e no menu do item (só comida; carne podre segue sem poder comer). Nada mudou.
+- **Quantidade:** dois botões, "Largar" (a pilha) e "Largar 1". **Motivo:** o jogo não tem seletor de quantidade, e botão com foco funciona em mouse, teclado e controle, sem tecla nova.
+- **No chão:** o item vira uma sacolinha pequena, sem facho de luz, "[E] Pegar {item}". **Motivo:** a sacolinha já guarda comida velha, ovo com o estado dele, save e rede; o `Pickup` não guarda ovo e várias comidas não têm malha. Qualquer jogador pega. O mesmo item largado no mesmo lugar se junta.
+- **Parede:** cai 1,2 m à frente; com algo sólido no caminho, mais perto ou aos pés. Item coberto não pode ser pego (regra do bloco 120).
+- **Host:** o cliente só pede; o host confere dono, item e quantidade. No máximo 9999 unidades por sacolinha.
+- **Cantil:** a água é do jogador, não do cantil largado.

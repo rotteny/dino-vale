@@ -22,6 +22,8 @@ signal hotbar_assign_requested(index: int, item: ItemData)
 signal equip_requested(item: ItemData)
 ## O jogador quer comer ou beber este item (fruta, carne, cantil).
 signal use_requested(item: ItemData)
+## O jogador quer largar unidades no chão (a pilha inteira, ou 1).
+signal drop_requested(item: ItemData, amount: int)
 ## O jogador quer tirar o que está neste slot de equipamento.
 signal unequip_requested(slot: EquipmentRules.Slot)
 
@@ -50,6 +52,8 @@ const POPUP_CANCEL: int = 1
 const POPUP_TO_BAR: int = 2
 const POPUP_EQUIP: int = 3
 const POPUP_USE: int = 4
+const POPUP_DROP: int = 5
+const POPUP_DROP_ONE: int = 6
 
 ## Abas da lista "Criar".
 enum Tab { BUILDINGS, TOOLS, ITEMS }
@@ -76,6 +80,8 @@ var _hovered_slot: InventorySlot
 var _hotbar: Hotbar
 var _equipment: Equipment
 var _strip: EquipmentStrip
+var _drop_button: Button
+var _drop_one_button: Button
 var _player_stats: PlayerStatsColumn
 var _stats_health: Health
 var _stats_stamina: Stamina
@@ -141,6 +147,7 @@ func _ready() -> void:
 	$Rows/Columns.add_child(stats_separator)
 	$Rows/Columns.add_child(_player_stats)
 	_style_install_button()
+	_build_drop_buttons()
 	_popup = PopupMenu.new()
 	_popup.id_pressed.connect(_on_popup_id)
 	add_child(_popup)
@@ -346,6 +353,7 @@ func _update_detail() -> void:
 		return
 	var amount := _inventory.get_amount(item) if _inventory else 0
 	_detail_icon.set_item(item)
+	_drop_one_button.visible = amount > 1
 	_detail_name.text = tr(item.name_key)
 	_detail_kind.text = tr(KIND_KEYS[item.get_kind()])
 	_detail_amount.text = tr("INV_DETAIL_AMOUNT").format({"amount": amount})
@@ -444,6 +452,42 @@ func _on_slot_activated(item: ItemData) -> void:
 		use_requested.emit(item)
 
 
+## Botões pequenos no pé do detalhe: "Largar" (a pilha toda) e "Largar 1". São botões com foco:
+## servem ao mouse, ao teclado e ao controle, sem tecla nova.
+func _build_drop_buttons() -> void:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_drop_button = _make_drop_button("INV_DROP")
+	_drop_button.pressed.connect(_drop_selected.bind(false))
+	_drop_one_button = _make_drop_button("INV_DROP_ONE")
+	_drop_one_button.pressed.connect(_drop_selected.bind(true))
+	row.add_child(_drop_button)
+	row.add_child(_drop_one_button)
+	_detail_content.add_child(row)
+
+
+func _make_drop_button(text_key: String) -> Button:
+	var button := Button.new()
+	button.text = text_key
+	button.add_theme_font_size_override("font_size", 13)
+	return button
+
+
+func get_drop_button(one: bool = false) -> Button:
+	return _drop_one_button if one else _drop_button
+
+
+func _drop_selected(one: bool) -> void:
+	if _selected != null:
+		_drop(_selected, one)
+
+
+func _drop(item: ItemData, one: bool) -> void:
+	var amount := _inventory.get_amount(item) if _inventory != null else 0
+	if amount > 0:
+		drop_requested.emit(item, 1 if one else amount)
+
+
 func _on_install_pressed() -> void:
 	if _selected and _selected.is_placeable():
 		install_requested.emit(_selected)
@@ -524,6 +568,9 @@ func open_slot_menu(slot: InventorySlot, at: Vector2) -> bool:
 	if _is_consumable(slot.item):
 		_popup.add_item(tr(_use_key(slot.item)), POPUP_USE)
 	_popup.add_item(tr("INV_MENU_TO_BAR"), POPUP_TO_BAR)
+	_popup.add_item(tr("INV_DROP"), POPUP_DROP)
+	if slot.amount > 1:
+		_popup.add_item(tr("INV_DROP_ONE"), POPUP_DROP_ONE)
 	_popup.add_item(tr("INV_MENU_CANCEL"), POPUP_CANCEL)
 	_popup.popup(Rect2i(Vector2i(at), Vector2i.ZERO))
 	return true
@@ -543,6 +590,8 @@ func _on_popup_id(id: int) -> void:
 			equip_requested.emit(_popup_item)
 		elif id == POPUP_USE and _is_consumable(_popup_item):
 			use_requested.emit(_popup_item)
+		elif id == POPUP_DROP or id == POPUP_DROP_ONE:
+			_drop(_popup_item, id == POPUP_DROP_ONE)
 		elif id == POPUP_TO_BAR:
 			hotbar_assign_requested.emit(-1, _popup_item)
 	_popup_item = null

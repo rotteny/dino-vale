@@ -116,7 +116,7 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 - **Barra rápida com dardos e comida:** feito (bloco 117). A tecla da comida come na hora; a da flecha (a de sono é o antigo dardo) a escolhe e põe o arco na mão.
 - **Desmontar construção:** pegar a construção de volta devolvendo o kit (e talvez uma perda de material).
 - **Arrastar e soltar entre slots:** reorganizar a grade e, no co-op, passar um kit para outro jogador. Hoje a ordem dos slots segue o catálogo.
-- **Ações "Comer" e "Largar":** entram no detalhe do item quando o jogador ganhar essas ações.
+- **Ações "Comer" e "Largar":** feito (bloco 142). "Comer" já existia; "Largar" e "Largar 1" ficam no detalhe e no menu do clique direito. Falta escolher uma quantidade livre.
 - **Ícones com arte própria:** feito (bloco 89). Os PNGs de `assets/ui/icons/items/` saem de `tools/icons/build_icons.gd`; item novo precisa de um `_icon_<id>` lá, senão usa a malha renderizada.
 - **Pesos dos kits:** os valores (3/4/5/6/8 kg) são provisórios, para balancear.
 
