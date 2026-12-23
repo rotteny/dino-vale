@@ -47,6 +47,14 @@ func get_prompt() -> String:
 	return tr("PROMPT_FILL_FEEDER").format({"count": get_total(), "capacity": capacity})
 
 
+## Há pelo menos uma unidade de alguma das comidas pedidas?
+func has_food(foods: Array[ItemData]) -> bool:
+	for item in foods:
+		if int(stock.get(String(item.id), 0)) > 0:
+			return true
+	return false
+
+
 ## Tira uma unidade de alguma das comidas pedidas e devolve qual foi, ou nada. Sai a velha
 ## primeiro; o que já estragou não está na lista de ninguém.
 func take_food(foods: Array[ItemData]) -> ItemData:

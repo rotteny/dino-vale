@@ -112,6 +112,18 @@ func get_old_amount(item: ItemData) -> int:
 	return SpoilRules.old_of(_items, _old, item)
 
 
+## Segundos (no relógio global, ritmo 1x) até a primeira unidade deste item estragar aqui
+## dentro; INF para o que não estraga. A velha vira na próxima época, a fresca na seguinte.
+## Só no host.
+func get_spoil_seconds_left(item: ItemData) -> float:
+	if not item.is_perishable():
+		return INF
+	var left := _spoil.get_left(item, SpoilStore.find_clock(get_tree()))
+	if get_old_amount(item) <= 0:
+		left += item.spoil_epoch_seconds
+	return left * _spoil.factor
+
+
 ## Id de par de quem está montado neste dino, ou 0 se ninguém. Só quem hospeda.
 func get_rider_peer() -> int:
 	if dino == null or dino.get_state() != Dino.State.MOUNTED:

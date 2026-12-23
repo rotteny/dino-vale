@@ -3100,8 +3100,8 @@ func get_food_fraction() -> float:
 	return food / species.max_food
 
 
-## A barriga esvazia; perto de um comedouro, o dino come sozinho. Sem comida,
-## perde vida aos poucos até morrer.
+## A barriga esvazia; perto de um comedouro, o dino come sozinho, e sem cocho come da própria
+## bolsa (BagMeal). Sem comida, perde vida aos poucos até morrer.
 func _process_hunger(delta: float) -> void:
 	var is_baby := get_growth_stage() == GrowthStage.BABY
 	var rate := BABY_HUNGER_MULT if is_baby else 1.0
@@ -3112,6 +3112,7 @@ func _process_hunger(delta: float) -> void:
 	if _feed_check_left <= 0.0 and can_eat_from_feeders():
 		_feed_check_left = FEED_CHECK_SECONDS
 		_eat_from_feeders()
+		BagMeal.eat(self)
 	if food <= 0.0:
 		health.take_damage(health.max_health * species.starve_per_minute / 60.0 * delta, null)
 
@@ -3141,14 +3142,16 @@ func get_feeder_foods() -> Array[ItemData]:
 	return foods
 
 
-## Come enquanto couber na barriga e houver comida da dieta por perto.
+## Come enquanto o item couber inteiro na barriga (BagMeal.fits) e houver comida da dieta
+## por perto.
 func _eat_from_feeders() -> void:
 	var foods := get_feeder_foods()
 	for feeder: Feeder in get_tree().get_nodes_in_group(Feeder.FEEDERS_GROUP):
 		if not is_in_feed_range(feeder.global_position):
 			continue
 		while food < species.max_food:
-			var item := feeder.take_food(foods)
+			var fitting := foods.filter(func(food_item: ItemData) -> bool: return BagMeal.fits(self, food_item))
+			var item := feeder.take_food(fitting)
 			if item == null:
 				break
 			food = minf(food + item.food_value, species.max_food)
