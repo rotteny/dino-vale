@@ -1,10 +1,10 @@
 class_name DinoStatsPanel
 extends PanelContainer
-## Painel de atributos do dino domado: por atributo, o valor, os pontos e a qualidade
-## (rótulo e estrelas) do sorteio de cada nível. Só o dono abre; hoje ele vive dentro da tela
+## Painel de atributos do dino domado: por atributo, o valor, os pontos e as estrelas da
+## espécie (onde ela é forte e fraca). Só o dono abre; hoje ele vive dentro da tela
 ## do dino (DinoScreen), no modo `embedded`: a tela abre, fecha e segura o jogador.
 ## Tudo vem dos genes que o host replica (DinoStats é conta pura): não pede nada ao host.
-## A placa do dino nunca mostra a qualidade; só este painel.
+## A placa do dino nunca mostra as estrelas; só este painel.
 
 ## Só embutido: o painel se fechou sozinho (dino morto, longe, montado por outro...).
 signal closed
@@ -41,7 +41,6 @@ var _highlight_until: Dictionary = {}
 @onready var _grid: GridContainer = %Grid
 @onready var _training_label: Label = %TrainingLabel
 @onready var _xp_bar: ProgressBar = %XpBar
-@onready var _hint_label: Label = %HintLabel
 ## Botão do modo de comportamento (passivo/defensor). Criado em código: a cena não muda.
 var _mode_button: Button
 ## Nível do vínculo com o dono. Criado em código, como o botão acima.
@@ -78,17 +77,17 @@ func get_dino() -> Dino:
 
 
 ## Uma linha por atributo, na ordem de DinoGenes.Attribute: {name, value, points,
-## stars (0 = sem avaliação), quality}. Pura, para o painel e para os testes.
+## stars (1 a 5, da espécie), quality}. Pura, para o painel e para os testes.
 static func build_rows(species: DinoSpecies, genes: DinoGenes) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	for attribute in DinoGenes.Attribute.values():
-		var stars := DinoStats.get_quality(genes, attribute as DinoGenes.Attribute)
+		var stars := DinoStats.get_stars(species, attribute as DinoGenes.Attribute)
 		rows.append({
 			"name": Dino.ATTRIBUTE_KEYS[attribute],
 			"value": format_value(species, genes, attribute as DinoGenes.Attribute),
 			"points": genes.get_points(attribute as DinoGenes.Attribute),
 			"stars": stars,
-			"quality": "UI_QUALITY_%d" % stars if stars > 0 else "",
+			"quality": "UI_QUALITY_%d" % stars,
 		})
 	return rows
 
@@ -163,16 +162,12 @@ func refresh() -> void:
 		_grid.add_child(_make_label(row["value"], tint))
 		_grid.add_child(_make_label(str(row["points"]), tint))
 		index += 1
-		var quality_text := "-"
-		if stars > 0:
-			quality_text = STAR_FULL.repeat(stars) + STAR_EMPTY.repeat(5 - stars) + "  " + tr(row["quality"])
+		var quality_text := STAR_FULL.repeat(stars) + STAR_EMPTY.repeat(5 - stars) + "  " + tr(row["quality"])
 		_grid.add_child(_make_label(quality_text, QUALITY_COLORS[stars]))
 	_bond_label.text = build_bond_text(_dino.taming.bond)
 	_refresh_training()
 	if _mode_button != null:
 		_mode_button.text = build_mode_text(_dino.behavior)
-	_hint_label.visible = _dino.genes.get_level() < DinoStats.MIN_QUALITY_LEVEL
-	_hint_label.text = tr("UI_DINO_QUALITY_HINT").format({"level": DinoStats.MIN_QUALITY_LEVEL})
 
 
 ## Abre com [I] mirando num dino do jogador, com o mundo livre.

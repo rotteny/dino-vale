@@ -673,3 +673,26 @@ Pedido: "A capacidade de carga dos dinos está muito baixa, principalmente os gr
 ## 2026-12-23 — Ajustes por "estrela" desfeitos
 
 O autor pediu ajustes de Carno, Parasauro, Nychus, Trike, Stego e Citi lendo as estrelas como característica da espécie. Elas eram sorte individual nos pontos, então ele pediu para esquecer esses ajustes (revertidos; fica só o aumento de carga deste bloco). A regra nova pedida: as estrelas devem mostrar onde cada espécie é mais forte e mais fraca (bloco 157).
+
+## 2026-12-23: estrelas passam a ser da espécie (bloco 157, pedido do autor)
+
+Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte e mais fraco."
+
+- **Regra:** cada ficha em `data/especies/*.tres` declara de 1 a 5 estrelas por atributo (`health_stars`, `stamina_stars`, `strength_stars`, `carry_stars`, `aptitude_stars`). Iguais em todo dino da espécie, em qualquer nível. Só informam: não mudam conta nenhuma.
+- **Por que tabela e não cálculo:** comparar os valores entre espécies deixaria o Comp com 1 estrela em quase tudo e o Bronto com quase tudo alto, sem dizer para que cada um serve. A tabela é o perfil da espécie; o número do atributo continua mostrando o valor absoluto. Por isso valores parecidos podem ter estrelas diferentes (Vigor: Trike 200 com 2, Parasaur 180 com 4).
+- **Aptidão:** o quanto a função da espécie aproveita o atributo (choco, alerta, coleta). Rex e Bronto não usam.
+- **Sorte individual:** deixa de ter estrelas. Continua no valor e na coluna de pontos, sem marcador novo (tela limpa). Saíram o nível mínimo 10 e a dica ligada a ele.
+- **Rede:** nada novo; a ficha é a mesma no host e nos clientes.
+
+| Espécie | Vida | Vigor | Força | Carga | Aptidão |
+|---|---|---|---|---|---|
+| Comp | 1 | 2 | 1 | 1 | 4 |
+| Citipati | 2 | 3 | 1 | 2 | 5 |
+| Nychus | 2 | 2 | 4 | 1 | 3 |
+| Parasaur | 2 | 4 | 1 | 3 | 5 |
+| Carnotauro | 3 | 3 | 5 | 2 | 3 |
+| Trike | 4 | 2 | 4 | 4 | 3 |
+| Stego | 5 | 2 | 3 | 4 | 4 |
+| Anky | 4 | 2 | 3 | 5 | 4 |
+| Rex | 5 | 4 | 5 | 3 | 1 |
+| Bronto | 5 | 5 | 2 | 5 | 1 |
