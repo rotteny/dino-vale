@@ -648,3 +648,24 @@ Perguntas da spec `docs/specs/ferramentas-durabilidade.md`: **decidido pelo Clau
 - **B fora dos menus** continua sendo montaria e cancelar construção: a pausa só fecha com ele (quem abre é o Esc) e o mouse só é solto pelo Esc.
 - **B num menu** fecha a tela e o toque é consumido; montaria e pulo já paravam com menu aberto.
 - **Em aberto:** não há botão de controle para abrir a pausa.
+
+## 2026-12-23: carga dos dinos (bloco 155, pedido do autor)
+
+Pedido: "A capacidade de carga dos dinos está muito baixa, principalmente os grandes precisam ser muito maior que a de um humano." O humano tem 60 kg (+3 kg por ponto). Valores em `data/especies/*.tres` (`bag_capacity`, `bag_per_point`), ajustáveis sem código.
+
+| Espécie | Antes (kg) | Depois (kg) | x humano | Por ponto de Carga | Papel |
+|---|---|---|---|---|---|
+| Comp | 3 | 6 | 0,1 | 3% | pequeno, um corpo pequeno e pouco mais |
+| Citipati | 8 | 30 | 0,5 | 4% | pequeno, choco |
+| Nychus | 10 | 35 | 0,6 | 3,5% | pequeno, caça |
+| Parasaur | 20 | 300 | 5 | 4,5% | grande leve, montaria rápida |
+| Carnotaurus | 40 | 320 | 5,3 | 3,8% | carnívoro de combate |
+| Rex | sem carga | 450 | 7,5 | 4,2% | combate; leva o que caça, sem ser o carregador |
+| Stego | 80 | 500 | 8,3 | 5,2% | coleta de madeira |
+| Trike | 70 | 550 | 9,2 | 5,5% | coleta de palha |
+| Anky | 100 | 600 | 10 | 5,8% | minério e pedra (itens pesados) |
+| Bronto | sem carga | 1200 | 20 | 6,5% | transporte gigante, o maior |
+
+- **Coleta:** a coleta de dino é pelo menos 5x a humana; antes a bolsa enchia em menos de 2 min (Stego e Anky). Agora aguenta cerca de 12 min.
+- **Rex e Bronto:** ainda não são domáveis (decisão de 2026-12-21), então o número não tem efeito no jogo por enquanto. Falta definir `bag_items` de cada um no bloco da doma: sem isso a bolsa só aceita sementes.
+- **A conferir jogando:** se o peso 80%/100% ainda chega a importar para os grandes e se a coleta automática de frutas (para em metade da bolsa) não junta fruta demais e deixa estragar.

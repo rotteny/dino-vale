@@ -65,4 +65,6 @@ alert_level = 2
 regen_per_second = 0.0015
 devour_meat_fraction = 0.25
 body_mass = 8000.0
+bag_capacity = 450.0
+bag_per_point = 0.042
 breaks_stone = true
