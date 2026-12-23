@@ -298,6 +298,11 @@ var _destination: Vector3
 ## Quem ele persegue ou de quem foge: um Player ou outro Dino.
 var _target: Node3D
 var _scan_left: float = 0.0
+## Raiva de quem levou o ovo do ninho: o ladrão, o tempo que falta, o ninho e o raio de guarda.
+var _egg_thief: Player
+var _anger_left: float = 0.0
+var _anger_center: Vector3
+var _anger_radius: float = 0.0
 ## Alvo cujo interesse está sendo contado e quanto falta para perdê-lo.
 var _interest_target: Node3D
 var _interest_left: float = 0.0
@@ -502,6 +507,8 @@ func _physics_process(delta: float) -> void:
 	_age += delta
 	_cooldown_left -= delta
 	_retarget_mounted_player()
+	if _egg_thief != null:
+		_process_egg_anger(delta)
 	if _state in [State.IDLE, State.WANDER]:
 		_look_for_prey(delta)
 		_look_for_curiosity(delta)
@@ -1265,7 +1272,8 @@ func _flees_from_attack() -> bool:
 ## outro à vista. Sem outro, desiste e descansa (_give_up_chase). Domado
 ## não faz isso: a busca de presa poderia escolher o próprio dono.
 func _update_interest(delta: float) -> void:
-	if species.sight_range <= 0.0 or taming.is_tamed():
+	# Com raiva do ladrão ele não troca de presa nem desiste.
+	if species.sight_range <= 0.0 or taming.is_tamed() or _egg_thief != null:
 		return
 	if _target != _interest_target:
 		_interest_target = _target
@@ -1575,7 +1583,8 @@ func _process_chase(delta: float) -> void:
 	if _has_lost_target() or _has_given_up(delta) or _is_out_of_leash():
 		_calm_down()
 		return
-	if _is_out_of_territory() and _flat(_target.global_position - global_position).length() > LEASH_GRAPPLE:
+	if _egg_thief == null and _is_out_of_territory() \
+			and _flat(_target.global_position - global_position).length() > LEASH_GRAPPLE:
 		_return_to_territory()
 		return
 	# O curioso só ataca jogador e enquanto o grupo se mantém.
@@ -2079,13 +2088,16 @@ func _has_given_up(delta: float) -> bool:
 	# Domado luta pela regra do modo (defensor), com o limite do Defender, não pelo cansaço.
 	# O curioso larga a briga quando o grupo se desfaz (_process_chase), não pelo cansaço.
 	if species.sight_range > 0.0 or species.curious_range > 0.0 or species.calm_seconds <= 0.0 \
-			or taming.is_tamed():
+			or taming.is_tamed() or _egg_thief != null:
 		return false
 	_since_provoked += delta
 	return _since_provoked >= species.calm_seconds
 
 
 func _has_lost_target() -> bool:
+	# Com raiva do ladrão, quem persegue não o esquece: quem manda é o raio de guarda.
+	if _egg_thief != null and not _flees_from_attack():
+		return not is_instance_valid(_target) or Health.of(_target).is_dead()
 	return (
 		not is_instance_valid(_target)
 		or Health.of(_target).is_dead()
@@ -2109,6 +2121,7 @@ func _is_out_of_leash() -> bool:
 func _calm_down() -> void:
 	_target = null
 	_provoker = null
+	_egg_thief = null
 	defender.end_fight()
 	# Passa a morar onde parou, em vez de atravessar o mapa de volta. O territorial não muda.
 	if not _is_leashed():
@@ -2574,6 +2587,48 @@ func _can_answer_call() -> bool:
 	if _state in [State.IDLE, State.WANDER, State.EAT, State.CURIOUS]:
 		return true
 	return _flees_from_attack() and _state in [State.CHASE, State.ATTACK]
+
+
+## Selvagem adulto, vivo e acordado: quem pode se irritar com o ladrão de ovo.
+func can_defend_egg() -> bool:
+	return not taming.is_tamed() and not taming.is_asleep() and not health.is_dead() and is_adult() \
+			and _state != State.UNCONSCIOUS
+
+
+## Só no host: levaram o ovo do ninho em `center`. É o mesmo que ter apanhado (quem foge,
+## foge; os outros partem para cima), mas a perseguição dura até `seconds`, o ladrão sair do
+## raio de guarda ou morrer, sem o cansaço (`calm_seconds`) nem a coleira da espécie.
+func defend_egg(thief: Player, center: Vector3, seconds: float) -> void:
+	if not can_defend_egg() or thief == null or thief.is_dead():
+		return
+	# O bando é avisado por quem chama (NestManager), que alcança também quem estava ocupado.
+	_react_to(thief, false)
+	_egg_thief = thief
+	_anger_left = seconds
+	_anger_center = center
+	_anger_radius = species.egg_guard_radius
+
+
+func is_defending_egg() -> bool:
+	return _egg_thief != null
+
+
+func _process_egg_anger(delta: float) -> void:
+	# Saiu da briga por outro motivo (desmaio, morte, alvo coberto): a raiva acaba ali.
+	if not _state in [State.CHASE, State.ATTACK, State.FLEE]:
+		_egg_thief = null
+		return
+	_anger_left -= delta
+	var is_over := not is_instance_valid(_egg_thief) or _egg_thief.is_dead() or _anger_left <= 0.0 \
+			or _flat(_egg_thief.global_position - _anger_center).length() > _anger_radius
+	if is_over:
+		_calm_down()
+		return
+	# Outro agressor tomou a atenção: daí em diante vale a briga comum. A montaria do ladrão
+	# continua sendo o ladrão.
+	var mount := _egg_thief.rider.get_mount() if _egg_thief.rider.is_mounted() else null
+	if _target != _egg_thief and (mount == null or _target != mount):
+		_egg_thief = null
 
 
 ## Só no host: entra num bando. A placa se refaz porque o sexo pode ter sido escolhido agora.

@@ -47,7 +47,7 @@ func tick(delta: float) -> void:
 	_tick_steps(delta)
 	var state := _dino.get_state()
 	if state != _last_state:
-		if state in AGGRO_STATES and not _last_state in AGGRO_STATES and _aggro_left <= 0.0:
+		if _is_alarm(state) and not _is_alarm(_last_state) and _aggro_left <= 0.0:
 			_aggro_left = AGGRO_COOLDOWN
 			DinoVoicePool.speak(_dino, DinoVoices.AGGRO)
 		_last_state = state
@@ -59,6 +59,11 @@ func tick(delta: float) -> void:
 		var roars := _dino.species.roar_range > 0.0 and not _dino.taming.is_tamed()
 		var kind := DinoVoices.AGGRO if roars else DinoVoices.IDLE
 		DinoVoicePool.speak(_dino, kind)
+
+
+## Ameaça ao atacar, ou o grito de alerta da espécie que foge.
+func _is_alarm(state: Dino.State) -> bool:
+	return state in AGGRO_STATES or (state == Dino.State.FLEE and _dino.species.flees_when_attacked)
 
 
 func _get_interval_scale() -> float:

@@ -24,8 +24,8 @@ O GDD continua sendo a fonte da verdade: quando uma regra for para lá, ela sai 
 
 **Sugestões do Claude, ainda não aprovadas**
 
-- O ovo é fértil se houver um macho adulto da espécie por perto; sem macho, só serve de comida.
-- Pegar o ovo irrita a mãe e os dinos da espécie por perto.
+- O ovo é fértil se houver um macho adulto da espécie por perto; sem macho, só serve de comida. (Nos ninhos selvagens, sem macho não há ninho; ovo como comida fica para depois.)
+- ~~Pegar o ovo irrita a mãe e os dinos da espécie por perto.~~ Feito (bloco 134).
 - Mostrar só "frio", "ideal" ou "quente". Fora do ideal, o ovo perde vida aos poucos.
 - A chocadeira é mais rápida, mas gasta energia. O dino choca sem gastar, e o filhote nasce com mais vínculo (máquina não substitui dino).
 - Citipati como espécie que choca ovos.
@@ -94,10 +94,10 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 
 ## Criação: ficou para depois (parte 1 feita em 2026-12-20)
 
-- ~~**Carregar o ovo:** pegar e levar até a fogueira.~~ Feito (bloco 90). Falta: empurrar e levar até a chocadeira, e a ideia de que pegar o ovo irrita a mãe.
+- ~~**Carregar o ovo:** pegar e levar até a fogueira.~~ Feito (bloco 90). Falta: levar até a chocadeira. Empurrar o ovo ficou fora (`docs/specs/ovo-selvagem.md`, seção 5). Pegar ovo de ninho selvagem já irrita a mãe (bloco 134).
 - **Chocadeira e Citipati:** a chocadeira (steampunk, gasta energia, mais rápida) e o Citipati, que choca os ovos e ajuda a esquentar. Hoje só a fogueira é fonte de calor.
 - ~~**Temperatura por espécie:** faixa própria, com perda de integridade também no calor demais.~~ Feita (bloco 90; números em `docs/decisoes.md`).
-- **Ovo selvagem e mãe irritada:** a fêmea selvagem botar na natureza, o ovo ser fértil se houver macho por perto, e a mãe e a espécie reagirem a quem pega.
+- ~~**Ovo selvagem e mãe irritada:** a fêmea selvagem botar na natureza, o ovo ser fértil se houver macho por perto, e a mãe e a espécie reagirem a quem pega.~~ Feito (blocos 131 a 134). Falta: ninho de Rex e Bronto (entra sozinho quando ficarem domáveis) e ovo como comida.
 - **Fator 0,8 de herança:** se a criação ficar forte demais, passar a herdar `0,8 * valor` dos pais (o nível dos filhotes ficaria abaixo dos pais e exigiria mais gerações).
 - **Fêmea que bota longe da fogueira:** o ovo cai ao lado dela. Quem cria precisa ter uma fogueira acesa perto de onde ela fica (ou trazê-la para perto da fogueira antes de acasalar).
 - **Acasalar com dono diferente** (emprestado) e botão de controle para a ação de acasalar.

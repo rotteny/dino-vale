@@ -9,6 +9,9 @@ const TWIG: Color = Color(0.36, 0.25, 0.15)
 const RADIUS: float = 0.75
 const TWIGS: int = 26
 
+## Um material por cor, para todos os ninhos: apagar um ninho não mexe nos materiais dos outros.
+static var _materials: Dictionary[Color, StandardMaterial3D] = {}
+
 
 static func build(parent: Node3D, egg_color: Color) -> void:
 	var bed := CylinderMesh.new()
@@ -45,11 +48,17 @@ static func build(parent: Node3D, egg_color: Color) -> void:
 
 
 static func _add(parent: Node3D, mesh: Mesh, color: Color, at: Transform3D) -> void:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 1.0
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
-	node.material_override = material
+	node.material_override = _get_material(color)
 	node.transform = at
 	parent.add_child(node)
+
+
+static func _get_material(color: Color) -> StandardMaterial3D:
+	if not _materials.has(color):
+		var material := StandardMaterial3D.new()
+		material.albedo_color = color
+		material.roughness = 1.0
+		_materials[color] = material
+	return _materials[color]

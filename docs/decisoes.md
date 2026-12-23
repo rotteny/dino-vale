@@ -554,3 +554,11 @@ Ficou para depois: vínculo que cresce com a convivência e o 50 do choco do Cit
 - **Passeio:** a mãe deixa de seguir o líder e anda a até 10 m do ninho; o líder do bando passeia em volta dele. Depois de uma briga ela volta andando.
 - **Visual:** palha, gravetos e um ovo só (é um ovo por ninho), por código (`NestMesh`). Sem placa: o ninho não é marcado na tela.
 - **Mundo de teste:** um casal de Triceratops 30 m à frente do ponto de início, com o ninho pronto; o bando não conta nos da zona, mas o ninho ocupa a vaga de Triceratops dela.
+
+## 2026-12-22: pegar o ovo e mãe irritada (blocos 133 e 134)
+
+- **Pegar:** o [E] do ninho segue a regra da coleta (`is_gathering`): coberto por parede não aparece e o host recusa. O ovo vira o ovo comum com o relógio zerado e dono = quem pegou. Sem espaço na mochila, o ninho fica.
+- **Quem se irrita:** adulto acordado da espécie a até 30 m do ninho, e o bando dele a até 40 m, mesmo quem estava ocupado (diferente do chamado comum, que só alcança quem está calmo). Números em `ninhos.tres`; o raio de guarda é da espécie (`egg_guard_radius`, 40 m; Carno e Rex 90 m).
+- **Fim da raiva:** 60 s, ladrão fora do raio de guarda ou morto. Outro agressor que tome a atenção do dino encerra a raiva e vale a briga comum. Espécie que foge ainda para de fugir quando despista o ladrão, como em qualquer fuga.
+- **Voz:** a espécie que foge grita ao começar a fugir, por qualquer motivo (antes só quem atacava soltava a ameaça), para o alerta do ninho ser ouvido sem mensagem nova pela rede.
+- **Tabela 3.1 da spec:** confirmada em simulação headless em chão plano: Anky, Stego, Trike e Nychus não alcançam dentro de 40 m (Nychus chega a 5,3 m); o Carno alcança a 63,7 m do ninho.

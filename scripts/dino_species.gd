@@ -252,6 +252,8 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 ## mínimo é quente demais (0 = nunca), além do máximo é frio. Veja EggRules.
 @export var egg_heat_min: float = 0.0
 @export var egg_heat_max: float = 6.0
+## Quem pega o ovo de um ninho é perseguido até se afastar isto dele, em metros.
+@export var egg_guard_radius: float = 40.0
 
 
 ## Altura da placa de nome, em metros, a partir do chão.

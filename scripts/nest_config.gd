@@ -14,6 +14,10 @@ const DEFAULT_PATH: String = "res://data/mapa/ninhos.tres"
 @export var foundation_clearance: float = 50.0
 ## Até onde a mãe se afasta do ninho passeando, em metros.
 @export var mother_radius: float = 10.0
+## Quem da espécie está a até isto do ninho se irrita quando levam o ovo, em metros.
+@export var anger_radius: float = 30.0
+## Quanto dura a raiva, em segundos.
+@export var anger_seconds: float = 60.0
 
 
 static func load_default() -> NestConfig:

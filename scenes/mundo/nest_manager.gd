@@ -128,8 +128,30 @@ func remove(nest: Nest) -> void:
 	nest.queue_free()
 
 
-func _on_egg_taken(_player: Player, nest: Nest) -> void:
+func _on_egg_taken(player: Player, nest: Nest) -> void:
+	var species_id := nest.species_id
+	var center := nest.global_position
 	remove(nest)
+	anger(species_id, center, player)
+
+
+## Só no host: os adultos da espécie perto do ninho, e o bando deles, se voltam contra o ladrão.
+func anger(species_id: StringName, center: Vector3, thief: Player) -> void:
+	var angry: Array[Dino] = []
+	for being: Node in get_tree().get_nodes_in_group(Dino.BEINGS_GROUP):
+		var dino := being as Dino
+		if dino != null and dino.species.id == species_id and dino.can_defend_egg() \
+				and dino.global_position.distance_to(center) <= config.anger_radius:
+			angry.append(dino)
+	for near: Dino in angry.duplicate():
+		if near.herd == null:
+			continue
+		for member in near.herd.get_members():
+			if not angry.has(member) and member.can_defend_egg() \
+					and member.global_position.distance_to(near.global_position) <= Herd.ALERT_RANGE:
+				angry.append(member)
+	for dino in angry:
+		dino.defend_egg(thief, center, config.anger_seconds)
 
 
 ## Um lugar livre ao lado da fêmea. Vetor não finito se não há.

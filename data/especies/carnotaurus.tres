@@ -65,6 +65,7 @@ ride_speed = 3.8
 egg_color = Color(0.72, 0.42, 0.28, 1)
 egg_heat_min = 0.0
 egg_heat_max = 3.5
+egg_guard_radius = 90.0
 alert_level = 2
 bag_capacity = 40.0
 bag_items = Array[ExtResource("1_item")]([ExtResource("1_meat"), ExtResource("5_hide")])

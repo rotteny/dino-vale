@@ -9,3 +9,5 @@ nest_seconds = 900.0
 check_seconds = 10.0
 foundation_clearance = 50.0
 mother_radius = 10.0
+anger_radius = 30.0
+anger_seconds = 60.0
