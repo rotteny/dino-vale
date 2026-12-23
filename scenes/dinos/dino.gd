@@ -357,6 +357,8 @@ var _animation: AnimationPlayer
 var _is_ceiling_blocked: bool = false
 var _wanted_action: String = "Idle"
 var _wanted_action_speed: float = 1.0
+## Se o corpo está saindo do lugar neste computador: Walk e Run só aparecem assim.
+var _gait := GaitDetector.new()
 var _strength: float = 0.0
 var _is_catching_up: bool = false
 ## O que o cavaleiro pediu neste passo.
@@ -500,6 +502,8 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# Antes de tudo: vale para o host e para os clientes, que medem o próprio movimento.
+	_update_gait(delta)
 	# No co-op, só quem hospeda a partida controla os dinos.
 	if not is_multiplayer_authority():
 		NetMotion.follow_position(self, net_position, delta)
@@ -2398,6 +2402,7 @@ func _setup_model() -> void:
 		_anim_eval_left = randf() * DinoLod.ANIM_EVAL_SECONDS
 	for action: String in ["Idle", "Walk", "Run"]:
 		_animation.get_animation(_get_clip(action)).loop_mode = Animation.LOOP_LINEAR
+	_still_the_legs(_animation.get_animation(_get_clip("Idle")))
 	_refresh_saddle()
 
 
@@ -2436,8 +2441,36 @@ func _play(action: String, speed_scale: float = 1.0) -> void:
 		speed_scale = 1.0
 	_action = action
 	_action_speed = speed_scale
+	_show_clip()
+
+
+## Toca a ação pedida, menos o passo de quem não saiu do lugar (parede, beira, outro corpo,
+## carga cheia). A ação sincronizada continua a pedida; cada computador filtra a sua.
+func _show_clip() -> void:
+	var action := get_action()
 	# O segundo valor é a mistura: 0.2 s de transição entre uma animação e outra.
-	_animation.play(_get_clip(action), 0.2, speed_scale)
+	_animation.play(_get_clip(action), 0.2, _action_speed if action == _action else 1.0)
+
+
+func _update_gait(delta: float) -> void:
+	if _gait.tick(global_position, delta) and _is_step(_action):
+		_show_clip()
+
+
+func _is_step(action: String) -> bool:
+	return action == "Walk" or action == "Run"
+
+
+## O Idle dos modelos balança o corpo e mexe as pernas, e parado o dino não move as pernas
+## (pedido do autor): o corpo e as pernas ficam na pose do primeiro quadro; cauda, pescoço e
+## cabeça continuam. A animação é do modelo, compartilhada, então vale para a espécie toda.
+func _still_the_legs(clip: Animation) -> void:
+	for track in clip.get_track_count():
+		var bone := String(clip.track_get_path(track).get_concatenated_subnames())
+		if bone != "Body" and not bone.contains("Leg") and not bone.contains("Foot"):
+			continue
+		for key in range(clip.track_get_key_count(track) - 1, 0, -1):
+			clip.track_remove_key(track, key)
 
 
 func _get_clip(action: String) -> StringName:
@@ -2446,9 +2479,10 @@ func _get_clip(action: String) -> StringName:
 	return species.animation_prefix + action
 
 
-## A ação da animação de agora (Idle, Walk, Run...), que chega igual em todo computador.
+## A ação da animação de agora (Idle, Walk, Run...): a que chegou de quem hospeda, com o
+## passo trocado por Idle se o corpo não anda neste computador.
 func get_action() -> String:
-	return _action
+	return "Idle" if _is_step(_action) and not _gait.is_moving else _action
 
 
 ## Em todos os computadores: ao armar o golpe de cauda, acende o aviso no chão.
@@ -2472,7 +2506,7 @@ func _on_state_received() -> void:
 	if _shown_action != _action or not is_equal_approx(_shown_speed, _action_speed):
 		_shown_action = _action
 		_shown_speed = _action_speed
-		_animation.play(_get_clip(_action), 0.2, _action_speed)
+		_show_clip()
 	health.notify_changed()
 	stamina.notify_changed()
 	taming.changed.emit()

@@ -648,3 +648,13 @@ Perguntas da spec `docs/specs/ferramentas-durabilidade.md`: **decidido pelo Clau
 - **B fora dos menus** continua sendo montaria e cancelar construção: a pausa só fecha com ele (quem abre é o Esc) e o mouse só é solto pelo Esc.
 - **B num menu** fecha a tela e o toque é consumido; montaria e pulo já paravam com menu aberto.
 - **Em aberto:** não há botão de controle para abrir a pausa.
+
+## 2026-12-23: parado o dino não move as pernas (bloco 153)
+
+Pedido do autor: "dinos parados ficam com animação de caminhando. Só move as pernas para andar. Parado o dino só se coça."
+
+- **Causas:** (1) o `Idle` dos modelos balança o corpo e mexe as pernas (no Triceratops, uma traseira sai uns 30 cm do lugar); (2) `Walk`/`Run` era a ação pedida, e continuava tocando com o corpo barrado (parede, beira, outro corpo, carga cheia).
+- **Andar é medido pela posição** (`GaitDetector`, janela de 0,2 s, começa a 0,3 m/s e para abaixo de 0,15 m/s). Cada computador mede o seu, então vale para host e clientes sem mudar o protocolo de rede. A ação sincronizada continua a pedida; só a animação mostrada vira `Idle`.
+- **`Idle` sem pernas:** ao montar o modelo, as faixas do corpo (`Body`) e das pernas e pés ficam na pose do primeiro quadro. Cauda, pescoço e cabeça continuam. Feito por código, sem mexer nos modelos.
+- **Coçar:** nenhum modelo tem essa animação (há só `Idle`, `Walk`, `Run`, `Attack`, `Death` e `Jump`). Fica para quando a arte fizer uma.
+- **Ataque, morte e a mordida da colheita** continuam com as próprias animações.
