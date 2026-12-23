@@ -612,7 +612,11 @@ func destroy_structure(broken: Structure) -> int:
 		var dependents := StructureRules.get_dependents(get_tree(), piece)
 		if piece.is_walkable():
 			break_items_on(piece)
-		_show_break.rpc(piece.global_position + Vector3.UP * 0.5)
+		var at := piece.global_position + Vector3.UP * 0.5
+		_show_break.rpc(at)
+		# Numa queda em cadeia bastam os primeiros: dezenas de estrondos juntos viram ruído.
+		if fallen < HitEffects.MAX_BREAK_SOUNDS:
+			HitEffects.report_break(get_tree(), at, piece.tier)
 		piece.release()
 		fallen += 1
 		pending.append_array(dependents)

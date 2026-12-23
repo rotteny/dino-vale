@@ -124,7 +124,8 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 
 - **Flecha e ferramenta em construção:** jogador não fere peça.
 - **Escada e teto** não são golpeados.
-- **Som próprio** de madeira/pedra quebrando; o aviso de base atacada não diz onde nem qual peça.
+- ~~**Som próprio** de madeira/pedra quebrando.~~ Feito no bloco 138 (palha, madeira e pedra; falta o autor ouvir e ajustar). Continuam sem som próprio o móvel que quebra junto com o piso e o desmonte pelo jogador.
+- O aviso de base atacada não diz onde nem qual peça.
 - **Reparo (bloco 112):** não há reparo por dino nem em área. ~~Melhorar o material durante o combate devolve a vida cheia (contorna os 10 s).~~ Feito no bloco 116.
 - ~~**Cobertura (bloco 112):** coletar, esfolar carcaça e coleta do dino ainda alcançam através de parede. O dino que não fere a peça continua tentando golpear o alvo coberto, sem contornar.~~ Feito no bloco 116.
 - ~~**Cobertura (bloco 116):** a colheita autônoma do Parasaurolophus e pegar item solto no chão ainda não olham a parede.~~ Feito no bloco 120.
