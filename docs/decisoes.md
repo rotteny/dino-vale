@@ -506,3 +506,13 @@ Pedido do autor. `strike_power_scale` 0,54 > 0,675 (golpe de nível 1: 21,6 > 27
 **Alvo coberto:** com o alvo perto e atrás de peça que o dino não fere (pedra contra quem não é Rex, metal, ou dino domado contra qualquer peça), depois de **8 s** sem acertar ele desiste: dá tempo de contornar uma parede curta sem deixar o bicho preso para sempre. A conta zera se o golpe acerta ou se o caminho fica livre por 3 s. Caçador selvagem descansa da caçada (`hunt_rest`), pacífico se acalma, domado volta à ordem. Por 30 s não escolhe o mesmo alvo (nem como defensor) enquanto ele seguir coberto; se sair da cobertura, volta a valer. Só em quem hospeda.
 
 **Melhoria:** peça que levou dano de dino há menos de 10 s não aceita material melhor (`NOTICE_UPGRADE_COMBAT`, nada é cobrado). Escolhido o mesmo bloqueio do reparo, e não manter a fração de vida, porque a regra e o relógio (`Structure.is_under_attack`) já existiam. Desmontar e instalar outra durante o combate segue permitido (gasta um kit e devolve só 40%).
+
+## 2026-12-22: Citipati (bloco 124)
+
+**Modelo:** gerado por `tools/dinos/build_citipati.gd` a partir do `velociraptor.fbx` já creditado, como o Anky sai do Stego, e não o Velociraptor só tingido que a spec previa como provisório. **Motivo:** reaproveita esqueleto e animações e já entrega o bicho reconhecível (bico, crista, penas). As articulações do pescoço, da cabeça e da cauda mudam de lugar, então pele, ossos e chaves de posição são corrigidos juntos.
+
+**Porte:** 1,7 m de altura e 2,4 m de corpo (a spec diz 2,6). **Motivo:** é o que o modelo mede; continua abaixo de 3 m, sem sela.
+
+**Ritmos não dados na spec:** Vida 0,016/nível e 0,043/ponto, Força 0,04/ponto. **Motivo:** cada espécie tem os seus, abaixo da referência por ser um bicho de cuidado, não de luta. Alerta leve (nível 1), como os outros herbívoros.
+
+**Sem trabalho nem coleta:** a função dele é chocar ovos, que entra no bloco 125.
