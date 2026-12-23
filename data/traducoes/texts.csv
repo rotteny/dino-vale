@@ -367,6 +367,9 @@ PROMPT_CARCASS_LOOT,[E] Recolher o que sobrou de {dino},[E] Collect what is left
 PROMPT_CARCASS_HIDE_AXE,Couro: só com o machado na mão,Hide: only with the axe in hand
 CARCASS_SADDLE,sela,saddle
 LOG_CARCASS_ROTTEN,A carcaça apodreceu,The carcass has rotted
+LOG_EGG_LAID_COLD,Seu {name} botou um ovo. Pegue com [E] e ponha perto de uma fogueira.,Your {name} laid an egg. Pick it up with [E] and put it by a campfire.
+LOG_EGG_LAID_WARM,Seu {name} botou um ovo perto do calor. Ele está chocando.,Your {name} laid an egg near the heat. It is incubating.
+LOG_EGG_LAID_HOT,Seu {name} botou um ovo perto demais do fogo. Pegue com [E] e afaste um pouco.,Your {name} laid an egg too close to the fire. Pick it up with [E] and move it back a little.
 INV_TARGET_CARCASSES,carcaça,carcass
 UI_DINO_TRAINING,Treino {done}/{max},Training {done}/{max}
 UI_DINO_TRAINING_XP,{xp}/{need} XP,{xp}/{need} XP

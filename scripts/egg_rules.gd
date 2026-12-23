@@ -35,6 +35,17 @@ static func temperature_at(species: DinoSpecies, distance: float) -> Temperature
 	return Temperature.IDEAL
 
 
+## Linha do registro para o dono quando a fêmea domada bota, conforme o calor onde o ovo caiu.
+static func laid_log_key(temperature: Temperature) -> String:
+	match temperature:
+		Temperature.IDEAL:
+			return "LOG_EGG_LAID_WARM"
+		Temperature.HOT:
+			return "LOG_EGG_LAID_HOT"
+		_:
+			return "LOG_EGG_LAID_COLD"
+
+
 ## Estado de um ovo vindo de fora (save, pacote): cada campo conferido e limitado.
 ## Devolve vazio se não é um ovo de uma espécie que existe.
 static func sanitize(raw: Variant) -> Dictionary:

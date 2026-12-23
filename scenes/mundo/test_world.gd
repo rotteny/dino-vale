@@ -537,7 +537,7 @@ func _show_break(at: Vector3) -> void:
 ## Só quem hospeda: uma fêmea que botou um ovo cria o ovo no mundo.
 func _watch_dino(dino: Dino) -> void:
 	dino.wild_place_vacated.connect(_on_wild_place_vacated)
-	dino.breeding.egg_laid.connect(_on_egg_laid)
+	dino.breeding.egg_laid.connect(_on_dino_laid_egg.bind(dino))
 	dino.taming.tamed.connect(_on_dino_tamed.bind(dino))
 
 
@@ -560,6 +560,18 @@ func _on_dino_tamed(dino: Dino) -> void:
 ## Um ovo novo no mundo: botado por uma fêmea ou colocado por um jogador.
 func _on_egg_laid(egg: Dictionary) -> void:
 	_egg_spawner.spawn(_secrets.hide(egg))
+
+
+## A fêmea domada botou: o ovo nasce no mundo e só o dono é avisado, no registro, de como
+## está o calor onde ele caiu. Só a postura passa aqui (ovo posto por jogador ou restaurado
+## do save não avisa). Dono fora da partida: nada a avisar.
+func _on_dino_laid_egg(egg: Dictionary, dino: Dino) -> void:
+	var node := _egg_spawner.spawn(_secrets.hide(egg)) as FertileEgg
+	var owner_player := dino.taming.get_tamer()
+	if node == null or owner_player == null:
+		return
+	var key := EggRules.laid_log_key(node.read_temperature())
+	owner_player.send_activity(&"warn", key, dino.species.name_key)
 
 
 ## O ovo chocou: o filhote nasce no lugar dele, já domado.
