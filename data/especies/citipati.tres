@@ -23,6 +23,7 @@ name_key = "SPECIES_CITIPATI"
 model = ExtResource("3_model")
 model_scale = 0.225
 animation_prefix = "Armature|Velociraptor_"
+scratches_with_foot = true
 body_height = 1.7
 body_radius = 0.42
 body_length = 2.4

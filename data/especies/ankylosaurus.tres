@@ -29,6 +29,7 @@ name_key = "SPECIES_ANKYLOSAURUS"
 model = ExtResource("1_model")
 model_scale = 0.3
 animation_prefix = "Armature|Stegosaurus_"
+scratches_with_foot = true
 body_height = 2.2
 nameplate_offset = 2.9
 body_radius = 1.1

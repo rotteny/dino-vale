@@ -28,6 +28,7 @@ name_key = "SPECIES_TRICERATOPS"
 model = ExtResource("1_yq848")
 model_scale = 0.35
 animation_prefix = "Armature|Triceratops_"
+scratches_with_foot = true
 body_height = 3.1
 body_radius = 1.1
 body_length = 5.0

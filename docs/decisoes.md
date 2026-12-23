@@ -658,3 +658,12 @@ Pedido do autor: "dinos parados ficam com animação de caminhando. Só move as 
 - **`Idle` sem pernas:** ao montar o modelo, as faixas do corpo (`Body`) e das pernas e pés ficam na pose do primeiro quadro. Cauda, pescoço e cabeça continuam. Feito por código, sem mexer nos modelos.
 - **Coçar:** nenhum modelo tem essa animação (há só `Idle`, `Walk`, `Run`, `Attack`, `Death` e `Jump`). Fica para quando a arte fizer uma.
 - **Ataque, morte e a mordida da colheita** continuam com as próprias animações.
+
+## 2026-12-23: parado o dino se coça (bloco 156)
+
+- **Pedido do autor:** "Parado o dino só se coça." Nenhum modelo tem essa animação, então ela é montada por código (`ScratchClip`) a partir do `Idle` do próprio modelo, na primeira vez que alguém da espécie se coça. Sem asset novo.
+- **Dois jeitos**, pela ficha (`scratches_with_foot`). Com a pata de trás direita (cinemática inversa de dois ossos): Stegosaurus, Triceratops e Ankylosaurus levam ao flanco; Compsognathus, Deinonychus e Citipati baixam a cabeça e levam à cabeça. Esfregando pescoço e cabeça para o flanco: Brontosaurus, T-Rex, Carnotaurus e Parasaurolophus.
+- **Só a pata que coça sai do lugar:** corpo, raiz e as outras pernas ficam na pose do `Idle`.
+- **Quando:** a cada 8 a 20 s, por 2 s, parado em nada, ficar, seguir, montado parado ou no posto. Não coça andando, atacando, comendo, caçando, cruzando, nocauteado, dormindo, morto, nem o Citipati que está chocando.
+- **Rede:** nada é sincronizado; cada computador sorteia as coçadas dos seus dinos (é só visual). O servidor dedicado não calcula.
+- **Desempenho:** nenhuma coçada começa com o dino em passo de animação reduzido (`DinoLod`).

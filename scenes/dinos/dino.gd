@@ -359,6 +359,8 @@ var _wanted_action: String = "Idle"
 var _wanted_action_speed: float = 1.0
 ## Se o corpo está saindo do lugar neste computador: Walk e Run só aparecem assim.
 var _gait := GaitDetector.new()
+## A coçada de quem está parado (só onde há tela).
+var _scratch: Scratching
 var _strength: float = 0.0
 var _is_catching_up: bool = false
 ## O que o cavaleiro pediu neste passo.
@@ -496,6 +498,8 @@ func _ready() -> void:
 ## Só o visual: a sela segue o corpo animado.
 func _process(delta: float) -> void:
 	_update_animation_lod(delta)
+	if _scratch != null and _scratch.tick(delta, _anim_step == 0.0):
+		_show_clip()
 	_update_saddle_pose()
 	if _voice != null:
 		_voice.tick(delta)
@@ -2399,6 +2403,7 @@ func _setup_model() -> void:
 		_keep_only_animation_timing()
 	else:
 		_lod_visual = true
+		_scratch = Scratching.new(self)
 		_anim_eval_left = randf() * DinoLod.ANIM_EVAL_SECONDS
 	for action: String in ["Idle", "Walk", "Run"]:
 		_animation.get_animation(_get_clip(action)).loop_mode = Animation.LOOP_LINEAR
@@ -2448,8 +2453,31 @@ func _play(action: String, speed_scale: float = 1.0) -> void:
 ## carga cheia). A ação sincronizada continua a pedida; cada computador filtra a sua.
 func _show_clip() -> void:
 	var action := get_action()
+	if _scratch != null and _scratch.is_active:
+		if _action == "Idle":
+			_animation.play(_get_scratch_clip(), 0.25)
+			return
+		_scratch.stop()
 	# O segundo valor é a mistura: 0.2 s de transição entre uma animação e outra.
 	_animation.play(_get_clip(action), 0.2, _action_speed if action == _action else 1.0)
+
+
+## A animação de se coçar, montada na primeira vez (ScratchClip) e guardada na biblioteca do
+## modelo, que os dinos da espécie compartilham. O nome leva o jeito de coçar porque duas
+## espécies podem usar o mesmo modelo.
+func _get_scratch_clip() -> StringName:
+	var suffix := Scratching.CLIP_SUFFIX + ("Foot" if species.scratches_with_foot else "Rub")
+	var clip_name := StringName(species.animation_prefix + suffix)
+	if not _animation.has_animation(clip_name):
+		var idle := _animation.get_animation(_get_clip("Idle"))
+		var clip := ScratchClip.build(idle, _skeleton, species.scratches_with_foot)
+		_animation.get_animation_library(&"").add_animation(clip_name, clip)
+	return clip_name
+
+
+## Parado de verdade: sem andar, sem passo pedido e fora de golpe.
+func is_standing_still() -> bool:
+	return _action == "Idle" and not _gait.is_moving
 
 
 func _update_gait(delta: float) -> void:

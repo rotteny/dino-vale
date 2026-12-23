@@ -15,6 +15,8 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 @export var model_scale: float = 1.0
 ## Começo do nome das animações no modelo. O resto é Idle, Walk, Run...
 @export var animation_prefix: String
+## Parado, coça com a pata de trás? Sem isto, esfrega a cabeça no flanco (ScratchClip).
+@export var scratches_with_foot: bool = false
 ## Cápsula de colisão deitada, em metros.
 @export var body_radius: float = 1.0
 @export var body_length: float = 4.0
