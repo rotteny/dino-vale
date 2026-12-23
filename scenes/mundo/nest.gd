@@ -53,6 +53,7 @@ func bind_mother(dino: Dino, radius: float) -> void:
 	mother = dino
 	dino.nest_spot = global_position
 	dino.nest_radius = radius
+	dino.settle_on_nest()
 	herd = dino.herd
 	if herd != null:
 		herd.nest_spot = global_position

@@ -594,3 +594,8 @@ Revisão dos blocos da noite.
 - **Fim da raiva:** 60 s, ladrão fora do raio de guarda ou morto. Outro agressor que tome a atenção do dino encerra a raiva e vale a briga comum. Espécie que foge ainda para de fugir quando despista o ladrão, como em qualquer fuga.
 - **Voz:** a espécie que foge grita ao começar a fugir, por qualquer motivo (antes só quem atacava soltava a ameaça), para o alerta do ninho ser ouvido sem mensagem nova pela rede.
 - **Tabela 3.1 da spec:** confirmada em simulação headless em chão plano: Anky, Stego, Trike e Nychus não alcançam dentro de 40 m (Nychus chega a 5,3 m); o Carno alcança a 63,7 m do ninho.
+
+## 2026-12-23: ajustes na junção dos ninhos (bloco 141)
+
+- **Mãe e o passeio antigo:** ao ganhar o ninho, a fêmea larga o passeio em curso, que podia levá-la para longe dele. Fugir (do Rex, por exemplo) e brigar continuam podendo afastá-la; depois ela volta andando. A regra de "até 10 m" vale para o passeio.
+- **Material pintado compartilhado:** a cor de mutação e da espécie usa uma cópia do material por cor, guardada para todos os dinos. A cópia por dino morria com o modelo e gerava `Parameter "material" is null` ao liberar mutantes. Com isso, o `--headless` também aplica a cor da espécie.

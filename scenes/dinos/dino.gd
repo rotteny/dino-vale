@@ -168,6 +168,9 @@ const GATHER_REPORT_RANGE: float = 40.0
 ## Limite do texto que vai pela rede (Player.log_activity corta em 60).
 const GATHER_ARG_MAX: int = 60
 
+## Materiais pintados (mutação e cor da espécie), por material do modelo e cor.
+static var _tinted_materials: Dictionary = {}
+
 @export var species: DinoSpecies
 ## Nível ao nascer no mundo. Com 0, é sorteado.
 @export_range(0, 30) var wild_level: int = 0
@@ -1431,6 +1434,12 @@ func _process_idle(delta: float) -> void:
 	if _state_time >= _idle_duration or is_left_behind:
 		_destination = _next_wander_point(leader)
 		_enter(State.WANDER)
+
+
+## O ninho acabou de ser dela: larga o passeio em curso, que pode ir para longe dele.
+func settle_on_nest() -> void:
+	if _state == State.WANDER and not taming.is_tamed():
+		_enter(State.IDLE)
 
 
 func _is_far_from_nest() -> bool:
@@ -2968,25 +2977,32 @@ func _refresh_growth_body() -> void:
 func _apply_mutation_tint() -> void:
 	if _model == null:
 		return
-	# O renderizador dummy do --headless reclama dos materiais por superfície quando o dino é
-	# liberado (já acontece com mutante). Sem janela não há o que ver: a cor da espécie fica de fora.
-	var species_tint := species.model_tint if DisplayServer.get_name() != "headless" else Color.WHITE
 	for node in _model.find_children("*", "MeshInstance3D", true, false):
 		var part := node as MeshInstance3D
 		if part.get_parent().name == DinoHorns.NODE_NAME:
 			continue
 		for surface in part.mesh.get_surface_count():
 			part.set_surface_override_material(surface, null)
-			if genes.mutated_attr < 0 and species_tint == Color.WHITE:
+			if genes.mutated_attr < 0 and species.model_tint == Color.WHITE:
 				continue
 			var base := part.get_active_material(surface) as BaseMaterial3D
 			if base == null:
 				continue
-			var tinted := base.duplicate() as BaseMaterial3D
-			tinted.albedo_color *= species_tint
+			var tint := species.model_tint
 			if genes.mutated_attr >= 0:
-				tinted.albedo_color *= MUTATION_TINTS[genes.mutated_attr]
-			part.set_surface_override_material(surface, tinted)
+				tint *= MUTATION_TINTS[genes.mutated_attr]
+			part.set_surface_override_material(surface, _get_tinted_material(base, tint))
+
+
+## Cópia de base na cor pedida, uma só para todos os dinos. Não pode morrer com o dino: liberar
+## um modelo que é o único dono do material da superfície gera "Parameter material is null".
+static func _get_tinted_material(base: BaseMaterial3D, tint: Color) -> BaseMaterial3D:
+	var key := [base, tint]
+	if not _tinted_materials.has(key):
+		var tinted := base.duplicate() as BaseMaterial3D
+		tinted.albedo_color *= tint
+		_tinted_materials[key] = tinted
+	return _tinted_materials[key]
 
 
 func get_food_fraction() -> float:
