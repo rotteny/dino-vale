@@ -533,3 +533,12 @@ Não existia vínculo no jogo (o ícone `vinculo` do cartão do dino é o do fil
 - **Tela do dino:** linha "Vínculo: nível (valor/100)" abaixo dos atributos.
 
 Ficou para depois: vínculo que cresce com a convivência e o 50 do choco do Citipati (bloco 125).
+## 2026-12-22: Citipati (bloco 124)
+
+**Modelo:** gerado por `tools/dinos/build_citipati.gd` a partir do `velociraptor.fbx` já creditado, como o Anky sai do Stego, e não o Velociraptor só tingido que a spec previa como provisório. **Motivo:** reaproveita esqueleto e animações e já entrega o bicho reconhecível (bico, crista, penas). As articulações do pescoço, da cabeça e da cauda mudam de lugar, então pele, ossos e chaves de posição são corrigidos juntos.
+
+**Porte:** 1,7 m de altura e 2,4 m de corpo (a spec diz 2,6). **Motivo:** é o que o modelo mede; continua abaixo de 3 m, sem sela.
+
+**Ritmos não dados na spec:** Vida 0,016/nível e 0,043/ponto, Força 0,04/ponto. **Motivo:** cada espécie tem os seus, abaixo da referência por ser um bicho de cuidado, não de luta. Alerta leve (nível 1), como os outros herbívoros.
+
+**Sem trabalho nem coleta:** a função dele é chocar ovos, que entra no bloco 125.

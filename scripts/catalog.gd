@@ -122,6 +122,7 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/saddle_ankylosaurus.tres",
 	"res://data/itens/saddle_ankylosaurus_2.tres",
 	"res://data/itens/saddle_ankylosaurus_3.tres",
+	"res://data/itens/egg_citipati.tres",
 ]
 ## Receitas feitas à mão. A posição na lista é o número que viaja pela rede no pedido.
 const RECIPE_PATHS: PackedStringArray = [
@@ -216,6 +217,7 @@ const SPECIES: Array[DinoSpecies] = [
 	preload("res://data/especies/tyrannosaurus.tres"),
 	preload("res://data/especies/brontosaurus.tres"),
 	preload("res://data/especies/ankylosaurus.tres"),
+	preload("res://data/especies/citipati.tres"),
 ]
 
 static var _items: Array[ItemData] = []

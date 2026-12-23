@@ -353,6 +353,10 @@ func _icon_egg_ankylosaurus() -> void:
 	_fertile_egg(&"ankylosaurus")
 
 
+func _icon_egg_citipati() -> void:
+	_fertile_egg(&"citipati")
+
+
 # --- Comida ---
 
 func _icon_red_berry() -> void:

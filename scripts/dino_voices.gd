@@ -231,6 +231,7 @@ static func _get_recipes() -> Dictionary:
 			&"tyrannosaurus": _tyrannosaurus(),
 			&"brontosaurus": _brontosaurus(),
 			&"ankylosaurus": _ankylosaurus(),
+			&"citipati": _citipati(),
 		}
 	return _recipes
 
@@ -241,6 +242,28 @@ static func _recipe(timbre: Dictionary, changes: Dictionary, variants: Array) ->
 	recipe.merge(changes, true)
 	recipe["variants"] = variants
 	return recipe
+
+
+# Citi: arrulho e grasnado de ave grande, mais grave que o Comp.
+static func _citipati() -> Dictionary:
+	var timbre := {
+		"formants": [Vector3(750.0, 260.0, 2.2), Vector3(1700.0, 500.0, 1.2)], "tilt": 1.5,
+		"noise": 0.05, "noise_freq": 1400.0, "rough_rate": 30.0, "rough_depth": 0.25, "jitter": 0.012,
+		"vibrato_rate": 11.0, "vibrato_depth": 0.03, "attack": 0.02, "release": 0.09, "peak": 0.45,
+	}
+	return {
+		IDLE: _recipe(timbre, {}, [
+			[[0.0, 0.18, 380.0, 520.0, 430.0, 0.8], [0.24, 0.28, 420.0, 560.0, 360.0, 1.0]],
+			[[0.0, 0.1, 500.0, 620.0, 540.0, 0.7], [0.16, 0.1, 520.0, 660.0, 560.0, 0.85],
+				[0.32, 0.22, 460.0, 580.0, 330.0, 1.0]],
+		]),
+		AGGRO: _recipe(timbre, {"rough_depth": 0.55, "noise": 0.2, "peak": 0.65}, [
+			[[0.0, 0.2, 520.0, 820.0, 600.0, 0.9], [0.27, 0.4, 600.0, 900.0, 420.0, 1.0]],
+		]),
+		HURT: _recipe(timbre, {"attack": 0.008, "jitter": 0.03, "peak": 0.65}, [
+			[[0.0, 0.32, 900.0, 1150.0, 480.0, 1.0]],
+		]),
+	}
 
 
 # Comp: chilreio agudo e curto, de ave pequena.
