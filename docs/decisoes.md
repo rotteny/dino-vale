@@ -726,7 +726,7 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Pendência do autor:** atualizar o GDD (https://claude.ai/artifact/V7ehRqt2WYfHMAEKar39Qy); a regra em `CLAUDE.md` já foi atualizada.
 - **Papel:** a galinha do jogo. É quem trabalha no galinheiro e põe os ovos úteis na doma; fonte inicial de carne e couro.
 - **Revisa 2026-12-20:** o "Ninhal" volta a ser Galinheiro e o Compsognathus deixa de trabalhar nele; `compy_egg` passa a `egg_dodo`.
-- **Comp (decidido pela `SHIRO`; o autor pode rever):** a função principal passa a ser achar mel, quando o mel existir.
+- **Comp (decidido pelo autor em 2026-12-23, substitui a proposta do mel):** a função principal do Comp é ser o mini predador do início. Sozinho ele só observa; em bando de 2 ou mais ataca. É fraco e dá dano mínimo, mas um bando pode matar um jogador fraco. Morto, é uma pequena fonte de carne e couro.
 - **Originalidade:** o animal é livre; nada é copiado de outros jogos que o usam. Regras e números em `docs/specs/dodo.md`.
 
 ## 2026-12-23: modelo do dodô feito por código (bloco 160a)
