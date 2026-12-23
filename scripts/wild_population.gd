@@ -266,6 +266,11 @@ func _complete_herd(tree: SceneTree, herd: Herd) -> void:
 		_spawn_member(herd, zone.get_spawn(herd.species_id), spots[index], sex)
 
 
+## Bando fora de zona (mundo de teste).
+func create_loose_herd(species_id: StringName) -> Herd:
+	return _create_herd(species_id, null)
+
+
 func _create_herd(species_id: StringName, zone: ZoneData, id: int = 0) -> Herd:
 	var herd := Herd.new()
 	herd.id = id if id > 0 else _next_herd_id

@@ -278,6 +278,9 @@ var net_growth: int:
 
 ## Bando do selvagem (só no host). Null: sozinho (domado, nascido de ovo, criado fora da população).
 var herd: Herd
+## Só no host: o ninho desta fêmea (INF = não tem) e até onde ela se afasta dele.
+var nest_spot: Vector3 = Vector3.INF
+var nest_radius: float = 0.0
 
 var _state: State = State.IDLE
 ## Última ordem do dono, para voltar a ela depois de uma luta.
@@ -1406,9 +1409,16 @@ func _process_idle(delta: float) -> void:
 	# Fora do território ou perto demais de uma base: não espera o fim do descanso.
 	if _state_time > 0.5 and (_is_out_of_territory() or _is_crowding_base(delta)):
 		is_left_behind = true
+	# A mãe que ficou longe do ninho volta logo.
+	if _state_time > 0.5 and _is_far_from_nest():
+		is_left_behind = true
 	if _state_time >= _idle_duration or is_left_behind:
 		_destination = _next_wander_point(leader)
 		_enter(State.WANDER)
+
+
+func _is_far_from_nest() -> bool:
+	return nest_spot.is_finite() and not taming.is_tamed() and _flat(global_position - nest_spot).length() > nest_radius
 
 
 ## Na pausa do passeio, vira devagar para olhar em volta.
@@ -1424,7 +1434,8 @@ func _look_around(delta: float) -> void:
 
 ## Quem guia este dino. Null se ele anda sozinho ou é o próprio líder.
 func _get_herd_leader() -> Dino:
-	if herd == null or taming.is_tamed():
+	# A mãe com ninho não segue o líder.
+	if herd == null or taming.is_tamed() or nest_spot.is_finite():
 		return null
 	var leader := herd.get_leader()
 	return null if leader == self else leader
@@ -1445,6 +1456,13 @@ func _next_wander_point(leader: Dino) -> Vector3:
 		anchor = leader._destination if leader.get_state() == State.WANDER else leader.global_position
 		nearest = species.body_length * 0.9
 		farthest = _get_herd_spread()
+	if not taming.is_tamed():
+		if nest_spot.is_finite():
+			anchor = nest_spot
+			nearest = 1.5
+			farthest = nest_radius
+		elif leader == null and herd != null and herd.nest_spot.is_finite():
+			anchor = herd.nest_spot
 	var offset := Vector2.from_angle(randf() * TAU) * randf_range(nearest, farthest)
 	return _limit_wander_point(anchor + Vector3(offset.x, 0.0, offset.y))
 

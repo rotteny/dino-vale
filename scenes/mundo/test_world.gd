@@ -38,6 +38,8 @@ var _chat: ChatRelay
 var _ready_peers: ReadyPeers
 var _garden: GardenManager
 var _dung: DungManager
+## Ninhos selvagens (a lógica é só do host).
+var nests: NestManager
 ## Morte, sacolinha de pertences e renascimento (só quem hospeda decide).
 var _deaths: DeathManager
 ## Relógio global de estrago (carne apodrece). Só anda no host.
@@ -93,6 +95,8 @@ func _enter_tree() -> void:
 	_dung.pickups = $Pickups
 	_dung.spawn_pickup = spawn_pickup
 	add_child(_dung)
+	nests = NestManager.new()
+	add_child(nests)
 	$PlayerSpawner.spawn_function = _create_player
 	$DinoSpawner.spawn_function = _create_dino
 	$PickupSpawner.spawn_function = _create_pickup
@@ -203,6 +207,7 @@ func _ready() -> void:
 			_on_connected_to_server()
 		return
 	population = WildPopulation.new(layout, spawn_dino_by_id, _players)
+	nests.prepare(layout)
 	var saved := SaveGame.read()
 	if saved.is_empty():
 		for data in _initial_dinos:
@@ -219,6 +224,7 @@ func _ready() -> void:
 		_add_player(1, Network.player_name, Network.player_gender)
 		if SaveGame.is_test_world and saved.is_empty():
 			TestDinos.spawn_around(self, _players.get_node("1") as Player)
+			nests.place_test_nest(self, population, _spawn_point.position)
 
 
 func _physics_process(delta: float) -> void:
@@ -767,6 +773,8 @@ func save_world() -> void:
 		"loot_bags": _deaths.get_save_data(),
 		"respawns": _get_respawn_saves(),
 		"herd_targets": population.herd_targets,
+		"nests": nests.get_save_data(),
+		"nest_cooldowns": nests.book.get_save_data(),
 		"spoil": _spoil_clock.get_save_data(),
 	})
 
@@ -812,6 +820,7 @@ func _load_world(saved: Dictionary) -> void:
 	_load_resources(saved.get("resources"))
 	_load_respawns(saved.get("respawns"))
 	population.load_herd_targets(saved.get("herd_targets"))
+	nests.load_save_data(saved.get("nests"), saved.get("nest_cooldowns"), $Dinos)
 	_spoil_clock.load_save_data(saved.get("spoil"))
 	for bush_name: String in saved["bushes"]:
 		var bush := $Bushes.get_node_or_null(bush_name) as Bush
@@ -825,7 +834,8 @@ func _load_world(saved: Dictionary) -> void:
 ## se move (o relevo novo começa além de onde os saves antigos construíram).
 func _lift_saved_positions(saved: Dictionary) -> void:
 	var players: Variant = saved.get("players")
-	var lists: Array = [saved.get("dinos"), saved.get("pickups"), saved.get("eggs"), saved.get("loot_bags")]
+	var lists: Array = [saved.get("dinos"), saved.get("pickups"), saved.get("eggs"), saved.get("loot_bags"),
+			saved.get("nests")]
 	if players is Dictionary:
 		lists.append((players as Dictionary).values())
 	for list: Variant in lists:

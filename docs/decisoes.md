@@ -542,3 +542,15 @@ Ficou para depois: vínculo que cresce com a convivência e o 50 do choco do Cit
 **Ritmos não dados na spec:** Vida 0,016/nível e 0,043/ponto, Força 0,04/ponto. **Motivo:** cada espécie tem os seus, abaixo da referência por ser um bicho de cuidado, não de luta. Alerta leve (nível 1), como os outros herbívoros.
 
 **Sem trabalho nem coleta:** a função dele é chocar ovos, que entra no bloco 125.
+
+## 2026-12-22: ninho selvagem (blocos 131 e 132)
+
+**Perguntas da spec do ovo selvagem** (decidido pelo Claude seguindo a recomendação da spec; o autor pode rever): Rex e Bronto sem ninho até a doma deles; sem macho, não há ninho (não existe ovo estéril); ovo esquecido no ninho some, sem filhote selvagem.
+
+- **Onde fica a lógica:** regras puras em `NestRules` e `NestBook` (limite e recarga), números em `data/mapa/ninhos.tres`, mundo no `NestManager`, criado por código no `test_world.gd` com o próprio `MultiplayerSpawner` (sem mexer na cena).
+- **Rede:** o spawn leva só nome, espécie e posição. Genes (com o potencial), tempo e mãe ficam no host.
+- **Zona da fêmea:** é a do bando dela. Selvagem de bando sem zona não bota.
+- **Save:** chaves novas `nests` (com a mãe pelo nome do nó) e `nest_cooldowns`. Save antigo não tem: nasce sem ninho e com esperas sorteadas de 0 a 1200 s.
+- **Passeio:** a mãe deixa de seguir o líder e anda a até 10 m do ninho; o líder do bando passeia em volta dele. Depois de uma briga ela volta andando.
+- **Visual:** palha, gravetos e um ovo só (é um ovo por ninho), por código (`NestMesh`). Sem placa: o ninho não é marcado na tela.
+- **Mundo de teste:** um casal de Triceratops 30 m à frente do ponto de início, com o ninho pronto; o bando não conta nos da zona, mas o ninho ocupa a vaga de Triceratops dela.
