@@ -648,3 +648,12 @@ Perguntas da spec `docs/specs/ferramentas-durabilidade.md`: **decidido pelo Clau
 - **B fora dos menus** continua sendo montaria e cancelar construção: a pausa só fecha com ele (quem abre é o Esc) e o mouse só é solto pelo Esc.
 - **B num menu** fecha a tela e o toque é consumido; montaria e pulo já paravam com menu aberto.
 - **Em aberto:** não há botão de controle para abrir a pausa.
+
+## 2026-12-23: dodô no jogo, exceção à regra dos pré-históricos (bloco 160, decisão do autor)
+
+- **Exceção:** o dodô entra, mesmo extinto só em 1681. A regra passa a aceitar animais extintos que existiram de verdade, mesmo recentes. Continuam proibidos os fictícios e os monstruosos.
+- **Pendência do autor:** atualizar o GDD (https://claude.ai/artifact/V7ehRqt2WYfHMAEKar39Qy) e a regra em `CLAUDE.md`.
+- **Papel:** a galinha do jogo. É quem trabalha no galinheiro e põe os ovos úteis na doma; fonte inicial de carne e couro.
+- **Revisa 2026-12-20:** o "Ninhal" volta a ser Galinheiro e o Compsognathus deixa de trabalhar nele; `compy_egg` passa a `egg_dodo`.
+- **Comp (decidido pela `SHIRO`; o autor pode rever):** a função principal passa a ser achar mel, quando o mel existir.
+- **Originalidade:** o animal é livre; nada é copiado de outros jogos que o usam. Regras e números em `docs/specs/dodo.md`.
