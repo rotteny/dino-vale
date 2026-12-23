@@ -93,6 +93,9 @@ func _request_dismantle(piece_path: NodePath, expected_tier: int = -1) -> void:
 	if expected_tier >= 0 and piece.tier != expected_tier:
 		_report.rpc_id(get_multiplayer_authority(), "NOTICE_STRUCT_CHANGED")
 		return
+	if piece.is_under_attack():
+		_report.rpc_id(get_multiplayer_authority(), "NOTICE_DISMANTLE_COMBAT")
+		return
 	# Vida cheia devolve o kit; peça ferida, 40% dos ingredientes (a mesma conta da melhoria).
 	var refund := piece.get_refund()
 	if refund.is_empty():

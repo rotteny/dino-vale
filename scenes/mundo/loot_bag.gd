@@ -76,6 +76,11 @@ func get_prompt() -> String:
 	return tr("PROMPT_LOOT_BAG").format({"name": owner_name})
 
 
+## Solto no chão: não se pega através de parede.
+func is_gathering() -> bool:
+	return true
+
+
 ## Só quem hospeda chega aqui (o Interactor confere distância e que o jogador está vivo).
 func interact(player: Player) -> void:
 	if not multiplayer.is_server() or is_queued_for_deletion() or LootRules.is_empty(_pack):

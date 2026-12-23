@@ -18,7 +18,7 @@ func interact(_player: Player) -> void:
 	pass
 
 
-## Verdadeiro se o [E] deste alvo é coleta (recurso ou corpo): não se faz através de parede.
+## Verdadeiro se o [E] deste alvo é coleta (recurso, corpo ou item no chão): não se faz através de parede.
 func is_gathering() -> bool:
 	return false
 

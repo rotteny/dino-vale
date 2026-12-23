@@ -170,6 +170,10 @@ func _update_go(delta: float) -> void:
 		return
 	var distance := _flat_distance(target.global_position)
 	if distance <= PICK_REACH:
+		# Perto, mas do outro lado de uma parede: desiste deste arbusto por um tempo.
+		if StructureDamage.is_covered(dino, target):
+			_give_up_target()
+			return
 		phase = Phase.PICK
 		_pick_left = PICK_SECONDS
 		return
@@ -190,7 +194,10 @@ func _update_pick(delta: float) -> void:
 	if _pick_left > 0.0:
 		return
 	_pick_left = PICK_SECONDS
-	if not _pick_one():
+	# A parede pode ter subido no meio da colheita.
+	if StructureDamage.is_covered(dino, target):
+		_give_up_target()
+	elif not _pick_one():
 		_next_target()
 
 

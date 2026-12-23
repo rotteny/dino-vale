@@ -91,7 +91,7 @@ func _find_nearest() -> Interactable:
 	return nearest
 
 
-## Coleta atrás de parede, porta ou portão fechado não se alcança.
+## Coleta (ou item no chão) atrás de parede, porta ou portão fechado não se alcança.
 func _is_covered(target: Interactable) -> bool:
 	return target.is_gathering() and StructureDamage.is_covered(player, target)
 

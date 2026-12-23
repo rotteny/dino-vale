@@ -33,6 +33,11 @@ func get_prompt() -> String:
 	return tr("PROMPT_PICK_UP").format({"item": tr(item.name_key), "amount": amount})
 
 
+## Solto no chão: não se pega através de parede.
+func is_gathering() -> bool:
+	return true
+
+
 func interact(player: Player) -> void:
 	# Só sai do chão o que coube no inventário.
 	amount -= player.inventory.add_item_aged(item, amount, age)
