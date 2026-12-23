@@ -94,7 +94,6 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 
 ## Criação: ficou para depois (parte 1 feita em 2026-12-20)
 
-- ~~**Carregar o ovo:** pegar e levar até a fogueira.~~ Feito (bloco 90). Falta: empurrar e levar até a chocadeira, e a ideia de que pegar o ovo irrita a mãe.
 - ~~**Citipati que choca os ovos:**~~ Feito (bloco 125, `docs/decisoes.md`). Falta a **chocadeira** (steampunk, gasta combustível, mais rápida; blocos 126 e 127, decidir depois de jogar o 125).
 - ~~**Carregar o ovo:** pegar e levar até a fogueira.~~ Feito (bloco 90). Falta: levar até a chocadeira. Empurrar o ovo ficou fora (`docs/specs/ovo-selvagem.md`, seção 5). Pegar ovo de ninho selvagem já irrita a mãe (bloco 134).
 - ~~**Temperatura por espécie:** faixa própria, com perda de integridade também no calor demais.~~ Feita (bloco 90; números em `docs/decisoes.md`).
