@@ -641,3 +641,10 @@ Perguntas da spec `docs/specs/ferramentas-durabilidade.md`: **decidido pelo Clau
 - **Galho é a madeira.** Não existe item de galho: desde 2026-12-20 `branch` e `wood` são um item só (`Catalog.LEGACY_ITEM_IDS`). Receitas que diziam "galhos" (a panela: 8 pedras e 6 galhos) pedem `wood`.
 - **Fontes atuais:** machado na árvore (`wood`, a cada 10 golpes), golpe de dino na árvore (`data/coleta/wood_tree.tres`), serraria e galhos soltos no chão.
 - **Decisão:** não criar o galho extra. Seria só mais `wood` no mesmo golpe (um bônus de rendimento, não um recurso novo) e mexeria na razão de 5x entre dino e humano.
+
+## 2026-12-23: A e B do controle nos menus (bloco 152)
+
+- **Por código:** `PadUiActions` (chamado no `_ready` do autoload `Network`) põe A em `ui_accept` e B em `ui_cancel`, sem duplicar. `project.godot` não foi tocado.
+- **B fora dos menus** continua sendo montaria e cancelar construção: a pausa só fecha com ele (quem abre é o Esc) e o mouse só é solto pelo Esc.
+- **B num menu** fecha a tela e o toque é consumido; montaria e pulo já paravam com menu aberto.
+- **Em aberto:** não há botão de controle para abrir a pausa.

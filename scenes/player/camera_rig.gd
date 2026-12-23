@@ -95,7 +95,8 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _cursor_free:
 		return
-	if event.is_action_pressed("ui_cancel"):
+	# O B do controle é a montaria: só o Esc solta o mouse.
+	if event.is_action_pressed("ui_cancel") and not event is InputEventJoypadButton:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseButton and event.is_pressed():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

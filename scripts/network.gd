@@ -33,6 +33,7 @@ var _has_read_command_line: bool = false
 
 
 func _ready() -> void:
+	PadUiActions.apply()
 	multiplayer.connected_to_server.connect(set_process.bind(false))
 	multiplayer.connection_failed.connect(leave.bind("NET_FAILED"))
 	multiplayer.server_disconnected.connect(leave.bind("NET_CLOSED"))

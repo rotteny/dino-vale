@@ -145,7 +145,6 @@ Níveis de 1 a 30, pontos sorteados, eficiência da doma, sexo e carnívoros que
 - **Energia a vapor da geladeira:** hoje a geladeira funciona sem combustível; quando o vapor entrar (gerador fixo na base), ela deve depender dele.
 - **Barra rápida com comida:** feito (junto da fome; conferido no bloco 117).
 - **Atribuir pelo controle:** feito (bloco 149): na mochila, LB/RB escolhem o espaço e X põe ou tira o item.
-- **A e B do controle nos menus:** `ui_accept` e `ui_cancel` não têm botão de controle no Input Map (achado no bloco 149): o controle anda pelo foco, mas A não aperta botão e B não fecha a mochila (fecha com Voltar/Select). Para corrigir, no editor: Projeto > Configurações > Mapa de Entrada > mostrar ações embutidas, e adicionar A em `ui_accept` e B em `ui_cancel` (conferir o pulo ao fechar).
 - **Therizinosaurus coletor de palha e fibra:** em escala (função principal única), junta palha e fibra dos arbustos e das árvores, como o Triceratops faz com a madeira.
 - **Construções de palha** (próximo bloco): paredes e telhados de palha para a era 1, usando a palha que agora existe no jogo.
 

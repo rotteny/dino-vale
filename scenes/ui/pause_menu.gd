@@ -45,9 +45,12 @@ func close() -> void:
 	closed.emit()
 
 
-## Só Esc chega aqui: o inventário e as opções já o consumiram em _input.
+## Só Esc e o B chegam aqui: o inventário e as opções já os consumiram em _input. O B só
+## fecha a pausa; com ela fechada ele é a montaria.
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel"):
+		return
+	if not visible and event is InputEventJoypadButton:
 		return
 	if visible:
 		close()
