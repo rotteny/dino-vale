@@ -656,17 +656,17 @@ Pedido: "A capacidade de carga dos dinos está muito baixa, principalmente os gr
 | Espécie | Antes (kg) | Depois (kg) | x humano | Por ponto de Carga | Papel |
 |---|---|---|---|---|---|
 | Comp | 3 | 6 | 0,1 | 3% | pequeno, um corpo pequeno e pouco mais |
-| Citipati | 8 | 20 | 0,3 | 3% | pequeno, choco |
-| Nychus | 10 | 24 | 0,4 | 2,5% | pequeno, caça |
-| Parasaur | 20 | 90 | 1,5 | 2% | vigia, montaria rápida, filhotes; não é carregador |
+| Citipati | 8 | 30 | 0,5 | 4% | pequeno, choco |
+| Nychus | 10 | 35 | 0,6 | 3,5% | pequeno, caça |
+| Parasaur | 20 | 300 | 5 | 4,5% | grande leve, montaria rápida |
 | Carnotaurus | 40 | 140 | 2,3 | 2% | caçador, não carregador (ajustado abaixo) |
 | Rex | sem carga | 450 | 7,5 | 4,2% | combate; leva o que caça, sem ser o carregador |
-| Stego | 80 | 700 | 11,7 | 6,2% | coleta de madeira |
+| Stego | 80 | 500 | 8,3 | 5,2% | coleta de madeira |
 | Trike | 70 | 550 | 9,2 | 5,5% | coleta de palha |
 | Anky | 100 | 600 | 10 | 5,8% | minério e pedra (itens pesados) |
 | Bronto | sem carga | 1200 | 20 | 6,5% | transporte gigante, o maior |
 
-- **Coleta:** a coleta de dino é pelo menos 5x a humana; antes a bolsa enchia em menos de 2 min (Stego e Anky). Agora aguenta muito mais (cerca de 12 min no Anky, mais no Stego).
+- **Coleta:** a coleta de dino é pelo menos 5x a humana; antes a bolsa enchia em menos de 2 min (Stego e Anky). Agora aguenta cerca de 12 min.
 - **Rex e Bronto:** ainda não são domáveis (decisão de 2026-12-21), então o número não tem efeito no jogo por enquanto. Falta definir `bag_items` de cada um no bloco da doma: sem isso a bolsa só aceita sementes.
 - **A conferir jogando:** se o peso 80%/100% ainda chega a importar para os grandes e se a coleta automática de frutas (para em metade da bolsa) não junta fruta demais e deixa estragar.
 
@@ -687,25 +687,3 @@ Pedido: "Carnotauro está com vida fraca, aumente uma estrela. Carga está como 
 - **Golpe:** 27 > 29,7 no nível 1 (DPS 32,6 > 35,9). O Rex segue com golpe 40 e vida 500, mas o número "Força" do Carno (44) agora é maior que o do Rex (40), porque o Carno tem `strike_power_scale` 0,675.
 - **Carga:** 140 kg cabem cerca de duas carcaças grandes de carne e couro.
 - **Medido (headless, `fight.gd`):** Carno contra 2 Trikes vence 16/16 (antes 8/16). Jogador de 100 de vida aguenta 4 golpes no nível 1 e 3 no nível 30, como antes. Rex contra Carno: Rex vence 12/12.
-
-## 2026-12-23: ajustes de Parasaur, Nychus, Trike, Stego e Citi (bloco 155, pedido do autor)
-
-Mesma leitura do Carnotauro: "uma estrela" virou uma mudança clara na base e no ganho por ponto da **espécie**. A tabela de carga acima já mostra os valores novos.
-
-| Espécie | Atributo | Base antes > depois | Por ponto antes > depois |
-|---|---|---|---|
-| Parasaur | Carga | 300 > 90 kg | 4,5% > 2% |
-| Nychus | Vida | 80 > 72 | 5% > 3,8% |
-| Nychus | Carga | 35 > 24 kg | 3,5% > 2,5% |
-| Trike | Vida | 260 > 300 | 6% > 7% |
-| Trike | Força | 25 > 23 | 5% > 4% |
-| Trike | Vigor | 200 > 185 | 10% > 8% |
-| Stego | Vida | 320 > 390 | 5,5% > 7,5% |
-| Stego | Carga | 500 > 700 kg | 5,2% > 6,2% |
-| Stego | Vigor | 160 > 145 | 10% > 8% |
-| Citi | Força | 7 > 5,5 | 4% > 2,5% |
-| Citi | Carga | 30 > 20 kg | 4% > 3% |
-
-- **Ordem da Vida:** Carno (290) < Trike (300) < Stego (390), abaixo do Rex (500) e do Bronto (900). Volta a valer a regra anterior de o Carno ficar abaixo dos dois.
-- **Coleta do Trike:** palha cai de 299,5 para 275,5 por minuto (razão 7,49 > 6,89 sobre o humano); montado, 7,25 > 6,67. Segue acima de 5x. Frutas não mudam.
-- **Lutas (headless):** Rex contra 3 Trikes vence 31/32 (antes 16/16); a derrota é no nível 1 com os Trikes batendo primeiro. Carno contra 2 Trikes segue vencendo 16/16, e contra 1 Stego segue vencendo.
