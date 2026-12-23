@@ -542,3 +542,7 @@ Ficou para depois: vínculo que cresce com a convivência e o 50 do choco do Cit
 **Ritmos não dados na spec:** Vida 0,016/nível e 0,043/ponto, Força 0,04/ponto. **Motivo:** cada espécie tem os seus, abaixo da referência por ser um bicho de cuidado, não de luta. Alerta leve (nível 1), como os outros herbívoros.
 
 **Sem trabalho nem coleta:** a função dele é chocar ovos, que entra no bloco 125.
+
+## 2026-12-22: aviso de postura da fêmea domada (bloco 135)
+
+Quando a fêmea domada bota, **só o dono** recebe uma linha no registro de atividades (`LOG_EGG_LAID_*`, canal `send_activity`, cor de aviso), nunca um aviso no meio da tela. O prefixo é `LOG_` e não `NOTICE_` porque o registro só aceita chaves `LOG_` (como em `LOG_CARCASS_ROTTEN`). A linha diz o calor onde o ovo caiu: frio (texto da spec, "ponha perto de uma fogueira"), ideal ("perto do calor, chocando") ou quente demais ("afaste um pouco"), porque perto do fogo demais o ovo também se perde. Sai uma vez, no instante da postura: o ovo que o jogador pega e põe de novo, o restaurado do save e o de ninho selvagem não avisam. Dono fora da partida não recebe e não há fila. O RPC é confiável, no nó do jogador, então não precisa de `ReadyPeers`. A fogueira apagar ou acender depois não gera novo aviso (a placa do ovo mostra a temperatura).
