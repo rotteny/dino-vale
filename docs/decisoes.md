@@ -608,3 +608,12 @@ Revisão dos blocos da noite.
 - **Parede:** cai 1,2 m à frente; com algo sólido no caminho, mais perto ou aos pés. Item coberto não pode ser pego (regra do bloco 120).
 - **Host:** o cliente só pede; o host confere dono, item e quantidade. No máximo 9999 unidades por sacolinha.
 - **Cantil:** a água é do jogador, não do cantil largado.
+
+## 2026-12-23: ferramentas, durabilidade, flechas e teste dos 5x (bloco 144)
+
+Perguntas da spec `docs/specs/ferramentas-durabilidade.md`: **decidido pelo Claude seguindo a recomendação da spec; o autor pode rever.**
+
+- **Sem durabilidade** (o plano B fica guardado na spec, seção 2.2). **Motivo:** o reparo seria sempre barato (tarefa, não escolha) e o desgaste cobraria de quem ainda não tem dino.
+- **Sem tier de ferramenta acima do ferro** nem menos Vigor por golpe. **Motivo:** o menor passo já derrubaria o sílex do Anky para menos de 5x.
+- **Sem flecha reforçada** (a de ferro já é ela) e sem recuperar flecha que acertou um dino.
+- **Teste dos 5x:** `tests/gather_ratio_check.gd` calcula dos `.tres`, do clipe de golpe do modelo e do tufo de grama, para toda espécie com coleta (nível 1, sem pausa): árvore, rocha, veio, palha e carcaça por minuto, solto e montado; arbusto e carcaça também pelo `yield_mult`. O humano é a melhor ferramenta existente, não só a de ferro, para uma ferramenta nova não passar despercebida. **Limite:** é conta, não simulação; se a regra de coleta mudar no código (`StrikeGatherer`, ciclo do golpe), o teste precisa mudar junto.
