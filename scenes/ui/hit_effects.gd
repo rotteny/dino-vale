@@ -15,6 +15,9 @@ const MAX_PER_SECOND: int = 60
 const MAX_NUMBERS: int = 24
 const MAX_SPLASHES: int = 16
 const MAX_SOUNDS: int = 8
+## Desabamentos tocam numa reserva à parte, para os golpes não os calarem, e alcançam melhor.
+const MAX_BREAK_SOUNDS: int = 3
+const BREAK_UNIT_SIZE: float = 14.0
 ## Volume cheio até perto e sem som depois de MAX_DISTANCE.
 const SOUND_UNIT_SIZE: float = 8.0
 
@@ -64,6 +67,7 @@ class Splash:
 var _numbers: Array[FloatingNumber] = []
 var _splashes: Array[Splash] = []
 var _sounds: Array[AudioStreamPlayer3D] = []
+var _break_sounds: Array[AudioStreamPlayer3D] = []
 var _leaves: Array[Splash] = []
 var _rng := RandomNumberGenerator.new()
 var _leaf_mesh: QuadMesh
@@ -88,15 +92,27 @@ static func report(amount: float, source: Node3D, point: Vector3, victim: Node3D
 	_send(victim.get_tree(), at, amount, kind, victim.get_instance_id(), [source, victim], sound)
 
 
-## Um dino golpeou uma construção: lascas e o som da pancada, sem sangue nem número. Só quem
+## Um dino golpeou uma construção: lascas e o som do material, sem sangue nem número. Só quem
 ## hospeda avisa.
-static func report_chips(dino: Dino, point: Vector3, amount: float, kind: int) -> void:
+static func report_chips(dino: Dino, point: Vector3, amount: float, tier: int) -> void:
 	if not dino.is_inside_tree() or not dino.multiplayer.is_server() or not point.is_finite():
 		return
-	var sound_kind := HitSounds.HIT if kind == DamageRules.Kind.CHIPS_STONE else HitSounds.TOOL
-	var sound := (HitSounds.KINDS.find(sound_kind) * HitSounds.SIZES.size()
-			+ HitSounds.SIZES.find(HitSounds.size_for_species(dino.species.id)))
-	_send(dino.get_tree(), point, amount, kind, dino.get_instance_id(), [], sound)
+	var sound := StructureSounds.get_hit_code(tier, HitSounds.size_for_species(dino.species.id))
+	_send(dino.get_tree(), point, amount, _chips_kind(tier), dino.get_instance_id(), [], sound)
+
+
+## Uma peça desabou: o som da quebra do material. Passa do teto por segundo, senão a queda
+## ficaria muda no meio de um ataque grande. Só quem hospeda avisa.
+static func report_break(tree: SceneTree, at: Vector3, tier: int) -> void:
+	var sound := StructureSounds.get_break_code(tier)
+	if sound < 0 or not tree.root.multiplayer.is_server() or not at.is_finite():
+		return
+	# O número só existe para o aviso ser aceito (DamageRules.is_valid): lasca não mostra número.
+	_send(tree, at, 1.0, _chips_kind(tier), 0, tree.get_nodes_in_group(Player.PLAYERS_GROUP), sound)
+
+
+static func _chips_kind(tier: int) -> int:
+	return DamageRules.Kind.CHIPS_STONE if tier >= StructureRules.TIER_STONE else DamageRules.Kind.CHIPS_WOOD
 
 
 ## Manda o efeito aos jogadores próximos; `own` são os que passam do teto por segundo.
@@ -163,7 +179,7 @@ func get_active_splashes() -> Array[CPUParticles3D]:
 
 func get_active_sounds() -> Array[AudioStreamPlayer3D]:
 	var active: Array[AudioStreamPlayer3D] = []
-	for player: AudioStreamPlayer3D in _sounds:
+	for player: AudioStreamPlayer3D in _sounds + _break_sounds:
 		if player.playing:
 			active.append(player)
 	return active
@@ -222,29 +238,36 @@ func tick(delta: float) -> void:
 
 
 ## Reserva fixa de tocadores; com todos ocupados, o golpe fica sem som.
+## `code` vem de get_sound_code (golpe em ser vivo) ou do StructureSounds (construção).
 func _play_sound(point: Vector3, code: int) -> void:
 	var sizes := HitSounds.SIZES.size()
-	if code < 0 or code >= HitSounds.KINDS.size() * sizes:
+	var on_structure := StructureSounds.is_code(code)
+	if not on_structure and (code < 0 or code >= HitSounds.KINDS.size() * sizes):
 		return
 	var camera := get_viewport().get_camera_3d()
 	if camera != null and camera.global_position.distance_to(point) > MAX_DISTANCE:
 		return
+	var breaking := StructureSounds.is_break_code(code)
+	var pool := _break_sounds if breaking else _sounds
 	var free: AudioStreamPlayer3D = null
-	for player: AudioStreamPlayer3D in _sounds:
+	for player: AudioStreamPlayer3D in pool:
 		if not player.playing:
 			free = player
 			break
 	if free == null:
-		if _sounds.size() >= MAX_SOUNDS:
+		if pool.size() >= (MAX_BREAK_SOUNDS if breaking else MAX_SOUNDS):
 			return
 		free = AudioStreamPlayer3D.new()
 		free.bus = UiSettings.BUS_SFX
-		free.unit_size = SOUND_UNIT_SIZE
+		free.unit_size = BREAK_UNIT_SIZE if breaking else SOUND_UNIT_SIZE
 		free.max_distance = MAX_DISTANCE
 		add_child(free)
-		_sounds.append(free)
-	@warning_ignore("integer_division")
-	free.stream = HitSounds.get_stream(HitSounds.KINDS[code / sizes], HitSounds.SIZES[code % sizes], _rng.randi())
+		pool.append(free)
+	if on_structure:
+		free.stream = StructureSounds.get_stream(code, _rng.randi())
+	else:
+		@warning_ignore("integer_division")
+		free.stream = HitSounds.get_stream(HitSounds.KINDS[code / sizes], HitSounds.SIZES[code % sizes], _rng.randi())
 	free.global_position = point
 	free.play()
 

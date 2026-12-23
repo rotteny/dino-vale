@@ -191,8 +191,7 @@ static func strike(dino: Dino, piece: Structure, point: Vector3) -> float:
 	var damage := get_damage(dino, piece.tier)
 	if damage <= 0.0 or not dino.multiplayer.is_server() or piece.health <= 0.0:
 		return 0.0
-	var kind := DamageRules.Kind.CHIPS_STONE if piece.tier >= StructureRules.TIER_STONE else DamageRules.Kind.CHIPS_WOOD
-	HitEffects.report_chips(dino, point, damage, kind)
+	HitEffects.report_chips(dino, point, damage, piece.tier)
 	piece.mark_damaged()
 	_warn_owner(piece)
 	piece.health = maxf(piece.health - damage, 0.0)
