@@ -356,8 +356,7 @@ PROMPT_ALERTS,"Alerta (modo vigilante): avisa de animais selvagens a até {m} m"
 UI_DINO_COL_ATTRIBUTE,Atributo,Attribute
 UI_DINO_COL_VALUE,Valor,Value
 UI_DINO_POINTS,Pontos,Points
-UI_DINO_COL_QUALITY,Qualidade,Quality
-UI_DINO_QUALITY_HINT,A qualidade aparece a partir do nível {level},Quality shows from level {level}
+UI_DINO_COL_QUALITY,Espécie,Species
 UI_QUALITY_1,Fraco,Weak
 UI_QUALITY_2,Regular,Fair
 UI_QUALITY_3,Bom,Good

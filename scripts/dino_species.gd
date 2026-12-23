@@ -53,6 +53,15 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 @export var walk_speed: float = 1.5
 @export var run_speed: float = 6.0
 
+@export_group("Estrelas")
+## Perfil da espécie por atributo (1 = fraco, 5 = excepcional), mostrado no painel do dino.
+## Escolhido à mão: não muda conta nenhuma. Ao mexer nos atributos, confira aqui.
+@export_range(1, 5) var health_stars: int = 3
+@export_range(1, 5) var stamina_stars: int = 3
+@export_range(1, 5) var strength_stars: int = 3
+@export_range(1, 5) var carry_stars: int = 3
+@export_range(1, 5) var aptitude_stars: int = 3
+
 @export_group("Comportamento")
 ## Com o torpor a partir desta fração, quase apagando, ele foge em vez de
 ## revidar. Pouca vida não faz um dino fugir.
