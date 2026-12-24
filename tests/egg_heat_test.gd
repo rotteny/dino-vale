@@ -200,11 +200,11 @@ func _test_grace() -> void:
 
 
 func _test_texts() -> void:
-	var rex := ItemText._describe_egg(Catalog.find_egg_item(&"tyrannosaurus"), null)
-	var dodo := ItemText._describe_egg(Catalog.find_egg_item(&"dodo"), null)
-	_check(rex.contains("170") and rex.contains("230") and rex.contains(tr("INV_EGG_NEEDS_MORE_HEAT")),
+	var rex := ItemText._describe_egg(Catalog.find_egg_item(&"tyrannosaurus"))
+	var dodo := ItemText._describe_egg(Catalog.find_egg_item(&"dodo"))
+	_check(rex.contains(tr("INV_EFFECT_EGG")) and rex.contains(tr("INV_EGG_NEEDS_MORE_HEAT")),
 			"texto do Rex: %s" % rex)
-	_check(dodo.contains("30") and not dodo.contains(tr("INV_EGG_NEEDS_MORE_HEAT")), "texto do dodô")
+	_check(dodo.contains(tr("INV_EFFECT_EGG")) and not dodo.contains(tr("INV_EGG_NEEDS_MORE_HEAT")), "texto do dodô")
 	_check(tr("LOG_EGG_HEAT_CHANGED") != "LOG_EGG_HEAT_CHANGED", "aviso da migração traduzido")
 
 

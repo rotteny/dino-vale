@@ -49,6 +49,8 @@ var _detail_name: Label
 var _detail_info: Label
 var _detail_weight: Label
 var _detail_effect: Label
+## Choco e tempo de cada ovo fértil (bloco 203); só do lado do jogador.
+var _egg_info := EggItemInfo.new()
 var _buttons: HBoxContainer
 var _one_button: Button
 var _half_button: Button
@@ -350,6 +352,7 @@ func _update_detail() -> void:
 	var from_target := _selected_side != Column.YOU
 	_buttons.visible = _selected != null and not _chooser.visible and _is_movable
 	_detail_icon.set_item(_selected)
+	_egg_info.show_item(_selected if not from_target else null, _inventory if _selected != null else null)
 	if _selected == null:
 		_detail_name.text = tr("BAG_DETAIL_EMPTY")
 		_detail_info.text = ""
@@ -486,6 +489,7 @@ func _build_detail() -> void:
 	_detail_effect = _make_label(texts, 12)
 	_detail_effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail_effect.max_lines_visible = 3
+	_detail_effect.add_sibling(_egg_info)
 	_buttons = HBoxContainer.new()
 	texts.add_child(_buttons)
 	_one_button = _make_button(_buttons, _move_selected.bind(&"one"))

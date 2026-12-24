@@ -40,7 +40,7 @@ static func describe(item: ItemData, inventory: Inventory, equipment: Equipment)
 		})
 	match item.get_kind():
 		ItemData.Kind.EGG:
-			return _describe_egg(item, inventory)
+			return _describe_egg(item)
 		ItemData.Kind.BUILDING:
 			return _t("INV_EFFECT_KIT")
 		ItemData.Kind.TOOL:
@@ -98,24 +98,13 @@ static func _describe_player_food(item: ItemData) -> String:
 	return "; ".join(parts)
 
 
-## A faixa de calor da espécie e o estado de cada ovo carregado dela.
-static func _describe_egg(item: ItemData, inventory: Inventory) -> String:
-	var species := Catalog.get_species(item.egg_species)
-	var lines: PackedStringArray = [_t("INV_EFFECT_EGG").format({
-		"min": "%.0f" % species.egg_heat_min, "max": "%.0f" % species.egg_heat_max,
-	})]
+## Como o ovo choca. A faixa e o estado de cada um são barrinhas (EggItemInfo).
+static func _describe_egg(item: ItemData) -> String:
+	var text := _t("INV_EFFECT_EGG")
 	# Uma fogueira dá no máximo 100: acima disso é preciso somar fontes.
-	if species.egg_heat_min > ONE_CAMPFIRE_HEAT:
-		lines.append(_t("INV_EGG_NEEDS_MORE_HEAT"))
-	if inventory != null:
-		for egg in inventory.get_eggs():
-			if StringName(egg["species"]) == item.egg_species:
-				lines.append(_t("INV_EGG_STATE").format({
-					"percent": roundi(float(egg["incubation"]) / EggRules.HATCH_SECONDS * 100.0),
-					"integrity": roundi(float(egg["integrity"])),
-				}))
-	# Muitos ovos não podem estourar o painel: mostra os primeiros (são os que saem antes).
-	return "\n".join(lines.slice(0, 5))
+	if Catalog.get_species(item.egg_species).egg_heat_min > ONE_CAMPFIRE_HEAT:
+		text += "\n" + _t("INV_EGG_NEEDS_MORE_HEAT")
+	return text
 
 
 ## Efeito da roupa ou do escudo, com a mudança de proteção ao selecionar uma peça que não está vestida.

@@ -1011,3 +1011,16 @@ Spec: `docs/specs/therizino.md`, bloco T1.
 - **Não verificado em jogo:** se o bramido de 2 s basta, a pose e a varrida em movimento e o tamanho no meio da floresta.
 
 - 2026-12-24 — **Therizino quebra pedra** (decisão do autor): `breaks_stone = true` na ficha do Therizinosaurus. Agora Rex e Therizino ferem estruturas de pedra; Bronto e Anky continuam sem. O aviso de território (bramido a 9 m, bloco 198) segue como "agressivo se você se aproxima muito, mas avisa antes".
+
+## 2026-12-24: Barrinhas do ovo (bloco 203)
+
+Bloco 191b de `docs/specs/calor-do-ovo.md`.
+
+- **Desenho por código:** `EggBars` monta a imagem das barras (240 x 76 px, 2,5 mm por pixel: 0,6 m de largura), sem shader nem textura. O ovo mostra um `Sprite3D`, só redesenhado quando algo muda na tela. A placa de texto saiu.
+- **Tela limpa:** o `RangeMarks` do jogador local liga as barras dos ovos a até 6 m dele ou a 0,6 m do ponto da mira. Escondidas não são desenhadas.
+- **Tempo até estragar:** contas em `EggRules`. O host replica `spoil_left` (de 5 em 5 s), `spoil_by_integrity` (laranja) e `is_doomed` (vermelho); o cliente não precisa da idade.
+- **Vermelha:** compara o tempo que resta com o choco que falta no ritmo 1 (ou no do chocador), como se o ovo fosse aquecido já. Consequência da regra da spec: um ovo novo e frio tem 299 s de integridade para 300 s de choco e fica vermelho logo no primeiro segundo. A laranja só aparece em ovo que já chocou um pouco. A `SHIRO` pode revisar.
+- **Prévia:** só a barra de temperatura, com o `Climate.heat_at` do ponto, calculado no computador de quem coloca.
+- **Inventário (mexida mínima, para a junção com o bloco 199):** componente novo `scenes/ui/egg_item_info.gd`. Em `inventory_panel.gd` e `dino_bag_panel.gd`, só a criação dele ao lado de `_detail_effect` e uma chamada `show_item` no detalhe. `Inventory` passou a mandar `age` no resumo dos ovos. O texto do item não repete mais a faixa em números nem o estado em porcentagem.
+- **Print:** `docs/readme/prints/ovo-barrinhas.png` é a imagem gerada pelo `EggBars` em quatro estados, não uma captura do jogo.
+- **Teste:** `tests/egg_bars_test.gd` e o bloco `egg_bars` do co-op.

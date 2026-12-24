@@ -19,6 +19,15 @@ properties/3/replication_mode = 2
 properties/4/path = NodePath(".:heat")
 properties/4/spawn = true
 properties/4/replication_mode = 2
+properties/5/path = NodePath(".:spoil_left")
+properties/5/spawn = true
+properties/5/replication_mode = 2
+properties/6/path = NodePath(".:spoil_by_integrity")
+properties/6/spawn = true
+properties/6/replication_mode = 2
+properties/7/path = NodePath(".:is_doomed")
+properties/7/spawn = true
+properties/7/replication_mode = 2
 
 [sub_resource type="SphereMesh" id="EggMesh"]
 radius = 0.22
@@ -46,16 +55,6 @@ egg = NodePath("..")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Interaction"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 shape = SubResource("PickShape")
-
-[node name="Label" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-billboard = 1
-no_depth_test = true
-fixed_size = false
-pixel_size = 0.005
-font_size = 48
-outline_size = 12
-text = "..."
 
 [node name="StateSync" type="MultiplayerSynchronizer" parent="."]
 delta_interval = 1.0

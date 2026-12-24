@@ -317,7 +317,10 @@ func _announce_change() -> void:
 		aging[item.id] = _old[item]
 	var eggs: Array = []
 	for egg in _eggs:
-		eggs.append({"species": egg["species"], "incubation": egg["incubation"], "integrity": egg["integrity"]})
+		eggs.append({
+			"species": egg["species"], "age": egg["age"],
+			"incubation": egg["incubation"], "integrity": egg["integrity"],
+		})
 	_receive_items.rpc_id(_get_owner_id(), amounts, aging, eggs)
 
 

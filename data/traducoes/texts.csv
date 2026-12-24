@@ -87,10 +87,6 @@ ATTR_STAMINA,Vigor,Stamina
 ATTR_STRENGTH,Força,Strength
 ATTR_CARRY,Carga,Carry
 ATTR_APTITUDE,Aptidão,Aptitude
-EGG_COLD,Frio,Cold
-EGG_WARM,Ideal,Ideal
-EGG_BROODED,Chocando,Brooding
-EGG_LABEL,"{state} - {percent}%\nIntegridade: {integrity}%","{state} - {percent}%\nIntegrity: {integrity}%"
 GROWTH_BABY,Filhote,Baby
 GROWTH_JUVENILE,Jovem,Juvenile
 PROMPT_FEED_BABY,[V] Alimentar,[V] Feed
@@ -371,7 +367,7 @@ LOG_CARCASS_ROTTEN,A carcaça apodreceu,The carcass has rotted
 LOG_EGG_LAID_COLD,Seu {name} botou um ovo. Pegue com [E] e ponha perto de uma fogueira.,Your {name} laid an egg. Pick it up with [E] and put it by a campfire.
 LOG_EGG_LAID_WARM,Seu {name} botou um ovo perto do calor. Ele está chocando.,Your {name} laid an egg near the heat. It is incubating.
 LOG_EGG_LAID_HOT,Seu {name} botou um ovo perto demais do fogo. Pegue com [E] e afaste um pouco.,Your {name} laid an egg too close to the fire. Pick it up with [E] and move it back a little.
-LOG_EGG_HEAT_CHANGED,O calor dos ovos mudou: aproxime o fogo e confira a placa do ovo.,Egg heat has changed: move the fire closer and check the egg sign.
+LOG_EGG_HEAT_CHANGED,O calor dos ovos mudou: aproxime o fogo e confira as barrinhas do ovo.,Egg heat has changed: move the fire closer and check the egg bars.
 INV_TARGET_CARCASSES,carcaça,carcass
 INV_TARGET_ORE_VEINS,veio,vein
 UI_DINO_TRAINING,Treino {done}/{max},Training {done}/{max}
@@ -600,15 +596,13 @@ GARDEN_FERTILIZE_ON,[V] Adubação automática: ligada,[V] Auto fertilize: on
 GARDEN_FERTILIZE_OFF,[V] Adubação automática: desligada,[V] Auto fertilize: off
 GARDEN_FERTILIZED,adubado,fertilized
 POT_WATER_SIPS,{count} gole de água,{count} sip of water
-EGG_HOT,Quente,Hot
 PROMPT_PICK_EGG,[E] Pegar {item},[E] Pick up {item}
 PROMPT_PICK_NEST_EGG,[E] Pegar {item} do ninho,[E] Take {item} from the nest
 INV_KIND_EGG,Ovo fértil,Fertile egg
 INV_PLACE_BUTTON,Colocar {name},Place {name}
 INV_MENU_PLACE,Colocar,Place
-INV_EFFECT_EGG,"Choca com calor de {min} a {max}. Uma fogueira dá 100 de perto e 0 a 7 m. No inventário não choca.","Hatches with {min} to {max} heat. A campfire gives 100 up close and 0 at 7 m. Does not hatch in the inventory."
+INV_EFFECT_EGG,Choca dentro da faixa marcada. No inventário não choca.,Hatches inside the marked range. Does not hatch in the inventory.
 INV_EGG_NEEDS_MORE_HEAT,Uma fogueira não basta.,One campfire is not enough.
-INV_EGG_STATE,Choco {percent}% - Integridade {integrity}%,Incubation {percent}% - Integrity {integrity}%
 LOG_EGG_SPOILED,{item} estragou,{item} spoiled
 ITEM_EGG_TRICERATOPS,Ovo fértil de Trike,Fertile Trike egg
 ITEM_EGG_DEINONYCHUS,Ovo fértil de Nychus,Fertile Nychus egg
