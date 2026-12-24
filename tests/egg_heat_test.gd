@@ -208,7 +208,7 @@ func _test_texts() -> void:
 	_check(tr("LOG_EGG_HEAT_CHANGED") != "LOG_EGG_HEAT_CHANGED", "aviso da migração traduzido")
 
 
-## Critério 12: forja e panela só esquentam trabalhando.
+## Critério 12: a forja trabalhando e a panela acesa esquentam (bloco 220: panela por fogo).
 func _test_machines() -> void:
 	var forge := (load("res://scenes/mundo/forge.tscn") as PackedScene).instantiate() as Forge
 	forge.position = BASE
@@ -216,7 +216,7 @@ func _test_machines() -> void:
 	forge.set_physics_process(false)
 	var at := BASE + Vector3(1.0, 0.0, 0.0)
 	_check(Climate.sources_at(at) == 0.0, "forja parada dá 0")
-	forge.load_save_data({"mode": "SMELT", "ore": 2, "coal": 1})
+	forge.load_save_data({"mode": "SMELT", "ore": 2, "fuel": forge.smelt_seconds})
 	_check(forge.is_working() and Climate.sources_at(at) == 120.0, "forja trabalhando dá 120 a 1 m")
 	_check(absf(Climate.sources_at(BASE + Vector3(8.0, 0.0, 0.0))) < 0.001, "e nada a 8 m")
 	var fire := _source(at + Vector3(1.0, 0.0, 0.0))
@@ -233,10 +233,14 @@ func _test_machines() -> void:
 	pot.set_physics_process(false)
 	_check(Climate.sources_at(at) == 0.0, "panela parada dá 0")
 	pot.load_save_data({"cooking": "stew", "time_left": 20.0})
-	_check(pot.is_cooking() and Climate.sources_at(at) == 60.0, "panela cozinhando dá 60")
+	_check(pot.is_cooking() and Climate.sources_at(at) == 0.0, "panela sem fogo não esquenta")
+	pot.load_save_data({"cooking": "stew", "time_left": 20.0, "fuel": 30.0})
+	_check(pot.is_cooking() and Climate.sources_at(at) == 60.0, "panela acesa dá 60")
 	_check(Climate.sources_at(BASE + Vector3(5.0, 0.0, 0.0)) == 0.0, "e nada a 5 m")
 	pot.tick(21.0)
-	_check(not pot.is_cooking() and Climate.sources_at(at) == 0.0, "pronta, a panela esfria")
+	_check(not pot.is_cooking() and Climate.sources_at(at) == 60.0, "pronta e ainda acesa, segue quente")
+	pot.tick(10.0)
+	_check(Climate.sources_at(at) == 0.0, "apagou, a panela esfria")
 	pot.free()
 	_check(Climate.sources.size() == 0, "nenhuma fonte sobrou (%d)" % Climate.sources.size())
 

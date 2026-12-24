@@ -1,7 +1,7 @@
 extends SceneTree
 ## Tela de dois lados nas máquinas, bancadas e canteiro (bloco 199): [E] abre, arrasta e divide,
 ## atalhos de tudo, receita escolhida na panela e no pilão, recusas do host, save antigo e novo,
-## destruição e estrago do que fica na entrada.
+## destruição e estrago do que fica na entrada. Combustível único e carvão da queima (bloco 220).
 ## godot --headless --fixed-fps 60 --path <worktree> -s tests/machines_test.gd
 ## (use APPDATA, DINO_VALE_SAVE e DINO_VALE_SETTINGS isolados.)
 
@@ -37,6 +37,7 @@ func _run() -> void:
 	await _composter()
 	await _henhouse()
 	await _pot()
+	_fuel()
 	await _mortar()
 	await _benches()
 	await _garden()
@@ -243,21 +244,78 @@ func _forge() -> void:
 	_bag({&"ore": 10, &"charcoal": 5, &"wood": 8})
 	var panel := await _open(forge)
 	await _drag(_you(panel, &"ore"), _input_slot(panel))
-	await _drag(_you(panel, &"charcoal"), _input_slot(panel))
-	_check(forge.ore == 10 and forge.coal == 5, "arrastar minério e carvão (%d/%d)" % [forge.ore, forge.coal])
+	_check(forge.ore == 10 and forge.coal == 0 and _have(&"charcoal") == 5 and not forge.can_store(_item(&"charcoal")),
+			"arrasta o minério; o carvão nem aparece (%d/%d)" % [forge.ore, forge.coal])
+	forge.request_move.rpc_id(1, "charcoal", 5, true)
+	_check(forge.coal == 0 and forge.fuel_seconds == 0.0 and _have(&"charcoal") == 5, "o host recusa carvão como combustível")
+	forge.tick(forge.smelt_seconds * 2.0)
+	_check(forge.ingots == 0 and forge.ore == 10 and panel.get_state_text() == tr("FIRE_NO_FUEL"), "sem combustível não funde")
+	await _drag(_you(panel, &"wood"), _input_slot(panel))
+	_check(forge.wood == 0 and forge.fuel_seconds > 250.0 and _have(&"wood") == 3, "madeira vira fogo, até o teto (%.0f)" % forge.fuel_seconds)
+	await _frames(2)
+	var fuel_bar := tr("CAMPFIRE_FUEL").format({"time": Campfire.format_time(forge.fuel_seconds)})
+	_check(forge.get_bars()[0][0] == fuel_bar, "o painel mostra o tempo do fogo (%s)" % fuel_bar)
 	forge.tick(forge.smelt_seconds * 2.0 + 0.1)
 	await _frames(2)
 	_check(forge.ingots == 2 and _output(panel, &"iron_ingot") != null, "lingotes na saída")
 	await _drag(_output(panel, &"iron_ingot"), panel.get_view().get_grid(false).get_slots()[6])
 	_check(_have(&"iron_ingot") == 2 and forge.ingots == 0, "arrastar o lingote")
-	panel.get_mode_button(Forge.Mode.CHARCOAL).pressed.emit()
-	await _frames(2)
-	_check(forge.mode == Forge.Mode.CHARCOAL and _output(panel, &"charcoal") != null, "modo carvoejar: o carvão vira saída")
-	await _drag(_you(panel, &"wood"), _input_slot(panel))
-	_check(forge.wood == 8, "madeira na entrada")
 	panel.close()
-	forge.request_mode.rpc_id(1, Forge.Mode.SMELT)
-	_check(forge.mode == Forge.Mode.CHARCOAL, "fechada, o host não troca o modo")
+	_forge_rules(forge)
+
+
+## Combustível e conta do fundir, sem a tela.
+func _forge_rules(forge: Forge) -> void:
+	forge.set_physics_process(false)
+	forge.load_save_data({})
+	_bag({&"thatch": 2, &"wood": 2, &"plank": 2, &"match": 2, &"charcoal": 2})
+	for entry: Array in [[&"thatch", 30.0], [&"wood", 60.0], [&"plank", 60.0], [&"match", 90.0]]:
+		forge.load_save_data({})
+		var reason := forge.apply_move(_player, _item(entry[0]), 1, true)
+		_check(reason == "" and forge.fuel_seconds == entry[1] and _have(entry[0]) == 1,
+				"%s dá %.0f s (%.0f)" % [entry[0], entry[1], forge.fuel_seconds])
+		forge.tick(entry[1] - 0.5)
+		var lit := forge.is_lit() and (forge.get_node("HeatSource") as HeatSource).active
+		forge.tick(0.5)
+		_check(lit and not forge.is_lit() and not (forge.get_node("HeatSource") as HeatSource).active,
+				"%s: acesa e quente até o fim, depois apaga" % entry[0])
+	forge.load_save_data({})
+	forge.apply_move(_player, _item(&"charcoal"), 2, true)
+	_check(forge.coal == 0 and forge.fuel_seconds == 0.0 and _have(&"charcoal") == 2, "carvão não entra")
+	forge.load_save_data({"ore": 5, "fuel": 30.0})
+	forge.tick(forge.smelt_seconds)
+	_check(forge.ingots == 1 and forge.ore == 3 and forge.coal == 0, "2 minérios dão 1 lingote sem carvão")
+	forge.tick(forge.smelt_seconds * 3.0)
+	_check(forge.ingots == 1 and not forge.is_lit() and absf(forge.progress - 10.0) < 0.001 and not forge.is_working(),
+			"apagou no meio: para de fundir e guarda o ponto (%.1f)" % forge.progress)
+	forge.apply_move(_player, _item(&"thatch"), 1, true)
+	forge.tick(10.0)
+	_check(forge.ingots == 2 and forge.ore == 1, "reacesa, termina o lote")
+	var data: Dictionary = JSON.parse_string(JSON.stringify(forge.get_save_data()))
+	forge.load_save_data({})
+	forge.load_save_data(data)
+	_check(forge.fuel_seconds == 20.0 and forge.ingots == 2, "save novo guarda o fogo (%.0f)" % forge.fuel_seconds)
+	forge.load_save_data({"fuel": 1.0e9})
+	_check(forge.fuel_seconds == forge.max_fuel_seconds, "fogo forjado cortado no teto")
+	forge.load_save_data({"fuel": "muito"})
+	_check(forge.fuel_seconds == 0.0, "fogo inválido vira 0")
+	# Save de antes: o carvão era o combustível.
+	_bag({})
+	forge.load_save_data({"mode": "SMELT", "ore": 4, "wood": 0, "coal": 7, "ingots": 1, "progress": 5.0})
+	var out: Array = forge.get_output_stacks()
+	_check(forge.coal == 7 and not forge.is_lit() and out.size() == 2 and out[0][0] == _item(&"charcoal") and out[0][1] == 7,
+			"save antigo: o carvão está na saída e a forja apagada")
+	_check(forge.get_drop_contents().get("charcoal") == 7, "quebrando, o carvão cai")
+	forge.apply_move(_player, _item(&"charcoal"), 7, false)
+	_check(forge.coal == 0 and _have(&"charcoal") == 7, "o carvão antigo volta para a mochila")
+	# Save de quem estava carvoejando: a madeira da entrada vira item na saída.
+	_bag({})
+	forge.load_save_data({"mode": "CHARCOAL", "ore": 4, "wood": 8, "coal": 2, "ingots": 0, "progress": 5.0})
+	out = forge.get_output_stacks()
+	_check(forge.wood == 8 and forge.progress == 0.0 and not forge.is_lit() and out.any(func(s: Array) -> bool: return s[0] == _item(&"wood") and s[1] == 8)
+			and forge.get_input_stacks() == [[_item(&"ore"), 4]], "save carvoejando: madeira na saída, apagada %s" % [out])
+	forge.apply_move(_player, _item(&"wood"), 8, false)
+	_check(forge.wood == 0 and _have(&"wood") == 8 and forge.coal == 2, "a madeira devolvida vai para a mochila")
 
 
 func _sawmill() -> void:
@@ -328,6 +386,8 @@ func _pot() -> void:
 	_check(int(pot.input.get("potato", 0)) == 4 and _have(&"potato") == 0, "batata fica na panela")
 	var stew := panel.get_recipe_button("stew")
 	_check(stew != null and panel.get_recipe_button("ration_herbivore") != null and stew.disabled, "lista de receitas")
+	await _drag(_you(panel, &"wood"), _input_slot(panel))
+	_check(pot.fuel_seconds > 290.0 and _have(&"wood") == 0 and not pot.input.has("wood"), "madeira arrastada vira fogo (%.0f)" % pot.fuel_seconds)
 	_check(pot.start(_player, pot.find_recipe("stew")) == "NOTICE_MISSING_ITEMS", "sem água não faz ensopado")
 	_player.needs.canteen_sips = 3
 	var sips := 3
@@ -336,7 +396,7 @@ func _pot() -> void:
 	stew.pressed.emit()
 	await _frames(3)
 	_check(pot.cooking == "stew", "cozinha o prato escolhido (%s)" % pot.cooking)
-	_check(int(pot.input.get("potato", 0)) == 2 and _have(&"turnip") == 2 and _have(&"wood") == 4 and _have(&"red_berry") == 2,
+	_check(int(pot.input.get("potato", 0)) == 2 and _have(&"turnip") == 2 and _have(&"red_berry") == 2,
 			"gasta primeiro da entrada e completa da mochila %s" % [pot.input])
 	_check(_player.needs.canteen_sips == sips - 1, "gasta um gole")
 	_check(panel.get_recipe_button("ration_herbivore").disabled, "ocupada não aceita outra")
@@ -371,6 +431,115 @@ func _pot() -> void:
 	_check(pot.input == {"potato": pot.input_capacity}, "save adulterado é cortado %s" % [pot.input])
 	_check(pot.get_drop_contents() == {"potato": pot.input_capacity, "stew": 1}, "quebrar devolve entrada e lote")
 	_panel().close()
+
+
+## Uma tabela só para as três fontes; o carvão sai da queima (bloco 220).
+func _fuel() -> void:
+	print("-- combustível")
+	var fire := _place(&"kit_campfire") as Campfire
+	var pot := _place(&"kit_cooking_pot") as CookingPot
+	var forge := _place(&"kit_forge") as Forge
+	var machines: Array[Machine] = [fire, pot, forge]
+	for machine in machines:
+		machine.set_physics_process(false)
+	_check(FireBox.TABLE.entries.size() == 4 and FireBox.find(_item(&"charcoal")) == null, "tabela: 4 combustíveis, carvão não")
+	for entry: Array in [[&"thatch", 30.0, 0], [&"wood", 60.0, 1], [&"plank", 60.0, 1], [&"match", 90.0, 0]]:
+		for machine in machines:
+			var what := "%s em %s" % [entry[0], machine.get_title_key()]
+			machine.load_save_data({})
+			_bag({entry[0]: 1})
+			var reason: String = machine.apply_move(_player, _item(entry[0]), 1, true)
+			_check(reason == "" and _fire_of(machine) == entry[1] and _have(entry[0]) == 0, "%s: %.0f s" % [what, _fire_of(machine)])
+			machine.call(&"tick", entry[1] - 0.5)
+			var early := _coal_of(machine) == 0 and _fire_of(machine) > 0.0 and _hot(machine)
+			machine.call(&"tick", 0.5)
+			_check(early and _fire_of(machine) == 0.0 and not _hot(machine) and _coal_of(machine) == entry[2],
+					"%s: carvão %d só ao terminar" % [what, _coal_of(machine)])
+	# Várias unidades, em passos pequenos, com o save no meio; a palha na frente não dá carvão.
+	for machine in machines:
+		var what := machine.get_title_key()
+		machine.load_save_data({})
+		_bag({&"thatch": 1, &"wood": 2, &"plank": 1})
+		for id: StringName in [&"thatch", &"wood", &"plank"]:
+			machine.apply_move(_player, _item(id), 2, true)
+		for i in 895:
+			machine.call(&"tick", 0.1)
+		_check(_coal_of(machine) == 0, "%s: nenhum antes da primeira madeira acabar" % what)
+		var saved: Dictionary = JSON.parse_string(JSON.stringify(machine.call(&"get_save_data")))
+		machine.load_save_data({})
+		machine.load_save_data(saved)
+		for i in 1300:
+			machine.call(&"tick", 0.1)
+		_check(_coal_of(machine) == 3 and _fire_of(machine) == 0.0, "%s: 3 madeiras e tábua, 3 carvões (%d)" % [what, _coal_of(machine)])
+		machine.load_save_data({"seconds_left": 10.0, "fuel": 10.0, "charcoal_marks": [-1.0, 500.0, "x", 10.0]})
+		machine.call(&"tick", 10.0)
+		_check(_coal_of(machine) == 1, "%s: marca adulterada é descartada (%d)" % [what, _coal_of(machine)])
+	# Saída cheia: o carvão se perde e o fogo segue.
+	fire.load_save_data({"output": {"meat_cooked": fire.output_capacity}})
+	pot.load_save_data({"coal": pot.charcoal_capacity})
+	forge.load_save_data({"coal": forge.coal_capacity})
+	for machine in machines:
+		var before := _coal_of(machine)
+		_bag({&"wood": 2})
+		machine.apply_move(_player, _item(&"wood"), 2, true)
+		machine.call(&"tick", 61.0)
+		_check(_coal_of(machine) == before and _fire_of(machine) == 59.0, "%s: saída cheia perde o carvão sem travar" % machine.get_title_key())
+	# Teto: o terceiro fósforo cabe (270 s), o quarto não.
+	for machine in machines:
+		machine.load_save_data({})
+		_bag({&"match": 5})
+		machine.apply_move(_player, _item(&"match"), 5, true)
+		var reason: String = machine.apply_move(_player, _item(&"match"), 1, true)
+		_check(_fire_of(machine) == 270.0 and _have(&"match") == 2 and reason.ends_with("_FULL"), "%s: teto (%s)" % [machine.get_title_key(), reason])
+	# Panela sem fogo não cozinha nem esquenta.
+	pot.load_save_data({})
+	_bag({&"potato": 2, &"turnip": 2})
+	_player.needs.canteen_sips = 3
+	_check(pot.start(_player, pot.find_recipe("stew")) == "" and pot.is_cooking(), "apagada aceita o pedido")
+	pot.tick(pot.cook_seconds * 5.0)
+	_check(pot.time_left == pot.cook_seconds and not pot.has_ready_batch() and not _hot(pot)
+			and pot.get_state_text() == tr("FIRE_NO_FUEL"), "panela apagada não cozinha nem aquece")
+	pot.load_save_data({"cooking": "stew", "time_left": 20.0, "fuel": 5.0})
+	pot.tick(100.0)
+	_check(pot.time_left == 15.0 and not pot.is_lit(), "apagou no meio: guarda o ponto (%.0f)" % pot.time_left)
+	_bag({&"thatch": 1})
+	pot.apply_move(_player, _item(&"thatch"), 1, true)
+	pot.tick(15.0)
+	_check(pot.batch == "stew" and _hot(pot), "reacesa, termina; acesa continua quente")
+	pot.load_save_data({"coal": 2, "batch": "stew", "batch_amount": 1})
+	_check(pot.get_drop_contents() == {"stew": 1, "charcoal": 2} and pot.get_output_stacks().size() == 2, "lote e carvão na saída")
+	_bag({})
+	pot.apply_move(_player, _item(&"charcoal"), 2, false)
+	_check(pot.coal == 0 and _have(&"charcoal") == 2, "carvão vai para a mochila")
+	# Save antigo da panela: apagada, sem perder ingredientes nem a lenha da entrada.
+	_bag({})
+	pot.load_save_data({"cooking": "stew", "time_left": 12.0, "input": {"potato": 3, "wood": 2}})
+	_check(not pot.is_lit() and pot.is_cooking() and pot.time_left == 12.0 and pot.input == {"potato": 3, "wood": 2},
+			"panela antiga carrega apagada %s" % [pot.input])
+	pot.apply_move(_player, _item(&"wood"), 2, false)
+	_check(_have(&"wood") == 2 and pot.input == {"potato": 3}, "a lenha antiga volta para a mochila")
+	# Save antigo da fogueira: o que já queimava não dá carvão.
+	fire.load_save_data({"seconds_left": 50.0, "charcoal_acc": 2})
+	fire.tick(50.0)
+	_check(_coal_of(fire) == 0 and not fire.is_lit(), "fogueira antiga carrega o fogo, sem carvão pendente")
+	for machine in machines:
+		machine.free()
+
+
+func _fire_of(machine: Machine) -> float:
+	if machine is Campfire:
+		return (machine as Campfire).get_seconds_left()
+	return machine.get(&"fuel_seconds")
+
+
+func _coal_of(machine: Machine) -> int:
+	if machine is Campfire:
+		return int((machine as Campfire).output.get("charcoal", 0))
+	return machine.get(&"coal")
+
+
+func _hot(machine: Machine) -> bool:
+	return (machine.get_node("HeatSource") as HeatSource).active
 
 
 func _mortar() -> void:
