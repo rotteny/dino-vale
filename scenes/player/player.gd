@@ -82,6 +82,8 @@ var _teleports: int = 0
 var _protection_left: float = 0.0
 ## Quanto falta sem dano de queda (só conta em quem hospeda).
 var _fall_grace_left: float = 0.0
+## Passagem entre dinos pequenos (ver DinoSqueeze).
+var _squeeze: DinoSqueeze
 ## Queda livre do corpo (só no dono, que é quem o move).
 var _fall := FallTracker.new()
 ## Só no host, para o jogador de um cliente: a queda que o host mesmo mede.
@@ -159,6 +161,9 @@ func _ready() -> void:
 		_fall_grace_left = FallRules.GRACE_SECONDS
 	add_to_group(Dino.BEINGS_GROUP)
 	add_to_group(PLAYERS_GROUP)
+	_squeeze = DinoSqueeze.new()
+	_squeeze.setup(self, ($CollisionShape3D.shape as CapsuleShape3D).radius)
+	add_child(_squeeze)
 	health.caps_dino_hits = true
 	health.changed.connect(_on_health_for_cursor)
 	health.struck.connect(HitEffects.report.bind(self))
@@ -269,6 +274,7 @@ func _process_on_foot(direction: Vector3, delta: float) -> void:
 	# Com o escudo erguido (ou mirando) o corpo olha para onde a câmera olha.
 	_face_direction(_get_view_direction() if is_guarding or is_aiming() else direction, delta)
 	move_and_slide()
+	_squeeze.tick(direction, delta)
 	# O corpo é movido pelo dono, então só ele sente o pouso; quem hospeda decide o dano.
 	var impact := _fall.step(self, get_gravity().length() * fall_gravity_scale, delta)
 	if is_on_floor():

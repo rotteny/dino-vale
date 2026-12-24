@@ -44,7 +44,7 @@ Um comando só responde quando termina, e o próximo espera.
 | `tap` | `action` | toque curto |
 | `hold` | `action`, `seconds` | segura pelo tempo e solta |
 | `move` | `x` (direita), `y` (frente), `seconds`, `sprint` | anda |
-| `look` | `yaw` (direita +), `pitch` (cima +), em graus | gira a câmera |
+| `look` | `yaw` (direita +), `pitch` (cima +), em graus | gira a câmera (também posicionando construção; recusado com menu aberto ou morto) |
 | `wait` | `seconds` ou `frames` | espera |
 | `state` | `radius`, `limit` | jogador, inventário e o que há perto (`bearing` = quanto girar no `look`) |
 | `ui` | | cena, painéis abertos, botões e textos visíveis |

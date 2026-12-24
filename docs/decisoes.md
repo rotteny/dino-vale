@@ -871,3 +871,10 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Aviso do Jolt não conta:** "job system exceeded the maximum number of jobs" é da engine, depende da carga da máquina e derrubava `volcano_descent_test` e `fall_damage_test` com todos os checks certos. Continua impresso; qualquer outro erro ou aviso segue contando.
 - **Co-op, cliente sem RPC:** quando as posições chegam com salto, o host não vê a queda inteira e, sem o aviso do dono, não fere (regra do bloco 178). O teste agora repete a medição nesse caso. A regra do jogo não mudou.
 - **`tests/coop/run.sh`:** encerra host e cliente em qualquer saída; os erros do cliente são julgados pelo log de antes de ele ser morto.
+
+## 2026-12-24 — Bloco 185, correções do playtest
+
+- **Dinos pequenos cedem passagem.** Causa: `CharacterBody3D` não empurra outro, e o jogador e o dino se colidem (camadas "player" e "dino" nas duas máscaras), então um bando encostado (ou seguidores num canto) virava parede. Agora, andando contra um dino pequeno, o jogador ignora a colisão com ele até os corpos se separarem (`DinoSqueeze`, no dono do personagem) e o dino é empurrado para o lado a 3 m/s pelo host (`Dino.shove`; do cliente vai por RPC, com o host conferindo tamanho, distância e um empurrão por passo). Ignorar a colisão garante a saída mesmo quando o dino não tem para onde ir. Parado, o corpo continua sólido.
+- **Quem é pequeno:** vivo, sem cavaleiro e com corpo de até 1,1 m no tamanho atual (`Dino.PUSHABLE_HEIGHT`): Comp, dodô e filhotes que ainda couberem nisso. O menor dos outros adultos tem 1,6 m e continua barrando.
+- **`look` do BotBridge** vale durante o posicionamento de construção, como para o jogador; só menu aberto e morte recusam.
+- **"resources still in use at exit":** era a música (menu ou mundo) tocando quando o jogo fechava; o AudioServer ainda segurava a reprodução. `MusicRelease` para o player no `NOTIFICATION_PREDELETE` e espera 100 ms pela mixagem, só quando o nó é apagado sem `queue_free()` (fechamento do jogo).

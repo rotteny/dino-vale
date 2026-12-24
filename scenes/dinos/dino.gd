@@ -73,6 +73,12 @@ const FEED_RANGE: float = Feeder.FEED_RANGE
 const FEED_CHECK_SECONDS: float = 1.0
 ## Camada de física "world". O corpo de um dino morto passa a fazer parte dela.
 const WORLD_MASK: int = 1
+## Dino de corpo até esta altura (m, no tamanho atual) cede passagem: Comp (0,5) e dodô (1,0) adultos
+## e filhotes; o menor dos outros adultos tem 1,6.
+const PUSHABLE_HEIGHT: float = 1.1
+const SHOVE_SPEED: float = 3.0
+## Folga entre os corpos para a colisão voltar.
+const CLEAR_MARGIN: float = 0.3
 ## Camadas "world", "structure" e "deck": o que barra o caminho (rocha, árvore, parede e porta
 ## fechada) e o que se pisa (terreno, fundação, escada e teto de madeira).
 const SOLID_MASK: int = 161
@@ -2435,6 +2441,38 @@ func _is_natural_ground(from: Vector3) -> bool:
 
 func _flat(vector: Vector3) -> Vector3:
 	return Vector3(vector.x, 0.0, vector.z)
+
+
+## Pequeno o bastante para um jogador passar empurrando (ver DinoSqueeze): vivo, sem cavaleiro e
+## de corpo até PUSHABLE_HEIGHT no tamanho atual (filhote conta pelo tamanho que tem).
+func is_pushable() -> bool:
+	if species == null or health.is_dead() or _state == State.MOUNTED:
+		return false
+	var height := species.body_height if species.body_height > 0.0 else species.body_radius * 2.0
+	return height * get_growth_scale() <= PUSHABLE_HEIGHT
+
+
+## Os corpos já não se tocam? `radius`: o do corpo em `point`. Só no plano do chão.
+func is_clear_of(point: Vector3, radius: float) -> bool:
+	var capsule := _shape.shape as CapsuleShape3D
+	if capsule == null:
+		return true
+	var half := maxf(capsule.height * 0.5 - capsule.radius, 0.0)
+	var axis := _shape.global_basis.y.normalized() * half
+	var center := _shape.global_position
+	var closest := Geometry3D.get_closest_point_to_segment(_flat(point), _flat(center - axis), _flat(center + axis))
+	return _flat(point).distance_to(closest) > capsule.radius + radius + CLEAR_MARGIN
+
+
+## Só no host: sai de perto de quem empurra, escorregando pela parede se houver uma.
+func shove(from: Vector3, delta: float) -> void:
+	var away := _flat(global_position - from)
+	away = global_basis.x if away.length_squared() < 0.0001 else away.normalized()
+	var hit := move_and_collide(away * SHOVE_SPEED * delta)
+	if hit != null:
+		move_and_collide(hit.get_remainder().slide(hit.get_normal()))
+	_publish_motion()
+	defender.update_cell()
 
 
 ## Cápsula, placa e modelo, no tamanho atual (filhote ou adulto).

@@ -55,3 +55,8 @@ func fade_out_and_release() -> void:
 	_tween = create_tween()
 	_tween.tween_property(_player, "volume_db", SILENT_DB, FADE_OUT_SECONDS)
 	_tween.tween_callback(queue_free)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		MusicRelease.on_predelete(self, _player)

@@ -76,6 +76,11 @@ func advance(delta: float) -> void:
 	_player.volume_db = maxf(linear_to_db(fade) + float(TRACKS[_current]["gain_db"]), SILENT_DB)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _current >= 0:
+		MusicRelease.on_predelete(self, _player)
+
+
 ## Índice da faixa tocando, ou -1 no silêncio.
 func get_current_track() -> int:
 	return _current

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Co-op de verdade: um host e um cliente headless (rode por tests/coop/run.sh).
-## Blocos: spawn, steps (primeiros passos e reconexão), pickups, dodo, protection, fall (queda a
+## Blocos: spawn, steps (primeiros passos e reconexão), pickups, dodo, squeeze (cliente empurra
+## dino pequeno), protection, fall (queda a
 ## pé, inclusive de um cliente que nunca manda o RPC), slopes (vulcão a passo e correndo, sem
 ## falso positivo) e mounted (queda montado e desmontando no ar).
 ## godot --headless --path <worktree> -s tests/coop/coop.gd -- --role=host|client --port=N
@@ -270,7 +271,7 @@ func host_run() -> void:
 		quit(2); return
 	await secs(1.0)
 	var only := OS.get_environment("COOP_ONLY")
-	for name in ["spawn", "steps", "pickups", "dodo", "protection", "fall", "slopes", "mounted"]:
+	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted"]:
 		if only.is_empty() or name in only.split(","):
 			print("=== ", name)
 			await call("t_" + name)
@@ -374,6 +375,27 @@ func t_pickups() -> void:
 	check(not cl.is_empty() and cl[0] == item and cl[1] == back.amount and (cl[2] as Vector3).distance_to(back.global_position) < 0.05,
 		"voltou igual nos dois: host %s %s cliente %s" % [back.name, back.global_position, cl])
 	check(back.global_position.distance_to(before) >= 2.9, "lugar novo (%.1f m do anterior, %.1f m da origem)" % [back.global_position.distance_to(before), back.global_position.distance_to(origin)])
+
+## Cliente andando contra um dodô: o empurrão vai por RPC e quem move o dino é o host.
+func t_squeeze() -> void:
+	add_platform()
+	await H.ask("platform")
+	var from := spot + Vector3.UP * 0.1
+	var ahead := spot + Vector3(0, 0.1, -1.5)
+	await H.ask("place", [from])
+	var dodo: Dino = world().spawn_dino_by_id(&"dodo", 1, Transform3D(Basis.IDENTITY, ahead))
+	await secs(1.0)
+	# Sem física no host, o dino só sai do lugar pelo pedido do cliente.
+	dodo.set_physics_process(false)
+	var start := dodo.global_position
+	await H.ask("walk", [from, Vector3.FORWARD, false, 2.0, false])
+	await secs(0.5)
+	check(cp().global_position.z < start.z - 1.0, "cliente passou pelo dodo (z = %.2f, dodo estava em %.2f)" % [cp().global_position.z, start.z])
+	check(dodo.global_position.distance_to(start) > 0.3, "host moveu o dodo %.2f m" % dodo.global_position.distance_to(start))
+	var seen: Variant = await H.ask("dino", [String(dodo.name)])
+	check(seen != null and (seen.pos as Vector3).distance_to(dodo.global_position) < 0.3, "cliente ve o dodo no lugar novo")
+	dodo.queue_free()
+	await secs(0.5)
 
 func t_dodo() -> void:
 	var w := world()

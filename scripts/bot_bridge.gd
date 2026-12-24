@@ -306,7 +306,8 @@ func _look(request: Dictionary) -> Dictionary:
 		return _fail("fora do mundo")
 	var rig := _camera_of(player)
 	var wanted := Vector2(_number(request, "yaw", 0.0), _number(request, "pitch", 0.0))
-	if player.is_ui_busy():
+	# Posicionando uma construção o jogador real segue girando a câmera: só menu e morte impedem.
+	if player.is_menu_open() or player.is_dead():
 		return _fail("há um menu aberto ou o jogador está morto")
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var motion := InputEventMouseMotion.new()

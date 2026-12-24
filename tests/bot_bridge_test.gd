@@ -152,6 +152,18 @@ func _play() -> void:
 	var turned := wrapf(looked.get("yaw", 0.0) - yaw, -180.0, 180.0)
 	_check(absf(turned - 45.0) < 1.5, "look girou %.1f graus" % turned)
 
+	# Posicionando uma construção a mira segue livre (o jogador de verdade gira a câmera).
+	var player := get_first_node_in_group(&"players")
+	var kit: Resource = load("res://data/itens/kit_sleeping_bag.tres")
+	player.inventory.add_item(kit, 1)
+	player.builder.start_placement(kit)
+	_check(player.builder.is_placing() and player.is_ui_busy(), "posicionando uma construção")
+	var placing: Dictionary = await _result({"cmd": "look", "yaw": -30, "pitch": 0})
+	var back := wrapf(placing.get("yaw", 0.0) - looked.get("yaw", 0.0), -180.0, 180.0)
+	_check(absf(back + 30.0) < 1.5, "look posicionando girou %.1f graus" % back)
+	_check(player.builder.is_placing(), "look não cancela o posicionamento")
+	player.builder.cancel_placement()
+
 	# Abrir o inventário passa pelo _unhandled_input do HUD.
 	await _result({"cmd": "tap", "action": "toggle_inventory"})
 	var open: Dictionary = await _result({"cmd": "ui"})
