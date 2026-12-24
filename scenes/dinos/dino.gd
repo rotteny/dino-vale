@@ -2322,6 +2322,9 @@ func _process_strike() -> void:
 func _strike_area() -> void:
 	_strike_xp_credit = minf(
 			_strike_xp_credit + species.strike_power_scale, 1.0 + species.strike_power_scale)
+	# Antes da coleta: o golpe que acaba com a fonte também soa.
+	if multiplayer.is_server() and taming.is_tamed():
+		StrikeGatherer.report_impacts(self)
 	# O mesmo golpe pode coletar de uma fonte e ferir quem está no arco.
 	if gatherer != null:
 		var gained := gatherer.gather()

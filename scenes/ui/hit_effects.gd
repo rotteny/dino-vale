@@ -20,6 +20,12 @@ const MAX_BREAK_SOUNDS: int = 3
 const BREAK_UNIT_SIZE: float = 14.0
 ## Volume cheio até perto e sem som depois de MAX_DISTANCE.
 const SOUND_UNIT_SIZE: float = 8.0
+## Reforço dos golpes e teto depois dele, em dB. Sem reforço o golpe chegava à câmera perto de
+## -12 dB de pico e sumia sob a música.
+const HIT_GAIN_DB: float = 4.0
+## Variação sorteada a cada toque: tom (fração para mais ou para menos) e volume (dB a menos).
+const PITCH_JITTER: float = 0.06
+const VOLUME_JITTER_DB: float = 2.0
 
 const NUMBER_SECONDS: float = 0.9
 const NUMBER_RISE: float = 0.8
@@ -127,6 +133,33 @@ static func _chips_kind(tier: int) -> int:
 	return DamageRules.Kind.CHIPS_STONE if tier >= StructureRules.TIER_STONE else DamageRules.Kind.CHIPS_WOOD
 
 
+## Golpe que não fere ninguém: só o som, no ponto do impacto. `hitter` é quem bateu (jogador ou
+## dino; o cavaleiro entra por `own`). `sound` vem de get_scenery_code ou get_sound_code. Só quem
+## hospeda avisa.
+static func report_impact(hitter: Node3D, point: Vector3, sound: int, own: Array = []) -> void:
+	if sound < 0 or not hitter.is_inside_tree() or not hitter.multiplayer.is_server() or not point.is_finite():
+		return
+	# A quantia só existe para o aviso ser aceito (DamageRules.is_valid): não há número.
+	_send(hitter.get_tree(), point, 1.0, DamageRules.Kind.THUD, hitter.get_instance_id(), own, sound)
+
+
+## Som de bater em algo do cenário: árvore e arbusto soam madeira, rocha e veio soam pedra,
+## construção soa o próprio material (`tier`). -1 se o alvo não tem som.
+static func get_scenery_code(target: Node, size: StringName) -> int:
+	var tier := -1
+	var piece := target as Structure
+	var furniture := target as Durability
+	if piece != null:
+		tier = piece.tier
+	elif furniture != null:
+		tier = furniture.tier
+	elif target is Bush or target.is_in_group(MeleeAttack.TREES_GROUP):
+		tier = StructureRules.TIER_WOOD
+	elif target.is_in_group(MeleeAttack.ROCKS_GROUP) or target.is_in_group(MeleeAttack.VEINS_GROUP):
+		tier = StructureRules.TIER_STONE
+	return StructureSounds.get_hit_code(tier, size)
+
+
 ## Manda o efeito aos jogadores próximos; `own` são os que passam do teto por segundo.
 static func _send(tree: SceneTree, at: Vector3, amount: float, kind: int, key: int, own: Array,
 		sound: int = -1) -> void:
@@ -157,9 +190,13 @@ static func get_sound_code(source: Node3D, point: Vector3, victim: Node3D) -> in
 	return HitSounds.KINDS.find(kind) * HitSounds.SIZES.size() + HitSounds.SIZES.find(size)
 
 
-## Mostra o sangue, toca o som e, se o golpe tiver cor, mostra o número; LEAVES mostra só folhas.
+## Mostra o sangue, toca o som e, se o golpe tiver cor, mostra o número; LEAVES mostra só folhas
+## e THUD só toca o som.
 ## `key` identifica a vítima; `sound` vem de get_sound_code (negativo: sem som).
 func show_hit(point: Vector3, amount: float, kind: int, key: int, sound: int = -1) -> void:
+	if kind == DamageRules.Kind.THUD:
+		_play_sound(point, sound)
+		return
 	if kind == DamageRules.Kind.LEAVES:
 		_burst_leaves(point, LEAF_COLOR)
 		return
@@ -280,6 +317,11 @@ func _play_sound(point: Vector3, code: int) -> void:
 	else:
 		@warning_ignore("integer_division")
 		free.stream = HitSounds.get_stream(HitSounds.KINDS[code / sizes], HitSounds.SIZES[code % sizes], _rng.randi())
+	free.pitch_scale = _rng.randf_range(1.0 - PITCH_JITTER, 1.0 + PITCH_JITTER)
+	# O desabamento já é alto e fica como estava.
+	var gain := 0.0 if breaking else HIT_GAIN_DB
+	free.volume_db = gain - _rng.randf_range(0.0, VOLUME_JITTER_DB)
+	free.max_db = 3.0 + gain
 	free.global_position = point
 	free.play()
 

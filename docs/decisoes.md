@@ -1347,3 +1347,12 @@ Queixa do autor: "a quantidade de itens na barra de atalho e o número do botão
 - **Tecla:** plaquinha pequena, texto cinza sobre fundo escuro, canto superior esquerdo. O número da barra na grade do inventário usa a mesma plaquinha (no canto superior direito, como antes).
 - **Quantidade:** canto inferior direito, branca, maior, com contorno preto e "x" na frente ("x12"). Com 1 unidade (ferramenta, arco) não aparece nada.
 - **Sem mudança:** a munição ativa já tinha borda dourada e setas; o controle usa os mesmos quadrados, só com o cursor do D-pad.
+## 2026-12-24: Bloco 237, sons de golpe
+
+Queixa do autor: "golpes na árvore, na pedra ou no dino não têm som."
+
+- **Causa:** árvore, rocha, veio, arbusto, carcaça, dino domado e construção golpeada pelo jogador não mandavam aviso nenhum. O golpe em ser vivo já tinha som, mas chegava à câmera perto de -12 dB de pico (medido no headless a 4 m) e sumia sob a música.
+- **O que soa agora:** árvore e arbusto soam madeira; rocha e veio, pedra; construção e móvel, o próprio material (palha, madeira ou pedra); carcaça e dino domado, soco ou ferramenta na carne. Vale de mãos vazias e com a ferramenta errada, um som por golpe.
+- **Dino domado:** o golpe dele soa no cenário mesmo que a espécie não colete aquela fonte (um por material: madeira, pedra, carcaça). O golpe de dino domado em construção segue mudo (não fere, e procurar entre milhares de peças a cada golpe sai caro).
+- **Como:** sem som novo e sem RPC novo. Reusa o `HitSounds` e o `StructureSounds` e o aviso `receive_hit_effect`, com o efeito `DamageRules.Kind.THUD` (só som). Quem entra precisa da mesma versão do jogo.
+- **Volume e variação:** golpes com +4 dB (`HitEffects.HIT_GAIN_DB`; o desabamento não muda) e, a cada toque, tom de 0,94 a 1,06 e até 2 dB a menos. Volume escolhido sem ouvir: ajustar depois do teste do autor.

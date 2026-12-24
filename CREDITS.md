@@ -39,6 +39,7 @@ Modelos gerados no **Meshy** (plano gratuito) são licenciados em CC BY 4.0 e ex
 | "forest exploration" (`assets/audio/music/forest_exploration.ogg`) | Tsorthan Grove | https://opengameart.org/content/forest-exploration (arquivo `forest_exploration.ogg`) | CC0 1.0 | Música de fundo do mundo (`WorldMusic`) | Baixada em 2026-12-22, sem alteração |
 | "Forest Whisper Theme" (`assets/audio/music/forest_whisper.ogg`) | Cleyton Kauffman, https://soundcloud.com/cleytonkauffman | https://opengameart.org/content/forest-whisper-theme (`forest_whisper_theme.zip`, `Forest Whisper.ogg`) | CC0 1.0 | Música de fundo do mundo (`WorldMusic`) | Baixada em 2026-12-22, só renomeada |
 | "Beautiful Forest [Orchestra]" (`assets/audio/music/beautiful_forest.ogg`) | nene, https://opengameart.org/users/nene | https://opengameart.org/content/beautiful-forest-orchestra (`beautiful_forest_16bit_44.1khz_1.ogg`) | CC0 1.0 | Música de fundo do mundo (`WorldMusic`) | Baixada em 2026-12-22, só renomeada |
+| Sons de golpe e impacto (carne, madeira, palha, pedra) | Projeto Dino Vale (arte própria gerada por código, feita com o Claude) | `scripts/hit_sounds.gd` e `scripts/structure_sounds.gd` (síntese em tempo de execução, sem arquivo de terceiros) | Própria do projeto (`LICENSE.md`) | Golpes e construção desabando | Criados em 2026-12-22 |
 
 Músicas geradas na **Suno**: anotar o plano usado em cada faixa. Faixas do plano gratuito são da Suno e só podem ter uso não monetizado; antes de abrir doações, gerar as faixas finais com plano pago.
 

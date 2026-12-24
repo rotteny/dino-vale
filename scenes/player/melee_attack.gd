@@ -161,13 +161,37 @@ func _request_hit(facing: Vector3) -> void:
 		# Ninguém machuca dino domado por engano.
 		if not dino.taming.is_tamed():
 			dino.health.take_damage(tool.tool_damage if tool else damage, player)
+		else:
+			_report_impact(direction, HitEffects.get_sound_code(player, Vector3.INF, dino))
 		return
+	# Antes de coletar: o golpe que acaba com a fonte também soa.
+	_report_scenery_impact(direction)
 	if tool and _strike_carcass(direction, tool):
 		return
 	if tool:
 		var target := _find_resource(direction)
 		if target:
 			_strike_resource(target, tool, direction)
+
+
+## O som do que o golpe acertou, mesmo de mãos vazias ou com a ferramenta errada: carcaça,
+## árvore ou rocha, arbusto e construção, nesta ordem. Um som por golpe.
+func _report_scenery_impact(direction: Vector3) -> void:
+	var body := _find_carcass(direction)
+	if body != null:
+		_report_impact(direction, HitEffects.get_sound_code(player, Vector3.INF, body))
+		return
+	var target: Node = _find_resource(direction)
+	if target == null:
+		target = _find_bush(direction)
+	if target == null:
+		target = _find_building(direction)
+	if target != null:
+		_report_impact(direction, HitEffects.get_scenery_code(target, HitSounds.MEDIUM))
+
+
+func _report_impact(direction: Vector3, sound: int) -> void:
+	HitEffects.report_impact(player, global_position + direction * reach, sound, [player])
 
 
 ## Golpe de ferramenta num alvo de recurso. Só conta se a ferramenta combina com
@@ -297,6 +321,33 @@ func _get_resource_group(node: Node) -> StringName:
 		if node.is_in_group(group):
 			return group
 	return &""
+
+
+## O arbusto de pé dentro do alcance (ele não tem corpo de física), ou null.
+func _find_bush(facing: Vector3) -> Bush:
+	var center := global_position + facing * reach
+	for node: Node in get_tree().get_nodes_in_group(Bush.BUSHES_GROUP):
+		var bush := node as Bush
+		if bush == null or bush.is_harvested() or absf(bush.global_position.y - center.y) > CARCASS_HEIGHT:
+			continue
+		var offset := bush.global_position - center
+		offset.y = 0.0
+		if offset.length() <= radius + Bush.HIT_RADIUS and not StructureDamage.is_covered(player, bush):
+			return bush
+	return null
+
+
+## A peça de construção ou o móvel dentro do alcance, ou null. Só para o som: o golpe do
+## jogador não danifica nada.
+func _find_building(facing: Vector3) -> Node:
+	for hit in _query_sphere(facing, StructureRules.STRUCTURE_LAYER):
+		if hit.collider is Structure:
+			return hit.collider
+	var center := global_position + facing * reach
+	for furniture: Durability in get_tree().get_nodes_in_group(Durability.GROUP):
+		if furniture.is_inside_tree() and furniture.closest_point(center).distance_to(center) <= radius:
+			return furniture
+	return null
 
 
 ## A carcaça com estoque mais perto do centro do golpe, ou null. Não usa física: o corpo

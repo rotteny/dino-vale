@@ -56,6 +56,44 @@ static func scan(from: Dino) -> Array[Dictionary]:
 	return found
 
 
+## Só quem hospeda: o som do que o golpe de um dino domado acertou no cenário, colete a espécie
+## ou não. Um por material (madeira, pedra e carcaça), o mais perto no arco. O golpe em ser vivo
+## soa pelo Health.struck e o arbusto esvaziado continua com as folhas.
+static func report_impacts(from: Dino) -> void:
+	var tree := from.get_tree()
+	var wood: Array[Dictionary] = []
+	var stone: Array[Dictionary] = []
+	var flesh: Array[Dictionary] = []
+	for group: StringName in [MeleeAttack.TREES_GROUP, MeleeAttack.ROCKS_GROUP, MeleeAttack.VEINS_GROUP]:
+		for node: Node in tree.get_nodes_in_group(group):
+			var source := node as ResourceNode
+			if source != null and source.is_harvestable():
+				_add_if_reached(wood if group == MeleeAttack.TREES_GROUP else stone, from, source, source.get_hit_radius())
+	for node: Node in tree.get_nodes_in_group(Bush.BUSHES_GROUP):
+		var bush := node as Bush
+		if bush != null and not bush.is_harvested():
+			_add_if_reached(wood, from, bush, Bush.HIT_RADIUS)
+	_scan_carcasses(flesh, from)
+	var size := HitSounds.size_for_species(from.species.id)
+	# O golpe do próprio cavaleiro passa do teto de efeitos por segundo.
+	var rider: Array = tree.get_nodes_in_group(Player.PLAYERS_GROUP).filter(
+			func(player: Player) -> bool: return player.rider.get_mount() == from)
+	for found: Array[Dictionary] in [wood, stone, flesh]:
+		var best: Node3D = null
+		var best_distance := INF
+		for entry in found:
+			if entry["in_arc"] and float(entry["distance"]) < best_distance:
+				best = entry["node"] as Node3D
+				best_distance = entry["distance"]
+		if best == null:
+			continue
+		var sound := HitEffects.get_sound_code(from, Vector3.INF, best) if best is Dino \
+				else HitEffects.get_scenery_code(best, size)
+		# Na borda do alvo virada para o dino, na altura do golpe.
+		var point := from.global_position.lerp(best.global_position, 0.75) + Vector3.UP
+		HitEffects.report_impact(from, point, sound, rider)
+
+
 ## Carcaças ao alcance: dinos mortos com o relógio andando e algo a tirar (carne, couro ou
 ## quitina). O raio é o tamanho do corpo deitado na direção do golpe.
 static func _scan_carcasses(found: Array[Dictionary], from: Dino) -> void:
