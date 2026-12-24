@@ -51,6 +51,7 @@ forget_distance = 20.0
 calm_seconds = 8.0
 herd_size_min = 1
 herd_size_max = 1
+breaks_stone = true
 voice_interval_min = 20.0
 voice_interval_max = 45.0
 wander_radius = 20.0

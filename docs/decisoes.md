@@ -930,3 +930,5 @@ Spec: `docs/specs/therizino.md`, bloco T1.
 - **Regeneração 0,0012/s** (spec), exceção no `species_check`, que espera 0,001 dos herbívoros.
 - **Conta das lutas em jogo** (`tests/therizino_test.gd`, níveis 1, 15 e 30, pontos por igual): vence o Carno com 33, 28 e 29% de Vida; o Rex vence com 35, 33 e 36%. Nenhum número da ficha precisou sair da spec; o ciclo do golpe é de 1,1 s (`attack_speed` 0,9 e `attack_cooldown` 0,15).
 - **Não verificado em jogo:** se o bramido de 2 s basta, a pose e a varrida em movimento e o tamanho no meio da floresta.
+
+- 2026-12-24 — **Therizino quebra pedra** (decisão do autor): `breaks_stone = true` na ficha do Therizinosaurus. Agora Rex e Therizino ferem estruturas de pedra; Bronto e Anky continuam sem. O aviso de território (bramido a 9 m, bloco 198) segue como "agressivo se você se aproxima muito, mas avisa antes".
