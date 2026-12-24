@@ -36,6 +36,11 @@ const POTENTIAL_DRIFT: int = 5
 ## Soma dos ganhos sorteados dos níveis de cada atributo, em centésimos, na mesma
 ## ordem. Sempre entre MIN_GAIN x pontos e FULL_GAIN x pontos (ver sanitize_values).
 @export var values: PackedInt32Array = [0, 0, 0, 0, 0]
+## Status iniciais (bloco 205): a foto de points e values de quando o dino começou (sorteio
+## selvagem, fim da doma ou nascimento). Só eles passam aos filhotes; treino não muda.
+## Vazios = os atuais valem (genes montados à mão, que nunca treinaram).
+@export var base_points: PackedInt32Array = []
+@export var base_values: PackedInt32Array = []
 ## Viés de cada atributo, na mesma ordem, de 0 a MAX_POTENTIAL; vazio = sem potencial
 ## (sorteio uniforme). Só o host e o save conhecem: não replica.
 var potential: PackedInt32Array = PackedInt32Array()
@@ -69,6 +74,7 @@ static func roll(level: int, rng: RandomNumberGenerator = null) -> DinoGenes:
 	for i in genes.points.size():
 		genes.potential.append(rng.randi_range(0, MAX_POTENTIAL))
 	genes.add_random_points(level - 1, rng)
+	genes.freeze_base()
 	return genes
 
 
@@ -95,6 +101,53 @@ func get_level() -> int:
 	for amount in points:
 		level += amount
 	return level
+
+
+func has_base() -> bool:
+	return base_points.size() == points.size() and base_values.size() == values.size()
+
+
+## Os atuais passam a ser os status iniciais.
+func freeze_base() -> void:
+	base_points = points.duplicate()
+	base_values = values.duplicate()
+
+
+func get_base_points() -> PackedInt32Array:
+	return base_points if has_base() else points
+
+
+func get_base_values() -> PackedInt32Array:
+	return base_values if has_base() else values
+
+
+## Status iniciais vindos de fora (save), lidos depois de points, values e trained. Cada
+## posição fica entre 0 e o valor atual. Sem a lista (save antigo), ver _estimate_base.
+func load_base(data: Dictionary) -> void:
+	var raw: Variant = data.get("base_points")
+	if not ((raw is Array or raw is PackedInt32Array) and raw.size() == points.size()):
+		_estimate_base()
+		return
+	base_points = sanitize_points(raw)
+	for i in points.size():
+		base_points[i] = mini(base_points[i], points[i])
+	base_values = sanitize_values(data.get("base_values"), base_points)
+	for i in values.size():
+		base_values[i] = mini(base_values[i], values[i])
+
+
+## Migração: os atuais menos os níveis de treino, tirados do maior atributo. O save antigo
+## não diz onde o treino caiu: o nível inicial fica exato, a divisão é aproximada.
+func _estimate_base() -> void:
+	var initial := DinoGenes.new()
+	initial.points = points.duplicate()
+	initial.values = values.duplicate()
+	for i in trained:
+		if initial.get_level() <= 1:
+			break
+		initial._drop_from_largest()
+	base_points = initial.points
+	base_values = initial.values
 
 
 func get_points(attribute: Attribute) -> int:
@@ -129,7 +182,8 @@ func add_random_points(amount: int, rng: RandomNumberGenerator = null) -> void:
 		values[attribute] += roll_gain(attribute, rng)
 
 
-## Cruza mãe e pai e devolve os genes do filho. Ordem dos sorteios (fixa, para o
+## Cruza mãe e pai e devolve os genes do filho. Só os status iniciais dos pais passam
+## (get_base_points): o que treinaram depois não conta. Ordem dos sorteios (fixa, para o
 ## teste com semente repetir o mesmo resultado): sexo, um por atributo para a
 ## herança e, se a linhagem ainda pode mutar, um por atributo para a mutação; por último,
 ## o desvio do potencial de cada atributo (e, só se o pai escolhido não tem potencial, o
@@ -149,8 +203,8 @@ static func breed(mother: DinoGenes, father: DinoGenes, rng: RandomNumberGenerat
 		var source := best if rng.randf() < INHERIT_BEST_CHANCE else worst
 		sources.append(source)
 		# O filho recebe o par (pontos, qualidade) de um dos pais, nunca uma mistura.
-		child.points[i] = source.points[i]
-		child.values[i] = source.values[i]
+		child.points[i] = source.get_base_points()[i]
+		child.values[i] = source.get_base_values()[i]
 	# A herança sozinha pode passar do teto: corta antes da mutação.
 	child.trim_to_max_level()
 	var lineage := maxi(mother.mutations, father.mutations)
@@ -167,6 +221,8 @@ static func breed(mother: DinoGenes, father: DinoGenes, rng: RandomNumberGenerat
 				child.values[i] += FULL_GAIN * added
 				break
 	child._inherit_potential(sources, rng)
+	# O que o filhote traz do ovo (mutação incluída) são os status iniciais dele.
+	child.freeze_base()
 	return child
 
 
@@ -183,22 +239,29 @@ func _inherit_potential(sources: Array[DinoGenes], rng: RandomNumberGenerator) -
 ## O pai é o "melhor" no atributo se tem maior qualidade somada (values); empate,
 ## o de mais pontos; ainda empate, a mãe.
 static func _is_father_better(mother: DinoGenes, father: DinoGenes, index: int) -> bool:
-	if father.values[index] != mother.values[index]:
-		return father.values[index] > mother.values[index]
-	return father.points[index] > mother.points[index]
+	var father_value := father.get_base_values()[index]
+	var mother_value := mother.get_base_values()[index]
+	if father_value != mother_value:
+		return father_value > mother_value
+	return father.get_base_points()[index] > mother.get_base_points()[index]
 
 
 ## Se a soma passou do nível máximo, tira pontos do maior atributo, levando junto
 ## o ganho médio de um ponto dele (divisão inteira): os values nunca passam do teto.
 func trim_to_max_level() -> void:
 	while get_level() > MAX_LEVEL:
-		var largest := 0
-		for i in points.size():
-			if points[i] > points[largest]:
-				largest = i
-		@warning_ignore("integer_division")
-		values[largest] -= values[largest] / points[largest]
-		points[largest] -= 1
+		_drop_from_largest()
+
+
+## Tira um ponto do maior atributo (empate: o primeiro), com o ganho médio dele.
+func _drop_from_largest() -> void:
+	var largest := 0
+	for i in points.size():
+		if points[i] > points[largest]:
+			largest = i
+	@warning_ignore("integer_division")
+	values[largest] -= values[largest] / points[largest]
+	points[largest] -= 1
 
 
 ## Converte dado de fora em inteiro, ou devolve o valor padrão.
@@ -284,6 +347,8 @@ func to_dict() -> Dictionary:
 		"sex": sex_to_name(sex),
 		"points": Array(points),
 		"values": Array(values),
+		"base_points": Array(get_base_points()),
+		"base_values": Array(get_base_values()),
 		"potential": Array(potential),
 		"xp": xp,
 		"trained": trained,
@@ -301,6 +366,7 @@ static func from_dict(data: Dictionary) -> DinoGenes:
 	genes.potential = sanitize_potential(data.get("potential"))
 	genes.trained = sanitize_trained(data.get("trained"))
 	genes.xp = sanitize_xp(data.get("xp"), genes.trained)
+	genes.load_base(data)
 	genes.mutations = clampi(to_int(data.get("mutations"), 0), 0, MAX_MUTATIONS)
 	var attr := to_int(data.get("mutated_attr"), -1)
 	genes.mutated_attr = attr if attr >= 0 and attr < genes.points.size() else -1

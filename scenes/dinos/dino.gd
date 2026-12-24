@@ -3023,6 +3023,8 @@ func _on_tamed() -> void:
 	# Comeu durante a doma: começa com a barriga pela metade.
 	food = species.max_food * 0.5
 	genes.add_random_points(taming.get_tamed_level() - genes.get_level())
+	# O que ele tem ao ser domado é o que os filhotes herdam.
+	genes.freeze_base()
 	defender.refresh_membership()
 	_order = State.FOLLOW
 	_enter(_order)
@@ -3139,6 +3141,8 @@ func get_save_data() -> Dictionary:
 		"sex": genes.sex,
 		"points": Array(genes.points),
 		"values": Array(genes.values),
+		"base_points": Array(genes.get_base_points()),
+		"base_values": Array(genes.get_base_values()),
 		"potential": Array(genes.potential),
 		"xp": genes.xp,
 		"trained": genes.trained,
@@ -3178,6 +3182,7 @@ func load_save_data(data: Dictionary) -> void:
 	# Treino: ausente (save antigo) vale zero; o limite de níveis e o de XP saem do sanitize.
 	genes.trained = DinoGenes.sanitize_trained(data.get("trained"))
 	genes.xp = DinoGenes.sanitize_xp(data.get("xp"), genes.trained)
+	genes.load_base(data)
 	# Saves antigos não têm estes campos: sem mutação e adulto.
 	genes.mutations = clampi(DinoGenes.to_int(data.get("mutations"), 0), 0, DinoGenes.MAX_MUTATIONS)
 	var attribute := DinoGenes.to_int(data.get("mutated_attr"), -1)

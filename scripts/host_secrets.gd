@@ -1,13 +1,15 @@
 class_name HostSecrets
 extends RefCounted
-## Dados que só o host conhece e que nunca podem ir pela rede: o potencial dos genes e o
-## treino (XP e níveis de treino) saem de qualquer dicionário que o MultiplayerSpawner
+## Dados que só o host conhece e que nunca podem ir pela rede: o potencial dos genes, os
+## status iniciais (nenhuma tela usa ainda) e o treino (XP e níveis de treino) saem de qualquer dicionário que o MultiplayerSpawner
 ## replica. O host guarda o dicionário inteiro numa gaveta e entrega, no spawn, só um
 ## recibo (um número); a função de criação do host troca o recibo pelo original.
 ## O treino chega ao dono por um RPC próprio (DinoTraining).
 
 ## Chaves removidas, em qualquer nível do dicionário.
-const SECRET_KEYS: Array[String] = ["potential", "father_potential", "xp", "trained"]
+const SECRET_KEYS: Array[String] = [
+	"potential", "father_potential", "xp", "trained", "base_points", "base_values"
+]
 const TOKEN_KEY: String = "secret"
 
 var _drawer: Dictionary[int, Dictionary] = {}

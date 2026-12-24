@@ -230,8 +230,9 @@ func _finish_mating() -> void:
 	_cooldown_left = dino.species.mate_cooldown_female
 	_is_pregnant = true
 	_gestation_left = dino.species.gestation_seconds
-	_father_points = male.genes.points.duplicate()
-	_father_values = male.genes.values.duplicate()
+	# Do pai vão os status iniciais: o que ele treinou não passa ao filhote.
+	_father_points = male.genes.get_base_points().duplicate()
+	_father_values = male.genes.get_base_values().duplicate()
 	_father_potential = male.genes.potential.duplicate()
 	_father_mutations = male.genes.mutations
 	_end()

@@ -916,3 +916,11 @@ Verificação (`tests/comp_jump_test.gd`, jogador nível 1, bandos de 2 a 4):
 - **Decisão do autor:** o dinossauro não tem sede, só fome. O jogador tem fome e sede.
 - **Dois passos novos** (proposta da seção 2, opção A): `eat` (depois da picareta; qualquer alimento, beber do cantil não conta) e `feeder` (depois do dodô; instalar o comedouro). 20 XP cada, 11 passos e 220 XP no total. Sem passo do poço.
 - **Save:** chave `first_steps_version` no jogador (2). Em save anterior, o passo novo só é marcado (sem XP) se algum passo depois dele já está feito.
+## 2026-12-24 — Bloco 205, status iniciais e herança (bloco A de `specs/genetica-e-niveis.md`)
+
+- **Regra do autor:** o filhote herda os status iniciais dos pais (fim da doma ou nascimento), nunca os do momento da cruza. Quem nasce de ovo tem status iniciais novos.
+- **Como:** `DinoGenes.base_points` / `base_values`, gravados no sorteio selvagem, no fim da doma e no ovo (mutação incluída). Treino não os altera. `breed` lê só eles; 70/30, chance e soma da mutação não mudaram (mutação dupla e teto 150 são do bloco C).
+- **Gravidez:** do pai são guardados os status iniciais, nas mesmas chaves `father_points` / `father_values`.
+- **Rede:** nenhuma tela usa ainda, então `base_*` saem dos dados de spawn (`HostSecrets`). O bloco D terá de mandá-los ao dono.
+- **Migração** (save sem `base_points`): status iniciais = pontos atuais menos `trained` níveis, tirados do maior atributo com o ganho médio dele. Selvagem, ovo e ninho (`trained` 0) ficam iguais aos atuais. O nível atual não muda e o nível inicial fica exato; a divisão entre atributos é aproximada, porque o save não diz onde o treino caiu. Gravidez salva antes deste bloco usa os pontos do pai como estão.
+- **Junção:** `fertile_egg.gd` e `egg_rules.gd` não mudaram. O ovo monta os genes sem `base_*`, e nesse caso valem os atuais (o filhote no ovo nunca treinou).
