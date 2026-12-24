@@ -1,7 +1,7 @@
 class_name DinoVoice
 extends RefCounted
 ## Quando um dino solta a voz neste computador: chamado calmo de tempos em tempos, ameaça ao
-## partir para o ataque e dor ao perder vida. Lê só o que já chega pela rede (estado e vida),
+## partir para o ataque ou fugir, dor ao perder vida e morte. Lê só o que já chega pela rede (estado e vida),
 ## então vale igual em quem hospeda e em quem entrou, sem mensagem nova. Quem toca é o
 ## DinoVoicePool. Sem nó: o dino chama tick() no _process.
 
@@ -19,6 +19,8 @@ const HURT_COOLDOWN: float = 1.2
 ## Vida perdida de uma vez para contar como golpe (a fome tira bem menos que isso).
 const HURT_MIN: float = 0.5
 const HURT_MIN_FRACTION: float = 0.005
+## Quem foge espera este tanto do grito de dor antes do alerta, que senão o cortaria.
+const FLEE_ALARM_DELAY: float = 0.35
 ## Ao nascer ou chegar pela rede a vida ainda se acerta: sem som de dor neste começo.
 const SETTLE_SECONDS: float = 1.0
 
@@ -46,7 +48,8 @@ func tick(delta: float) -> void:
 	_idle_left -= delta
 	_tick_steps(delta)
 	var state := _dino.get_state()
-	if state != _last_state:
+	var hurting := state == Dino.State.FLEE and _hurt_left > HURT_COOLDOWN - FLEE_ALARM_DELAY
+	if state != _last_state and not hurting:
 		if _is_alarm(state) and not _is_alarm(_last_state) and _aggro_left <= 0.0:
 			_aggro_left = AGGRO_COOLDOWN
 			DinoVoicePool.speak(_dino, DinoVoices.AGGRO)
@@ -86,7 +89,14 @@ func _tick_steps(delta: float) -> void:
 func _on_health_changed(current: float, maximum: float) -> void:
 	var lost := _last_health - current
 	_last_health = current
-	if _age < SETTLE_SECONDS or _hurt_left > 0.0 or current <= 0.0:
+	if _age < SETTLE_SECONDS:
+		return
+	if current <= 0.0:
+		# Só na passagem de vivo para morto: o corpo não repete o som.
+		if lost > 0.0:
+			DinoVoicePool.speak(_dino, DinoVoices.DEATH)
+		return
+	if _hurt_left > 0.0:
 		return
 	if lost >= maxf(HURT_MIN, maximum * HURT_MIN_FRACTION):
 		_hurt_left = HURT_COOLDOWN

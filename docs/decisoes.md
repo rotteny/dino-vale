@@ -851,3 +851,10 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Limite conhecido:** quem falsificar as próprias posições (descer devagar) continua escapando; o movimento é do cliente.
 - **Primeiros passos:** o host só envia o estado a quem já tem o jogador na tela (`ReadyPeers`); quem está entrando pede ao nascer. Acaba o `Node not found .../FirstSteps` na reconexão.
 - **Teste:** `tests/coop/run.sh <porta>` (host e cliente no mesmo PC), `tests/fall_damage_test.gd` e `tests/volcano_descent_test.gd`.
+## 2026-12-24: voz do dodô (bloco 176)
+
+- **Problema:** o dodô era a única espécie muda.
+- **Voz:** sintetizada em `scripts/dino_voices.gd`, como as outras (original, sem arquivo de terceiros): arrulho grave de pombo grande no passeio, grasnado curto no alerta, guincho na dor. Volume e alcance das espécies pequenas.
+- **Morte:** tipo novo de som (`DEATH`), opcional por espécie; por ora só o dodô tem.
+- **Fuga:** quem foge solta o alerta 0,35 s depois do grito de dor; antes o alerta cortava a dor no mesmo quadro (vale também para o Parasauro).
+- **Teste:** `tests/dodo_voice_test.gd` e a conferência de voz em `tests/species_check.gd`.

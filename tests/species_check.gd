@@ -93,6 +93,7 @@ func _initialize() -> void:
 		_check_rideable(species[id] as DinoSpecies)
 		_check_alert(species[id] as DinoSpecies)
 		_check_regen(species[id] as DinoSpecies)
+		_check_voice(species[id] as DinoSpecies)
 	print("species_check: %s" % ("FALHOU (%d)" % _fails if _fails > 0 else "OK"))
 	quit(1 if _fails > 0 else 0)
 
@@ -143,6 +144,16 @@ func _check_alert(s: DinoSpecies) -> void:
 	if s.alert_radius > 0.0:
 		_check(s.alert_radius >= 30.0 and s.alert_radius <= 60.0, "%s: alert_radius na faixa segura 30 a 60 m (%s)" % [s.id, s.alert_radius])
 		_check(s.alert_level == 0, "%s: vigia não dispara o próprio alerta" % s.id)
+
+
+## Nenhuma espécie muda: passeio, ameaça/alerta e dor; o dodô também tem som de morte.
+func _check_voice(s: DinoSpecies) -> void:
+	var kinds: Array[StringName] = [DinoVoices.IDLE, DinoVoices.AGGRO, DinoVoices.HURT]
+	if s.id == &"dodo":
+		kinds.append(DinoVoices.DEATH)
+	for kind in kinds:
+		var stream := DinoVoices.get_stream(s.id, kind, 0)
+		_check(stream != null and stream.data.size() > 0, "%s: tem voz de %s" % [s.id, kind])
 
 
 ## Regeneração (spec docs/specs/regeneracao.md): herbívoro 0,10%/s e pasta; carnívoro 0,15%/s e
