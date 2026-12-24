@@ -216,7 +216,7 @@ func _test_machines() -> void:
 	forge.set_physics_process(false)
 	var at := BASE + Vector3(1.0, 0.0, 0.0)
 	_check(Climate.sources_at(at) == 0.0, "forja parada dá 0")
-	forge.load_save_data({"mode": "SMELT", "ore": 2, "coal": 1})
+	forge.load_save_data({"mode": "SMELT", "ore": 2, "fuel": forge.smelt_seconds})
 	_check(forge.is_working() and Climate.sources_at(at) == 120.0, "forja trabalhando dá 120 a 1 m")
 	_check(absf(Climate.sources_at(BASE + Vector3(8.0, 0.0, 0.0))) < 0.001, "e nada a 8 m")
 	var fire := _source(at + Vector3(1.0, 0.0, 0.0))

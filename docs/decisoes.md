@@ -1146,3 +1146,16 @@ Números **provisórios, para a `SHIRO` revisar**. Peso do kit = soma dos ingred
 - **Pilhas:** os kits seguem o padrão dos kits de madeira; o que o bloco 211 definir para eles vale para os de pedra na junção. `Catalog`: entradas novas no fim das duas listas.
 - **Teste:** `tests/stone_pieces_test.gd`.
 - **Não verificado:** visual das peças, ícones e sensação em jogo.
+
+## 2026-12-24: Bloco 219, combustível da forja
+
+Decisão do autor (2026-12-24): a forja funde **2 minérios em 1 lingote, sem carvão**; o carvão é para a pólvora e não é combustível dela. Substitui a parte "2 minério + 1 carvão" do bloco 94 e da decisão do metal.
+
+- **Fogo:** mesmo sistema da fogueira (`FuelEntry`, segundos por item, somados num reservatório). Palha 30 s, madeira 60 s, tábua 60 s, fósforo 15 s (**fósforo provisório, falta o autor confirmar**). Teto de 300 s, como o da fogueira.
+- O fogo queima mesmo sem minério. Apagada, a fundição pausa e guarda o progresso; a forja só aquece (`HeatSource`) enquanto acesa. O combustível posto não volta; quebrando a forja, o fogo restante se perde.
+- **Carvoejar** continua na forja (2 madeiras = 1 carvão) e, como antes, sem combustível: a madeira é o material. Sem fogo, carvoejando, ela não aquece. **A conferir com o autor** se o carvoejar também deve pedir fogo.
+- **Madeira** arrastada no modo carvoejar vai para a entrada; no modo fundir, para o fogo. Palha, tábua e fósforo vão para o fogo nos dois modos.
+- O carvão é só saída e aparece na saída nos dois modos. **Save antigo:** carrega apagado (não tinha `fuel`) e o carvão que era combustível fica na saída.
+- **Rede:** só o host altera; `fuel_seconds` é replicado.
+- **Diferenças para as outras (não mudadas, o autor vai decidir se a tabela vale para as três):** a fogueira usa palha 20 s e madeira 60 s e não aceita tábua nem fósforo; a panela não tem fogo por tempo, gasta o combustível como ingrediente de cada lote.
+- O carvão continua sendo ingrediente de outras receitas (couro curtido, chá da memória, pólvora).

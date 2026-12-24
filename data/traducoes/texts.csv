@@ -645,6 +645,7 @@ FORGE_MODE_SMELT,Fundir,Smelt
 FORGE_MODE_CHARCOAL,Carvoejar,Burn charcoal
 FORGE_NEEDS,Parada: falta {item},Idle: missing {item}
 FORGE_FULL,Parada: saída cheia,Idle: output full
+FORGE_NO_FUEL,Apagada: coloque combustível,Unlit: add fuel
 FORGE_WORKING,Trabalhando: próximo em {seconds} s,Working: next in {seconds} s
 FORGE_INPUT_TITLE,Entrada: {list},Input: {list}
 FORGE_OUTPUT_TITLE,Saída: {item} {current}/{max},Output: {item} {current}/{max}
@@ -659,6 +660,7 @@ NOTICE_FRIDGE_FULL,A geladeira está cheia,The icebox is full
 NOTICE_FRIDGE_NOT_NOW,A geladeira não pode ser usada agora,The icebox can't be used right now
 NOTICE_FRIDGE_SPOILED,Um pouco da comida estragou na troca,Some food spoiled while moving it
 NOTICE_FORGE_FULL,A forja está cheia,The forge is full
+NOTICE_FORGE_FUEL_FULL,Não cabe mais combustível no fogo,The fire can't take more fuel
 NOTICE_FORGE_NOT_NOW,A forja não pode ser usada agora,The forge can't be used right now
 NOTICE_NEEDS_STONE_FLOOR,Precisa de fundação de pedra,Needs a stone foundation
 NOTICE_STRUCT_ALREADY_STONE,Já é de pedra,Already made of stone

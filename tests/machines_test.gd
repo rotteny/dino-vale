@@ -243,8 +243,17 @@ func _forge() -> void:
 	_bag({&"ore": 10, &"charcoal": 5, &"wood": 8})
 	var panel := await _open(forge)
 	await _drag(_you(panel, &"ore"), _input_slot(panel))
-	await _drag(_you(panel, &"charcoal"), _input_slot(panel))
-	_check(forge.ore == 10 and forge.coal == 5, "arrastar minério e carvão (%d/%d)" % [forge.ore, forge.coal])
+	_check(forge.ore == 10 and forge.coal == 0 and _have(&"charcoal") == 5 and not forge.can_store(_item(&"charcoal")),
+			"arrasta o minério; o carvão nem aparece (%d/%d)" % [forge.ore, forge.coal])
+	forge.request_move.rpc_id(1, "charcoal", 5, true)
+	_check(forge.coal == 0 and forge.fuel_seconds == 0.0 and _have(&"charcoal") == 5, "o host recusa carvão como combustível")
+	forge.tick(forge.smelt_seconds * 2.0)
+	_check(forge.ingots == 0 and forge.ore == 10 and panel.get_state_text() == tr("FORGE_NO_FUEL"), "sem combustível não funde")
+	await _drag(_you(panel, &"wood"), _input_slot(panel))
+	_check(forge.wood == 0 and forge.fuel_seconds > 250.0 and _have(&"wood") == 3, "madeira vira fogo, até o teto (%.0f)" % forge.fuel_seconds)
+	await _frames(2)
+	var fuel_bar := tr("CAMPFIRE_FUEL").format({"time": Campfire.format_time(forge.fuel_seconds)})
+	_check(forge.get_bars()[0][0] == fuel_bar, "o painel mostra o tempo do fogo (%s)" % fuel_bar)
 	forge.tick(forge.smelt_seconds * 2.0 + 0.1)
 	await _frames(2)
 	_check(forge.ingots == 2 and _output(panel, &"iron_ingot") != null, "lingotes na saída")
@@ -252,12 +261,60 @@ func _forge() -> void:
 	_check(_have(&"iron_ingot") == 2 and forge.ingots == 0, "arrastar o lingote")
 	panel.get_mode_button(Forge.Mode.CHARCOAL).pressed.emit()
 	await _frames(2)
-	_check(forge.mode == Forge.Mode.CHARCOAL and _output(panel, &"charcoal") != null, "modo carvoejar: o carvão vira saída")
+	_check(forge.mode == Forge.Mode.CHARCOAL, "modo carvoejar")
+	_bag({&"wood": 8})
 	await _drag(_you(panel, &"wood"), _input_slot(panel))
 	_check(forge.wood == 8, "madeira na entrada")
 	panel.close()
 	forge.request_mode.rpc_id(1, Forge.Mode.SMELT)
 	_check(forge.mode == Forge.Mode.CHARCOAL, "fechada, o host não troca o modo")
+	_forge_rules(forge)
+
+
+## Combustível e conta do fundir, sem a tela.
+func _forge_rules(forge: Forge) -> void:
+	forge.set_physics_process(false)
+	forge.load_save_data({})
+	_bag({&"thatch": 2, &"wood": 2, &"plank": 2, &"match": 2, &"charcoal": 2})
+	for entry: Array in [[&"thatch", 30.0], [&"wood", 60.0], [&"plank", 60.0], [&"match", 15.0]]:
+		forge.load_save_data({})
+		var reason := forge.apply_move(_player, _item(entry[0]), 1, true)
+		_check(reason == "" and forge.fuel_seconds == entry[1] and _have(entry[0]) == 1,
+				"%s dá %.0f s (%.0f)" % [entry[0], entry[1], forge.fuel_seconds])
+		forge.tick(entry[1] - 0.5)
+		var lit := forge.is_lit() and (forge.get_node("HeatSource") as HeatSource).active
+		forge.tick(0.5)
+		_check(lit and not forge.is_lit() and not (forge.get_node("HeatSource") as HeatSource).active,
+				"%s: acesa e quente até o fim, depois apaga" % entry[0])
+	forge.load_save_data({})
+	forge.apply_move(_player, _item(&"charcoal"), 2, true)
+	_check(forge.coal == 0 and forge.fuel_seconds == 0.0 and _have(&"charcoal") == 2, "carvão não entra")
+	forge.load_save_data({"ore": 5, "fuel": 30.0})
+	forge.tick(forge.smelt_seconds)
+	_check(forge.ingots == 1 and forge.ore == 3 and forge.coal == 0, "2 minérios dão 1 lingote sem carvão")
+	forge.tick(forge.smelt_seconds * 3.0)
+	_check(forge.ingots == 1 and not forge.is_lit() and absf(forge.progress - 10.0) < 0.001 and not forge.is_working(),
+			"apagou no meio: para de fundir e guarda o ponto (%.1f)" % forge.progress)
+	forge.apply_move(_player, _item(&"thatch"), 1, true)
+	forge.tick(10.0)
+	_check(forge.ingots == 2 and forge.ore == 1, "reacesa, termina o lote")
+	var data: Dictionary = JSON.parse_string(JSON.stringify(forge.get_save_data()))
+	forge.load_save_data({})
+	forge.load_save_data(data)
+	_check(forge.fuel_seconds == 20.0 and forge.ingots == 2, "save novo guarda o fogo (%.0f)" % forge.fuel_seconds)
+	forge.load_save_data({"fuel": 1.0e9})
+	_check(forge.fuel_seconds == forge.max_fuel_seconds, "fogo forjado cortado no teto")
+	forge.load_save_data({"fuel": "muito"})
+	_check(forge.fuel_seconds == 0.0, "fogo inválido vira 0")
+	# Save de antes: o carvão era o combustível.
+	_bag({})
+	forge.load_save_data({"mode": "SMELT", "ore": 4, "wood": 0, "coal": 7, "ingots": 1, "progress": 5.0})
+	var out: Array = forge.get_output_stacks()
+	_check(forge.coal == 7 and not forge.is_lit() and out.size() == 2 and out[0][0] == _item(&"charcoal") and out[0][1] == 7,
+			"save antigo: o carvão está na saída e a forja apagada")
+	_check(forge.get_drop_contents().get("charcoal") == 7, "quebrando, o carvão cai")
+	forge.apply_move(_player, _item(&"charcoal"), 7, false)
+	_check(forge.coal == 0 and _have(&"charcoal") == 7, "o carvão antigo volta para a mochila")
 
 
 func _sawmill() -> void:
