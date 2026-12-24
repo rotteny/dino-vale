@@ -864,3 +864,10 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Com algo aberto** (mochila, painéis, tela do dino, opções, chat, construção) o Start fecha ou cancela, como o Esc; só sem nada aberto ele abre a pausa. Morto, não faz nada.
 - **B continua igual:** fecha a pausa, mas não abre. Na introdução o Start pula uma tela, como qualquer botão.
 - **Dicas:** "Start" entrou nas dicas de fechar que já citavam o Esc (mochila, serraria, tela do dino).
+
+## Bloco 182: falhas intermitentes dos testes (2026-12-24)
+
+- **Contador de erros único:** `tests/error_counter.gd` substitui as cópias nos testes e imprime mensagem, arquivo, linha e pilha de cada item contado.
+- **Aviso do Jolt não conta:** "job system exceeded the maximum number of jobs" é da engine, depende da carga da máquina e derrubava `volcano_descent_test` e `fall_damage_test` com todos os checks certos. Continua impresso; qualquer outro erro ou aviso segue contando.
+- **Co-op, cliente sem RPC:** quando as posições chegam com salto, o host não vê a queda inteira e, sem o aviso do dono, não fere (regra do bloco 178). O teste agora repete a medição nesse caso. A regra do jogo não mudou.
+- **`tests/coop/run.sh`:** encerra host e cliente em qualquer saída; os erros do cliente são julgados pelo log de antes de ele ser morto.

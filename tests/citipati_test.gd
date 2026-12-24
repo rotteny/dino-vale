@@ -4,13 +4,7 @@ extends SceneTree
 ## godot --headless --fixed-fps 60 --path <worktree> -s tests/citipati_test.gd
 ## (exige APPDATA, DINO_VALE_SAVE e DINO_VALE_SETTINGS isolados: o teste apaga o mundo salvo.)
 
-class ErrorCounter extends Logger:
-	var count: int = 0
-	func _log_error(_f: String, _fn: String, _l: int, _c: String, rationale: String, _e: bool, type: int, _s: Array) -> void:
-		if type == Logger.ERROR_TYPE_WARNING:
-			return
-		count += 1
-		print("  ERRO CAPTURADO: ", rationale)
+const ErrorCounter = preload("res://tests/error_counter.gd")
 
 const SPECIES_ID: StringName = &"citipati"
 const ZONE_ID: StringName = &"z1_campina"
@@ -33,6 +27,7 @@ func _check(ok: bool, what: String) -> void:
 
 
 func _initialize() -> void:
+	_errors.skip_warnings = true
 	OS.add_logger(_errors)
 	_run.call_deferred()
 

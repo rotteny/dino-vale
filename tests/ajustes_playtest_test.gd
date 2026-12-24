@@ -4,11 +4,7 @@ extends SceneTree
 ## godot --headless --path <worktree> -s tests/ajustes_playtest_test.gd
 ## (use APPDATA, DINO_VALE_SAVE e DINO_VALE_SETTINGS isolados.)
 
-class ErrorCounter extends Logger:
-	var count: int = 0
-	func _log_error(_f: String, _fn: String, _l: int, _c: String, rationale: String, _e: bool, _t: int, _s: Array) -> void:
-		count += 1
-		print("  ERRO CAPTURADO: ", rationale)
+const ErrorCounter = preload("res://tests/error_counter.gd")
 
 ## Três descobertas de 40 XP passam dos 100 do nível 1.
 const NEARBY_SPECIES: int = 3

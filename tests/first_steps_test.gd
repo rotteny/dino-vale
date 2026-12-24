@@ -4,11 +4,7 @@ extends SceneTree
 ## godot --headless --fixed-fps 60 --path <worktree> -s tests/first_steps_test.gd
 ## (use APPDATA, DINO_VALE_SAVE e DINO_VALE_SETTINGS isolados.)
 
-class ErrorCounter extends Logger:
-	var count: int = 0
-	func _log_error(_f: String, _fn: String, _l: int, _c: String, rationale: String, _e: bool, _t: int, _s: Array) -> void:
-		count += 1
-		print("  ERRO CAPTURADO: ", rationale)
+const ErrorCounter = preload("res://tests/error_counter.gd")
 
 ## Chão plano perto do nascimento, onde o teste constrói.
 const SPOT := Vector2(0.0, 0.0)

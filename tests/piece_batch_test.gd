@@ -3,11 +3,7 @@ extends SceneTree
 ## godot --headless --fixed-fps 60 --path <worktree> -s tests/piece_batch_test.gd
 ## (use DINO_VALE_SAVE e APPDATA isolados: o mundo carrega o save.)
 
-class ErrorCounter extends Logger:
-	var count: int = 0
-	func _log_error(_f: String, _fn: String, _l: int, _c: String, rationale: String, _e: bool, _t: int, _s: Array) -> void:
-		count += 1
-		print("  ERRO CAPTURADO: ", rationale)
+const ErrorCounter = preload("res://tests/error_counter.gd")
 
 var _checks: int = 0
 var _fails: int = 0

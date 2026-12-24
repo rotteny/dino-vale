@@ -461,6 +461,9 @@ func heal() -> void:
 	cp().health.reset(cp().health.max_health)
 	cp().end_spawn_protection()
 
+## Quantas vezes tentar até o host ver a queda do cliente sem RPC por inteiro.
+const SILENT_FALL_TRIES: int = 3
+
 func t_fall() -> void:
 	add_platform()
 	await H.ask("platform")
@@ -493,11 +496,17 @@ func t_fall() -> void:
 	await heal()
 	# cliente que nunca chama o RPC
 	for case in [[3.0, 0.0, 0.0], [8.0, 0.3, 0.46], [20.0, 1.0, 1.0]]:
-		await heal()
-		await H.ask("place", [spot + Vector3.UP * 0.3])
-		await secs(2.0)
-		var got: float = await H.ask("silent_fall", [case[0]])
-		await secs(0.3)
+		# Com a máquina carregada as posições podem chegar aos saltos; sem ver o caminho e sem o
+		# aviso do dono o host não fere (de propósito). Essa medição não vale: repete.
+		for attempt in SILENT_FALL_TRIES:
+			await heal()
+			await H.ask("place", [spot + Vector3.UP * 0.3])
+			await secs(2.0)
+			await H.ask("silent_fall", [case[0]])
+			await secs(0.3)
+			if cp()._remote_fall.is_certain():
+				break
+			print("info: o host nao viu a queda de %.0f m inteira (tentativa %d)" % [case[0], attempt + 1])
 		var lost := (mx - hp()) / mx
 		check(lost >= case[1] - 0.001 and lost <= case[2] + 0.001, "cliente sem RPC cai %.0f m: perdeu %.0f%% (entre %.0f e %.0f)" % [case[0], lost * 100, case[1] * 100, case[2] * 100])
 

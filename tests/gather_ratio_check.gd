@@ -26,14 +26,7 @@ const GROUPS: Dictionary = {
 const REQUIRED: Array[StringName] = [&"wood", &"flint", &"ore", &"thatch", &"hide"]
 
 
-class ErrorCounter extends Logger:
-	var count: int = 0
-
-	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String,
-			_editor_notify: bool, error_type: int, _backtraces: Array) -> void:
-		if error_type != ERROR_TYPE_WARNING:
-			count += 1
-
+const ErrorCounter = preload("res://tests/error_counter.gd")
 
 var _fails: int = 0
 var _checks: int = 0
@@ -42,6 +35,7 @@ var _errors := ErrorCounter.new()
 
 
 func _initialize() -> void:
+	_errors.skip_warnings = true
 	OS.add_logger(_errors)
 	_run.call_deferred()
 

@@ -4,11 +4,7 @@ extends SceneTree
 ## godot --headless --fixed-fps 60 --path <worktree> -s tests/fall_damage_test.gd
 ## (use APPDATA, DINO_VALE_SAVE e DINO_VALE_SETTINGS isolados.)
 
-class ErrorCounter extends Logger:
-	var count: int = 0
-	func _log_error(_f: String, _fn: String, _l: int, _c: String, rationale: String, _e: bool, _t: int, _s: Array) -> void:
-		count += 1
-		print("  ERRO CAPTURADO: ", rationale, " | ", _c, " ", _f, ":", _l, " ", _fn, " ", _s)
+const ErrorCounter = preload("res://tests/error_counter.gd")
 
 ## Topo da plataforma de teste, bem acima do relevo, para a altura da queda ser exata.
 const FLOOR_Y: float = 200.0

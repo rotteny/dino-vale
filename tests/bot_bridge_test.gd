@@ -3,11 +3,7 @@ extends SceneTree
 ## godot --headless --path <worktree> -s tests/bot_bridge_test.gd -- --bot-port=8765
 ## (use APPDATA, DINO_VALE_SAVE e DINO_VALE_SETTINGS isolados: o mundo carrega o save.)
 
-class ErrorCounter extends Logger:
-	var count: int = 0
-	func _log_error(_f: String, _fn: String, _l: int, _c: String, rationale: String, _e: bool, _t: int, _s: Array) -> void:
-		count += 1
-		print("  ERRO CAPTURADO: ", rationale)
+const ErrorCounter = preload("res://tests/error_counter.gd")
 
 var _checks: int = 0
 var _fails: int = 0
