@@ -834,3 +834,10 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Onde mora:** nó `FirstSteps` no Player (autoridade do host), que ouve os fatos pelo `PlayerProgress` (antes das cotas e do teto de XP) e a montaria pelo `Rider`. O cliente só recebe a lista de ids.
 - **Save:** chave `first_steps` no save do jogador; save antigo marca sem XP o que consegue provar.
 - **Lista de criação:** a receita do passo atual vai para o topo, fora da ordenação por disponibilidade.
+
+## 2026-12-24: Start do controle abre a pausa (bloco 177)
+
+- **Start faz o papel do Esc:** `PadUiActions` põe `JOY_BUTTON_START` em `ui_cancel` e em `build_cancel`, por código; `project.godot` não foi tocado. Ninguém mais usava o Start.
+- **Com algo aberto** (mochila, painéis, tela do dino, opções, chat, construção) o Start fecha ou cancela, como o Esc; só sem nada aberto ele abre a pausa. Morto, não faz nada.
+- **B continua igual:** fecha a pausa, mas não abre. Na introdução o Start pula uma tela, como qualquer botão.
+- **Dicas:** "Start" entrou nas dicas de fechar que já citavam o Esc (mochila, serraria, tela do dino).

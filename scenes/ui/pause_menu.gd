@@ -3,8 +3,8 @@ extends Control
 ## Tela de pausa SEM pausar a árvore: o mundo continua rodando (co-op). Quem
 ## joga só fica parado (o HUD avisa o Player por set_menu_open).
 ##
-## Esc abre se nada mais consumiu o Esc (inventário, construção, opções já
-## tratam o Esc antes, em _input).
+## Esc (ou Start no controle) abre se nada mais consumiu o toque (inventário, construção, opções já
+## o tratam antes, em _input).
 
 signal opened
 signal closed
@@ -45,12 +45,13 @@ func close() -> void:
 	closed.emit()
 
 
-## Só Esc e o B chegam aqui: o inventário e as opções já os consumiram em _input. O B só
-## fecha a pausa; com ela fechada ele é a montaria.
+## Só Esc, Start e B chegam aqui: o inventário e as opções já os consumiram em _input. O B só
+## fecha a pausa (com ela fechada ele é a montaria); o Start abre e fecha.
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel"):
 		return
-	if not visible and event is InputEventJoypadButton:
+	var pad := event as InputEventJoypadButton
+	if not visible and pad != null and pad.button_index != JOY_BUTTON_START:
 		return
 	if visible:
 		close()
