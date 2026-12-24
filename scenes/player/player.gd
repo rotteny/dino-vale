@@ -480,12 +480,15 @@ func get_aim_hit(mask: int, max_distance: float, with_areas: bool = false) -> Di
 
 
 ## Ponto do mundo para onde a mira aponta.
-func get_aim_point() -> Vector3:
+func get_aim_point(area_mask: int = 0) -> Vector3:
 	# Montado, a mira atravessa a própria montaria (a flecha também).
 	var exclude: Array[RID] = []
 	if rider.is_mounted():
 		exclude.append(rider.get_mount().get_rid())
-	return _camera_rig.get_aim_point(60.0, exclude)
+		var area := rider.get_mount().get_node_or_null(DinoHurtbox.NODE_NAME) as Area3D
+		if area != null:
+			exclude.append(area.get_rid())
+	return _camera_rig.get_aim_point(60.0, exclude, area_mask)
 
 
 func is_near(node: Node3D) -> bool:
@@ -684,9 +687,9 @@ func set_camera_distance(distance: float, mounted: bool = false) -> void:
 	_camera_rig.set_distance(distance, mounted)
 
 
-## Direção de um ponto do corpo até onde a mira aponta.
+## Direção de um ponto do corpo até onde a mira do arco aponta.
 func get_aim_direction(from: Vector3) -> Vector3:
-	var to_aim := get_aim_point() - from
+	var to_aim := get_aim_point(Dino.HURTBOX_LAYER) - from
 	# Alvo colado no corpo daria uma direção torta; usa a da câmera.
 	return to_aim.normalized() if to_aim.length() > 1.0 else _camera_rig.get_forward()
 

@@ -51,6 +51,7 @@ func shoot() -> void:
 	if not player.stamina.spend_stamina(stamina_cost):
 		return
 	_cooldown_left = get_cooldown()
+	DinoHurtbox.follow_near(get_tree(), global_position, player.get_aim_point())
 	var direction := player.get_aim_direction(global_position)
 	player.face(direction)
 	_request_shot.rpc_id(1, direction, ammo.id)
