@@ -3,8 +3,8 @@ extends Node
 ## Os primeiros passos de um jogador: quais objetivos iniciais já foram cumpridos.
 ## Spec: `docs/specs/primeiros-passos.md`; os passos ficam em FirstStepsConfig.
 ##
-## Só quem hospeda decide, ouvindo os fatos do jogo (fabricar, instalar, domar, montar); o
-## cliente nunca informa conclusão. O dono recebe a lista e calcula sozinho o contador, com a
+## Só quem hospeda decide, ouvindo os fatos do jogo (fabricar, comer, instalar, domar, montar);
+## o cliente nunca informa conclusão. O dono recebe a lista e calcula sozinho o contador, com a
 ## mochila que ele já tem.
 
 ## A lista de passos feitos mudou (ou chegou do host).
@@ -31,6 +31,7 @@ func _connect_player() -> void:
 		player.progress.scene_built.connect(_on_scene_built)
 		player.progress.dino_tamed.connect(_on_dino_tamed)
 		player.rider.mounted.connect(_on_mounted)
+		player.needs.ate.connect(_on_ate)
 	elif player.is_multiplayer_authority():
 		_request_state.rpc_id(1)
 
@@ -77,6 +78,10 @@ func _on_mounted(_dino: Dino) -> void:
 	_complete(_config.steps.filter(func(step: FirstStep) -> bool: return step.mount))
 
 
+func _on_ate(_item: ItemData) -> void:
+	_complete(_config.steps.filter(func(step: FirstStep) -> bool: return step.eats))
+
+
 ## Os passos que fabricar esta receita cumpre.
 func _steps_proved_by_recipe(recipe: RecipeData) -> Array:
 	var at_bench := _config.bench_stations.has(recipe.requires_station)
@@ -115,9 +120,23 @@ func restore(saved: Dictionary) -> void:
 		return
 	if saved.has("first_steps"):
 		_done = _clean(saved["first_steps"])
+		_mark_passed_new_steps(saved.get("first_steps_version"))
 	else:
 		_mark_from_old_save()
 	_publish()
+
+
+## Passos que entraram depois do save: quem tem algum passo posterior feito já passou deles e não
+## volta atrás (sem XP). Save sem a chave de versão é da versão 1.
+func _mark_passed_new_steps(value: Variant) -> void:
+	var version := int(value) if (value is float or value is int) and is_finite(float(value)) else 1
+	var later_done := false
+	for index in range(_config.steps.size() - 1, -1, -1):
+		var step := _config.steps[index]
+		if _done.has(step.id):
+			later_done = true
+		elif later_done and step.since > version:
+			_done[step.id] = true
 
 
 func _mark_from_old_save() -> void:

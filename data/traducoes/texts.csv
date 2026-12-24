@@ -732,11 +732,13 @@ RECIPE_PLACE_FOUNDATION,Instalar sobre um piso,Place on a floor
 RECIPE_PLACE_STONE,Instalar sobre fundação de pedra,Place on a stone foundation
 RECIPE_PLACE_BY_FLOOR,Instalar junto a um piso,Place next to a floor
 STEP_PICKAXE,"Faça uma picareta na mochila ({bolsa}). Madeira e pedra no chão, fibra nos arbustos.","Craft a pickaxe in your bag ({bolsa}). Wood and stones on the ground, fiber from bushes."
+STEP_EAT,Coma uma vermelhona ({bolsa}): mata um pouco a fome e a sede.,Eat a red berry ({bolsa}): it eases hunger and thirst a bit.
 STEP_FLOOR,Faça e instale um piso de palha. Palha: {e} na grama alta.,Craft and place a thatch floor. Thatch: {e} on tall grass.
 STEP_WORKBENCH,Instale uma bancada rústica em cima do piso.,Place a rustic workbench on the floor.
 STEP_AXE,Faça um machado na bancada: árvores dão madeira.,Craft an axe at the workbench: trees give wood.
 STEP_BED,Faça um saco de dormir para renascer na base.,Craft a sleeping bag to respawn at your base.
 STEP_TAME_DODO,"Dome um dodô: dê vermelhonas a ele ({e}). Nível alto pede mais.","Tame a dodo: feed it red berries ({e}). Higher levels need more."
+STEP_FEEDER,Instale um comedouro com frutas: seu dino come dali ({e}).,Place a feeder with fruit: your dino eats from it ({e}).
 STEP_SLEEP_ARROW,Faça um arco e flechas de sono.,Craft a bow and sleep arrows.
 STEP_TAME_MOUNT,Domar um Parasauro (qualquer montaria vale).,Tame a Parasaur (any mount counts).
 STEP_RIDE,Faça a sela na bancada e monte ({montar}).,Craft the saddle at the workbench and ride ({montar}).

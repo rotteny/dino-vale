@@ -22,6 +22,14 @@ static func get_default() -> FirstStepsConfig:
 	return load(PATH) as FirstStepsConfig
 
 
+## A versão da lista: a do passo mais novo.
+func get_version() -> int:
+	var version := 1
+	for step: FirstStep in steps:
+		version = maxi(version, step.since)
+	return version
+
+
 func find(id: StringName) -> FirstStep:
 	for step: FirstStep in steps:
 		if step.id == id:

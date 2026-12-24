@@ -878,3 +878,9 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Quem é pequeno:** vivo, sem cavaleiro e com corpo de até 1,1 m no tamanho atual (`Dino.PUSHABLE_HEIGHT`): Comp, dodô e filhotes que ainda couberem nisso. O menor dos outros adultos tem 1,6 m e continua barrando.
 - **`look` do BotBridge** vale durante o posicionamento de construção, como para o jogador; só menu aberto e morte recusam.
 - **"resources still in use at exit":** era a música (menu ou mundo) tocando quando o jogo fechava; o AudioServer ainda segurava a reprodução. `MusicRelease` para o player no `NOTIFICATION_PREDELETE` e espera 100 ms pela mixagem, só quando o nó é apagado sem `queue_free()` (fechamento do jogo).
+
+## 2026-12-24 — Bloco 190, passos de comer e do comedouro
+
+- **Decisão do autor:** o dinossauro não tem sede, só fome. O jogador tem fome e sede.
+- **Dois passos novos** (proposta da seção 2, opção A): `eat` (depois da picareta; qualquer alimento, beber do cantil não conta) e `feeder` (depois do dodô; instalar o comedouro). 20 XP cada, 11 passos e 220 XP no total. Sem passo do poço.
+- **Save:** chave `first_steps_version` no jogador (2). Em save anterior, o passo novo só é marcado (sem XP) se algum passo depois dele já está feito.

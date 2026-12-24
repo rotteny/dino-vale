@@ -737,6 +737,7 @@ func get_save_data() -> Dictionary:
 		"progress": progress.get_save_data(),
 		"needs": needs.get_save_data(),
 		"first_steps": first_steps.get_save_data(),
+		"first_steps_version": first_steps.get_config().get_version(),
 	}
 
 

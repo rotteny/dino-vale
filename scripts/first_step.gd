@@ -18,6 +18,11 @@ enum Tame { NONE, ANY, MOUNT }
 @export var builds: Array[String] = []
 @export var tame: Tame = Tame.NONE
 @export var mount: bool = false
+## Conclui ao comer qualquer alimento (beber do cantil não conta).
+@export var eats: bool = false
+## Versão da lista em que o passo entrou. Passo mais novo que o save conta como feito para quem
+## já passou dele (algum passo depois dele está feito).
+@export var since: int = 1
 
 @export_group("Contador")
 ## Elos em ordem: o contador mostra os ingredientes do primeiro que falta (e ele sobe na

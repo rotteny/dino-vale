@@ -317,7 +317,7 @@ func t_steps() -> void:
 	await H.ask("craft", ["pickaxe"])
 	await secs(0.5)
 	s = await H.ask("steps")
-	check(s.done == ["pickaxe"] and s.current == "floor", "cliente fabricou picareta: feito=%s atual=%s" % [s.done, s.current])
+	check(s.done == ["pickaxe"] and s.current == "eat", "cliente fabricou picareta: feito=%s atual=%s" % [s.done, s.current])
 	check(cp().first_steps.get_save_data() == ["pickaxe"], "host tem o mesmo")
 	check(hp1.first_steps.get_save_data() == [], "progresso do host separado: %s" % [hp1.first_steps.get_save_data()])
 	world().save_world()
@@ -335,7 +335,7 @@ func t_steps() -> void:
 	check(H.client_id != 0 and H.client_id != old, "cliente reconectou")
 	await secs(1.5)
 	s = await H.ask("steps")
-	check(s.synced and s.done == ["pickaxe"] and s.current == "floor", "progresso volta ao reconectar: %s synced=%s" % [s.done, s.synced])
+	check(s.synced and s.done == ["pickaxe"] and s.current == "eat", "progresso volta ao reconectar: %s synced=%s" % [s.done, s.synced])
 	info("xp apos reconectar: %s" % [s.xp])
 
 func t_pickups() -> void:
