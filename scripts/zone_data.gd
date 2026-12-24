@@ -19,6 +19,8 @@ extends Resource
 @export var keep_clear: bool = false
 ## O relevo some dentro dela (chão plano para construir ou para bicho grande).
 @export var flat: bool = false
+## Calor somado ao ambiente dentro da zona (negativo esfria): gancho para neve e deserto.
+@export var ambient_heat: float = 0.0
 ## Os recursos desta zona vêm da cena (a clareira inicial): o chão fica reservado, sem
 ## pedregulho nem veio. Os dinos nascem pela população, como nas outras.
 @export var scene_seeded: bool = false

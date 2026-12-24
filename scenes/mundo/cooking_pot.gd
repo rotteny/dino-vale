@@ -21,6 +21,8 @@ var _last_prompt: String = ""
 
 @onready var _fire: Node3D = $Fire
 @onready var _status_label: Label3D = $StatusLabel
+## Calor que a panela dá em volta enquanto cozinha (ver Climate).
+@onready var _heat: HeatSource = $HeatSource
 
 
 func _ready() -> void:
@@ -140,6 +142,7 @@ func _find_result(item_id: String) -> RecipeData:
 
 func _refresh() -> void:
 	_fire.visible = is_cooking()
+	_heat.active = is_cooking()
 	if has_ready_batch():
 		_status_label.text = "%s x%d" % [tr(_find_result(batch).result_item.name_key), batch_amount]
 	elif is_cooking():

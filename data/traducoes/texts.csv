@@ -371,6 +371,7 @@ LOG_CARCASS_ROTTEN,A carcaça apodreceu,The carcass has rotted
 LOG_EGG_LAID_COLD,Seu {name} botou um ovo. Pegue com [E] e ponha perto de uma fogueira.,Your {name} laid an egg. Pick it up with [E] and put it by a campfire.
 LOG_EGG_LAID_WARM,Seu {name} botou um ovo perto do calor. Ele está chocando.,Your {name} laid an egg near the heat. It is incubating.
 LOG_EGG_LAID_HOT,Seu {name} botou um ovo perto demais do fogo. Pegue com [E] e afaste um pouco.,Your {name} laid an egg too close to the fire. Pick it up with [E] and move it back a little.
+LOG_EGG_HEAT_CHANGED,O calor dos ovos mudou: aproxime o fogo e confira a placa do ovo.,Egg heat has changed: move the fire closer and check the egg sign.
 INV_TARGET_CARCASSES,carcaça,carcass
 INV_TARGET_ORE_VEINS,veio,vein
 UI_DINO_TRAINING,Treino {done}/{max},Training {done}/{max}
@@ -605,8 +606,8 @@ PROMPT_PICK_NEST_EGG,[E] Pegar {item} do ninho,[E] Take {item} from the nest
 INV_KIND_EGG,Ovo fértil,Fertile egg
 INV_PLACE_BUTTON,Colocar {name},Place {name}
 INV_MENU_PLACE,Colocar,Place
-INV_EFFECT_EGG,Choca de {min} a {max} m de um fogo aceso. No inventário não choca.,Hatches {min} to {max} m from a lit fire. Does not hatch in the inventory.
-INV_EFFECT_EGG_ANY,Choca a até {max} m de um fogo aceso. No inventário não choca.,Hatches within {max} m of a lit fire. Does not hatch in the inventory.
+INV_EFFECT_EGG,"Choca com calor de {min} a {max}. Uma fogueira dá 100 de perto e 0 a 7 m. No inventário não choca.","Hatches with {min} to {max} heat. A campfire gives 100 up close and 0 at 7 m. Does not hatch in the inventory."
+INV_EGG_NEEDS_MORE_HEAT,Uma fogueira não basta.,One campfire is not enough.
 INV_EGG_STATE,Choco {percent}% - Integridade {integrity}%,Incubation {percent}% - Integrity {integrity}%
 LOG_EGG_SPOILED,{item} estragou,{item} spoiled
 ITEM_EGG_TRICERATOPS,Ovo fértil de Trike,Fertile Trike egg

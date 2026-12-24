@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/recipe_data.gd" id="5"]
 [ext_resource type="Resource" path="res://data/receitas/ration_herbivore_garden.tres" id="6"]
 [ext_resource type="Resource" path="res://data/receitas/stew.tres" id="7"]
+[ext_resource type="Script" path="res://scenes/mundo/heat_source.gd" id="12_heat"]
 
 [sub_resource type="SceneReplicationConfig" id="StateConfig"]
 properties/0/path = NodePath(".:cooking")
@@ -105,6 +106,12 @@ billboard = 1
 pixel_size = 0.004
 font_size = 40
 outline_size = 12
+
+[node name="HeatSource" type="Node3D" parent="."]
+script = ExtResource("12_heat")
+intensity = 60.0
+reach = 5.0
+active = false
 
 [node name="StateSync" type="MultiplayerSynchronizer" parent="."]
 replication_interval = 0.5

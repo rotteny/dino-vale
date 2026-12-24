@@ -35,6 +35,8 @@ var _initial_dinos: Array[Dictionary] = []
 var _initial_pickups: Array[Dictionary] = []
 ## O que o save guarda de cada jogador, pelo nome, inclusive de quem saiu.
 var _player_saves: Dictionary = {}
+## Donos que ainda não souberam que o calor dos ovos mudou (nome -> true). Vai no save.
+var _egg_heat_notices: Dictionary = {}
 var _chat: ChatRelay
 var _ready_peers: ReadyPeers
 var _garden: GardenManager
@@ -702,6 +704,8 @@ func _on_player_ready(player: Player) -> void:
 		player.builder.egg_placed.connect(_on_egg_laid)
 		player.bow_shooter.arrow_shot.connect(_on_arrow_shot.bind(player))
 		_deaths.watch_player(player)
+		if _egg_heat_notices.erase(player.player_name):
+			player.send_activity(&"warn", "LOG_EGG_HEAT_CHANGED")
 
 
 func _on_structure_built(scene: PackedScene, at: Vector3, yaw: float, depth: float, shape: Dictionary, player: Player) -> void:
@@ -909,6 +913,7 @@ func save_world() -> void:
 		"bushes": bushes,
 		"resources": _collect_resources(),
 		"eggs": eggs,
+		"egg_heat_notices": _egg_heat_notices.keys(),
 		"loot_bags": _deaths.get_save_data(),
 		"respawns": _get_respawn_saves(),
 		"herd_targets": population.herd_targets,
@@ -960,12 +965,23 @@ func _load_world(saved: Dictionary) -> void:
 		if data.has("state"):
 			entry["save"] = data["state"]
 		_structure_spawner.spawn(entry)
+	var notices: Variant = saved.get("egg_heat_notices")
+	if notices is Array:
+		for owner_name: Variant in notices:
+			if owner_name is String:
+				_egg_heat_notices[(owner_name as String).left(EggRules.MAX_OWNER_LENGTH)] = true
 	# Saves antigos não têm ovos. O que vier malformado é ignorado.
 	for data: Variant in saved.get("eggs", []):
 		if not data is Dictionary or not _is_valid_position(data.get("position")):
 			continue
 		var entry: Dictionary = (data as Dictionary).duplicate()
 		entry["position"] = SaveGame.to_vector(data["position"])
+		# Ovo salvo sem a chave é da regra antiga (metros): ganha a carência e o dono é avisado.
+		if not entry.has("grace"):
+			entry["grace"] = EggRules.MIGRATION_GRACE
+			var owner_name := str(entry.get("owner", "")).strip_edges().left(EggRules.MAX_OWNER_LENGTH)
+			if not owner_name.is_empty():
+				_egg_heat_notices[owner_name] = true
 		_egg_spawner.spawn(_secrets.hide(entry))
 	# Saves antigos não têm sacolinhas de pertences.
 	_deaths.load_save_data(saved.get("loot_bags"))

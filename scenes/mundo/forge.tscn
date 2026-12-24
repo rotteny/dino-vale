@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://data/itens/wood.tres" id="3"]
 [ext_resource type="Resource" path="res://data/itens/charcoal.tres" id="4"]
 [ext_resource type="Resource" path="res://data/itens/iron_ingot.tres" id="5"]
+[ext_resource type="Script" path="res://scenes/mundo/heat_source.gd" id="12_heat"]
 
 [sub_resource type="SceneReplicationConfig" id="StateConfig"]
 properties/0/path = NodePath(".:mode")
@@ -127,6 +128,12 @@ pixel_size = 0.004
 font_size = 48
 outline_size = 12
 text = "0/20"
+
+[node name="HeatSource" type="Node3D" parent="."]
+script = ExtResource("12_heat")
+intensity = 120.0
+reach = 8.0
+active = false
 
 [node name="StateSync" type="MultiplayerSynchronizer" parent="."]
 replication_interval = 0.1

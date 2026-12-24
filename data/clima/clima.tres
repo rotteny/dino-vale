@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ClimateConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/climate_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+altitude_start = 22.0
+cold_per_meter = 3.0
+max_altitude_cold = 140.0
+volcano_heat = 260.0
+volcano_full_radius = 25.0
+volcano_reach = 135.0
+night_heat = -40.0
