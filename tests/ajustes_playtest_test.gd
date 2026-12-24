@@ -10,6 +10,10 @@ class ErrorCounter extends Logger:
 		count += 1
 		print("  ERRO CAPTURADO: ", rationale)
 
+## Três descobertas de 40 XP passam dos 100 do nível 1.
+const NEARBY_SPECIES: int = 3
+const NEARBY_DISTANCE: float = 8.0
+
 var _checks: int = 0
 var _fails: int = 0
 var _errors := ErrorCounter.new()
@@ -48,10 +52,12 @@ func _run() -> void:
 	await _enter_world(false)
 	var player := get_first_node_in_group(&"players") as Player
 	_check_protection_on_spawn(player)
+	_stage_wild_dinos(player)
 	await _frames(6 * 60)
 	var seen: Array = player.progress._species_seen.keys()
-	print("info: XP aos 6 s = %d/%d, espécies vistas = %s" % [player.progress.xp, player.progress.get_xp_needed(), seen])
-	_check(player.progress.xp == seen.size() * player.progress.get_config().discovery_xp, "XP inicial é só o de descobrir espécies")
+	print("info: nível %d, XP %d/%d aos 6 s, espécies vistas = %s" % [player.progress.level, player.progress.xp, player.progress.get_xp_needed(), seen])
+	_check(seen.size() >= NEARBY_SPECIES, "descobre as espécies por perto (%d)" % seen.size())
+	_check(_total_xp(player.progress) == seen.size() * player.progress.get_config().discovery_xp, "XP inicial é só o de descobrir espécies")
 	_check_protection_expired(player)
 	await _check_recipes()
 	_check_close_saves()
@@ -64,6 +70,27 @@ func _run() -> void:
 	_check(_errors.count == 0, "sem erros em runtime (%d)" % _errors.count)
 	print("FINAL checks=%d fails=%d" % [_checks, _fails])
 	quit(1 if _fails > 0 else 0)
+
+
+## O spawn é sorteado: carnívoro perto matava o jogador quando a proteção acabava. Os dinos ficam
+## parados, e algumas espécies vêm para perto, para a descoberta ser sempre a mesma (e passar de nível).
+func _stage_wild_dinos(player: Player) -> void:
+	var dinos := current_scene.get_node("Dinos")
+	dinos.process_mode = Node.PROCESS_MODE_DISABLED
+	var moved := {}
+	for dino: Dino in dinos.get_children():
+		if moved.size() >= NEARBY_SPECIES or moved.has(dino.species.id):
+			continue
+		moved[dino.species.id] = true
+		dino.global_position = player.global_position + Vector3(NEARBY_DISTANCE + 3.0 * moved.size(), 0.5, 0.0)
+
+
+## XP ganho desde o nível 1, contando o que já virou nível.
+func _total_xp(progress: PlayerProgress) -> int:
+	var total := progress.xp
+	for level in range(1, progress.level):
+		total += progress.get_config().xp_to_next(level)
+	return total
 
 
 func _any_dino() -> Dino:
