@@ -51,11 +51,19 @@ static func get_reach(dino: Dino) -> float:
 
 
 ## A peça que barra a linha reta até o alvo e que este dino sabe ferir: {"piece", "point"}, ou
-## vazio. Raios no meio e nas laterais do corpo, em três alturas. Parede, porta, cerca, portão e
+## vazio. Móvel sólido (bancada, baú...) só conta se não há peça e o alvo não está ao alcance.
+static func find_obstacle(dino: Dino, target: Node3D, target_reach: float) -> Dictionary:
+	if dino.taming.is_tamed():
+		return {}
+	var found := _find_piece(dino, target, target_reach)
+	return found if not found.is_empty() else _find_furniture(dino, target, target_reach)
+
+
+## A peça da grade no caminho. Raios no meio e nas laterais do corpo, em três alturas. Parede, porta, cerca, portão e
 ## coluna vêm primeiro; fundação, escada e teto só contam se o alvo não está ao alcance. Um teto
 ## mais perto que a parede vence: é nele que o corpo esbarra antes.
-static func find_obstacle(dino: Dino, target: Node3D, target_reach: float) -> Dictionary:
-	if dino.taming.is_tamed() or StructureRules.build_index(dino.get_tree()).count == 0:
+static func _find_piece(dino: Dino, target: Node3D, target_reach: float) -> Dictionary:
+	if StructureRules.build_index(dino.get_tree()).count == 0:
 		return {}
 	var offset := target.global_position - dino.global_position
 	var height_gap := absf(offset.y)
@@ -110,6 +118,28 @@ static func find_obstacle(dino: Dino, target: Node3D, target_reach: float) -> Di
 			return roof
 		_keep_nearest(fallback, roof["piece"], roof["point"], roof["distance"])
 	return best if not best.is_empty() else fallback
+
+
+static func _find_furniture(dino: Dino, target: Node3D, target_reach: float) -> Dictionary:
+	if dino.get_tree().get_first_node_in_group(Durability.GROUP) == null:
+		return {}
+	var offset := target.global_position - dino.global_position
+	var height_gap := absf(offset.y)
+	offset.y = 0.0
+	var distance := offset.length()
+	if distance < 0.01 or (distance <= target_reach and height_gap <= Dino.STRIKE_HEIGHT):
+		return {}
+	var direction := offset / distance
+	var length := minf(distance, get_reach(dino) + dino.look_ahead)
+	var from := dino.global_position + Vector3.UP * Dino.LOW_RAY_HEIGHT
+	var query := PhysicsRayQueryParameters3D.create(from, from + direction * length, Durability.LAYER)
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var hit := dino.get_world_3d().direct_space_state.intersect_ray(query)
+	var furniture := hit.get("collider") as Durability
+	if furniture == null or not furniture.is_solid or not can_damage(dino, furniture.tier):
+		return {}
+	return {"piece": furniture, "point": hit["position"], "distance": from.distance_to(hit["position"])}
 
 
 static func _keep_nearest(slot: Dictionary, piece: Structure, point: Vector3, distance: float) -> void:
@@ -193,7 +223,7 @@ static func strike(dino: Dino, piece: Structure, point: Vector3) -> float:
 		return 0.0
 	HitEffects.report_chips(dino, point, damage, piece.tier)
 	piece.mark_damaged()
-	_warn_owner(piece)
+	_warn_owner(piece, piece.built_by, piece.get_kit())
 	piece.health = maxf(piece.health - damage, 0.0)
 	if piece.health <= 0.0:
 		var world := dino.get_tree().get_first_node_in_group(Network.WORLD_GROUP)
@@ -202,17 +232,28 @@ static func strike(dino: Dino, piece: Structure, point: Vector3) -> float:
 	return damage
 
 
+## Um golpe no móvel (só quem hospeda). Devolve o dano aplicado; sem vida, o mundo o quebra.
+static func strike_furniture(dino: Dino, furniture: Durability, point: Vector3) -> float:
+	var damage := get_damage(dino, furniture.tier)
+	if damage <= 0.0 or not dino.multiplayer.is_server() or furniture.health <= 0.0:
+		return 0.0
+	HitEffects.report_chips(dino, point, damage, furniture.tier)
+	_warn_owner(furniture, furniture.built_by, furniture.get_kit())
+	furniture.apply_damage(damage)
+	return damage
+
+
 ## Aviso discreto a quem instalou a peça, se estiver na partida: diz qual peça, o rumo e a
 ## distância dele até ela. Ataques à mesma base se juntam (veja ALERT_SECONDS). O relógio é o da
 ## física (tempo de jogo) e fica no próprio jogador, só em quem hospeda.
-static func _warn_owner(piece: Structure) -> void:
-	if piece.built_by.is_empty():
+static func _warn_owner(piece: Node3D, built_by: String, kit: ItemData) -> void:
+	if built_by.is_empty():
 		return
 	var now := Engine.get_physics_frames()
 	var rate := Engine.physics_ticks_per_second
 	var at := piece.global_position
 	for player: Player in piece.get_tree().get_nodes_in_group(Player.PLAYERS_GROUP):
-		if player.player_name != piece.built_by or now < player.next_base_alert_frame:
+		if player.player_name != built_by or now < player.next_base_alert_frame:
 			continue
 		var warned := player.warned_bases
 		for spot: Vector3 in warned.keys():
@@ -222,12 +263,11 @@ static func _warn_owner(piece: Structure) -> void:
 			continue
 		warned[at] = now + int(ALERT_SECONDS * rate)
 		player.next_base_alert_frame = now + int(ALERT_GAP_SECONDS * rate)
-		player.send_activity(&"warn", "LOG_BASE_ATTACKED", _describe(piece, player))
+		player.send_activity(&"warn", "LOG_BASE_ATTACKED", _describe(piece, kit, player))
 
 
 ## "chave do kit|ângulo|distância": quem lê monta a frase no seu idioma e pelo seu olhar.
-static func _describe(piece: Structure, player: Player) -> String:
-	var kit := piece.get_kit()
+static func _describe(piece: Node3D, kit: ItemData, player: Player) -> String:
 	if kit == null:
 		return ""
 	var offset := piece.global_position - player.global_position

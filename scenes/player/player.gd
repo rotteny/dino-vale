@@ -474,8 +474,8 @@ func is_ui_busy() -> bool:
 
 
 ## O primeiro corpo que a mira acerta nas camadas pedidas (vazio se nenhum).
-func get_aim_hit(mask: int, max_distance: float) -> Dictionary:
-	return _camera_rig.get_aim_hit(mask, max_distance)
+func get_aim_hit(mask: int, max_distance: float, with_areas: bool = false) -> Dictionary:
+	return _camera_rig.get_aim_hit(mask, max_distance, with_areas)
 
 
 ## Ponto do mundo para onde a mira aponta.

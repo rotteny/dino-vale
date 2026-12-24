@@ -19,3 +19,6 @@ world_mesh = SubResource("BoxMesh_kit")
 placed_scene = ExtResource("2_kit")
 placement_range_hint = 20.0
 placement_range_group = &"feeders"
+durability = 120.0
+durability_tier = 1
+durability_size = Vector3(1.6, 0.8, 0.9)

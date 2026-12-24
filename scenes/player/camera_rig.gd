@@ -196,10 +196,11 @@ func get_aim_point(max_distance: float = 60.0, exclude: Array[RID] = []) -> Vect
 
 ## O primeiro corpo que a mira acerta nas camadas pedidas (vazio se nenhum): um raio
 ## que sai do jogador, na direção da câmera, e vai até max_distance metros.
-func get_aim_hit(mask: int, max_distance: float) -> Dictionary:
+func get_aim_hit(mask: int, max_distance: float, with_areas: bool = false) -> Dictionary:
 	var forward := get_forward()
 	var start := _camera.global_position + forward * _spring_arm.get_hit_length()
 	var query := PhysicsRayQueryParameters3D.create(start, start + forward * max_distance, mask)
+	query.collide_with_areas = with_areas
 	return get_world_3d().direct_space_state.intersect_ray(query)
 
 

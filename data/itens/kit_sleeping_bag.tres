@@ -17,3 +17,6 @@ name_key = "ITEM_KIT_SLEEPING_BAG"
 weight = 2.0
 world_mesh = SubResource("BoxMesh_kit")
 placed_scene = ExtResource("2_kit")
+durability = 40.0
+durability_tier = 0
+durability_size = Vector3(1.0, 0.4, 2.0)

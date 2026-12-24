@@ -540,8 +540,9 @@ func _bind_dismantler(dismantler: Dismantler) -> void:
 		if bed != null:
 			_dismantle_hint.visible = true
 			_dismantle_hint.text = tr("DISMANTLE_HINT")
-		elif dismantler.get_target() == null:
+		elif dismantler.get_target() == null and dismantler.get_furniture_target() == null:
 			_dismantle_hint.visible = false)
+	dismantler.furniture_target_changed.connect(_on_furniture_target)
 	dismantler.progress_changed.connect(_on_dismantle_progress)
 	dismantler.dismantle_notice.connect(_show_notice)
 
@@ -559,24 +560,46 @@ func _piece_hint(piece: Structure) -> String:
 	var breaks := not StructureRules.get_items_on(get_tree(), piece).is_empty()
 	var text := tr("DISMANTLE_HINT_BREAKS" if breaks else "DISMANTLE_HINT")
 	var cost := piece.get_repair_cost()
-	for item in cost:
-		text = tr("REPAIR_HINT").format({"item": tr(item.name_key), "amount": cost[item]}) + "  ·  " + text
+	if not cost.is_empty():
+		text = _repair_hint(cost) + "  ·  " + text
 	return text
+
+
+func _repair_hint(cost: Dictionary[ItemData, int]) -> String:
+	var parts := PackedStringArray()
+	for item in cost:
+		parts.append("%s x%d" % [tr(item.name_key), cost[item]])
+	return tr("REPAIR_HINT").format({"cost": ", ".join(parts)})
+
+
+## Móvel só entra na mira ferido: mostra o custo do reparo. Ao sair, a peça ou o canteiro
+## assumem a dica pelos próprios sinais.
+func _on_furniture_target(furniture: Durability) -> void:
+	_dismantle_hint.visible = furniture != null
+	if furniture != null:
+		_dismantle_hint.text = _repair_hint(furniture.get_repair_cost())
 
 
 func _update_piece_health() -> void:
 	if _piece_health_bar == null or _player == null:
 		return
 	var piece := _player.dismantler.get_target()
-	var is_hurt := is_instance_valid(piece) and piece.health < piece.max_health - 0.001
-	_piece_health_bar.visible = is_hurt
+	var furniture := _player.dismantler.get_furniture_target()
 	# A vida muda com a mira parada (golpe ou reparo): a dica acompanha.
-	if is_instance_valid(piece) and _dismantle_hint.visible:
-		var hint := _piece_hint(piece)
-		if _dismantle_hint.text != hint:
-			_dismantle_hint.text = hint
-	if is_hurt:
-		_piece_health_bar.value = piece.health / piece.max_health
+	var ratio := 1.0
+	var hint := ""
+	if is_instance_valid(furniture):
+		ratio = furniture.health / furniture.max_health
+		if furniture.is_damaged():
+			hint = _repair_hint(furniture.get_repair_cost())
+		_dismantle_hint.visible = furniture.is_damaged()
+	elif is_instance_valid(piece):
+		ratio = piece.health / piece.max_health
+		hint = _piece_hint(piece)
+	if not hint.is_empty() and _dismantle_hint.visible and _dismantle_hint.text != hint:
+		_dismantle_hint.text = hint
+	_piece_health_bar.visible = ratio < 1.0 - 0.00001
+	_piece_health_bar.value = ratio
 
 
 func _on_dismantle_progress(ratio: float) -> void:

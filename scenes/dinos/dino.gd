@@ -399,7 +399,8 @@ var _ride_current_speed: float = 0.0
 var _is_striking: bool = false
 var _strike_warning: StrikeWarning
 ## A peça de construção que barra a perseguição (só selvagem, só em quem hospeda) e onde batê-la.
-var _obstacle: Structure
+## Peça (Structure) ou móvel (Durability) que barra o caminho.
+var _obstacle: Node3D
 var _obstacle_point: Vector3
 var _obstacle_left: float = 0.0
 ## Contagem do alvo coberto (só em quem hospeda), ver _give_up_if_covered.
@@ -1839,7 +1840,12 @@ func _strike_obstacle() -> void:
 	var to_piece := _flat(_obstacle_point - global_position)
 	if to_piece.length() > StructureDamage.get_reach(self) + 0.5 or not _is_in_strike_arc(to_piece):
 		return
-	if StructureDamage.strike(self, _obstacle, _obstacle_point) > 0.0:
+	var damage := 0.0
+	if _obstacle is Durability:
+		damage = StructureDamage.strike_furniture(self, _obstacle as Durability, _obstacle_point)
+	else:
+		damage = StructureDamage.strike(self, _obstacle as Structure, _obstacle_point)
+	if damage > 0.0:
 		# Quem ainda derruba a parede não se cansou do alvo.
 		_interest_target = null
 
@@ -2149,10 +2155,30 @@ func _strike_area() -> void:
 		if killed and being == _target:
 			_has_killed_target = true
 			_killed_victim = being as Dino
+	_strike_furniture_around()
 	# Só fere o material que a espécie fere (domado, nada).
 	if not cover.is_empty() and StructureDamage.strike(self, cover["piece"], cover["point"]) > 0.0:
 		_interest_target = null
 	_spend_strike_xp(spent_xp)
+
+
+## O golpe também quebra o que está no arco: móveis baixos (cama, saco) não barram o caminho.
+## Parede entre os dois protege. Domado nunca fere.
+func _strike_furniture_around() -> void:
+	if taming.is_tamed():
+		return
+	var reach := StructureDamage.get_reach(self)
+	for furniture: Durability in get_tree().get_nodes_in_group(Durability.GROUP):
+		if not furniture.is_inside_tree():
+			continue
+		var point := furniture.closest_point(global_position)
+		var to_point := _flat(point - global_position)
+		if to_point.length() > reach or absf(furniture.global_position.y - global_position.y) > STRIKE_HEIGHT:
+			continue
+		if not _is_in_strike_arc(to_point) or StructureDamage.is_covered(self, furniture):
+			continue
+		if StructureDamage.strike_furniture(self, furniture, point) > 0.0:
+			_interest_target = null
 
 
 func _spend_strike_xp(spent: bool) -> void:

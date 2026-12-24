@@ -19,6 +19,8 @@ const BEAM_HEIGHT: float = 8.0
 ## Id do item, quando é uma pilha largada de propósito (vazio nos pertences de quem morreu).
 ## Vem no pedido de criação, como o nome.
 var dropped_item: StringName = &""
+## Kit da construção quebrada de onde o conteúdo saiu (vazio no resto). Vem no pedido de criação.
+var debris_id: StringName = &""
 ## De quem eram os pertences. Vem no pedido de criação, igual em todos os computadores.
 var owner_name: String = "":
 	set(value):
@@ -76,6 +78,8 @@ func on_epoch_turned(item: ItemData) -> void:
 
 
 func get_prompt() -> String:
+	if debris_id != &"":
+		return tr("PROMPT_LOOT_DEBRIS").format({"name": tr(Catalog.get_item(debris_id).name_key)})
 	if dropped_item != &"":
 		return tr("PROMPT_PICK_DROPPED").format({"item": tr(Catalog.get_item(dropped_item).name_key)})
 	return tr("PROMPT_LOOT_BAG").format({"name": owner_name})
@@ -92,10 +96,10 @@ func interact(player: Player) -> void:
 		return
 	LootRules.give_to(_pack, player, player.player_name == owner_name)
 	if LootRules.is_empty(_pack):
-		if dropped_item == &"":
+		if dropped_item == &"" and debris_id == &"":
 			player.send_activity(&"gain", "LOG_LOOT_ALL", owner_name)
 		queue_free()
-	else:
+	elif debris_id == &"":
 		player.send_activity(&"warn", "LOG_LOOT_PARTIAL", owner_name)
 
 
@@ -116,6 +120,7 @@ func get_save_data() -> Dictionary:
 		"position": SaveGame.from_vector(global_position),
 		"pack": _pack,
 		"item": String(dropped_item),
+		"debris": String(debris_id),
 	}
 
 

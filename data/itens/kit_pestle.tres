@@ -20,3 +20,6 @@ name_key = "ITEM_KIT_PESTLE"
 weight = 4.0
 world_mesh = SubResource("Mesh_kit")
 placed_scene = ExtResource("2_kit")
+durability = 150.0
+durability_tier = 2
+durability_size = Vector3(1.0, 1.0, 1.0)

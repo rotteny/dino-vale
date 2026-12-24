@@ -279,7 +279,7 @@ LOG_STRUCT_DOOR_BLOCKED,Tem alguém na porta,Someone is in the doorway
 BUILD_HINT_GRID,Clique: instalar · Q/E: girar 90° · Direito: cancelar,Click: install · Q/E: rotate 90° · Right click: cancel
 BUILD_HINT_GRID_PAD,A: colocar · LB/RB: girar 90° · B: cancelar,A: place · LB/RB: rotate 90° · B: cancel
 DISMANTLE_HINT,Segure [X]: desmontar,Hold [X]: dismantle
-REPAIR_HINT,[Z] Reparar: {item} x{amount},[Z] Repair: {item} x{amount}
+REPAIR_HINT,[Z] Reparar: {cost},[Z] Repair: {cost}
 NOTICE_REPAIR_COMBAT,"Sob ataque: espere 10 s para reparar","Under attack: wait 10 s to repair"
 NOTICE_UPGRADE_COMBAT,"Sob ataque: espere 10 s para melhorar","Under attack: wait 10 s to upgrade"
 NOTICE_DISMANTLE_COMBAT,"Sob ataque: espere 10 s para desmontar","Under attack: wait 10 s to dismantle"
@@ -394,6 +394,7 @@ DEATH_OPT_QUIT,Sair para o menu,Exit to menu
 DEATH_NO_BAG,Você não tem saco de dormir nem cama,You have no sleeping bag or bed
 DEATH_WAIT,Aguarde um instante...,One moment...
 DEATH_REFUSED,Esse ponto não está mais disponível,That spot is no longer available
+PROMPT_LOOT_DEBRIS,[E] Pegar o que sobrou: {name},[E] Pick up what is left: {name}
 PROMPT_LOOT_BAG,[E] Pegar pertences de {name},[E] Pick up {name}'s belongings
 LOG_LOOT_ALL,Você pegou os pertences de {name},You picked up {name}'s belongings
 LOG_LOOT_PARTIAL,Parte dos pertences de {name} ficou na sacola (peso),Some of {name}'s belongings stayed in the bag (weight)

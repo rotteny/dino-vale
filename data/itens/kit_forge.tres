@@ -19,3 +19,6 @@ world_mesh = SubResource("BoxMesh_kit")
 placed_scene = ExtResource("2_kit")
 requires_foundation = true
 min_foundation_tier = 2
+durability = 400.0
+durability_tier = 2
+durability_size = Vector3(1.6, 1.8, 1.6)

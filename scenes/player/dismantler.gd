@@ -1,7 +1,7 @@
 class_name Dismantler
 extends Node
 ## Desmonta peças da grade (palha ou madeira): segurar [X] por 1 s olhando para a peça.
-## Também conserta a peça ferida que está na mira: um toque em [Z] (ação "repair").
+## Também conserta a peça ou o móvel ferido que está na mira: um toque em [Z] (ação "repair").
 ##
 ## O dono do jogador mira e conta o tempo; quem hospeda confere de novo (distância,
 ## o que a peça sustenta e se o kit cabe na carga) e devolve o kit inteiro. Qualquer
@@ -9,6 +9,8 @@ extends Node
 
 ## Emitido no dono quando a peça mirada muda (null = nenhuma).
 signal target_changed(piece: Structure)
+## Emitido no dono quando o móvel ferido na mira muda (null = nenhum).
+signal furniture_target_changed(furniture: Durability)
 ## Emitido no dono quando o canteiro mirado muda (null = nenhum).
 signal bed_target_changed(bed: GardenBed)
 ## Quanto do tempo de segurar já passou (0 a 1).
@@ -30,6 +32,7 @@ const PICK_MASK: int = 96
 @export var player: Player
 
 var _target: Structure
+var _furniture: Durability
 var _bed: GardenBed
 var _held: float = 0.0
 ## Depois de pedir, só um novo aperto pede de novo.
@@ -42,18 +45,25 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var piece := _pick()
+	var furniture := _pick_furniture()
+	if furniture != _furniture:
+		_furniture = furniture
+		furniture_target_changed.emit(_furniture)
+	# Móvel ferido na frente tapa a peça de trás.
+	var piece: Structure = null if furniture != null else _pick()
 	if piece != _target:
 		_target = piece
 		_reset_hold()
 		target_changed.emit(_target)
-	var bed: GardenBed = _pick_bed() if piece == null else null
+	var bed: GardenBed = _pick_bed() if piece == null and furniture == null else null
 	if bed != _bed:
 		_bed = bed
 		_reset_hold()
 		bed_target_changed.emit(_bed)
 	if _target != null and _target.is_damaged() and Input.is_action_just_pressed("repair"):
 		_request_repair.rpc_id(1, _target.get_path(), _target.tier)
+	if _furniture != null and Input.is_action_just_pressed("repair"):
+		_request_repair.rpc_id(1, _furniture.get_path(), _furniture.tier)
 	if not Input.is_action_pressed("dismantle"):
 		_spent = false
 	if (_target == null and _bed == null) or _spent or not Input.is_action_pressed("dismantle"):
@@ -72,6 +82,10 @@ func _physics_process(delta: float) -> void:
 
 func get_target() -> Structure:
 	return _target
+
+
+func get_furniture_target() -> Durability:
+	return _furniture if is_instance_valid(_furniture) else null
 
 
 ## Quem hospeda confere tudo de novo: o pedido veio da rede e não é confiável.
@@ -122,7 +136,11 @@ func _request_dismantle(piece_path: NodePath, expected_tier: int = -1) -> void:
 func _request_repair(piece_path: NodePath, expected_tier: int = -1) -> void:
 	if not multiplayer.is_server() or player.is_dead() or player.rider.is_mounted():
 		return
-	var piece := get_node_or_null(piece_path) as Structure
+	var node := get_node_or_null(piece_path)
+	if node is Durability:
+		_repair_furniture(node as Durability)
+		return
+	var piece := node as Structure
 	if piece == null or piece.is_queued_for_deletion() or not piece.is_in_group(StructureRules.GROUP):
 		return
 	if _distance_to(piece, piece.global_position) > MAX_REQUEST_DISTANCE:
@@ -134,16 +152,33 @@ func _request_repair(piece_path: NodePath, expected_tier: int = -1) -> void:
 	if piece.health <= 0.0:
 		return
 	var cost := piece.get_repair_cost()
-	if cost.is_empty():
-		return
-	if piece.is_under_attack():
-		_report.rpc_id(get_multiplayer_authority(), "NOTICE_REPAIR_COMBAT")
-		return
-	if not player.inventory.spend(cost):
-		_report.rpc_id(get_multiplayer_authority(), "NOTICE_REPAIR_NO_MATERIAL")
+	if cost.is_empty() or not _pay_repair(cost, piece.is_under_attack()):
 		return
 	piece.health = piece.max_health
 	_report.rpc_id(get_multiplayer_authority(), "NOTICE_STRUCT_REPAIRED")
+
+
+## Só quem hospeda.
+func _repair_furniture(furniture: Durability) -> void:
+	if not furniture.is_inside_tree() or furniture.health <= 0.0 \
+			or player.global_position.distance_to(furniture.global_position) > MAX_REQUEST_DISTANCE:
+		return
+	var cost := furniture.get_repair_cost()
+	if cost.is_empty() or not _pay_repair(cost, furniture.is_under_attack()):
+		return
+	furniture.health = furniture.max_health
+	_report.rpc_id(get_multiplayer_authority(), "NOTICE_STRUCT_REPAIRED")
+
+
+## Cobra o material, se não está sob ataque e ele existe. Avisa o motivo da recusa.
+func _pay_repair(cost: Dictionary[ItemData, int], is_under_attack: bool) -> bool:
+	if is_under_attack:
+		_report.rpc_id(get_multiplayer_authority(), "NOTICE_REPAIR_COMBAT")
+		return false
+	if not player.inventory.spend(cost):
+		_report.rpc_id(get_multiplayer_authority(), "NOTICE_REPAIR_NO_MATERIAL")
+		return false
+	return true
 
 
 ## Só quem hospeda: o canteiro devolve o kit; a planta se perde.
@@ -177,6 +212,18 @@ func _pick() -> Structure:
 	if _distance_to(piece, hit.position) > AIM_REACH:
 		return null
 	return piece
+
+
+## O móvel ferido na mira, ao alcance. Móvel inteiro não conta: a mira segue para a peça.
+func _pick_furniture() -> Durability:
+	if player.is_ui_busy() or player.rider.is_mounted():
+		return null
+	var hit := player.get_aim_hit(PICK_MASK | Durability.LAYER, RAISED_RAY, true)
+	var furniture := hit.get("collider") as Durability
+	if furniture == null or not furniture.is_damaged() \
+			or player.global_position.distance_to(hit.position) > AIM_REACH:
+		return null
+	return furniture
 
 
 ## Distância do jogador ao ponto da peça; na peça empilhada no alto, só no plano.

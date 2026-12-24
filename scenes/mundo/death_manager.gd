@@ -54,10 +54,13 @@ func watch_player(player: Player) -> void:
 
 
 ## Cria a sacolinha em todos os computadores (só o host chama). O conteúdo fica no host.
-func drop_bag(owner_name: String, at: Vector3, pack: Dictionary, item_id: StringName = &"") -> LootBag:
+## `debris_id` é o kit da construção quebrada de onde o conteúdo saiu (vazio no resto).
+func drop_bag(owner_name: String, at: Vector3, pack: Dictionary, item_id: StringName = &"",
+		debris_id: StringName = &"") -> LootBag:
 	if LootRules.is_empty(pack) or not at.is_finite():
 		return null
-	var bag := _spawner.spawn({"owner": owner_name, "position": at, "item": String(item_id)}) as LootBag
+	var bag := _spawner.spawn({"owner": owner_name, "position": at, "item": String(item_id),
+			"debris": String(debris_id)}) as LootBag
 	if bag != null:
 		bag.fallback_position = _get_bag_fallback()
 		bag.set_pack(pack)
@@ -160,7 +163,10 @@ func load_save_data(raw: Variant) -> void:
 		var raw_item: Variant = data.get("item")
 		var item := Catalog.find_item(StringName(raw_item)) if raw_item is String else null
 		var item_id: StringName = item.id if item != null else &""
-		if drop_bag(data["owner"], spot, LootRules.sanitize(data.get("pack")), item_id) != null:
+		var raw_debris: Variant = data.get("debris")
+		var debris := Catalog.find_item(StringName(raw_debris)) if raw_debris is String else null
+		var debris_id: StringName = debris.id if debris != null else &""
+		if drop_bag(data["owner"], spot, LootRules.sanitize(data.get("pack")), item_id, debris_id) != null:
 			count += 1
 
 
@@ -179,6 +185,9 @@ func _create_bag(data: Dictionary) -> Node:
 	var item_value: Variant = data.get("item")
 	if item_value is String and Catalog.find_item(StringName(item_value)) != null:
 		bag.dropped_item = StringName(item_value)
+	var debris_value: Variant = data.get("debris")
+	if debris_value is String and Catalog.find_item(StringName(debris_value)) != null:
+		bag.debris_id = StringName(debris_value)
 	var position: Variant = data.get("position")
 	bag.position = position if position is Vector3 and (position as Vector3).is_finite() else Vector3.ZERO
 	return bag

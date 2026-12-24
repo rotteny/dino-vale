@@ -386,6 +386,14 @@ func get_drop_contents() -> Dictionary:
 	return drops
 
 
+## Quantas das unidades de get_drop_contents já são velhas.
+func get_drop_old() -> Dictionary:
+	var drops := queue_old.duplicate()
+	for id: String in output_old:
+		drops[id] = int(drops.get(id, 0)) + int(output_old[id])
+	return drops
+
+
 func get_save_data() -> Dictionary:
 	return {
 		"seconds_left": _seconds_left,

@@ -878,3 +878,15 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Quem é pequeno:** vivo, sem cavaleiro e com corpo de até 1,1 m no tamanho atual (`Dino.PUSHABLE_HEIGHT`): Comp, dodô e filhotes que ainda couberem nisso. O menor dos outros adultos tem 1,6 m e continua barrando.
 - **`look` do BotBridge** vale durante o posicionamento de construção, como para o jogador; só menu aberto e morte recusam.
 - **"resources still in use at exit":** era a música (menu ou mundo) tocando quando o jogo fechava; o AudioServer ainda segurava a reprodução. `MusicRelease` para o player no `NOTIFICATION_PREDELETE` e espera 100 ms pela mixagem, só quando o nó é apagado sem `queue_free()` (fechamento do jogo).
+
+## 2026-12-24: Vida e reparo dos móveis (bloco 188)
+
+Regra do autor: jogador e dino domado não danificam estrutura própria; construções, mesas, baús e bancadas têm vida e o selvagem pode destruí-los; o ferido mostra a barra e o custo do reparo, proporcional ao dano.
+
+- **Ressalva sobre "própria":** as peças ainda não têm posse (qualquer jogador desmonta), então a regra ficou mais ampla: **nenhum** jogador e **nenhum** domado danifica estrutura, seja de quem for. Se um dia houver posse ou PvP, a regra precisa ser revista.
+- **Móveis com vida:** todo kit instalado que não é peça da grade ganha um filho `Durability`. Vida, material e caixa ficam no `.tres` do kit (`durability`, `durability_tier`, `durability_size`). Palha: saco de dormir 40, canteiro 30, fogueira 60. Madeira: bancada rústica 120, carpinteiro 200, composteira 100, panela 100, cocho 120, galinheiro 200, serraria 200, cama 150, geladeira 200. Pedra (só o Rex): pilão 150, mesa de ferreiro 300, poço 300, forja 400. Ninhos e sacolinhas não têm vida. Não existe item "baú": os depósitos de hoje são cocho e geladeira.
+- **Como o selvagem quebra:** mesmo fator de material das peças. Todo golpe dele fere também os móveis no arco e ao alcance (parede no meio protege), o que cobre cama e saco, que não barram o passo. Móvel sólido entre ele e um alvo fora do alcance vira obstáculo, como a fundação. Como nas peças, só há dano quando o dino está atacando alguém.
+- **Conteúdo do que quebra:** o que estava guardado vai para uma sacolinha no chão (a mesma da morte, com o nome do móvel na dica), com o que já era velho continuando velho. Vale também para o móvel sobre fundação derrubada por dino. No desmonte da fundação pelo jogador segue caindo como item solto (bloco antigo). O kit não volta. A planta do canteiro se perde.
+- **Custo do reparo (muda o das peças):** cada ingrediente da receita x fração de vida perdida, arredondado para cima, mínimo 1 de cada (`RepairRules`). Antes a peça cobrava só o material principal. Continua: [Z], 10 s sem levar golpe, só o host aplica, distância e material conferidos nele.
+- **Mira:** o móvel só entra na mira quando está ferido (caixa própria na camada de física 10); inteiro, a mira segue para a peça atrás e nada muda no desmonte.
+- **Save e rede:** `state.durability` (vida e dono) só quando ferido ou com dono; save antigo carrega com vida cheia. A vida vai pelo `StateSync` do `Durability`.

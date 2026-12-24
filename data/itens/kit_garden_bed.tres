@@ -9,3 +9,6 @@ id = &"kit_garden_bed"
 name_key = "ITEM_KIT_GARDEN_BED"
 weight = 2.4
 placed_scene = ExtResource("2_kit")
+durability = 30.0
+durability_tier = 0
+durability_size = Vector3(1.8, 0.4, 1.8)

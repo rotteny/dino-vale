@@ -7,6 +7,7 @@ extends Node3D
 
 ## Abaixo dessa altura o jogador caiu para fora do mapa e volta ao início.
 const FALL_LIMIT_Y: float = -20.0
+const DURABILITY_SCENE: PackedScene = preload("res://scenes/mundo/durability.tscn")
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 const DINO_SCENE: PackedScene = preload("res://scenes/dinos/dino.tscn")
 const PICKUP_SCENE: PackedScene = preload("res://scenes/mundo/pickup.tscn")
@@ -435,11 +436,14 @@ func _create_structure(data: Dictionary) -> Node:
 		_name_piece(structure as Structure, data)
 	elif structure is GardenBed:
 		structure.name = GardenRules.bed_name(StructureRules.cell_of(structure.position))
+	if not structure is Structure:
+		_add_durability(structure, data)
 	if data.has("save") and multiplayer.is_server():
 		# Save antigo de serraria: o que não cabe na entrada cai ao lado (nada se perde).
 		if structure is Sawmill:
 			(structure as Sawmill).overflowed.connect(_drop_beside.bind(structure))
-		structure.ready.connect(structure.load_save_data.bind(data["save"]), CONNECT_ONE_SHOT)
+		if structure.has_method("load_save_data"):
+			structure.ready.connect(structure.load_save_data.bind(data["save"]), CONNECT_ONE_SHOT)
 	# A construção ocupa o lugar: os arbustos ali somem e não renascem.
 	if multiplayer.is_server():
 		# Cerca, portão e coluna ficam no terreno: não apagam arbusto (só a fundação o impede de renascer).
@@ -448,6 +452,48 @@ func _create_structure(data: Dictionary) -> Node:
 		if structure is ThatchFloor and not data.has("save"):
 			_lift_items_onto.call_deferred(structure as ThatchFloor)
 	return structure
+
+
+## Móvel, bancada e baú ganham vida (dados no kit). Igual em todos os computadores.
+func _add_durability(structure: Node3D, data: Dictionary) -> void:
+	var kit := Catalog.find_kit_for_scene(data["scene"])
+	if kit == null or kit.durability <= 0.0:
+		return
+	var durability := DURABILITY_SCENE.instantiate() as Durability
+	var builder_name: Variant = data.get("built_by", "")
+	durability.setup(kit, (builder_name as String).left(MAX_NAME_LENGTH) if builder_name is String else "",
+			structure is StaticBody3D or structure.get_node_or_null("Body") != null)
+	if multiplayer.is_server():
+		var saved: Variant = data.get("save")
+		if saved is Dictionary:
+			durability.load_save_data((saved as Dictionary).get("durability"))
+		durability.broken.connect(_on_furniture_broken.bind(structure, durability))
+	structure.add_child(durability)
+
+
+## Só quem hospeda: um dino zerou a vida do móvel. O que estava guardado vai para uma sacolinha.
+func _on_furniture_broken(structure: Node3D, durability: Durability) -> void:
+	if not is_instance_valid(structure) or structure.is_queued_for_deletion():
+		return
+	var at := structure.global_position
+	_drop_debris(structure)
+	_show_break.rpc(at + Vector3.UP * 0.5)
+	HitEffects.report_break(get_tree(), at + Vector3.UP * 0.5, durability.tier)
+	# Sai já: outro golpe ou um reparo neste quadro não o encontra mais.
+	structure.get_parent().remove_child(structure)
+	structure.queue_free()
+
+
+## Só quem hospeda: o conteúdo guardado numa construção que vai quebrar vira uma sacolinha.
+func _drop_debris(structure: Node3D) -> void:
+	var kit := Catalog.find_kit_for_scene(structure.scene_file_path)
+	if kit == null or not structure.has_method("get_drop_contents"):
+		return
+	var pack := LootRules.empty_pack()
+	pack["items"] = structure.get_drop_contents()
+	if structure.has_method("get_drop_old"):
+		pack["old"] = structure.get_drop_old()
+	_deaths.drop_bag("", structure.global_position + Vector3.UP * 0.1, LootRules.sanitize(pack), &"", kit.id)
 
 
 ## Só quem hospeda: solta `contents` ({id: quantidade}) em volta da construção, um item
@@ -526,12 +572,15 @@ func _create_arrow(data: Dictionary) -> Node:
 ## sobre ela quebra junto: some com um efeito simples, sem devolver o kit. O que estava
 ## guardado dentro (comida do comedouro, produto do posto) cai como item no chão.
 ## Função única: o desmonte usa agora e a destruição da etapa B usará a mesma.
-## Devolve quantas construções quebraram.
-func break_items_on(foundation: Structure) -> int:
+## Devolve quantas construções quebraram. Derrubada por dino (`as_bag`), o conteúdo vai para uma
+## sacolinha; no desmonte pelo jogador, cai como item solto.
+func break_items_on(foundation: Structure, as_bag: bool = false) -> int:
 	var broken := 0
 	for item in StructureRules.get_items_on(get_tree(), foundation):
 		var at := item.global_position
-		if item.has_method("get_drop_contents"):
+		if as_bag:
+			_drop_debris(item)
+		elif item.has_method("get_drop_contents"):
 			var contents: Dictionary = item.get_drop_contents()
 			for id: String in contents:
 				var drop := Catalog.find_item(StringName(id))
@@ -690,7 +739,7 @@ func destroy_structure(broken: Structure) -> int:
 			continue
 		var dependents := StructureRules.get_dependents(get_tree(), piece)
 		if piece.is_walkable():
-			break_items_on(piece)
+			break_items_on(piece, true)
 		var at := piece.global_position + Vector3.UP * 0.5
 		_show_break.rpc(at)
 		# Numa queda em cadeia bastam os primeiros: dezenas de estrondos juntos viram ruído.
@@ -834,6 +883,11 @@ func save_world() -> void:
 		}
 		if structure.has_method("get_save_data"):
 			entry["state"] = structure.get_save_data()
+		var durability := Durability.of(structure)
+		if durability != null and durability.has_save_data():
+			var state: Dictionary = (entry.get("state", {}) as Dictionary).duplicate()
+			state["durability"] = durability.get_save_data()
+			entry["state"] = state
 		structures.append(entry)
 	var eggs: Array = []
 	for egg: FertileEgg in $Eggs.get_children():

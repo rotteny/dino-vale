@@ -266,6 +266,14 @@ static func find_item(id: StringName) -> ItemData:
 	return null
 
 
+## O kit que instala esta cena, ou null.
+static func find_kit_for_scene(path: String) -> ItemData:
+	for item in get_items():
+		if item.placed_scene != null and item.placed_scene.resource_path == path:
+			return item
+	return null
+
+
 ## O item do ovo fértil desta espécie, ou null.
 static func find_egg_item(species_id: StringName) -> ItemData:
 	for item in get_items():

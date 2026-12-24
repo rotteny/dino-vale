@@ -21,3 +21,6 @@ weight = 8.0
 world_mesh = SubResource("Mesh_kit")
 placed_scene = ExtResource("2_kit")
 requires_foundation = true
+durability = 300.0
+durability_tier = 2
+durability_size = Vector3(1.6, 1.4, 1.6)

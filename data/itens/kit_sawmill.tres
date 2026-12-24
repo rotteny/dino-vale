@@ -17,3 +17,6 @@ name_key = "ITEM_KIT_SAWMILL"
 weight = 8.0
 world_mesh = SubResource("BoxMesh_kit")
 placed_scene = ExtResource("2_kit")
+durability = 200.0
+durability_tier = 1
+durability_size = Vector3(2.4, 1.2, 1.4)

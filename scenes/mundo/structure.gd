@@ -14,8 +14,6 @@ extends StaticBody3D
 const REFUND_RATIO: float = 0.4
 ## Depois do último dano, quanto tempo a peça fica sem poder ser reparada, em segundos.
 const REPAIR_COMBAT_SECONDS: float = 10.0
-## O material que repara cada `tier`: palha, madeira (tábua) e pedra.
-const REPAIR_MATERIALS: Array[StringName] = [&"thatch", &"plank", &"stone"]
 
 ## Qual peça é: "floor", "wall", "door", "roof", "fence", "gate", "gate_giant", "column",
 ## "stairs" ou "stairs_wide".
@@ -259,22 +257,9 @@ func is_damaged() -> bool:
 	return health < max_health - 0.001
 
 
-## O que custa consertar: o material principal da peça na receita (por unidade) x a fração da
-## vida perdida, arredondado para cima, no mínimo 1. Vazio se a peça está inteira ou não se repara.
+## O que custa consertar (RepairRules). Vazio se a peça está inteira ou não tem receita.
 func get_repair_cost() -> Dictionary[ItemData, int]:
-	var cost: Dictionary[ItemData, int] = {}
-	var kit := get_kit()
-	if not is_damaged() or kit == null or tier < 0 or tier >= REPAIR_MATERIALS.size():
-		return cost
-	var recipe := Catalog.find_recipe_for(kit)
-	var material := Catalog.find_item(REPAIR_MATERIALS[tier])
-	if recipe == null or material == null or not recipe.ingredients.has(material):
-		return cost
-	var full := float(recipe.ingredients[material]) / maxi(recipe.result_amount, 1)
-	var lost := clampf(1.0 - health / max_health, 0.0, 1.0)
-	# A folga evita que o erro da conta em ponto flutuante cobre uma unidade a mais.
-	cost[material] = maxi(ceili(full * lost - 0.0001), 1)
-	return cost
+	return RepairRules.get_cost(get_kit(), health, max_health)
 
 
 ## A fundação e as peças que descem até o terreno recebem aqui a profundidade do corpo (vem do

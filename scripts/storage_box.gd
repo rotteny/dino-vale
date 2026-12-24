@@ -228,6 +228,11 @@ func get_drop_contents() -> Dictionary:
 	return stock.duplicate()
 
 
+## Quantas das unidades de get_drop_contents já são velhas.
+func get_drop_old() -> Dictionary:
+	return stock_old.duplicate()
+
+
 func get_save_data() -> Dictionary:
 	return {"stock": stock, "stock_old": stock_old, "left": _spoil.get_left_data(), "debt": _spoil.get_debt_data()}
 

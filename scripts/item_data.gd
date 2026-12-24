@@ -58,6 +58,12 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 ## Se preenchida, o item é um kit de construção: instalá-lo no mundo gasta 1
 ## kit e coloca esta cena. Vazia = item comum.
 @export var placed_scene: PackedScene
+## Vida do móvel instalado por este kit (0 = não é móvel: peça da grade tem a vida na cena).
+@export var durability: float = 0.0
+## Material do móvel para o dano de dino (0 = palha, 1 = madeira, 2 = pedra), como nas peças.
+@export var durability_tier: int = 0
+## Caixa (largura, altura, profundidade) onde a mira e o golpe alcançam o móvel, em metros.
+@export var durability_size: Vector3 = Vector3.ONE
 ## Alcance, em metros, mostrado como anel no chão ao posicionar o kit (cocho). 0 = sem anel.
 @export var placement_range_hint: float = 0.0
 ## Grupo das construções iguais já instaladas, que mostram o anel delas enquanto se posiciona.

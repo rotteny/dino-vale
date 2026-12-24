@@ -226,6 +226,25 @@ func c_steps(_a: Array) -> Variant:
 func c_inv(a: Array) -> Variant:
 	return me().inventory.get_amount(Catalog.get_item(StringName(a[0])))
 
+## Vida dos móveis e sacolinhas como o cliente os vê.
+func c_furniture(_a: Array) -> Variant:
+	var health := []
+	for d: Durability in get_nodes_in_group(Durability.GROUP):
+		health.append(d.health)
+	var bags := []
+	for bag: LootBag in get_nodes_in_group(LootBag.GROUP):
+		if bag.debris_id != &"":
+			bags.append(bag.get_prompt())
+	return {"health": health, "bags": bags}
+
+func c_repair(a: Array) -> Variant:
+	var d := get_first_node_in_group(Durability.GROUP) as Durability
+	if d == null:
+		return false
+	me().dismantler._request_repair.rpc_id(1, d.get_path(), int(a[0]))
+	await secs(0.6)
+	return true
+
 func c_pickups(_a: Array) -> Variant:
 	var out := {}
 	for p: Node3D in world().get_node("Pickups").get_children():
@@ -271,7 +290,7 @@ func host_run() -> void:
 		quit(2); return
 	await secs(1.0)
 	var only := OS.get_environment("COOP_ONLY")
-	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted"]:
+	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair"]:
 		if only.is_empty() or name in only.split(","):
 			print("=== ", name)
 			await call("t_" + name)
@@ -286,6 +305,42 @@ func hp() -> float:
 
 func give(item: StringName, n: int) -> void:
 	cp().inventory.add_item(Catalog.get_item(item), n)
+
+## Móvel no co-op: vida chega ao cliente, o reparo dele passa pelo host e a quebra vira sacolinha.
+func t_repair() -> void:
+	var at := Vector3(30, 0, 30)
+	# O bloco anterior pode deixar o cliente morto.
+	await heal()
+	var kit := Catalog.get_item(&"kit_rustic_workbench")
+	cp().place_at(at + Vector3(0, 0.1, 2.0))
+	await H.ask("place", [at + Vector3(0, 0.1, 2.0)])
+	world().call("_on_structure_built", kit.placed_scene, at, 0.0, 0.0, {}, world().get_node("Players/1"))
+	await secs(1.0)
+	var life := get_first_node_in_group(Durability.GROUP) as Durability
+	life.apply_damage(60.0)
+	life.set("_damaged_frame", -1)
+	await secs(0.8)
+	var seen: Dictionary = await H.ask("furniture")
+	check(seen.health == [60.0], "cliente ve a vida do movel: %s" % [seen.health])
+	await H.ask("repair", [life.tier])
+	check(life.health == 60.0, "sem material o host recusa o reparo")
+	var cost := life.get_repair_cost()
+	for item in cost:
+		cp().inventory.add_item(item, cost[item])
+	await secs(0.5)
+	await H.ask("repair", [life.tier])
+	await secs(0.5)
+	seen = await H.ask("furniture")
+	check(life.health == 120.0 and seen.health == [120.0], "cliente repara pelo host: host=%.0f cliente=%s" % [life.health, seen.health])
+	var box := Catalog.get_item(&"kit_feeder")
+	world().call("_on_structure_built", box.placed_scene, at + Vector3(8, 0, 0), 0.0, 0.0, {}, world().get_node("Players/1"))
+	await secs(0.8)
+	var feeder := get_first_node_in_group(Feeder.FEEDERS_GROUP) as Feeder
+	feeder.stock = {"red_berry": 4}
+	Durability.of(feeder).apply_damage(1000.0)
+	await secs(1.0)
+	seen = await H.ask("furniture")
+	check(seen.health.size() == 1 and seen.bags.size() == 1, "quebrado some no cliente e aparece a sacolinha: %s" % [seen])
 
 func t_spawn() -> void:
 	var cv: Dictionary = await H.ask("view")
