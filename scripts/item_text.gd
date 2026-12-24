@@ -47,8 +47,13 @@ static func describe(item: ItemData, inventory: Inventory, equipment: Equipment)
 			var parts: PackedStringArray = []
 			for entry in item.tool_yields:
 				if entry != null and entry.item != null:
-					parts.append(_t("INV_TOOL_YIELD").format({
+					var key := "INV_TOOL_YIELD"
+					if entry.hits == 1:
+						key = "INV_TOOL_YIELD_CARCASS" if entry.target_group == &"carcasses" else "INV_TOOL_YIELD_HIT"
+					parts.append(_t(key).format({
 						"product": _t(entry.item.name_key),
+						"amount": entry.amount,
+						"side": entry.side_amount,
 						"hits": entry.hits,
 						"target": _t("INV_TARGET_" + String(entry.target_group).to_upper()),
 					}))

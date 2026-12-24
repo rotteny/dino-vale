@@ -136,6 +136,8 @@ INV_TAB_TOOLS,Ferramentas,Tools
 INV_KIND_TOOL,Ferramenta,Tool
 INV_EFFECT_TOOL,"Equipe pela barra rápida. Rende: {yields}. Dano: {damage}. Vigor: {stamina} por golpe.","Equip it from the hotbar. Yields: {yields}. Damage: {damage}. Stamina: {stamina} per hit."
 INV_TOOL_YIELD,1 {product} a cada {hits} golpes ({target}),1 {product} per {hits} hits ({target})
+INV_TOOL_YIELD_HIT,{amount} {product} por golpe ({target}),{amount} {product} per hit ({target})
+INV_TOOL_YIELD_CARCASS,{amount} {product} e {side} do resto por golpe ({target}),{amount} {product} and {side} of the rest per hit ({target})
 INV_TARGET_TREES,árvore,tree
 INV_TARGET_ROCKS,rocha,rock
 INV_MENU_TO_BAR,Pôr na barra,Add to hotbar

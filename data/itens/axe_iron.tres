@@ -16,7 +16,8 @@ head_color = Color(0.68, 0.72, 0.78, 1)
 script = ExtResource("4_yield")
 target_group = &"trees"
 item = ExtResource("y0")
-hits = 5
+hits = 1
+amount = 2
 
 [sub_resource type="Resource" id="Yield_rocks"]
 script = ExtResource("4_yield")
@@ -28,7 +29,9 @@ hits = 5
 script = ExtResource("4_yield")
 target_group = &"carcasses"
 item = ExtResource("y2")
-hits = 3
+hits = 1
+amount = 4
+side_amount = 2
 
 [resource]
 script = ExtResource("1_item")

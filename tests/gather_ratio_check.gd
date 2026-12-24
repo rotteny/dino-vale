@@ -4,7 +4,8 @@ extends SceneTree
 ##   godot --headless --path . -s tests/gather_ratio_check.gd
 ## Tudo é calculado dos dados reais (data/itens, data/especies, o clipe de golpe do modelo e o
 ## tufo de grama), sem simular: dino no nível 1, sem pontos nem bônus, sem andar, carga sem limite.
-## Árvore, rocha e veio comparam por minuto; arbusto e carcaça, também pelo que sai de cada fonte.
+## Árvore, rocha e veio comparam por minuto (a madeira também por árvore); arbusto e carcaça,
+## pelo que sai de cada fonte.
 ## Sai com código 1 se algo falhar.
 
 const MIN_RATIO: float = 5.0
@@ -13,8 +14,6 @@ const FPS: float = 60.0
 ## Quadros que se perdem entre um golpe montado e o seguinte (fim do clipe e da recarga),
 ## além do clipe e da recarga em si. Confere com a simulação do bloco 110.
 const RIDE_EXTRA_FRAMES: int = 2
-## Corpo de referência da taxa de carcaça (a presa principal; maiores rendem mais).
-const REF_BODY: String = "res://data/especies/parasaurolophus.tres"
 const GRASS_SCENE: String = "res://scenes/mundo/grass.tscn"
 ## Fontes com reserva: o grupo do alvo na ferramenta de cada uma.
 const GROUPS: Dictionary = {
@@ -75,31 +74,20 @@ func _check_species(species: DinoSpecies, items: Array[ItemData], hand: Dictiona
 				# O jogador leva o arbusto inteiro com um [E]: a razão é o próprio yield_mult.
 				_compare(rule.yield_mult, 1.0, "%s: itens por unidade do arbusto" % species.id)
 			GatherRule.Source.CARCASS:
+				# O corpo tem conteúdo fixo e o jogador o esvazia em poucos golpes: como no
+				# arbusto, a razão é por corpo (por minuto não há o que comparar).
+				_checked_items[&"hide"] = true
 				_compare(rule.yield_mult, 1.0, "%s: itens por unidade da carcaça" % species.id)
-				var body := load(REF_BODY) as DinoSpecies
-				var fraction := minf(rule.get_units(power, 0.0),
-						1.0 / StrikeGatherer.CARCASS_MIN_STRIKES)
-				var total: float = (_amount(body.meat_item, body.meat_amount)
-						+ _amount(body.hide_item, body.hide_amount)
-						+ _amount(body.chitin_item, body.chitin_amount))
-				var per_strike: float = fraction * total * rule.yield_mult
-				var human := _best_tool_rate(items, Carcass.GROUP, &"hide")
-				for mode: String in cycles:
-					_checked_items[&"hide"] = true
-					_compare(per_strike * 60.0 / cycles[mode], human,
-							"%s %s: couro/carne por minuto" % [species.id, mode])
 			_:
 				var id: StringName = rule.item.id
+				if id == &"wood":
+					# Com 1 madeira por golpe, a árvore vira conteúdo fixo: 5x também por árvore.
+					_compare(rule.yield_mult, 1.0, "%s: madeira por unidade da árvore" % species.id)
 				var human := maxf(_best_tool_rate(items, GROUPS[rule.source], id), hand.get(id, 0.0))
 				for mode: String in cycles:
 					_checked_items[id] = true
-					_compare(rule.get_units(power, 0.0) * 60.0 / cycles[mode], human,
+					_compare(rule.get_units(power, 0.0) * rule.yield_mult * 60.0 / cycles[mode], human,
 							"%s %s: %s por minuto" % [species.id, mode, id])
-
-
-## Unidades de um material num corpo cheio (sem item, não há nada a tirar).
-func _amount(item: ItemData, amount: int) -> int:
-	return amount if item != null else 0
 
 
 ## Melhor humano com ferramenta, em unidades por minuto, golpeando sem pausa (Vigor sempre cheio).
@@ -109,7 +97,7 @@ func _best_tool_rate(items: Array[ItemData], group: StringName, item_id: StringN
 	for tool in items:
 		var gain := tool.get_tool_yield(group)
 		if gain != null and gain.item.id == item_id:
-			best = maxf(best, 60.0 / (tool.tool_cooldown * gain.hits))
+			best = maxf(best, 60.0 * gain.amount / (tool.tool_cooldown * gain.hits))
 	return best
 
 

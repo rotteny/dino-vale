@@ -139,6 +139,13 @@ func harvest_fiber(amount: int) -> int:
 	return taken
 
 
+## Só quem hospeda: o golpe de um dino levou o que coletava; o arbusto sai inteiro (a fibra
+## que sobrar vai junto) e renasce como o colhido por completo.
+func remove_harvested() -> void:
+	if is_multiplayer_authority():
+		_vanish()
+
+
 ## Sem frutas, o arbusto começa a contar o tempo. Se a fibra também acabar no meio da
 ## espera, ele some e a conta recomeça do zero.
 func _wait_if_empty() -> void:
@@ -177,7 +184,7 @@ func _is_blocked() -> bool:
 	return not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
-## Uma construção nova ocupou o lugar: o arbusto some e começa a esperar para renascer.
+## Uma construção nova ocupou o lugar, ou um dino o arrancou: o arbusto some e começa a esperar para renascer.
 func _vanish() -> void:
 	fiber_left = 0
 	fruit_left = 0
