@@ -105,6 +105,9 @@ func award(amount: int) -> int:
 	while not is_complete() and dino.genes.xp >= TrainingRules.xp_for_next(dino.genes.trained):
 		dino.genes.xp -= TrainingRules.xp_for_next(dino.genes.trained)
 		dino.genes.trained += 1
+		# Garante os status iniciais guardados antes de o treino mexer nos atuais.
+		if not dino.genes.has_base():
+			dino.genes.freeze_base()
 		dino.genes.add_random_points(1, rng)
 		levels += 1
 	if is_complete():
