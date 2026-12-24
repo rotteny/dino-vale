@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="DinoSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/dino_species.gd" id="1_species"]
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="2_item"]
+[ext_resource type="PackedScene" path="res://assets/models/dinos/therizino.scn" id="3_model"]
+[ext_resource type="Resource" path="res://data/itens/yellow_berry.tres" id="4_yellow"]
+[ext_resource type="Resource" path="res://data/itens/red_berry.tres" id="5_red"]
+[ext_resource type="Resource" path="res://data/itens/lilac_berry.tres" id="6_lilac"]
+[ext_resource type="Resource" path="res://data/itens/orange.tres" id="7_orange"]
+[ext_resource type="Resource" path="res://data/itens/turnip.tres" id="8_turnip"]
+[ext_resource type="Resource" path="res://data/itens/potato.tres" id="9_potato"]
+[ext_resource type="Resource" path="res://data/itens/corn_ear.tres" id="10_corn"]
+[ext_resource type="Resource" path="res://data/itens/potato_baked.tres" id="11_potato_baked"]
+[ext_resource type="Resource" path="res://data/itens/corn_roasted.tres" id="12_corn_roasted"]
+[ext_resource type="Resource" path="res://data/itens/stew.tres" id="13_stew"]
+[ext_resource type="Resource" path="res://data/itens/meat.tres" id="14_meat"]
+[ext_resource type="Resource" path="res://data/itens/hide.tres" id="15_hide"]
+
+[resource]
+script = ExtResource("1_species")
+id = &"therizinosaurus"
+name_key = "SPECIES_THERIZINOSAURUS"
+model = ExtResource("3_model")
+model_scale = 0.5
+animation_prefix = "Armature|Velociraptor_"
+body_height = 4.0
+body_radius = 1.0
+body_length = 6.0
+nameplate_offset = 4.5
+health_stars = 4
+stamina_stars = 3
+strength_stars = 5
+carry_stars = 3
+aptitude_stars = 4
+max_health = 400.0
+health_per_level = 0.02
+health_per_point = 0.05
+strength = 38.0
+strength_per_point = 0.06
+max_stamina = 170.0
+stamina_per_point = 0.09
+walk_speed = 1.3
+run_speed = 5.5
+attack_range = 3.8
+attack_hit_time = 0.4
+attack_cooldown = 0.15
+attack_speed = 0.9
+strike_power_scale = 0.85
+strike_arc = 0.2
+forget_distance = 20.0
+calm_seconds = 8.0
+herd_size_min = 1
+herd_size_max = 1
+voice_interval_min = 20.0
+voice_interval_max = 45.0
+wander_radius = 20.0
+territorial_range = 9.0
+territorial_warn_seconds = 2.0
+territorial_ignores = Array[StringName]([&"compsognathus"])
+tameable = false
+max_torpor = 150.0
+taming_food = ExtResource("4_yellow")
+taming_food_amount = 12
+diet = &"herbivore"
+danger = 4
+diet_foods = Array[ExtResource("2_item")]([ExtResource("6_lilac"), ExtResource("5_red"), ExtResource("4_yellow"), ExtResource("8_turnip"), ExtResource("9_potato"), ExtResource("10_corn"), ExtResource("7_orange"), ExtResource("11_potato_baked"), ExtResource("12_corn_roasted"), ExtResource("13_stew")])
+meat_item = ExtResource("14_meat")
+meat_amount = 10
+hide_item = ExtResource("15_hide")
+hide_amount = 6
+respawn_seconds = 1500
+egg_color = Color(0.78, 0.72, 0.56, 1)
+egg_guard_radius = 40.0
+wild_nest = false
+alert_level = 2
+regen_per_second = 0.0012
+graze_bonus_per_second = 0.006
+body_mass = 4000.0

@@ -916,3 +916,17 @@ Verificação (`tests/comp_jump_test.gd`, jogador nível 1, bandos de 2 a 4):
 - **Decisão do autor:** o dinossauro não tem sede, só fome. O jogador tem fome e sede.
 - **Dois passos novos** (proposta da seção 2, opção A): `eat` (depois da picareta; qualquer alimento, beber do cantil não conta) e `feeder` (depois do dodô; instalar o comedouro). 20 XP cada, 11 passos e 220 XP no total. Sem passo do poço.
 - **Save:** chave `first_steps_version` no jogador (2). Em save anterior, o passo novo só é marcado (sem XP) se algum passo depois dele já está feito.
+
+## 2026-12-24 — Bloco 198, Therizino T1 (modelo, selvagem e território)
+
+Spec: `docs/specs/therizino.md`, bloco T1.
+
+- **Modelo:** `tools/dinos/build_therizino.gd` gera `therizino.scn` do `velociraptor.fbx`, como o Citipati. O golpe é o do modelo com os braços girados numa varrida, e há um clipe novo, `Warn` (pescoço erguido e braços abertos). **Motivo:** o aviso precisa ser visto, não só ouvido.
+- **Território:** estado novo `Dino.State.WARN`, no fim do enum (o estado viaja pela rede, então cliente vê a pose e ouve o bramido sem mensagem nova). Quem conta como intruso fica em `scripts/territory_rules.gd`; raio, tempo do aviso e exceções (Comp) são campos da ficha. No fim dos 2 s, quem ainda está nos 9 m apanha.
+- **O bramido não espera o descanso entre ameaças** (8 s): sem isso, um segundo aviso seguido sairia mudo.
+- **Carnívoro nocauteado ou dormindo na doma não conta como intruso** (não está na spec): senão ele mataria o bicho que o jogador está domando.
+- **Só selvagem no T1:** `tameable = false` e `wild_nest = false`, sem sela, ovo, bolsa nem coleta. A flecha de sono derruba, a comida não doma. O T2 liga a doma. Torpor, comida, dieta, cor e guarda do ovo já estão na ficha.
+- **Mundo de teste (dinos domados):** o Therizino fica de fora até o T2, como toda espécie só selvagem.
+- **Regeneração 0,0012/s** (spec), exceção no `species_check`, que espera 0,001 dos herbívoros.
+- **Conta das lutas em jogo** (`tests/therizino_test.gd`, níveis 1, 15 e 30, pontos por igual): vence o Carno com 33, 28 e 29% de Vida; o Rex vence com 35, 33 e 36%. Nenhum número da ficha precisou sair da spec; o ciclo do golpe é de 1,1 s (`attack_speed` 0,9 e `attack_cooldown` 0,15).
+- **Não verificado em jogo:** se o bramido de 2 s basta, a pose e a varrida em movimento e o tamanho no meio da floresta.

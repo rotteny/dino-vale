@@ -21,7 +21,7 @@ signal wild_place_vacated(species: DinoSpecies, home: Vector3)
 signal genes_changed
 
 ## Novos estados entram no fim: o save guarda a ordem pelo número.
-enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED, WORK, MATE, FORAGE, EAT, CURIOUS }
+enum State { IDLE, WANDER, CHASE, ATTACK, FLEE, DEAD, UNCONSCIOUS, FOLLOW, STAY, MOUNTED, WORK, MATE, FORAGE, EAT, CURIOUS, WARN }
 
 ## Estágios de crescimento. Filhote (BABY) só segue e come; jovem (JUVENILE)
 ## trabalha e luta com dano reduzido; adulto (ADULT) faz tudo.
@@ -323,6 +323,8 @@ var _destination: Vector3
 ## Quem ele persegue ou de quem foge: um Player ou outro Dino.
 var _target: Node3D
 var _scan_left: float = 0.0
+## Territorial: segundos até procurar de novo um intruso.
+var _intruder_scan_left: float = 0.0
 ## Raiva de quem levou o ovo do ninho: o ladrão, o tempo que falta, o ninho e o raio de guarda.
 var _egg_thief: Player
 var _anger_left: float = 0.0
@@ -568,11 +570,14 @@ func _physics_process(delta: float) -> void:
 		_look_for_prey(delta)
 		_look_for_curiosity(delta)
 		_look_for_big_threat(delta)
+		_look_for_intruder(delta)
 	match _state:
 		State.IDLE:
 			_process_idle(delta)
 		State.CURIOUS:
 			_process_curious(delta)
+		State.WARN:
+			_process_warn(delta)
 		State.WANDER:
 			_process_wander(delta)
 		State.CHASE:
@@ -1287,6 +1292,38 @@ func _look_for_prey(delta: float) -> void:
 		_hunt_rest_left = 0.0
 		_target = prey
 		_enter(State.CHASE)
+
+
+## Territorial (TerritoryRules): quem entra no espaço pessoal do selvagem recebe o aviso.
+func _look_for_intruder(delta: float) -> void:
+	_intruder_scan_left -= delta
+	if species.territorial_range <= 0.0 or _intruder_scan_left > 0.0 or not _state in [State.IDLE, State.WANDER]:
+		return
+	_intruder_scan_left = SCAN_INTERVAL
+	if taming.is_tamed() or get_growth_stage() == GrowthStage.BABY or _is_groggy():
+		return
+	var intruder := TerritoryRules.find_intruder(self)
+	if intruder != null:
+		_target = intruder
+		_enter(State.WARN)
+
+
+## O aviso: parado, pescoço erguido. No fim, quem ainda está no raio apanha; quem saiu fica em paz.
+func _process_warn(delta: float) -> void:
+	_stop()
+	if not is_instance_valid(_target):
+		_target = null
+		_enter(State.IDLE)
+		return
+	if _state_time < species.territorial_warn_seconds:
+		_turn_to(_flat(_target.global_position - global_position), delta)
+		return
+	if TerritoryRules.is_inside(self, _target):
+		_since_provoked = 0.0
+		_enter(State.CHASE)
+	else:
+		_target = null
+		_enter(State.IDLE)
 
 
 ## Curioso (Comp): repara no jogador e vai até ele. Só olha os jogadores, então custa pouco.
@@ -2366,6 +2403,8 @@ func _enter(state: State) -> void:
 			_play("Walk")
 		State.FLEE, State.CHASE:
 			_play("Run")
+		State.WARN:
+			_play("Warn")
 		State.ATTACK:
 			_has_hit = false
 			_play("Attack", species.attack_speed)

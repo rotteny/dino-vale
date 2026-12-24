@@ -10,7 +10,7 @@ const IDLE_STATES: Array[Dino.State] = [
 	Dino.State.IDLE, Dino.State.WANDER, Dino.State.CURIOUS, Dino.State.FOLLOW, Dino.State.STAY,
 	Dino.State.EAT, Dino.State.FORAGE, Dino.State.WORK,
 ]
-const AGGRO_STATES: Array[Dino.State] = [Dino.State.CHASE, Dino.State.ATTACK]
+const AGGRO_STATES: Array[Dino.State] = [Dino.State.CHASE, Dino.State.ATTACK, Dino.State.WARN]
 ## O domado chama mais raro que o selvagem.
 const TAMED_INTERVAL_SCALE: float = 2.5
 ## Descanso entre uma ameaça e outra e entre um grito e outro, em segundos.
@@ -50,7 +50,8 @@ func tick(delta: float) -> void:
 	var state := _dino.get_state()
 	var hurting := state == Dino.State.FLEE and _hurt_left > HURT_COOLDOWN - FLEE_ALARM_DELAY
 	if state != _last_state and not hurting:
-		if _is_alarm(state) and not _is_alarm(_last_state) and _aggro_left <= 0.0:
+		# O aviso do territorial é a regra: brama sempre, sem esperar o descanso entre ameaças.
+		if _is_alarm(state) and not _is_alarm(_last_state) and (_aggro_left <= 0.0 or state == Dino.State.WARN):
 			_aggro_left = AGGRO_COOLDOWN
 			DinoVoicePool.speak(_dino, DinoVoices.AGGRO)
 		_last_state = state
