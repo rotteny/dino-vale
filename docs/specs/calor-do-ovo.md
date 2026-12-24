@@ -22,18 +22,27 @@ Neve, montanha, vulcão, lava e noite esfriam ou esquentam os ovos, com a mesma 
 - **Montanha:** no pico mais alto (-120) o dodô pede 150 de fogo (duas fogueiras a até 2,5 m); o Stego, três; o Rex, três a até 1,2 m.
 - **Vulcão:** sem fogo nenhum, o dodô choca entre 50 e 122 m do centro e o Rex entre 38 e 63 m (sem contar a altitude). É um ninho natural, pago com a viagem, os predadores e o calor no jogador. Não domina: a madeira de um ninho comum custa pouco (5 a 15). Medir jogando.
 - **Noite (-40):** a menor faixa (a do Rex, 60) é maior que a queda, então sempre há um ninho que serve de dia e de noite (calor das fontes entre `mín + 40` e `máx`; Rex: 210 a 230, três fogueiras a 2,5 m). Regra para os dados: `máx - mín >= 60`.
-- **Abrigo:** recomendo que valha para o ovo igual ao jogador (pergunta 4). No pico, uma casa de metal leva -120 a -70; nunca zera.
+- **Abrigo:** recomendo que valha para o ovo igual ao jogador (pergunta 1). No pico, uma casa de metal leva -120 a -70; nunca zera.
 
 ### 2.1 Fontes
 
 | Fonte | `I` | `R` | Quando conta | Entra |
 |---|---|---|---|---|
 | Fogueira | 100 | 7 m | com combustível | bloco 1 |
-| Forja | 120 | 8 m | só trabalhando | depois, se o autor quiser |
-| Panela | 60 | 5 m | só cozinhando | depois, se o autor quiser |
+| Forja | 120 | 8 m | só trabalhando | bloco 191c (resposta do autor) |
+| Panela | 60 | 5 m | só cozinhando | bloco 191c (resposta do autor) |
 | Lampião | 40 | 4 m | aceso | não existe ainda; serve de ajuste fino |
 
-Hoje só a fogueira está no grupo `heat_source`. `I` e `R` são campos exportados da fonte.
+Forja e panela aquecem ovo **e** jogador (resposta do autor, 2026-12-24), pelo mesmo modelo somado. Hoje só a fogueira está no grupo `heat_source`.
+
+| Forja ou panela e o ovo | Conta | Resultado |
+|---|---|---|
+| 1 forja | 120 a 1 m | choca Dodô até 6,2 m, Citipati até 5,1, Parasauro até 4,5, Stego até 3,3, Carno até 2,8; Bronto e Rex não |
+| Forja + fogueira a 1 m | 220 | ninho do Rex com duas peças |
+| Forja + panela a 1 m | 180 | Rex choca, só enquanto as duas trabalham |
+| 1 panela | 60 a 1 m | só Dodô (até 3 m), Comp e Citipati; cozinha em 20 s, então é um empurrão, não um ninho |
+
+Forja e panela só aquecem trabalhando: para os 300 s de choco a forja precisa de fila e combustível, e o ovo esfria quando ela para. `I` e `R` são campos exportados da fonte.
 
 Uma fogueira: 1 m = 100; 2,5 m = 75; 4 m = 50; 5,5 m = 25; 7 m = 0.
 
@@ -62,16 +71,14 @@ Distâncias calculadas em script (passo de 1 cm, a partir de 0,7 m, o mais perto
 
 ## 3. Citipati no modelo
 
-Hoje ele força a temperatura ideal, ignorando qualquer fogo. Proposta: ele é um **termostato com limite**. Para o ovo sob cuidado:
+Resposta do autor (2026-12-24): "seria legal ele estabilizar a temperatura sozinho. Se ficar desbalanceado, vamos ajustar." É o comportamento de hoje, mantido sem limite:
 
-`calor_final = calor + limitar(meio_da_faixa - calor, -120, +120)`
+`calor_final = meio_da_faixa` para o ovo sob cuidado, com ou sem fogo, em qualquer ambiente.
 
-- Do Dodô ao Carno (`mín <= 120`), o Citipati sozinho, sem fogo, continua chocando: o comportamento de hoje se mantém.
-- Bronto pede Citipati + 10 de calor (uma fogueira a até 6,4 m). Rex pede Citipati + 50 (uma fogueira a até 4 m).
-- Perto de fogo demais ele resfria até 120; acima disso o ovo esquenta.
-- Ritmo (1 + Aptidão), recuperação de integridade, `brooded` e vínculo 50 valem **só com o calor final na faixa**. Fora dela o ovo perde integridade como qualquer outro.
-- Raio de 2,5 m, 3 ovos, fome em dobro e escolha entre dois Citipatis não mudam.
-- A barra mostra o calor final.
+- Vale para qualquer ovo, inclusive Bronto e Rex, no pico, no vulcão ou de noite.
+- Raio de 2,5 m, 3 ovos, fome em dobro, ritmo (1 + Aptidão), recuperação de integridade, `brooded`, vínculo 50 e a escolha entre dois Citipatis não mudam.
+- A barra mostra o ponteiro no meio da faixa.
+- **O que pode desbalancear:** com um Citipati, o ninho do Rex deixa de custar 10 a 15 madeiras e posição. O custo que resta é domar e alimentar o Citipati (dobro) e o limite de 3 ovos. Se ficar fácil, o ajuste é um campo exportado `brood_max_offset` (correção máxima de 120 faria o Rex pedir uma fogueira); não implementar agora.
 
 ## 4. Visual (tela limpa)
 
@@ -82,7 +89,7 @@ A plaquinha deixa de ter texto e porcentagem. Três barrinhas empilhadas, 0,6 m 
 3. **Estragar** (5 cm): esvazia. `segundos_restantes / 900`, onde `segundos_restantes = mínimo(900 - idade, integridade / perda_atual)`, com perda atual de 100/300 por segundo fora da faixa no chão, 100/1200 guardado e zero na faixa (aí vale só a idade). Cinza quando o limite é a idade, laranja quando é a integridade. **Vermelha** quando `segundos_restantes < (300 - incubação) / ritmo`: assim como está, não vai nascer.
    - A barra encolhe de uma vez quando o ovo sai da faixa e volta quando é salvo. É proposital.
 
-As barrinhas aparecem só a até 6 m do jogador local ou com o ovo mirado. A prévia de colocação mostra a barra de temperatura com o ponteiro no ponto da prévia (calculado no computador de quem coloca, com o ambiente e as fontes; o Citipati não entra na prévia).
+As barrinhas aparecem só a até 6 m do jogador local ou com o ovo mirado. A prévia de colocação mostra a barra de temperatura com o ponteiro no ponto da prévia (calculado no computador de quem coloca, com o ambiente e as fontes, incluindo forja e panela trabalhando; o Citipati não entra na prévia).
 
 ### 4.1 No inventário e na sacolinha
 
@@ -119,7 +126,7 @@ O ovo guardado não choca e não tem temperatura, então **não tem ponteiro**. 
 | Anky | 3 a 6 | 17 a 67 | 80 a 160 |
 | Bronto | 3 a 7 | 0 a 67 | 130 a 200 |
 
-Muda o hábito: os grandes passam a querer o fogo **mais perto**, e encostar o ovo numa única fogueira (100) deixa de ser "quente" para qualquer espécie.
+O autor confirmou (2026-12-24) que Stego, Trike e Bronto passam a pedir o fogo mais perto. Muda o hábito: os grandes passam a querer o fogo **mais perto**, e encostar o ovo numa única fogueira (100) deixa de ser "quente" para qualquer espécie.
 
 ## 6. Critérios de aceite
 
@@ -127,23 +134,25 @@ Muda o hábito: os grandes passam a querer o fogo **mais perto**, e encostar o o
 2. Para cada espécie, um ovo com calor igual a `mín` ou `máx` incuba; com 1 a menos ou a mais, não incuba e perde integridade.
 3. Rex e Bronto: nenhuma posição com uma só fogueira choca. Rex com duas a 1,5 m choca; com três a 1 m fica quente.
 4. Dodô choca com uma fogueira a 0,7 m e a 5 m.
-5. Citipati sem fogo choca do Dodô ao Carno; não choca Bronto nem Rex. Com uma fogueira a 3 m, choca Rex, com `brooded` contando.
+5. Citipati sem fogo choca qualquer ovo, Bronto e Rex inclusive, no pico, no vulcão e de noite, com `brooded` contando. Três fogueiras a 1 m em volta do ovo cuidado também não o esquentam.
 6. Save antigo: ovo no chão fora da nova faixa mantém a integridade por 300 s e o aviso sai uma vez.
 7. A barra de estragar usa o menor entre idade e integridade, fica vermelha quando não dá para chocar, e o cliente vê os mesmos valores do host (atraso de até 5 s).
 8. Nenhuma porcentagem na plaquinha; no inventário não há ponteiro.
 9. 400 ovos e 100 fogueiras em headless: o cálculo de calor gasta menos de 10 ms por segundo de jogo.
 10. Ambiente: sem fogo, um ovo de Rex a 50 m do vulcão incuba; um de dodô no pico mais alto, com uma fogueira a 1 m, não (-120 + 100 = -20).
 11. Noite: Rex com três fogueiras a 2,5 m incuba de dia e à noite.
+12. Forja trabalhando a 1 m dá 120 e parada dá 0; panela cozinhando dá 60. Forja e fogueira a 1 m chocam o Rex; o jogador no mesmo ponto sente 220.
 
-Entrega sugerida, na ordem de `temperatura-do-jogador.md`, seção 11:
+Ordem dos blocos (os `194x` estão em `temperatura-do-jogador.md`, seção 11):
 
-| Bloco | Entrega | Depende |
-|---|---|---|
-| 191a | Calor somado (`HeatRules` do 194a), faixas nas fichas e migração; aceite 1 a 6 | 194a; perguntas 1 e 3 (sem resposta, vale o recomendado, são só dados e uma função) |
-| 191b | Barrinhas no mundo, prévia e inventário; aceite 7 a 9 | 191a |
-| 191d | Ambiente do lugar no ovo; aceite 10 | 191a |
-| 194j e 194k | Abrigo e noite também no ovo; aceite 11 | pergunta 4 (abrigo) |
-| 191c | Forja e panela | pergunta 2 |
+| Ordem | Bloco | Entrega | Aceite | Depende |
+|---|---|---|---|---|
+| 1 | 194a | `HeatRules`: fontes somadas e ambiente | ver a spec do jogador | nada |
+| 2 | 191a | Calor somado nos ovos, faixas nas fichas, Citipati sem limite e migração | 1 a 6 | 194a |
+| 3 | 191b | Barrinhas no mundo, prévia e inventário | 7 a 9 | 191a |
+| 4 | 191c | Forja e panela como fontes (ovo e jogador) | 12 | 191a |
+| 5 | 191d | Ambiente do lugar no ovo | 10 | 191a |
+| 6 | 194j e 194k | Abrigo e noite também no ovo | 11 | pergunta 1 (abrigo) |
 
 ## 7. Só jogando
 
@@ -154,7 +163,4 @@ Entrega sugerida, na ordem de `temperatura-do-jogador.md`, seção 11:
 
 ## 8. Perguntas ao autor
 
-1. **Citipati:** termostato com limite (recomendado: Rex ainda pede fogo) ou continua resolvendo tudo sozinho?
-2. **Forja e panela** aquecem ovo? Recomendo depois: só a fogueira no primeiro bloco.
-3. A grande maioria passa a pedir o ovo perto do fogo (tabela 5.1). Está certo, ou Stego, Trike e Bronto devem continuar querendo calor brando?
-4. **Casa e ovo:** a proteção das paredes vale também para o ovo (recomendado) ou só para o jogador?
+1. **Casa e ovo:** a proteção das paredes vale também para o ovo (recomendado) ou só para o jogador?

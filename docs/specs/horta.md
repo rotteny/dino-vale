@@ -106,7 +106,7 @@ Como não é fundação, o canteiro não impede dino selvagem de nascer perto: a
 | Qualquer dino | esterco (aduba) | bloco H5 |
 | **Parasauro** (montado) | golpe colhe canteiro **maduro** para a carga, com replantio se houver semente | bloco H6 |
 | Phiomia (futura) | função única: esterco em escala (1 a cada 3 min) | futuro |
-| Therizinosaurus (futuro) | colhe a horta sozinho, junto da fibra | futuro |
+| Therizino | colhe a horta sozinho, na ordem "Coletar" (`therizino.md`) | bloco T4 |
 
 - O Parasauro já é o coletor de fruta; a horta aumenta o valor dele sem dar função nova a outra espécie. Segue a coleta no golpe: até 3 canteiros por golpe, 1 canteiro inteiro por alvo, vale por acidente.
 - Golpe em canteiro não maduro não faz nada. Canteiro não recebe dano de dino.
