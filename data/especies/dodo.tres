@@ -75,3 +75,5 @@ bag_per_point = 0.03
 regen_per_second = 0.001
 graze_bonus_per_second = 0.006
 body_mass = 15.0
+herd_spacing = 2.5
+herd_radius = 9.0

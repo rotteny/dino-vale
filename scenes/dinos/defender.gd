@@ -90,6 +90,21 @@ static func _cell_of(point: Vector3) -> Vector2i:
 	return Vector2i(floori(point.x / CELL_SIZE), floori(point.z / CELL_SIZE))
 
 
+## Domados das células que tocam o quadrado de `reach` m em volta do ponto. Vêm também alguns de
+## fora do alcance: meça a distância.
+static func get_tamed_near(point: Vector3, reach: float) -> Array[Dino]:
+	var found: Array[Dino] = []
+	var from := _cell_of(point - Vector3(reach, 0.0, reach))
+	var to := _cell_of(point + Vector3(reach, 0.0, reach))
+	for x in range(from.x, to.x + 1):
+		for z in range(from.y, to.y + 1):
+			var bucket: Dictionary = _cells.get(Vector2i(x, z), {})
+			for member: Variant in bucket.values():
+				if is_instance_valid(member):
+					found.append(member as Dino)
+	return found
+
+
 ## Quantos domados a grade guarda (para teste e medição).
 static func grid_size() -> int:
 	var total := 0

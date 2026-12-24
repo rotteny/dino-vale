@@ -355,13 +355,13 @@ func pick_herd_spots(tree: SceneTree, zone: ZoneData, species: DinoSpecies, amou
 	return [] as Array[Vector3]
 
 
-## Junta lugares em volta do primeiro até `amount`, com folga de um corpo entre eles.
+## Junta lugares em volta do primeiro até `amount`, já com o espaço pessoal da espécie entre eles.
 func _fill_spots(tree: SceneTree, spots: Array[Vector3], species: DinoSpecies, amount: int) -> void:
-	var gap := maxf(1.5, species.body_length * 0.9)
+	var gap := maxf(1.5, species.herd_spacing)
 	for attempt in SPOT_TRIES:
 		if spots.size() >= amount:
 			return
-		var offset := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(gap, gap * 2.2)
+		var offset := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(gap, gap * 1.8)
 		var x := spots[0].x + offset.x
 		var z := spots[0].z + offset.y
 		if absf(x) > layout.half_size - 20.0 or absf(z) > layout.half_size - 20.0:

@@ -1228,3 +1228,30 @@ Pedidos do autor, jogando: "a coleta de pedra e madeira com ferramentas é muito
 - **Arbusto:** o golpe de dino leva o que a espécie coleta e remove o arbusto (a fibra que sobrar vai junto, se a espécie não a coleta); renasce como o colhido por inteiro. Se a carga encher antes, o arbusto fica. À mão nada muda. Só o host decide.
 - **XP:** mais unidades por minuto enchem antes a cota de XP de coleta do jogador (600/h) e a passiva dos dinos (300/h); tetos iguais.
 - **Teste:** `tests/gather_hit_test.gd`; `tests/gather_ratio_check.gd` ajustado.
+## 2026-12-24 — Bloco 226: espaçamento no bando
+
+**Pedido do autor (jogando):** o bando anda colado (exemplo: Nychus). "Precisam andar mais separados, mesmo que procurem ficar próximos dos membros."
+
+**Causa:** o seguidor do bando sorteava o destino a partir de 0,9 corpo do destino do líder (cerca de 1,8 m no Nychus), sem nenhuma separação entre membros; o bando nascia a 0,9 corpo; e todo domado que seguia parava no mesmo círculo (`follow_distance`) do dono, um em cima do outro.
+
+**Decisão (grupo solto):**
+- Ficha da espécie (`herd_spacing` e `herd_radius`, em metros, provisórios para a `SHIRO`): distância típica entre vizinhos e raio do grupo. Cada indivíduo varia de 0,85 a 1,2 e acompanha o tamanho de filhote.
+
+| Espécie | Entre vizinhos | Raio do grupo |
+| --- | --- | --- |
+| Comp | 1,8 | 7 |
+| Dodô | 2,5 | 9 |
+| Citipati | 4,5 | 12 |
+| Nychus | 5 | 13 |
+| Doedicurus | 8 | 20 |
+| Parasaurolophus, Anky, Carno | 9 | 22 |
+| Stego | 10 | 24 |
+| Trike, Therizino | 11 | 26 |
+| Rex | 14 | 32 |
+| Bronto | 18 | 40 |
+
+- Passeio: cada membro tem um lugar em espiral em volta do destino do líder; a coesão (ir atrás sem esperar) só puxa além de `herd_radius`, e corre além do dobro.
+- Seguidores: cada um ocupa o primeiro lugar livre numa espiral em volta do dono (o primeiro continua parando em `follow_distance`). Sem teto de seguidores: o grupo cresce com a raiz da quantidade. O lugar fica livre quando ele deixa de seguir.
+- Separação suave (`HerdSpacing`), refeita 4 vezes por segundo: vizinhos do próprio bando ou domados das células próximas (grade do `Defender`). Parado, sai andando quem está a menos de 70% do espaço, até 90%.
+- Não vale em combate, fuga, trabalho, colheita nem "ficar"; entre tamanhos em que um passa por cima do outro (`DinoOverrun`); nem para a mãe no ninho. O curioso continua encarando no anel.
+- Custo medido em headless: cerca de 22 ms para refazer a conta de 200 dinos juntos, diluídos em 15 quadros.
