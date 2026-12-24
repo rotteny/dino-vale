@@ -916,3 +916,12 @@ Verificação (`tests/comp_jump_test.gd`, jogador nível 1, bandos de 2 a 4):
 - **Decisão do autor:** o dinossauro não tem sede, só fome. O jogador tem fome e sede.
 - **Dois passos novos** (proposta da seção 2, opção A): `eat` (depois da picareta; qualquer alimento, beber do cantil não conta) e `feeder` (depois do dodô; instalar o comedouro). 20 XP cada, 11 passos e 220 XP no total. Sem passo do poço.
 - **Save:** chave `first_steps_version` no jogador (2). Em save anterior, o passo novo só é marcado (sem XP) se algum passo depois dele já está feito.
+
+## 2026-12-24 — Bloco 196, Comp curioso encara; dino grande atropela o jogador a pé
+
+Duas decisões do autor, que mudam pontos dos blocos 189 e 192.
+
+- **Comp curioso:** chega até o anel de 3,5 m, para e só encara o jogador. O passo de lado em círculo saiu (parecia cerco). Quem já está dentro do anel também fica parado, sem recuar. O ataque em grupo (2 ou mais) não mudou.
+- **Atropelamento do jogador a pé:** dino **selvagem**, a 90% da corrida ou mais, com 2,8 vezes a altura do jogador; 4% da Vida máxima, no máximo 1 vez por segundo. Proteção ao nascer, roupa e escudo valem; número vermelho. Domado e montado não atropelam; jogador na sela não é atropelado; parede no meio impede o dano.
+- **Altura do jogador = 1,75 m** (o boneco em pé mede de 1,78 a 1,84 m no topo da malha). Com a cápsula de colisão (1,8 m) o limiar seria 5,04 m e nem o Rex nem o Bronto (5,0 m) atropelariam. Hoje só Rex e Bronto adultos atropelam.
+- **Passa por cima, não empurra:** o corpo do jogador é movido no computador dele, então um empurrão do host chegaria atrasado e brigaria com a posição enviada pelo cliente. O host replica `Dino.net_overrunning` (selvagem grande em disparada) e cada computador desliga a colisão entre o dino e o jogador que está por baixo, até os corpos se separarem (`DinoOverrun.tick_players`). O dano é só do host. Parado ou andando, o corpo do dino continua sólido. Sem a passagem no cliente, o teste de co-op mediu o jogador arrastado 18 m.

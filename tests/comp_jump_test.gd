@@ -217,7 +217,45 @@ func _escape_under_attack(size: int, sprints: bool) -> void:
 	_check(ahead == 0, "ninguém vai à frente do jogador para fechar o caminho (%d)" % ahead)
 
 
+## Curioso sem bando: chega até o anel, para e encara, sem andar de lado.
+func _curious_only_stares(spot: Vector3) -> void:
+	await _setup()
+	var constants: Dictionary = load("res://scenes/dinos/dino.gd").get_script_constant_map()
+	var curious: int = constants["State"]["CURIOUS"]
+	var spots := [spot]
+	var comps: Array[Node3D] = []
+	for start: Vector3 in spots:
+		var comp := _comp(start)
+		comp.set("_home", start)
+		comp.set("_target", _player)
+		comp.call("_enter", curious)
+		comps.append(comp)
+	await _frames(360)
+	var ring: float = comps[0].get("species").curious_ring
+	var before: Array[Vector3] = []
+	for comp in comps:
+		before.append(comp.global_position)
+	await _frames(600)
+	for index: int in comps.size():
+		var comp := comps[index]
+		var to_player := _player.global_position - comp.global_position
+		to_player.y = 0.0
+		var drift := _flat_distance(comp.global_position, before[index])
+		var facing := (-comp.global_basis.z).dot(to_player.normalized())
+		var turned := rad_to_deg(Vector2(spots[index].x, spots[index].z).angle_to(
+				Vector2(comp.global_position.x, comp.global_position.z)))
+		print("    curioso %d: a %.2f m (anel %.1f), andou %.3f m em 10 s, desvio de ângulo %.1f, frente %.3f" % [
+			index, to_player.length(), ring, drift, turned, facing])
+		_check(comp.call("get_state") == curious, "curioso %d: segue curioso" % index)
+		_check(to_player.length() > ring - 0.3 and to_player.length() < ring + 0.7, "curioso %d: parou no anel" % index)
+		_check(drift < 0.05 and absf(turned) < 8.0, "curioso %d: não anda de lado" % index)
+		_check(facing > 0.97, "curioso %d: encara o jogador" % index)
+
+
 func _run() -> void:
+	# Um de cada vez: dois juntos já contam como bando. O segundo começa dentro do alcance do anel.
+	await _curious_only_stares(Vector3(0, 0.02, -9.0))
+	await _curious_only_stares(Vector3(3.6, 0.02, 0))
 	for size: int in [2, 3, 4]:
 		await _jump_over(size)
 	await _bite_in_air()

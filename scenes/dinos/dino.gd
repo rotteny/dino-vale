@@ -259,6 +259,8 @@ var training: DinoTraining
 ## O que a rede envia. Um Resource não viaja, então os genes vão em partes.
 var net_position: Vector3
 var net_yaw: float = 0.0
+## Selvagem grande correndo: atropela jogador a pé (replicado, ver DinoOverrun).
+var net_overrunning: bool = false
 var net_sex: int:
 	get:
 		return genes.sex
@@ -548,6 +550,9 @@ func _physics_process(delta: float) -> void:
 	if not is_multiplayer_authority():
 		NetMotion.follow_position(self, net_position, delta)
 		NetMotion.follow_yaw(self, net_yaw, delta)
+		# O corpo do jogador é movido no computador dele: a passagem também tem de valer aqui.
+		if net_overrunning or _overrun != null:
+			get_overrun().tick_players()
 		return
 	_fall_grace_left -= delta
 	if _update_ai_lod(delta):
@@ -616,6 +621,9 @@ func _physics_process(delta: float) -> void:
 ## Só em quem hospeda, depois do move_and_slide: passar por cima e atropelar (DinoOverrun).
 func _pass_over(speed: float) -> void:
 	DinoOverrun.check_contacts(self)
+	net_overrunning = DinoOverrun.is_charging(self, speed)
+	if net_overrunning or _overrun != null:
+		get_overrun().tick_players()
 	if _overrun != null:
 		_overrun.tick(speed)
 
@@ -1310,7 +1318,7 @@ func _look_for_curiosity(delta: float) -> void:
 		_enter(State.CURIOUS)
 
 
-## Ronda o jogador: chega perto, anda em volta e para olhando. Em grupo, parte para o ataque.
+## Chega até o anel, para e só encara o jogador (Comps não cercam). Em grupo, parte para o ataque.
 func _process_curious(delta: float) -> void:
 	var player: Player = _target as Player if is_instance_valid(_target) else null
 	if player == null or player.is_dead() or player.rider.is_mounted() or _is_beyond_leash() or taming.is_tamed() \
@@ -1337,13 +1345,6 @@ func _process_curious(delta: float) -> void:
 	elif gap > 0.6:
 		_play("Walk")
 		_move_towards(to_player, species.walk_speed, delta)
-	elif fmod(_state_time + float(get_instance_id() % 50) * 0.1, 5.0) < 3.0:
-		# De lado, em círculo, corrigindo a distância; metade roda para cada lado.
-		var side := 1.0 if get_instance_id() % 2 == 0 else -1.0
-		var inward := to_player.normalized()
-		var around := inward.cross(Vector3.UP) * side + inward * clampf(gap, -1.0, 1.0)
-		_play("Walk")
-		_move_towards(around, species.walk_speed, delta)
 	else:
 		_stop()
 		_play("Idle")

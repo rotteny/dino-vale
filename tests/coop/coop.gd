@@ -3,7 +3,7 @@ extends SceneTree
 ## Blocos: spawn, steps (primeiros passos e reconexão), pickups, dodo, squeeze (cliente empurra
 ## dino pequeno), protection, fall (queda a
 ## pé, inclusive de um cliente que nunca manda o RPC), slopes (vulcão a passo e correndo, sem
-## falso positivo) e mounted (queda montado e desmontando no ar).
+## falso positivo), mounted (queda montado e desmontando no ar) e overrun (Rex correndo atropela o cliente).
 ## godot --headless --path <worktree> -s tests/coop/coop.gd -- --role=host|client --port=N
 ## O host pede e o cliente executa (funções c_*) pela ponte de h.gd.
 
@@ -264,6 +264,20 @@ func c_dino(a: Array) -> Variant:
 	var t := d.taming.get_tamer()
 	return {"tamed": d.taming.is_tamed(), "mine": d.taming.is_owned_by(me()), "owner": "" if t == null else t.player_name, "pos": d.global_position, "model": d.species.id}
 
+## Cliente parado enquanto um dino passa: mede o quanto saiu do lugar e se deixou de colidir.
+func c_watch(a: Array) -> Variant:
+	var p := me()
+	var from := p.global_position
+	var moved := 0.0
+	var passed := false
+	for i in int(float(a[1]) * Engine.physics_ticks_per_second):
+		await physics_frame
+		moved = maxf(moved, p.global_position.distance_to(from))
+		var d := world().get_node_or_null("Dinos/" + str(a[0])) as Dino
+		passed = passed or (d != null and d in p.get_collision_exceptions())
+	return {"moved": moved, "passed": passed, "clean": p.get_collision_exceptions().is_empty(),
+			"hp": p.health.get_health()}
+
 func c_reconnect(_a: Array) -> Variant:
 	_do_reconnect.call_deferred()
 	return true
@@ -290,7 +304,7 @@ func host_run() -> void:
 		quit(2); return
 	await secs(1.0)
 	var only := OS.get_environment("COOP_ONLY")
-	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair"]:
+	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair", "overrun"]:
 		if only.is_empty() or name in only.split(","):
 			print("=== ", name)
 			await call("t_" + name)
@@ -666,3 +680,41 @@ func _throw_later(dino: Dino, height: float) -> void:
 	await secs(0.5)
 	dino.velocity = Vector3.ZERO
 	dino.global_position = spot + Vector3(2, height, 0)
+
+## Rex selvagem correndo sobre o cliente parado: o host move o dino e dá o dano, e o computador
+## do cliente deixa de colidir sozinho.
+func t_overrun() -> void:
+	add_platform()
+	await H.ask("platform")
+	await heal()
+	await H.ask("place", [spot + Vector3.UP * 0.1])
+	await secs(1.0)
+	var rex: Dino = world().spawn_dino_by_id(&"tyrannosaurus", 1,
+			Transform3D(Basis.IDENTITY, spot + Vector3(0, 0.1, 14)))
+	rex.set_physics_process(false)
+	await secs(1.0)
+	var full := hp()
+	var at := cp().global_position
+	_charge(rex, spot.z - 14.0)
+	var seen: Dictionary = await H.ask("watch", [String(rex.name), 6.0])
+	var hits := (full - hp()) / (cp().health.max_health * DinoOverrun.TRAMPLE_FRACTION)
+	check(rex.global_position.z <= spot.z - 13.0, "o Rex passou (z = %.1f)" % (rex.global_position.z - spot.z))
+	check(hits > 0.99 and hits < 2.01, "host deu o dano do atropelamento (%.2f golpes)" % hits)
+	check(is_equal_approx(seen.hp, hp()), "cliente ve a mesma vida: host %.1f cliente %.1f" % [hp(), seen.hp])
+	check(seen.passed and seen.clean, "cliente deixou de colidir e voltou: %s" % [seen])
+	check(seen.moved < 0.3 and cp().global_position.distance_to(at) < 0.3,
+			"cliente não foi empurrado (%.2f m no cliente)" % seen.moved)
+	rex.queue_free()
+	await secs(0.5)
+
+func _charge(dino: Dino, goal_z: float) -> void:
+	var speed := dino.species.run_speed
+	while is_instance_valid(dino) and dino.global_position.z > goal_z:
+		await physics_frame
+		dino.velocity = Vector3(0.0, -1.0, -speed)
+		dino.move_and_slide()
+		dino.call("_pass_over", speed)
+		dino.call("_publish_motion")
+	if is_instance_valid(dino):
+		dino.velocity = Vector3.ZERO
+		dino.call("_pass_over", 0.0)

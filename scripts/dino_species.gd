@@ -115,7 +115,7 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 ## Se maior que 0, o selvagem é curioso: chega perto do jogador que está a até esta distância
 ## e fica rondando (Comp). Não vale para domado.
 @export var curious_range: float = 0.0
-## Raio em que o curioso ronda o jogador, em metros.
+## Distância em que o curioso para e encara o jogador, em metros.
 @export var curious_ring: float = 3.5
 ## Com tantos curiosos da mesma espécie juntos perto do jogador, eles atacam. 0: nunca atacam.
 @export var pack_attack_size: int = 0

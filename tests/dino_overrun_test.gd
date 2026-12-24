@@ -208,7 +208,84 @@ func _test_run(big_id: String, small_id: String, big_tamed: bool, small_tamed: b
 		_check(is_zero_approx(lost), "%s: sem dano (perdeu %.2f)" % [what, lost])
 
 
+func _player(at: Vector3, protected: bool = false) -> Player:
+	var player := load("res://scenes/player/player.tscn").instantiate() as Player
+	player.name = "1"
+	player.player_name = "Tester"
+	player.position = at
+	_world.add_child(player)
+	if not protected:
+		player.end_spawn_protection()
+	return player
+
+
+func _test_player(big_id: String, tamed: bool, speed_fraction: float, hurts: bool, passes: bool, what: String,
+		protected: bool = false) -> void:
+	await _setup()
+	var player := _player(Vector3(0, 0.05, 0), protected)
+	var big := _dino(big_id, Vector3(0, 0.05, START_Z), tamed)
+	await _frames(30)
+	if not protected:
+		player.end_spawn_protection()
+	var spot := player.global_position
+	var full := player.health.get_health()
+	var was_passing := false
+	var highest := 0.0
+	var speed := big.species.run_speed * speed_fraction
+	for i in 900:
+		await physics_frame
+		if protected:
+			player.start_spawn_protection()
+		big.velocity = Vector3(0.0, -1.0, -speed)
+		big.move_and_slide()
+		big.call("_pass_over", speed)
+		was_passing = was_passing or big.get_overrun().is_passing_player(player)
+		highest = maxf(highest, player.global_position.y)
+		if big.global_position.z <= GOAL_Z:
+			break
+	var lost := full - player.health.get_health()
+	var moved := Vector2(player.global_position.x - spot.x, player.global_position.z - spot.z).length()
+	print("info: %s: z do dino %.1f, jogador andou %.2f m, subiu a %.2f, perdeu %.2f" % [
+		what, big.global_position.z, moved, highest, lost])
+	_check(was_passing == passes, "%s: passa por cima = %s" % [what, passes])
+	if passes:
+		_check(big.global_position.z <= GOAL_Z, "%s: o dino não travou" % what)
+		_check(moved < 0.3 and highest < 0.3, "%s: o jogador não foi empurrado nem lançado" % what)
+	if hurts:
+		var hits := lost / (player.health.max_health * DinoOverrun.TRAMPLE_FRACTION)
+		# 1 golpe por segundo enquanto o corpo está por cima: o Bronto é comprido e lento.
+		var most := ceilf((big.species.body_length + 1.5) / speed)
+		_check(hits > 0.99 and hits < most + 0.01, "%s: atropelou (%.2f golpes, teto %.0f)" % [what, hits, most])
+	else:
+		_check(is_zero_approx(lost), "%s: sem dano (perdeu %.2f)" % [what, lost])
+	big.global_position.z = GOAL_Z
+	big.call("_pass_over", 0.0)
+	_check(big.get_collision_exceptions().is_empty() and player.get_collision_exceptions().is_empty(),
+			"%s: a colisão voltou nos dois" % what)
+
+
+func _test_player_species() -> void:
+	await _setup()
+	var chargers: Array[String] = []
+	for id: String in _species_ids():
+		var dino := _dino(id, Vector3(20.0 * chargers.size(), 0.1, 30))
+		if DinoOverrun.is_charging(dino, dino.species.run_speed):
+			chargers.append(id)
+		dino.free()
+	print("info: atropelam jogador: ", chargers)
+	_check(chargers == ["brontosaurus", "tyrannosaurus"], "só Bronto e Rex adultos atropelam jogador")
+	var young := _dino("tyrannosaurus", Vector3(0, 0.1, 0), false, 900.0)
+	_check(not DinoOverrun.is_charging(young, young.species.run_speed), "Rex jovem não atropela jogador")
+
+
 func _run() -> void:
+	await _test_player_species()
+	await _test_player("tyrannosaurus", false, 1.0, true, true, "Rex selvagem correndo")
+	await _test_player("brontosaurus", false, 1.0, true, true, "Bronto selvagem correndo")
+	await _test_player("tyrannosaurus", false, 0.4, false, false, "Rex selvagem andando")
+	await _test_player("tyrannosaurus", true, 1.0, false, false, "Rex domado correndo")
+	await _test_player("carnotaurus", false, 1.0, false, false, "Carno correndo")
+	await _test_player("tyrannosaurus", false, 1.0, false, true, "Rex sobre jogador protegido", true)
 	await _test_pairs()
 	await _test_path(false, "tyrannosaurus", "deinonychus", "Rex e Deinonychus")
 	await _test_path(true, "triceratops", "dodo", "Triceratops domado e dodô")
