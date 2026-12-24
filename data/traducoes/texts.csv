@@ -717,6 +717,8 @@ BAG_PAD_HINT,X: mover 1 · Y: mover tudo,X: move 1 · Y: move all
 SLOT_WEIGHT,{weight}kg,{weight}kg
 SPECIES_DODO,Dodô,Dodo
 SPECIES_THERIZINOSAURUS,Therizino,Therizino
+SPECIES_DOEDICURUS,Doedi,Doedi
+ITEM_EGG_DOEDICURUS,Ovo fértil de Doedi,Fertile Doedi egg
 ITEM_EGG_DODO_FERTILE,Ovo fértil de dodô,Fertile dodo egg
 LOG_COMP_FREED,Comp liberado do galinheiro: agora quem põe ovos é o dodô,Comp freed from the coop: dodos lay the eggs now
 RECIPE_PLACE_FOUNDATION,Instalar sobre um piso,Place on a floor

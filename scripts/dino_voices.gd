@@ -236,6 +236,7 @@ static func _get_recipes() -> Dictionary:
 			&"citipati": _citipati(),
 			&"dodo": _dodo(),
 			&"therizinosaurus": _therizinosaurus(),
+			&"doedicurus": _doedicurus(),
 		}
 	return _recipes
 
@@ -288,6 +289,30 @@ static func _therizinosaurus() -> Dictionary:
 		]),
 		HURT: _recipe(timbre, {"attack": 0.01, "release": 0.1, "jitter": 0.03, "noise": 0.15, "peak": 0.8}, [
 			[[0.0, 0.34, 280.0, 320.0, 150.0, 1.0]],
+		]),
+	}
+
+
+# Doedi: bufo pelo nariz e grunhidos curtos em par; a ameaça são dois bufos e um grunhido que sobe.
+static func _doedicurus() -> Dictionary:
+	var timbre := {
+		"formants": [Vector3(220.0, 100.0, 2.6), Vector3(700.0, 240.0, 1.3)], "tilt": 1.6,
+		"noise": 0.1, "noise_freq": 500.0, "rough_rate": 24.0, "rough_depth": 0.45, "jitter": 0.015,
+		"vibrato_rate": 4.0, "vibrato_depth": 0.012, "attack": 0.03, "release": 0.12, "peak": 0.6,
+	}
+	var snort := {"noise": 0.85, "noise_freq": 900.0, "attack": 0.02}
+	return {
+		IDLE: _recipe(timbre, {}, [
+			[[0.0, 0.16, 90.0, 120.0, 90.0, 0.9], [0.24, 0.2, 100.0, 130.0, 80.0, 1.0]],
+			[[0.0, 0.3, 120.0, 130.0, 85.0, 1.0]],
+			[[0.0, 0.14, 85.0, 105.0, 90.0, 0.7], [0.2, 0.14, 95.0, 115.0, 100.0, 0.8]],
+		]),
+		AGGRO: _recipe(timbre, snort.merged({"noise": 0.45, "peak": 0.75}, true), [
+			[[0.0, 0.16, 90.0, 95.0, 80.0, 0.8], [0.22, 0.16, 90.0, 95.0, 80.0, 0.8],
+				[0.46, 0.55, 90.0, 170.0, 150.0, 1.0]],
+		]),
+		HURT: _recipe(timbre, {"attack": 0.01, "release": 0.1, "jitter": 0.03, "peak": 0.75}, [
+			[[0.0, 0.36, 240.0, 260.0, 120.0, 1.0]],
 		]),
 	}
 

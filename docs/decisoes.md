@@ -1079,3 +1079,28 @@ Erros intermitentes no cliente do co-op: `!is_inside_tree()` no cartão do HUD e
 - **Saída da árvore:** os filhos saem antes do pai. No `tree_exiting` do dino a bolsa já está fora, por isso o painel não manda RPC por ela.
 - **Sair do jogo:** o jogador deixa a árvore antes dos dinos, e a tela do dino ainda fecha nessa hora; `Player._update_cursor` confere `is_inside_tree()`.
 - **Teste:** `tests/dino_release_test.gd` e o bloco `release` do co-op (que falha sem a correção).
+
+## 2026-12-24: Bloco 215, Doedicurus D1 (modelo, selvagem e zona)
+
+Spec: `docs/specs/doedicurus.md`, bloco D1. As respostas do autor abaixo substituem a spec onde divergem.
+
+Decisões do autor (2026-12-24):
+
+- **Nasce de ovo**, não vivo (decisão de jogo). O bloco D4 da spec (nascimento vivo) sai.
+- **Coleta sozinho**, como o Therizino com a fibra. Fica para o bloco de coleta.
+- **Cada rocha dá 16 pedras.** Fica para o bloco de coleta (o `_gather_node` hoje ignora `yield_mult`).
+- O golpe de cauda **não quebra** construção de pedra (`breaks_stone = false`).
+- 2 solitários na serra, junto dos Ankys.
+- Nome na tela é apelido: **Doedi**, nos dois idiomas. Id e documentação seguem com o nome científico.
+- **Carga mais leve:** o Doedicurus carrega pedra com 50% do peso e o Anky carrega metal com 50% do peso.
+
+Implementação:
+
+- **Modelo:** `tools/dinos/build_doedicurus.gd` gera `doedicurus.scn` por código, como o dodô (malha, esqueleto e animações). Sem osso `Shoulders`, para não ligar a coçada dos modelos da Quaternius; no bloco das selas, o osso da frente da sela é o `Body`.
+- **Só selvagem no D1:** `tameable = false` e `wild_nest = false`, sem sela, coleta nem criação, como no T1 do Therizino.
+- **Ovo:** item `egg_doedicurus` (6 kg), faixa de calor 80 a 170, a mesma dos herbívoros grandes. Nada o entrega ainda.
+- **Peso na carga:** campo novo `DinoSpecies.cargo_weight_reduction` (id do item -> fração tirada): `stone` 0,5 no Doedicurus e `ore` (minério, o que o Anky coleta) 0,5 no Anky. **Só dado, não é aplicado**: entra no bloco das selas e da bolsa, para não conflitar com o 211 (pilhas). Falta decidir se o lingote de ferro também conta como metal.
+- **Golpe:** ciclo de 2,0 s (animação de 1,5 s, acerto em 0,75 s e recarga de 0,5 s).
+- **`species_check`:** Vida 250 empata com a do Carnotauro, então o Doedicurus fica fora da ordem de Vida; Vigor 150 é o padrão e entra como exceção.
+- **Teste:** `tests/doedicurus_test.gd`.
+- **Não verificado em jogo:** movimento das animações, vozes de ouvido e o tamanho no relevo da serra.
