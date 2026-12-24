@@ -276,6 +276,31 @@ func arrange(from: int, to: int, amount: int) -> bool:
 	return true
 
 
+## No dono: pede ao host para organizar a mochila pelo critério, com o nome no idioma dele.
+func request_organize(mode: ItemSort.Mode) -> void:
+	_request_organize.rpc_id(1, mode, TranslationServer.get_locale())
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _request_organize(mode: int, locale: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != _get_owner_id():
+		push_warning("Organizar mochila: pedido de quem não é o dono descartado")
+		return
+	if not ItemSort.is_valid_request(mode, locale):
+		push_warning("Organizar mochila: pedido fora da faixa descartado")
+		return
+	organize(mode as ItemSort.Mode, locale)
+
+
+## Só quem hospeda. O vestido e o que está na mão ficam fora dos lugares e não se mexem.
+func organize(mode: ItemSort.Mode, locale: String) -> void:
+	if _stacks.organize(mode, locale):
+		_announce_change()
+
+
 ## Guarda o que couber e devolve quantas unidades entraram. `left` é o tempo que o perecível
 ## traz (< 0: cheio).
 func add_item(item: ItemData, amount: int, left: float = -1.0) -> int:

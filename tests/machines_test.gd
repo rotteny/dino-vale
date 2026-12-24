@@ -576,6 +576,13 @@ func _mortar() -> void:
 func _benches() -> void:
 	print("-- bancadas")
 	_player.progress.level = 100
+	# Toda estação citada numa receita tem de estar na lista abaixo.
+	var wanted: Dictionary[StringName, bool] = {}
+	for r: RecipeData in Catalog.get_recipes():
+		if r.requires_station != &"":
+			wanted[r.requires_station] = true
+	_check(wanted.size() == 3 and wanted.has_all([&"rustic_workbench", &"carpenter_bench", &"smith_table"]),
+			"estações de criação cobertas: %s" % [wanted.keys()])
 	for entry: Array in [[&"kit_rustic_workbench", &"rustic_workbench"], [&"kit_carpenter_bench", &"carpenter_bench"],
 			[&"kit_smith_table", &"smith_table"]]:
 		var bench := _place(entry[0])
@@ -594,11 +601,23 @@ func _benches() -> void:
 		_check(panel.get_recipe_rows().size() == recipes.size(), "%s: %d receitas" % [entry[1], recipes.size()])
 		var first: ItemData = recipe.ingredients.keys()[0]
 		_check(panel.get_view().get_grid(false).get_slot_for(first) != null, "%s: mochila à esquerda" % entry[1])
+		var grid := panel.get_view().get_grid(false)
+		var slot := grid.get_slot_for(first)
+		var row := panel.get_row(recipe)
+		_check(grid.is_visible_in_tree() and slot.is_visible_in_tree() and slot.get_global_rect().has_area()
+				and panel.get_global_rect().encloses(slot.get_global_rect()), "%s: grade desenhada dentro da tela" % entry[1])
+		_check(row.is_visible_in_tree() and grid.get_global_rect().end.x < row.get_global_rect().position.x,
+				"%s: receitas visíveis à direita da grade" % entry[1])
 		var rect := panel.get_global_transform() * Rect2(Vector2.ZERO, panel.size)
 		_check(rect.position.y >= 0.0 and rect.end.y <= 648.0 - 90.0, "%s: cabe na janela %s" % [entry[1], rect])
 		panel.get_row(recipe).craft_button.pressed.emit()
 		await _frames(3)
 		_check(_player.inventory.get_amount(recipe.result_item) >= 1, "%s: cria da mochila" % entry[1])
+		var consumed := true
+		for item: ItemData in recipe.ingredients:
+			consumed = consumed and grid.get_slot_for(item) == null and _player.inventory.get_amount(item) == 0
+		_check(consumed, "%s: criar tira os ingredientes da grade" % entry[1])
+		_check(row.is_chip_missing(first) and row.craft_button.disabled, "%s: mostra o que falta e trava o botão" % entry[1])
 		panel.close()
 		_check(not _player.is_ui_busy(), "%s: fecha" % entry[1])
 		interaction.interact(_player)

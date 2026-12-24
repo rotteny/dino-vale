@@ -321,6 +321,18 @@ func c_bag_arrange(a: Array) -> Variant:
 	return me().inventory.get_grid_stacks().filter(func(e: Variant) -> bool: return e != null).map(
 			func(e: Array) -> Array: return [e[2], e[1]])
 
+func c_box_organize(a: Array) -> Variant:
+	var box := get_first_node_in_group(StorageBox.PANEL_GROUP).get_box() as StorageBox
+	box.request_organize.rpc_id(1, a[0], "pt_BR")
+	await secs(0.8)
+	return true
+
+func c_bag_organize(a: Array) -> Variant:
+	me().inventory.request_organize(a[0])
+	await secs(0.8)
+	return me().inventory.get_grid_stacks().filter(func(e: Variant) -> bool: return e != null).map(
+			func(e: Array) -> Array: return [String((e[0] as ItemData).id), e[1]])
+
 func c_box_close(_a: Array) -> Variant:
 	var panel := get_first_node_in_group(StorageBox.PANEL_GROUP) as StoragePanel
 	var box := panel.get_box()
@@ -907,6 +919,15 @@ func t_storage() -> void:
 	var mine_stacks: Array = await H.ask("bag_arrange", [0, 4, 7])
 	check(cp().inventory.get_slot_stack(4).get("amount") == 7 and mine_stacks == [[0, 8], [4, 7]],
 			"cliente divide a mochila e os dois veem igual: %s" % [mine_stacks])
+	# Organizar (bloco 225b): o cliente pede, o host reordena e junta, o cliente vê.
+	await H.ask("box_arrange", [0, 3, 5])
+	await H.ask("box_organize", [ItemSort.Mode.NAME])
+	seen = await H.ask("box")
+	check(chest.get_used_slots() == 1 and chest.stock == {"wood": 15} and seen.inside == PackedStringArray(["%s x15" % tr("ITEM_WOOD")]),
+			"cliente organiza o bau e ve as pilhas juntas: %s" % [seen.inside])
+	var bag_order: Array = await H.ask("bag_organize", [ItemSort.Mode.WEIGHT])
+	check(bag_order == [["wood", 15]] and cp().inventory.get_slot_stack(0).get("amount") == 15,
+			"cliente organiza a mochila: %s" % [bag_order])
 	# O host abre o mesmo baú e mexe: o cliente vê.
 	host_player.place_at(at + Vector3(1.8, 0.1, 0))
 	await secs(0.3)

@@ -1201,3 +1201,20 @@ Decisões do autor (2026-12-24). Substituem as diferenças anotadas no bloco 219
 - O modo **carvoejar** saiu da forja. O carvão continua não sendo combustível.
 - **Saves antigos:** forja que carvoejava devolve a madeira da entrada como item na saída (e perde o andamento do lote de carvão). Panela carrega apagada, com os ingredientes e com a lenha que estivesse na entrada (dá para tirar). O fogo que já queimava na fogueira e na forja não dá carvão, e a conta antiga de "3 madeiras = 1 carvão" incompleta (`charcoal_acc`) é descartada.
 - **Rede:** só o host põe e queima; são replicados os segundos de fogo (e o carvão da panela). As marcas de quando cada unidade termina ficam no host e no save (`charcoal_marks`, filtradas ao carregar).
+
+## 2026-12-24: Bloco 225, grade nas bancadas de criação
+
+Relato do autor: "a bancada rústica não tem um inventário de grid, só a lista de produtos craftados".
+
+- **Não reproduzido:** nesta versão, o [E] na rústica, na do carpinteiro e na do ferreiro abre o `BenchPanel` com a grade do jogador à esquerda e as receitas à direita. São as três estações que existem. Em headless, a grade aparece dentro do painel; o visual em janela não foi conferido.
+- **Sem mudança no jogo:** o bloco 199 decidiu que a bancada não tem estoque próprio, e essa escolha foi mantida. A leitura provável do relato é a falta de uma grade **da bancada** à direita, como nas máquinas. Isso fica para o autor decidir (se sim: estoque salvo e replicado, criação consumindo dele e conteúdo devolvido ao quebrar).
+- **Teste:** `machines_test` agora confere que a grade é desenhada ao lado das receitas, que criar tira os ingredientes dela e que o que falta trava o botão.
+
+## 2026-12-24: Bloco 225b, organizar o inventário
+
+Pedido do autor: "um botão para organizar o inventário conforme eu escolher: alfabético, peso, tipo".
+
+- **Botão** (`OrganizeBar`) em cima da grade do jogador em todas as telas (Tab, bancadas, máquinas, canteiro, caixas e bolsa do dino) e do lado direito no baú, armário, geladeira e comedouro. Escolher o critério já organiza; o botão repete. A escolha fica em `settings.cfg` (`inventory/sort`), pelo nome.
+- **Regra** (`ItemSort`): nome traduzido no idioma de quem pediu (sem acento); peso da pilha, maior primeiro; tipo na ordem recurso, comida, ração, ferramenta/arma, roupa, sela, construção, ovo (`ItemData.get_kind`).
+- **Pilhas:** só as incompletas do mesmo item se juntam, até `max_stack`, e o que se juntou fica com o menor relógio (bloco 211). Pilha cheia guarda o relógio dela. Ovos não se juntam. O vestido e o que está na mão não se mexem; o excedente fica no fim.
+- **Rede:** o cliente pede (modo e idioma, ambos com faixa conferida) e só o host reordena. Na caixa, só quem está com ela aberta.

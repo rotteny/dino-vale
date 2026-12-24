@@ -75,6 +75,16 @@ static func set_sfx_volume(volume: float) -> void:
 	apply_bus_volume(BUS_SFX, volume)
 
 
+## Critério do botão "Organizar", salvo pelo nome.
+static func get_sort_mode() -> ItemSort.Mode:
+	var index := ItemSort.MODE_NAMES.find(str(load_file().get_value("inventory", "sort", "")))
+	return maxi(index, 0) as ItemSort.Mode
+
+
+static func set_sort_mode(mode: ItemSort.Mode) -> void:
+	set_value("inventory", "sort", ItemSort.MODE_NAMES[mode])
+
+
 static func is_fullscreen() -> bool:
 	return bool(load_file().get_value("display", "fullscreen", false))
 
