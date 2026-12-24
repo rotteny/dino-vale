@@ -104,6 +104,9 @@ func bind_dino(dino: Dino, mounted: bool = false) -> void:
 		_disconnect_dino()
 		_dino = dino
 		_has_net_weight = false
+		if is_instance_valid(_dino):
+			# No cliente o despawn tira o dino da árvore antes de liberar: solta na saída.
+			_dino.tree_exiting.connect(bind_dino.bind(null))
 		if is_instance_valid(_dino) and _dino.bag != null:
 			_dino.bag.cargo_status.connect(_on_cargo_status)
 			_dino.bag.cargo_full.connect(_on_cargo_full)
@@ -175,7 +178,8 @@ func get_hint_text() -> String:
 
 
 func _refresh_carry(dino: Dino) -> void:
-	var capacity := dino.bag.get_capacity() if dino.bag != null else 0.0
+	# Na saída da árvore os filhos saem antes do dino: a bolsa já pode estar fora.
+	var capacity := dino.bag.get_capacity() if dino.bag != null and dino.bag.is_inside_tree() else 0.0
 	# Quem não hospeda só sabe o peso do dino montado (o host manda).
 	var known := dino.bag != null and capacity > 0.0 and (multiplayer.is_server() or _has_net_weight)
 	_carry_bar.visible = known
@@ -206,7 +210,11 @@ func _on_cargo_full() -> void:
 
 
 func _disconnect_dino() -> void:
-	if not is_instance_valid(_dino) or _dino.bag == null:
+	if not is_instance_valid(_dino):
+		return
+	if _dino.tree_exiting.is_connected(bind_dino):
+		_dino.tree_exiting.disconnect(bind_dino)
+	if _dino.bag == null:
 		return
 	if _dino.bag.cargo_status.is_connected(_on_cargo_status):
 		_dino.bag.cargo_status.disconnect(_on_cargo_status)

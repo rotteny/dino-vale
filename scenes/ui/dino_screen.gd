@@ -128,6 +128,8 @@ func open_for(dino: Dino) -> bool:
 	if visible or _is_loading or not can_open(dino):
 		return false
 	_dino = dino
+	# Antes dos painéis: a tela fecha primeiro e não reabre sem carga um dino que está saindo.
+	dino.tree_exiting.connect(close)
 	_notice_label.text = ""
 	if dino.bag != null and dino.is_adult():
 		_is_loading = true
@@ -148,6 +150,8 @@ func close() -> void:
 	_is_loading = false
 	_bag.close()
 	_stats.close()
+	if is_instance_valid(_dino) and _dino.tree_exiting.is_connected(close):
+		_dino.tree_exiting.disconnect(close)
 	_dino = null
 	if visible:
 		hide()

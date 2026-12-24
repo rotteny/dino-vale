@@ -123,6 +123,7 @@ func open_for(dino: Dino) -> void:
 	if _player == null or visible or dino == null or not dino.taming.is_owned_by(_player):
 		return
 	_dino = dino
+	dino.tree_exiting.connect(close)
 	_seen_points = dino.genes.points.duplicate()
 	_highlight_until.clear()
 	# O XP e o treino só o host sabe: o dono pede o de agora (e recebe as mudanças depois).
@@ -134,6 +135,8 @@ func open_for(dino: Dino) -> void:
 
 
 func close() -> void:
+	if is_instance_valid(_dino) and _dino.tree_exiting.is_connected(close):
+		_dino.tree_exiting.disconnect(close)
 	_dino = null
 	if visible:
 		hide()

@@ -28,7 +28,11 @@ func _ready() -> void:
 ## Liga ao dino montado. Com null, apaga os contornos.
 func bind_dino(dino: Dino) -> void:
 	_clear_all()
+	if is_instance_valid(_dino) and _dino.tree_exiting.is_connected(bind_dino):
+		_dino.tree_exiting.disconnect(bind_dino)
 	_dino = dino if dino != null and not dino.species.gather_rules.is_empty() else null
+	if _dino != null:
+		_dino.tree_exiting.connect(bind_dino.bind(null))
 
 
 func _process(delta: float) -> void:

@@ -1033,3 +1033,13 @@ Bloco 191b de `docs/specs/calor-do-ovo.md`.
   - Atropelamento do jogador: só Rex e Bronto.
   - Roupa e equipamento vestidos liberam espaço no inventário.
 - 2026-12-24 — `citipati_test`: tira os selvagens antes de medir "não revida", porque um vizinho sorteado perto feria o jogador de vez em quando.
+
+## 2026-12-24: Dino que some enquanto a tela o mostra (bloco 214)
+
+Erros intermitentes no cliente do co-op: `!is_inside_tree()` no cartão do HUD e `is_server on a null value` em `DinoBag.get_capacity`.
+
+- **Causa:** no cliente, o despawn do `MultiplayerSpawner` faz `remove_child` + `queue_free` quando o pacote chega, antes dos `_process` do quadro. Até o fim do quadro o dino continua válido (`is_instance_valid`), mas fora da árvore, sem posição global e sem `multiplayer`.
+- **Regra:** quem guarda referência a um dino (ou a um nó dele) se solta em `tree_exiting`. `is_instance_valid` sozinho não basta. Vale para o cartão, o HUD, os contornos de coleta, o painel de doma, a tela do dino e os dois painéis dela.
+- **Saída da árvore:** os filhos saem antes do pai. No `tree_exiting` do dino a bolsa já está fora, por isso o painel não manda RPC por ela.
+- **Sair do jogo:** o jogador deixa a árvore antes dos dinos, e a tela do dino ainda fecha nessa hora; `Player._update_cursor` confere `is_inside_tree()`.
+- **Teste:** `tests/dino_release_test.gd` e o bloco `release` do co-op (que falha sem a correção).

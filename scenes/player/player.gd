@@ -452,7 +452,8 @@ func is_dead() -> bool:
 
 ## O mouse fica livre com um menu aberto e também enquanto o jogador está morto.
 func _update_cursor() -> void:
-	if is_multiplayer_authority():
+	# Ao sair do jogo, o jogador deixa a árvore antes dos dinos, e a tela do dino ainda fecha.
+	if is_inside_tree() and is_multiplayer_authority():
 		_camera_rig.set_cursor_free(_menu_open or is_dead())
 
 
