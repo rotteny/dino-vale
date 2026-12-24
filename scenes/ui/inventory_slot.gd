@@ -6,7 +6,7 @@ extends Button
 ## Slot vazio continua visível (e focável). Clique seleciona; duplo clique (ou Y do controle) pede
 ## a ação principal do item (instalar, se for um kit); clique direito pede o menu do item.
 ## Kit ganha um selo de martelo no canto superior esquerdo; item na barra rápida mostra
-## o número dela no canto superior direito. Dá para arrastar o item para a barra.
+## o número dela no canto superior direito, na plaquinha da barra. Dá para arrastar o item para a barra.
 
 ## Duplo clique num slot com item.
 signal activated(item: ItemData)
@@ -65,11 +65,16 @@ func _init() -> void:
 	add_child(_equip_badge)
 	_hotbar_label = Label.new()
 	_hotbar_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hotbar_label.add_theme_font_size_override("font_size", 13)
-	_hotbar_label.add_theme_color_override("font_color", Color(0.95, 0.8, 0.4))
-	_hotbar_label.add_theme_constant_override("outline_size", 5)
-	_hotbar_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
-	_hotbar_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_hotbar_label.add_theme_font_size_override("font_size", 10)
+	HotbarSlotView.style_key_tag(_hotbar_label)
+	# Preso ao canto pelos offsets: o tamanho fica o mínimo do texto, crescendo para a esquerda.
+	_hotbar_label.anchor_left = 1.0
+	_hotbar_label.anchor_right = 1.0
+	_hotbar_label.offset_left = -3.0
+	_hotbar_label.offset_right = -3.0
+	_hotbar_label.offset_top = 3.0
+	_hotbar_label.offset_bottom = 3.0
+	_hotbar_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_hotbar_label.visible = false
 	add_child(_hotbar_label)
 

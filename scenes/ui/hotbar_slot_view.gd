@@ -2,6 +2,9 @@ class_name HotbarSlotView
 extends PanelContainer
 ## Um quadrado da barra rápida no HUD: número, ícone e quantidade.
 ##
+## A tecla é uma plaquinha pequena e cinza no canto superior esquerdo; a quantidade é branca,
+## maior, com contorno e "x" ("x12"), no canto inferior direito. Os dois nunca se parecem.
+##
 ## Aceita um item arrastado da mochila (`item_dropped`) e esvazia com o clique direito
 ## (`clear_requested`). Só mostra; quem guarda os slots é o Hotbar.
 
@@ -17,6 +20,10 @@ const COLOR_EQUIPPED_BORDER: Color = HudStyle.SELECT_COLOR
 const COLOR_CURSOR_BORDER: Color = Color(0.9, 0.95, 1.0, 1.0)
 ## Transparência do slot cujo item acabou (apagado).
 const DIM_ALPHA: float = 0.3
+## Plaquinha da tecla (também usada na grade do inventário).
+const KEY_TEXT_COLOR: Color = Color("aca394")
+const KEY_BACK_COLOR: Color = Color("0f0c09d9")
+const AMOUNT_COLOR: Color = Color.WHITE
 
 var index: int = 0
 var item: ItemData
@@ -45,9 +52,27 @@ func _init() -> void:
 	_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	add_child(_icon)
-	_number_label = _make_label(HudStyle.font_size(11), HORIZONTAL_ALIGNMENT_LEFT, VERTICAL_ALIGNMENT_TOP)
-	_number_label.add_theme_color_override("font_color", HudStyle.TEXT_COLOR)
-	_amount_label = _make_label(HudStyle.font_size(13), HORIZONTAL_ALIGNMENT_RIGHT, VERTICAL_ALIGNMENT_BOTTOM)
+	_number_label = _make_label(HudStyle.font_size(11), HORIZONTAL_ALIGNMENT_CENTER, VERTICAL_ALIGNMENT_CENTER)
+	style_key_tag(_number_label)
+	# Encolhe no canto, para o fundo não cobrir o quadrado todo.
+	_number_label.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_number_label.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_amount_label = _make_label(HudStyle.font_size(16), HORIZONTAL_ALIGNMENT_RIGHT, VERTICAL_ALIGNMENT_BOTTOM)
+	_amount_label.add_theme_color_override("font_color", AMOUNT_COLOR)
+	_amount_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_amount_label.add_theme_constant_override("outline_size", 5)
+
+
+## Veste um rótulo como plaquinha de tecla: texto cinza sobre fundo escuro, sem contorno.
+static func style_key_tag(label: Label) -> void:
+	label.add_theme_color_override("font_color", KEY_TEXT_COLOR)
+	label.add_theme_constant_override("outline_size", 0)
+	var tag := StyleBoxFlat.new()
+	tag.bg_color = KEY_BACK_COLOR
+	tag.set_corner_radius_all(int(HudStyle.px(4.0)))
+	tag.content_margin_left = HudStyle.px(4.0)
+	tag.content_margin_right = HudStyle.px(4.0)
+	label.add_theme_stylebox_override("normal", tag)
 
 
 ## Configura o slot de número `slot_index` (0 a 8; o número mostrado é +1).
@@ -60,7 +85,7 @@ func setup(slot_index: int) -> void:
 func show_state(new_item: ItemData, amount: int, equipped: bool, is_cursor: bool) -> void:
 	item = new_item
 	_icon.set_item(new_item)
-	_amount_label.text = str(amount) if new_item != null and amount > 1 else ""
+	_amount_label.text = "x%d" % amount if new_item != null and amount > 1 else ""
 	_is_equipped = equipped
 	queue_redraw()
 	_is_dimmed = new_item != null and amount <= 0
@@ -107,7 +132,6 @@ func _make_label(font_size: int, horizontal: HorizontalAlignment, vertical: Vert
 	var label := Label.new()
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_constant_override("outline_size", 4)
 	label.horizontal_alignment = horizontal
 	label.vertical_alignment = vertical
 	add_child(label)

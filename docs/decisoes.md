@@ -1339,3 +1339,11 @@ Decisão do autor: "parassauro sem comida não ajuda."
 - **Por que as duas:** só com a segunda, o Parasauro vazio ainda acelerava o crescimento enquanto durava a barriga de nascimento, e o filhote morria cerca de 68 s depois de um sozinho. Agora morre no mesmo tempo (some o "limite conhecido" do bloco 234).
 - **Vários Parasauros:** o que está sem comida não segura o filhote, então não tira o lugar do que tem.
 - **Consequência:** filhote alimentado só na mão ou pela própria bolsa, ao lado de um Parasauro sem comida, não ganha bônus. Jovem em modo defensor sem cuidado ativo volta a poder brigar.
+
+## 2026-12-24: Bloco 236, tecla e quantidade na barra
+
+Queixa do autor: "a quantidade de itens na barra de atalho e o número do botão estão confusos, eu troquei algumas vezes."
+
+- **Tecla:** plaquinha pequena, texto cinza sobre fundo escuro, canto superior esquerdo. O número da barra na grade do inventário usa a mesma plaquinha (no canto superior direito, como antes).
+- **Quantidade:** canto inferior direito, branca, maior, com contorno preto e "x" na frente ("x12"). Com 1 unidade (ferramenta, arco) não aparece nada.
+- **Sem mudança:** a munição ativa já tinha borda dourada e setas; o controle usa os mesmos quadrados, só com o cursor do D-pad.
