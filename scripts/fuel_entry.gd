@@ -1,8 +1,8 @@
 class_name FuelEntry
 extends Resource
-## Um combustível da fogueira: qual item e quantos segundos de fogo ele acrescenta.
+## Um combustível: qual item e quantos segundos de fogo cada unidade dá. Só vive na FuelTable.
 
 @export var item: ItemData
 @export var seconds: float = 60.0
-## Cada unidade posta conta para o carvão vegetal (a madeira, não a palha). Veja Campfire.
+## Terminando de queimar, a unidade deixa 1 carvão vegetal (madeira e tábua). Veja FireBox.
 @export var gives_charcoal: bool = false

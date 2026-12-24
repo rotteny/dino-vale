@@ -1,7 +1,7 @@
 class_name MachinePanel
 extends ScreenPanel
 ## Tela das máquinas (fogueira, forja, serraria, composteira, galinheiro, panela e pilão): a
-## mochila à esquerda; à direita a entrada, o que é próprio da máquina (barras, estado, modo) e a
+## mochila à esquerda; à direita a entrada, o que é próprio da máquina (barras e estado) e a
 ## saída. Panela e pilão têm ainda a escolha da receita, embaixo do detalhe. Os pedidos vão ao host
 ## (Machine), que confere tudo; aqui só se mostra.
 ##
@@ -10,8 +10,6 @@ extends ScreenPanel
 var _machine: Machine
 var _bars: VBoxContainer
 var _state_label: Label
-var _modes: HBoxContainer
-var _mode_buttons: Array[Button] = []
 var _actions: HBoxContainer
 var _take_all_button: Button
 var _put_all_button: Button
@@ -24,13 +22,6 @@ var _many_buttons: Dictionary[String, Button] = {}
 func _init() -> void:
 	super()
 	var extra := _view.get_extra()
-	_modes = HBoxContainer.new()
-	extra.add_child(_modes)
-	for mode: Forge.Mode in [Forge.Mode.SMELT, Forge.Mode.CHARCOAL]:
-		var button := _make_button(_modes, "FORGE_MODE_SMELT" if mode == Forge.Mode.SMELT else "FORGE_MODE_CHARCOAL")
-		button.toggle_mode = true
-		button.pressed.connect(_request_mode.bind(mode))
-		_mode_buttons.append(button)
 	_bars = VBoxContainer.new()
 	_bars.add_theme_constant_override("separation", 2)
 	extra.add_child(_bars)
@@ -72,10 +63,6 @@ func get_put_all_button() -> Button:
 	return _put_all_button
 
 
-func get_mode_button(mode: Forge.Mode) -> Button:
-	return _mode_buttons[mode]
-
-
 ## O botão de fazer a receita (`many`: o de vários lotes do pilão), ou null.
 func get_recipe_button(key: String, many: bool = false) -> Button:
 	return (_many_buttons if many else _recipe_buttons).get(key)
@@ -95,7 +82,6 @@ func open_for(machine: Machine) -> void:
 	var has_input := machine.has_input_grid()
 	_view.set_input_visible(has_input)
 	_view.set_target_rows(1, 1 if machine is Sawmill or machine is RecipeMachine else 2)
-	_modes.visible = machine is Forge
 	_put_all_button.visible = machine.has_put_all()
 	_build_bars()
 	_build_recipes()
@@ -135,10 +121,6 @@ func _update_live() -> void:
 	_state_label.text = _machine.get_state_text()
 	_state_label.visible = not _state_label.text.is_empty()
 	_take_all_button.disabled = _machine.get_output_stacks().is_empty()
-	if _machine is Forge:
-		var mode := (_machine as Forge).mode
-		for i in _mode_buttons.size():
-			_mode_buttons[i].set_pressed_no_signal(i == mode)
 	_update_recipes()
 
 
@@ -154,13 +136,6 @@ func _on_output_move_requested(item: ItemData, amount: int) -> void:
 func _request_all(into: bool) -> void:
 	if _machine != null and is_instance_valid(_machine):
 		_machine.request_all.rpc_id(1, into)
-
-
-func _request_mode(mode: Forge.Mode) -> void:
-	if _machine is Forge and is_instance_valid(_machine):
-		(_machine as Forge).request_mode.rpc_id(1, mode)
-		# O botão só muda quando o host confirmar.
-		_update_live()
 
 
 func _request_start(key: String, lots: int) -> void:

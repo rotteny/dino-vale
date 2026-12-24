@@ -6,53 +6,26 @@
 [ext_resource type="Resource" path="res://data/itens/charcoal.tres" id="4"]
 [ext_resource type="Resource" path="res://data/itens/iron_ingot.tres" id="5"]
 [ext_resource type="Script" path="res://scenes/mundo/heat_source.gd" id="12_heat"]
-[ext_resource type="Script" path="res://scripts/fuel_entry.gd" id="13_fuel"]
-[ext_resource type="Resource" path="res://data/itens/thatch.tres" id="14_thatch"]
-[ext_resource type="Resource" path="res://data/itens/plank.tres" id="15_plank"]
-[ext_resource type="Resource" path="res://data/itens/match.tres" id="16_match"]
-
-[sub_resource type="Resource" id="Fuel_thatch"]
-script = ExtResource("13_fuel")
-item = ExtResource("14_thatch")
-seconds = 30.0
-
-[sub_resource type="Resource" id="Fuel_wood"]
-script = ExtResource("13_fuel")
-item = ExtResource("3")
-seconds = 60.0
-
-[sub_resource type="Resource" id="Fuel_plank"]
-script = ExtResource("13_fuel")
-item = ExtResource("15_plank")
-seconds = 60.0
-
-[sub_resource type="Resource" id="Fuel_match"]
-script = ExtResource("13_fuel")
-item = ExtResource("16_match")
-seconds = 15.0
 
 [sub_resource type="SceneReplicationConfig" id="StateConfig"]
-properties/0/path = NodePath(".:mode")
+properties/0/path = NodePath(".:ore")
 properties/0/spawn = true
 properties/0/replication_mode = 2
-properties/1/path = NodePath(".:ore")
+properties/1/path = NodePath(".:wood")
 properties/1/spawn = true
 properties/1/replication_mode = 2
-properties/2/path = NodePath(".:wood")
+properties/2/path = NodePath(".:coal")
 properties/2/spawn = true
 properties/2/replication_mode = 2
-properties/3/path = NodePath(".:coal")
+properties/3/path = NodePath(".:ingots")
 properties/3/spawn = true
 properties/3/replication_mode = 2
-properties/4/path = NodePath(".:ingots")
+properties/4/path = NodePath(".:progress")
 properties/4/spawn = true
 properties/4/replication_mode = 2
-properties/5/path = NodePath(".:progress")
+properties/5/path = NodePath(".:fuel_seconds")
 properties/5/spawn = true
 properties/5/replication_mode = 2
-properties/6/path = NodePath(".:fuel_seconds")
-properties/6/spawn = true
-properties/6/replication_mode = 2
 
 [sub_resource type="BoxShape3D" id="AreaShape"]
 size = Vector3(1.8, 1.8, 1.8)
@@ -105,7 +78,6 @@ ore_item = ExtResource("2")
 wood_item = ExtResource("3")
 coal_item = ExtResource("4")
 ingot_item = ExtResource("5")
-fuels = Array[ExtResource("13_fuel")]([SubResource("Fuel_thatch"), SubResource("Fuel_wood"), SubResource("Fuel_plank"), SubResource("Fuel_match")])
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.9, 0)

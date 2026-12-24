@@ -1,10 +1,11 @@
 class_name Campfire
 extends Machine
-## Fogueira: queima por um tempo, assa carne e legumes e, com madeira, deixa carvão vegetal.
+## Fogueira: queima por um tempo, assa carne e legumes e, da madeira e tábua queimadas, deixa carvão.
 ##
-## O [E] abre o painel (MachinePanel): combustível (palha e madeira), comida (carne crua e o que há
+## O [E] abre o painel (MachinePanel): combustível (a FuelTable, a mesma da panela e da forja), comida (carne crua e o que há
 ## em `recipes`, na mesma fila, até `queue_capacity`) e a saída (assados, carvão e o que apodreceu). O combustível soma segundos
-## no mesmo reservatório (teto `max_seconds`); palha só acende, madeira também dá carvão (1 a cada 3).
+## no mesmo reservatório (teto `max_seconds`); cada madeira ou tábua que termina de queimar põe 1
+## carvão na saída (cheia, ele se perde). Veja FireBox.
 ## Só o fogo aceso assa: apagou, o assado pausa sem perder o progresso, a comida nem o que já saiu.
 ##
 ## Só quem hospeda altera o estado (relógio, fila, saída); os outros recebem pela rede. Os
@@ -13,8 +14,6 @@ extends Machine
 ## A carne que fica dentro continua estragando, 1 unidade por vez (SpoilRules); o podre vai para a
 ## saída e, sem lugar, some.
 
-## Combustíveis aceitos.
-@export var fuels: Array[FuelEntry] = []
 ## Segundos de fogo ao ser construída.
 @export var initial_seconds: float = 120.0
 @export var max_seconds: float = 300.0
@@ -28,12 +27,15 @@ extends Machine
 @export var cook_seconds: float = 15.0
 ## Quantas unidades de comida cabem esperando para assar.
 @export var queue_capacity: int = 6
-## Quantas unidades somadas cabem na saída (assada, carvão e podre). Cheia: pausa o assado e o carvão.
+## Quantas unidades somadas cabem na saída (assada, carvão e podre). Cheia: pausa o assado.
 @export var output_capacity: int = 12
-## Quantas madeiras postas dão 1 carvão.
-@export var wood_per_charcoal: int = 3
 
-var _seconds_left: float = 0.0
+var _fire_box := FireBox.new()
+var _seconds_left: float:
+	get:
+		return _fire_box.seconds
+	set(value):
+		_fire_box.seconds = value
 ## Comida crua esperando para assar (em ordem de chegada do tipo) e saída, como {id: quantidade}. Só o host altera.
 var queue: Dictionary = {}
 var output: Dictionary = {}
@@ -42,8 +44,6 @@ var queue_left: Dictionary = {}
 var output_left: Dictionary = {}
 ## Segundos de fogo já gastos na unidade que está assando.
 var cook_progress: float = 0.0
-## Madeiras postas que ainda não viraram carvão (o carvão sai quando há lugar na saída).
-var charcoal_acc: int = 0
 ## Último segundo inteiro mostrado no prompt (para só reatualizar quando mudar).
 var _shown_second: int = -1
 
@@ -66,17 +66,16 @@ func _physics_process(delta: float) -> void:
 	tick(delta)
 
 
-## Anda o relógio: queima, assa e deixa carvão. Público para os testes não esperarem quadros.
+## Anda o relógio: assa, queima e deixa carvão. Público para os testes não esperarem quadros.
 func tick(delta: float) -> void:
 	if not is_multiplayer_authority() or delta <= 0.0 or not is_finite(delta):
 		return
 	tick_spoil(delta)
-	_make_charcoal()
 	if not is_lit():
 		return
-	var burn := minf(delta, _seconds_left)
-	_cook(burn)
-	_set_seconds_left(_seconds_left - burn)
+	_cook(minf(delta, _seconds_left))
+	_add_charcoal(_fire_box.burn(delta))
+	_refresh_fire()
 
 
 func is_lit() -> bool:
@@ -118,15 +117,6 @@ static func format_time(seconds: float) -> String:
 	return "%d:%02d" % [total / 60, total % 60]
 
 
-## Os combustíveis aceitos (para o painel listar).
-func get_fuels() -> Array[FuelEntry]:
-	var list: Array[FuelEntry] = []
-	for entry in fuels:
-		if entry != null and entry.item != null:
-			list.append(entry)
-	return list
-
-
 ## Tudo o que a fogueira assa: a carne e as receitas.
 func get_raw_items() -> Array[ItemData]:
 	var list: Array[ItemData] = [raw_item]
@@ -152,7 +142,7 @@ func get_notice_prefix() -> String:
 
 
 func can_store(item: ItemData) -> bool:
-	return _find_fuel(item) != null or get_cooked(item) != null
+	return FireBox.find(item) != null or get_cooked(item) != null
 
 
 func get_input_title() -> String:
@@ -190,8 +180,9 @@ func get_state_text() -> String:
 ## está pronto.
 func apply_move(player: Player, item: ItemData, amount: int, into: bool) -> String:
 	if into:
-		if _find_fuel(item) != null:
-			return _put_fuel(player, item.id, amount)
+		var fuel := FireBox.find(item)
+		if fuel != null:
+			return _put_fuel(player, fuel, amount)
 		if get_cooked(item) != null:
 			return _put_food(player, item, amount)
 		print("[campfire] pedido descartado: %s não entra" % item.id)
@@ -202,35 +193,13 @@ func apply_move(player: Player, item: ItemData, amount: int, into: bool) -> Stri
 	return _take_from(player, output, output_left, id, amount, false)
 
 
-func _find_fuel(item: ItemData) -> FuelEntry:
-	for entry in get_fuels():
-		if entry.item == item:
-			return entry
-	return null
-
-
-func _put_fuel(player: Player, id: StringName, amount: int) -> String:
-	var entry: FuelEntry = null
-	for each in get_fuels():
-		if each.item.id == id:
-			entry = each
-	if entry == null:
-		return ""
-	var have := player.inventory.get_amount(entry.item)
-	if have < 1:
+func _put_fuel(player: Player, entry: FuelEntry, amount: int) -> String:
+	var count := _fire_box.put(player, entry, amount, max_seconds)
+	if count < 0:
 		return "NOTICE_MISSING_ITEMS"
-	var count := 0
-	while count < mini(amount, have) and _seconds_left + entry.seconds * (count + 1) <= max_seconds:
-		count += 1
-	if count <= 0:
+	if count == 0:
 		return "NOTICE_CAMPFIRE_FULL"
-	var cost: Dictionary[ItemData, int] = {entry.item: count}
-	if not player.inventory.spend(cost):
-		return "NOTICE_MISSING_ITEMS"
-	if entry.gives_charcoal:
-		charcoal_acc += count
-	_set_seconds_left(_seconds_left + entry.seconds * count)
-	_make_charcoal()
+	_refresh_fire()
 	return ""
 
 
@@ -310,14 +279,13 @@ func _finish_one() -> void:
 	output = new_output
 
 
-## Deixa o carvão das madeiras postas, enquanto houver lugar na saída.
-func _make_charcoal() -> void:
-	if charcoal_acc < wood_per_charcoal or is_output_full():
+## Os carvões que acabaram de sair do fogo; o que não couber na saída se perde.
+func _add_charcoal(amount: int) -> void:
+	var count := mini(amount, output_capacity - get_output_total())
+	if count <= 0:
 		return
 	var new_output := output.duplicate()
-	while charcoal_acc >= wood_per_charcoal and _total_of(new_output) < output_capacity:
-		charcoal_acc -= wood_per_charcoal
-		SpoilRules.put_count(new_output, output_left, String(charcoal_item.id), 1, -1.0)
+	SpoilRules.put_count(new_output, output_left, String(charcoal_item.id), count, -1.0)
 	output = new_output
 	_changed()
 
@@ -366,14 +334,14 @@ func get_save_data() -> Dictionary:
 		"seconds_left": _seconds_left,
 		"queue": queue, "queue_left": queue_left,
 		"output": output, "output_left": output_left,
-		"cook_progress": cook_progress, "charcoal_acc": charcoal_acc,
+		"cook_progress": cook_progress, "charcoal_marks": _fire_box.get_marks_save(),
 	}
 
 
 ## Save é dado não confiável: tudo é cortado na faixa. Save antigo (só `seconds_left`) carrega
 ## sem fila nem saída.
 func load_save_data(data: Dictionary) -> void:
-	_seconds_left = clampf(_read_float(data.get("seconds_left")), 0.0, max_seconds)
+	_fire_box.load_state(data.get("seconds_left"), data.get("charcoal_marks"), max_seconds)
 	var raws := get_raw_items()
 	var made: Array = [charcoal_item]
 	for raw in raws:
@@ -387,7 +355,6 @@ func load_save_data(data: Dictionary) -> void:
 	output = _read_counts(data.get("output"), output_capacity + 12, made)
 	output_left = SpoilRules.read_lefts(output, data.get("output_left"), data.get("output_old"))
 	cook_progress = clampf(_read_float(data.get("cook_progress")), 0.0, cook_seconds)
-	charcoal_acc = clampi(DinoGenes.to_int(data.get("charcoal_acc"), 0), 0, 1000)
 	_shown_second = -1
 	_refresh_fire()
 	changed.emit()

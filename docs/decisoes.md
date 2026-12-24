@@ -1159,3 +1159,15 @@ Decisão do autor (2026-12-24): a forja funde **2 minérios em 1 lingote, sem ca
 - **Rede:** só o host altera; `fuel_seconds` é replicado.
 - **Diferenças para as outras (não mudadas, o autor vai decidir se a tabela vale para as três):** a fogueira usa palha 20 s e madeira 60 s e não aceita tábua nem fósforo; a panela não tem fogo por tempo, gasta o combustível como ingrediente de cada lote.
 - O carvão continua sendo ingrediente de outras receitas (couro curtido, chá da memória, pólvora).
+
+## 2026-12-24: Bloco 220, combustível único e carvão da queima
+
+Decisões do autor (2026-12-24). Substituem as diferenças anotadas no bloco 219 e o "carvoejar" da forja.
+
+- **Uma tabela só:** `data/clima/combustiveis.tres` (`FuelTable`): palha 30 s, madeira 60 s, tábua 60 s, fósforo 90 s. Fogueira, panela e forja a leem pelo `FireBox` (`scripts/fire_box.gd`), sem cópia por cena. Fonte de calor nova que queime usa o mesmo componente. Teto de 300 s em cada uma.
+- **Fogueira:** palha passa de 20 para 30 s e ela aceita tábua e fósforo.
+- **Panela:** não gasta mais lenha por lote. Tem fogo por tempo: só cozinha e só aquece acesa; apagada, o preparo pausa. Dá para pedir o prato apagada (ele espera). Acesa sem cozinhar, o fogo continua queimando e aquecendo.
+- **Carvão:** cada madeira ou tábua que **termina** de queimar põe 1 carvão na saída (as unidades queimam em ordem de chegada). Palha e fósforo não dão. Saída cheia: o carvão se perde e o fogo segue. **Números provisórios para a `SHIRO`:** 1 carvão por unidade, e a saída de carvão da panela cabe 12 (forja 20; na fogueira divide as 12 vagas com os assados). Quebrando a máquina, o que ainda queimava não vira carvão.
+- O modo **carvoejar** saiu da forja. O carvão continua não sendo combustível.
+- **Saves antigos:** forja que carvoejava devolve a madeira da entrada como item na saída (e perde o andamento do lote de carvão). Panela carrega apagada, com os ingredientes e com a lenha que estivesse na entrada (dá para tirar). O fogo que já queimava na fogueira e na forja não dá carvão, e a conta antiga de "3 madeiras = 1 carvão" incompleta (`charcoal_acc`) é descartada.
+- **Rede:** só o host põe e queima; são replicados os segundos de fogo (e o carvão da panela). As marcas de quando cada unidade termina ficam no host e no save (`charcoal_marks`, filtradas ao carregar).

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="FuelTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/fuel_table.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/fuel_entry.gd" id="2"]
+[ext_resource type="Resource" path="res://data/itens/thatch.tres" id="3"]
+[ext_resource type="Resource" path="res://data/itens/wood.tres" id="4"]
+[ext_resource type="Resource" path="res://data/itens/plank.tres" id="5"]
+[ext_resource type="Resource" path="res://data/itens/match.tres" id="6"]
+
+[sub_resource type="Resource" id="Fuel_thatch"]
+script = ExtResource("2")
+item = ExtResource("3")
+seconds = 30.0
+
+[sub_resource type="Resource" id="Fuel_wood"]
+script = ExtResource("2")
+item = ExtResource("4")
+seconds = 60.0
+gives_charcoal = true
+
+[sub_resource type="Resource" id="Fuel_plank"]
+script = ExtResource("2")
+item = ExtResource("5")
+seconds = 60.0
+gives_charcoal = true
+
+[sub_resource type="Resource" id="Fuel_match"]
+script = ExtResource("2")
+item = ExtResource("6")
+seconds = 90.0
+
+[resource]
+script = ExtResource("1")
+entries = Array[ExtResource("2")]([SubResource("Fuel_thatch"), SubResource("Fuel_wood"), SubResource("Fuel_plank"), SubResource("Fuel_match")])

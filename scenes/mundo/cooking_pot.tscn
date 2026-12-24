@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scenes/mundo/cooking_pot.gd" id="1"]
 [ext_resource type="Resource" path="res://data/receitas/ration_carnivore.tres" id="2"]
 [ext_resource type="Resource" path="res://data/receitas/ration_herbivore.tres" id="3"]
-[ext_resource type="Resource" path="res://data/itens/wood.tres" id="4"]
+[ext_resource type="Resource" path="res://data/itens/charcoal.tres" id="4"]
 [ext_resource type="Script" path="res://scripts/recipe_data.gd" id="5"]
 [ext_resource type="Resource" path="res://data/receitas/ration_herbivore_garden.tres" id="6"]
 [ext_resource type="Resource" path="res://data/receitas/stew.tres" id="7"]
@@ -25,6 +25,12 @@ properties/3/replication_mode = 2
 properties/4/path = NodePath(".:input")
 properties/4/spawn = true
 properties/4/replication_mode = 2
+properties/5/path = NodePath(".:fuel_seconds")
+properties/5/spawn = true
+properties/5/replication_mode = 2
+properties/6/path = NodePath(".:coal")
+properties/6/spawn = true
+properties/6/replication_mode = 2
 
 [sub_resource type="BoxShape3D" id="AreaShape"]
 size = Vector3(1.6, 1.2, 1.6)
@@ -65,7 +71,7 @@ collision_mask = 0
 monitoring = false
 script = ExtResource("1")
 recipes = Array[ExtResource("5")]([ExtResource("2"), ExtResource("6"), ExtResource("3"), ExtResource("7")])
-fuel_item = ExtResource("4")
+charcoal_item = ExtResource("4")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.6, 0)

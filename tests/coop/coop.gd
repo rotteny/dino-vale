@@ -347,6 +347,11 @@ func c_machine(_a: Array) -> Variant:
 	var panel := get_first_node_in_group(Machine.PANEL_GROUP) as MachinePanel
 	return {"open": panel.visible, "input": panel.get_rows("input"), "output": panel.get_rows("output")}
 
+## Segundos de fogo da panela aberta, como o cliente os vê.
+func c_fire(_a: Array) -> Variant:
+	var pot := (get_first_node_in_group(Machine.PANEL_GROUP) as MachinePanel).get_machine() as CookingPot
+	return pot.fuel_seconds
+
 func c_machine_move(a: Array) -> Variant:
 	var machine := (get_first_node_in_group(Machine.PANEL_GROUP) as MachinePanel).get_machine()
 	machine.request_move.rpc_id(1, a[0], a[1], a[2])
@@ -399,6 +404,20 @@ func t_machines() -> void:
 	check(cp().inventory.get_amount(Catalog.get_item(&"match")) == 4 and not mortar.has_ready_batch(), "cliente recolhe o lote")
 	await H.ask("machine_close")
 	check(mortar.input == {"stone": 1}, "fechado o pilao, o pedido do cliente e recusado: %s" % [mortar.input])
+	# Fogo da panela (bloco 220): o cliente alimenta, o host decide e o tempo chega ao cliente.
+	world().call("_on_structure_built", Catalog.get_item(&"kit_cooking_pot").placed_scene, at + Vector3(2.5, 0, 0), 0.0, 0.0, {}, host_player)
+	await secs(1.0)
+	var pot := get_nodes_in_group(Durability.GROUP).filter(
+		func(d: Node) -> bool: return d.get_parent() is CookingPot)[0].get_parent() as CookingPot
+	give(&"match", 1)
+	await secs(0.5)
+	pot.interact(cp())
+	await secs(0.8)
+	await H.ask("machine_move", ["match", 1, true])
+	await secs(1.0)
+	var seen_fire: float = await H.ask("fire")
+	check(pot.fuel_seconds > 80.0 and pot.fuel_seconds <= 90.0 and absf(seen_fire - pot.fuel_seconds) < 3.0, "fogo da panela replicado: host=%.1f cliente=%.1f" % [pot.fuel_seconds, seen_fire])
+	await H.ask("machine_close")
 
 # ------------------------------------------------------------ host
 func host_run() -> void:
