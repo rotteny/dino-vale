@@ -810,3 +810,13 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Sem dano:** 1,5 s depois de nascer, carregar, renascer, teleportar ou desmontar; e durante a proteção ao nascer (só o jogador). O jogo ainda não tem água.
 - **Rede:** o corpo do jogador a pé é movido pelo dono, que avisa a velocidade do pouso; quem hospeda valida e decide o dano. O do dino montado é calculado direto em quem hospeda.
 - **Números:** constantes em `scripts/fall_rules.gd`. **Teste:** `tests/fall_damage_test.gd`.
+
+## 2026-12-23: madeira, pedra e erva voltam (bloco 174)
+
+- **Pedido do autor:** a madeira, a pedra e a erva soltas no chão voltam depois de coletadas, num período aleatório de 20 a 40 minutos, e não no mesmo lugar.
+- **Vagas:** cada um dos 44 itens do mapa (18 madeiras, 18 pedras, 8 ervas; 36, 18 e 16 unidades) é uma vaga, no chão ou pendente. Assim o total nunca passa do original. Item largado no chão (construção quebrada, esterco) não tem vaga e não volta.
+- **Tempo:** sorteio uniforme por item, contado em quadros de física de quem hospeda (pausa e jogo fechado não contam) e salvo no mundo.
+- **Lugar:** ponto aleatório num anel de 8 a 25 m em volta de onde o item estava (decisão do autor: sempre perto), em chão plano e livre, fora de piso/fundação (folga de 1,4 m, a das rochas), longe de árvore, rocha, arbusto e pedregulho, e a 20 m ou mais de qualquer jogador. Sem lugar, tenta de novo em 60 s. Como o anel parte do último lugar, o item pode se afastar do ponto original ao longo de muitas voltas.
+- **Save antigo:** o que está no chão é reconhecido pelo item e pelo lugar; o que já tinha sido coletado entra na fila com sorteio novo.
+- **Números:** constantes em `scripts/pickup_returns.gd`. **Teste:** `tests/pickup_return_test.gd`.
+- **2026-12-23, decisão do autor:** galopar descendo qualquer encosta íngreme pode causar dano de queda, conforme o deslocamento vertical em queda livre (confirma o comportamento do bloco 171; não é bug).

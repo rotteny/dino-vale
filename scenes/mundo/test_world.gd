@@ -38,6 +38,8 @@ var _chat: ChatRelay
 var _ready_peers: ReadyPeers
 var _garden: GardenManager
 var _dung: DungManager
+## Volta da madeira, pedra e erva do mapa (só quem hospeda usa).
+var pickup_returns: PickupReturns
 ## Ninhos selvagens (a lógica é só do host).
 var nests: NestManager
 ## Morte, sacolinha de pertences e renascimento (só quem hospeda decide).
@@ -95,6 +97,11 @@ func _enter_tree() -> void:
 	_dung.pickups = $Pickups
 	_dung.spawn_pickup = spawn_pickup
 	add_child(_dung)
+	pickup_returns = PickupReturns.new()
+	pickup_returns.players = $Players
+	pickup_returns.pickups = $Pickups
+	pickup_returns.spawn_pickup = spawn_pickup
+	add_child(pickup_returns)
 	nests = NestManager.new()
 	add_child(nests)
 	$PlayerSpawner.spawn_function = _create_player
@@ -214,12 +221,13 @@ func _ready() -> void:
 	population = WildPopulation.new(layout, spawn_dino_by_id, _players)
 	population.start_point = _spawn_point.position
 	nests.prepare(layout)
+	_prepare_pickup_returns()
 	var saved := SaveGame.read()
 	if saved.is_empty():
 		for data in _initial_dinos:
 			_dino_spawner.spawn(data)
 		for data in _initial_pickups:
-			_pickup_spawner.spawn(data)
+			pickup_returns.adopt(_pickup_spawner.spawn(data) as Pickup, StringName(data["name"]))
 	else:
 		_load_world(saved)
 	_start_population(saved.is_empty())
@@ -243,6 +251,18 @@ func _physics_process(delta: float) -> void:
 	for player: Player in _players.get_children():
 		if player.global_position.y < FALL_LIMIT_Y:
 			_respawn_player(player)
+
+
+## Cada item posto no mapa vira uma vaga que volta depois de coletada.
+func _prepare_pickup_returns() -> void:
+	pickup_returns.layout = layout
+	for container_name: String in ["Trees", "Rocks", "Ores", "Bushes", "OrangeTrees"]:
+		var container := get_node_or_null(container_name)
+		if container != null:
+			pickup_returns.obstacles.append(container)
+	for data in _initial_pickups:
+		pickup_returns.define_slot(StringName(data["name"]), Catalog.get_item(data["item"]), int(data["amount"]),
+				(data["transform"] as Transform3D).origin)
 
 
 ## Anda o relógio das reposições e traz de volta o selvagem cuja vez chegou. Público para os testes.
@@ -793,6 +813,8 @@ func save_world() -> void:
 			if pickup.life_left > 0.0:
 				saved_pickup["life"] = pickup.life_left
 				saved_pickup["zone"] = String(pickup.zone_id)
+			if not pickup.slot.is_empty():
+				saved_pickup["slot"] = String(pickup.slot)
 			pickups.append(saved_pickup)
 	var structures: Array = []
 	for structure: Node3D in $Structures.get_children():
@@ -819,6 +841,7 @@ func save_world() -> void:
 		"dinos": dinos,
 		"map_species": _get_map_species(),
 		"pickups": pickups,
+		"pickup_returns": pickup_returns.get_save_data(),
 		"structures": structures,
 		"bushes": bushes,
 		"resources": _collect_resources(),
@@ -847,11 +870,24 @@ func _load_world(saved: Dictionary) -> void:
 		})) as Dino
 		population.join_saved(dino, data.get("herd"))
 	_spawn_new_species(saved.get("map_species"))
+	# Save de antes do bloco 174 não diz a vaga de cada item: vale o lugar.
+	var is_legacy := not saved.has("pickup_returns")
 	for data: Dictionary in saved["pickups"]:
 		var at := Transform3D(Basis(Vector3.UP, data["yaw"]), SaveGame.to_vector(data["position"]))
 		var loaded := _load_pickup(data, at)
 		if loaded != null and (data.get("age") is float or data.get("age") is int):
 			loaded.age = clampf(float(data["age"]), 0.0, 100000.0)
+		if loaded == null:
+			continue
+		if is_legacy:
+			pickup_returns.adopt_by_place(loaded)
+		elif data.has("slot"):
+			var slot := StringName(str(data["slot"]))
+			# Vaga repetida (save adulterado) não pode passar do total do mapa.
+			if not pickup_returns.adopt(loaded, slot) and pickup_returns.is_taken(slot):
+				loaded.queue_free()
+	pickup_returns.load_save_data(saved.get("pickup_returns"))
+	pickup_returns.schedule_missing()
 	for data: Dictionary in saved["structures"]:
 		var entry := {
 			"scene": data["scene"],

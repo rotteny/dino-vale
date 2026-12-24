@@ -5,6 +5,9 @@ extends Interactable
 ## Perecível (carne) ganha idade enquanto está no chão (só no host): ao pegar, entra fresca, velha
 ## ou podre conforme a idade, a mesma conta da carcaça (SpoilRules, spec A3).
 
+## Só no host: o último pedaço foi para a mochila de alguém.
+signal emptied
+
 @export var item: ItemData
 @export var amount: int = 1
 ## Segundos no chão (só perecível, só no host). Vai ao save e ao pickup que se cria de novo.
@@ -13,6 +16,8 @@ var age: float = 0.0
 var life_left: float = 0.0
 ## Zona do ovo selvagem, para o teto por zona.
 var zone_id: StringName = &""
+## Vaga do mapa (PickupReturns). Vazia = item largado no chão, que não volta. Só no host.
+var slot: StringName = &""
 
 @onready var _mesh: MeshInstance3D = $Mesh
 
@@ -53,6 +58,7 @@ func interact(player: Player) -> void:
 	# Só sai do chão o que coube no inventário.
 	amount -= player.inventory.add_item_aged(item, amount, age)
 	if amount == 0:
+		emptied.emit()
 		queue_free()
 	else:
 		prompt_changed.emit()
