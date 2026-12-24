@@ -40,6 +40,7 @@ var _detail_name: Label
 var _detail_info: Label
 var _detail_weight: Label
 var _detail_effect: Label
+var _egg_info: EggItemInfo
 var _detail_buttons: HBoxContainer
 var _one_button: Button
 var _all_button: Button
@@ -312,6 +313,7 @@ func _refresh_selection() -> void:
 func _update_detail(amount: int) -> void:
 	_detail_buttons.visible = _selected != null
 	_detail_icon.set_item(_selected)
+	_egg_info.show_item(_selected, _player.inventory if _selected != null else null)
 	if _selected == null:
 		_detail_name.text = tr("BAG_DETAIL_EMPTY")
 		_detail_info.text = ""
@@ -403,6 +405,8 @@ func _build_detail() -> void:
 	_detail_effect = _make_detail_label(texts, 12)
 	_detail_effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail_effect.max_lines_visible = 3
+	_egg_info = EggItemInfo.new()
+	_detail_effect.add_sibling(_egg_info)
 	_detail_buttons = HBoxContainer.new()
 	_one_button = _make_button(1)
 	_all_button = _make_button(ALL_AMOUNT)

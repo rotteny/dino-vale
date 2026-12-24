@@ -50,6 +50,30 @@ static func sanitize_grace(value: Variant) -> float:
 	return _read_number(value, 0.0, MIGRATION_GRACE)
 
 
+## Segundos que restam: o que acabar primeiro entre a idade e a integridade, com a perda de
+## agora (0 quando o ovo não está perdendo). `grace` é o tempo ainda sem perda.
+static func spoil_left(age: float, integrity: float, loss_per_second: float, grace: float = 0.0,
+		spoil_seconds: float = SPOIL_SECONDS) -> float:
+	var by_age := maxf(spoil_seconds - age, 0.0)
+	if loss_per_second <= 0.0:
+		return by_age
+	return minf(by_age, grace + maxf(integrity, 0.0) / loss_per_second)
+
+
+## Verdadeiro se a integridade acaba antes da idade (mesmos parâmetros de spoil_left).
+static func spoils_by_integrity(age: float, integrity: float, loss_per_second: float,
+		grace: float = 0.0, spoil_seconds: float = SPOIL_SECONDS) -> bool:
+	return spoil_left(age, integrity, loss_per_second, grace, spoil_seconds) \
+			< maxf(spoil_seconds - age, 0.0)
+
+
+## Assim como está não vai nascer: o tempo que resta não paga o choco que falta, mesmo que ele
+## passe a andar já, no ritmo `pace` (1 no calor; mais sob um chocador).
+static func is_doomed(left: float, incubation: float, pace: float,
+		hatch_seconds: float = HATCH_SECONDS) -> bool:
+	return left * pace < hatch_seconds - incubation
+
+
 ## Linha do registro para o dono quando a fêmea domada bota, conforme o calor onde o ovo caiu.
 static func laid_log_key(temperature: Temperature) -> String:
 	match temperature:

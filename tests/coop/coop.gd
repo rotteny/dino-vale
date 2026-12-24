@@ -245,6 +245,15 @@ func c_repair(a: Array) -> Variant:
 	await secs(0.6)
 	return true
 
+## O que o cliente tem de um ovo do mundo: os valores das barrinhas e se elas aparecem.
+func c_egg_bars(a: Array) -> Variant:
+	var egg := world().get_node_or_null(a[0] as String) as FertileEgg
+	if egg == null:
+		return null
+	return [egg.heat, egg.incubation, egg.integrity, egg.spoil_left, egg.spoil_by_integrity,
+			egg.is_doomed, egg.are_bars_visible()]
+
+
 func c_pickups(_a: Array) -> Variant:
 	var out := {}
 	for p: Node3D in world().get_node("Pickups").get_children():
@@ -290,7 +299,7 @@ func host_run() -> void:
 		quit(2); return
 	await secs(1.0)
 	var only := OS.get_environment("COOP_ONLY")
-	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair"]:
+	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair", "egg_bars"]:
 		if only.is_empty() or name in only.split(","):
 			print("=== ", name)
 			await call("t_" + name)
@@ -666,3 +675,23 @@ func _throw_later(dino: Dino, height: float) -> void:
 	await secs(0.5)
 	dino.velocity = Vector3.ZERO
 	dino.global_position = spot + Vector3(2, height, 0)
+
+## Bloco 203: o cliente vê nas barrinhas os mesmos valores do host.
+func t_egg_bars() -> void:
+	var w := world()
+	var at := cp().global_position + Vector3(1.5, 0.3, 0.0)
+	w._on_egg_laid({"species": "tyrannosaurus", "owner": cp().player_name, "position": at,
+			"age": 100.0, "integrity": 60.0, "incubation": 30.0})
+	await secs(2.5)
+	var egg := w.get_node("Eggs").get_child(w.get_node("Eggs").get_child_count() - 1) as FertileEgg
+	var seen: Variant = await H.ask("egg_bars", [String(w.get_path_to(egg))])
+	check(seen != null, "cliente ve o ovo posto")
+	if seen == null:
+		return
+	# A integridade e o tempo andam: o cliente pode estar um envio atrasado.
+	check(seen[0] == egg.heat and absf(seen[1] - egg.incubation) < 1.5 and absf(seen[2] - egg.integrity) < 1.5,
+			"calor, choco e integridade iguais nos dois: %s x %.0f %.1f %.1f" % [seen, egg.heat, egg.incubation, egg.integrity])
+	check(absf(seen[3] - egg.spoil_left) <= 5.0 and seen[4] == egg.spoil_by_integrity and seen[5] == egg.is_doomed,
+			"tempo ate estragar e cor iguais nos dois: %.0f %s %s" % [egg.spoil_left, egg.spoil_by_integrity, egg.is_doomed])
+	check(seen[6], "barrinhas ligadas no cliente, perto do ovo")
+	egg.queue_free()

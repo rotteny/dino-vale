@@ -8,12 +8,16 @@ extends Node
 ## sobre os filhotes que ele cuida (o cuidado vale sempre; o modo só decide o que se vê).
 ## Choco: perto ou mirando um Citipati seu na ordem "ficar", aparece o anel dele e o ícone
 ## sobre os ovos que ele aquece. A conta roda num tique lento, nunca por quadro.
+## Barrinhas do ovo: só a até 6 m do jogador ou com a mira em cima (tela limpa).
 
 const TICK_SECONDS: float = 0.3
 ## Distância do jogador a um cocho (ou à borda do corpo do cuidador) para contar como perto.
 const NEAR_DISTANCE: float = 4.0
 ## Distância do ponto da mira ao cocho para contar como mirado, em metros.
 const AIM_DISTANCE: float = 1.0
+## Distâncias para mostrar as barrinhas de um ovo: do jogador, e do ponto da mira.
+const EGG_BARS_DISTANCE: float = 6.0
+const EGG_AIM_DISTANCE: float = 0.6
 const FEED_ICON: Texture2D = preload("res://assets/ui/feeder_mark.svg")
 const CARE_ICON: Texture2D = preload("res://assets/ui/care_mark.svg")
 const FEED_COLOR := Color(1.0, 0.82, 0.35)
@@ -24,7 +28,7 @@ const CARE_MARK: String = "CareMark"
 const BROOD_COLOR := Color(1.0, 0.6, 0.3)
 const BROOD_RING_COLOR := Color(1.0, 0.6, 0.3, 0.5)
 const BROOD_MARK: String = "BroodMark"
-## Altura do ícone sobre o ovo, em metros (acima da placa dele).
+## Altura do ícone sobre o ovo, em metros (acima das barrinhas dele).
 const EGG_MARK_HEIGHT: float = 1.35
 ## Altura acima da placa do dino, em metros.
 const HEIGHT_OVER_PLATE: float = 0.55
@@ -41,6 +45,8 @@ var _care_rings: Dictionary[int, RangeRing] = {}
 ## Ícones dos ovos aquecidos e anéis dos chocadores em foco.
 var _brooded: Dictionary[int, Sprite3D] = {}
 var _brood_rings: Dictionary[int, RangeRing] = {}
+## Ovos com as barrinhas ligadas, por id de instância.
+var _barred: Dictionary[int, FertileEgg] = {}
 
 
 func _process(delta: float) -> void:
@@ -92,6 +98,7 @@ func refresh() -> void:
 	_care_rings = _update_rings(_care_rings, carers, CARE_RING_COLOR, func(dino: Dino) -> float: return dino.species.care_radius)
 	_brood_rings = _update_rings(_brood_rings, sitters, BROOD_RING_COLOR, func(dino: Dino) -> float: return dino.species.brood_radius)
 	_update_egg_marks(sitters)
+	_update_egg_bars(player, aim)
 
 
 ## Quem está com cada ícone e os anéis de cuidado, para o teste.
@@ -113,6 +120,25 @@ func get_brooded_ids() -> Array[int]:
 
 func get_brood_rings() -> Array[RangeRing]:
 	return _brood_rings.values()
+
+
+## Liga as barrinhas dos ovos perto do jogador ou na mira e desliga as outras.
+func _update_egg_bars(player: Player, aim: Vector3) -> void:
+	var shown: Dictionary[int, FertileEgg] = {}
+	if not player.is_dead():
+		for spot: Array in [[player.global_position, EGG_BARS_DISTANCE], [aim, EGG_AIM_DISTANCE]]:
+			var center: Vector3 = spot[0]
+			var reach: float = spot[1]
+			for egg: FertileEgg in FertileEgg.find_near(center, reach):
+				if egg.global_position.distance_to(center) <= reach:
+					shown[egg.get_instance_id()] = egg
+	for id in _barred:
+		# O ovo pode ter chocado ou sido pego.
+		if not shown.has(id) and is_instance_valid(_barred[id]):
+			_barred[id].set_bars_visible(false)
+	for id in shown:
+		shown[id].set_bars_visible(true)
+	_barred = shown
 
 
 ## De onde medir o alcance dos cochos: nenhum ponto = nenhum ícone.

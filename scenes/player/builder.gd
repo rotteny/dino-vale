@@ -102,6 +102,9 @@ var _built_rings: Array[RangeRing] = []
 var _range_marks: RangeMarks
 ## Rótulo 3D sobre a prévia: "Substituir por madeira" ou o motivo de não poder.
 var _ghost_label: Label3D
+## Barra de temperatura sobre a prévia de um ovo, e o calor desenhado nela.
+var _ghost_heat: Sprite3D
+var _ghost_heat_value: float = NAN
 ## A prévia está sobre uma peça que será melhorada?
 var _placement_replaces: bool = false
 var _ended_msec: int = -AFTERGLOW_MSEC
@@ -306,6 +309,27 @@ func set_placement_spot(spot: Vector3) -> void:
 	_ghost.rotation.y = deg_to_rad(_yaw_degrees)
 	_ghost_material.albedo_color = GHOST_OK_COLOR if _placement_ok else GHOST_BLOCKED_COLOR
 	_update_range_ring()
+	_update_ghost_heat()
+
+
+## O calor mostrado na prévia do ovo, para o teste (NAN se não há prévia de ovo).
+func get_ghost_heat() -> float:
+	return _ghost_heat_value if is_placing() and _ghost_heat != null else NAN
+
+
+## O calor do ponto da prévia, antes de colocar: conta feita no computador de quem coloca, com o
+## lugar e as fontes acesas. O chocador não entra.
+func _update_ghost_heat() -> void:
+	if _ghost_heat == null:
+		return
+	var heat := snappedf(Climate.heat_at(_ghost.global_position), FertileEgg.HEAT_STEP)
+	if heat == _ghost_heat_value:
+		return
+	_ghost_heat_value = heat
+	var species := Catalog.get_species(_placing.egg_species)
+	_ghost_heat.texture = ImageTexture.create_from_image(
+		EggBars.temperature_bar(species.egg_heat_min, species.egg_heat_max, heat)
+	)
 
 
 ## Confirma o ponto atual: pede a instalação ao host e sai do modo.
@@ -539,6 +563,12 @@ func _make_ghost(scene: PackedScene) -> void:
 	if _placing != null and _is_grid_kit(_placing):
 		_ghost_label = _make_ghost_label()
 		_ghost.add_child(_ghost_label)
+	_ghost_heat = null
+	_ghost_heat_value = NAN
+	if _placing != null and _placing.is_egg():
+		_ghost_heat = EggBars.make_sprite()
+		_ghost_heat.position.y = FertileEgg.BARS_HEIGHT
+		_ghost.add_child(_ghost_heat)
 	add_child(_ghost)
 
 

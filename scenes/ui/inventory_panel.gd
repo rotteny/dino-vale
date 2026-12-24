@@ -92,6 +92,9 @@ var _station_timer: float = 0.0
 ## Nível do jogador, para as receitas travadas.
 var _level_source: Callable = func() -> int: return 1
 
+## Barrinhas do ovo no detalhe (bloco 191b).
+var _egg_info := EggItemInfo.new()
+
 @onready var _slot_grid: GridContainer = %SlotGrid
 @onready var _carry_bar: ProgressBar = %CarryBar
 @onready var _carry_label: Label = %CarryLabel
@@ -133,6 +136,7 @@ func _ready() -> void:
 	_items_tab.pressed.connect(_set_tab.bind(Tab.ITEMS))
 	_install_button.pressed.connect(_on_install_pressed)
 	resized.connect(_fit_to_viewport)
+	_detail_effect.add_sibling(_egg_info)
 	visibility_changed.connect(_fit_to_viewport)
 	get_viewport().size_changed.connect(_fit_to_viewport)
 	_strip = EquipmentStrip.new()
@@ -384,6 +388,7 @@ func _update_detail() -> void:
 	_detail_amount.text = tr("INV_DETAIL_AMOUNT").format({"amount": amount})
 	_detail_weight.text = ItemText.weight_line(item, amount)
 	_detail_effect.text = ItemText.describe(item, _inventory, _equipment)
+	_egg_info.show_item(item, _inventory)
 	if item.is_perishable() and _inventory != null:
 		var old_amount := _inventory.get_old_amount(item)
 		_detail_effect.text += "\n" + tr("INV_AGING").format({
