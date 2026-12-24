@@ -1211,3 +1211,13 @@ Regra do autor (2026-12-24, bug achado jogando com o dodô): todo dino domado te
 - **A dieta entra sempre:** `DinoSpecies.accepts_cargo` aceita `diet_foods` além de `bag_items`, do que o golpe coleta e das sementes. Antes, herbívoro recusava legumes e cozidos, carnívoro a carne assada, o Rex a própria carne, e dodô, Therizino e Doedicurus não tinham o que receber. Substitui o "Limite" do bloco 158.
 - **Fora desta regra:** ração continua só no cocho (não está em `diet_foods`); filhote continua comendo só na mão (ou do Parasauro) e não abre a bolsa. **A conferir com o autor.**
 - Os pontos de Carga do dodô e do Therizino passam a aparecer em kg na tela do dino.
+
+## 2026-12-24: Bloco 228, ração na bolsa e filhote come da bolsa
+
+Decisões do autor (2026-12-24), sobre as pendências do bloco 222.
+
+- **Ração na bolsa:** a bolsa aceita a ração da dieta da espécie (`DinoSpecies.is_own_ration`), além do cocho. O dino a come com a mesma ordem e efeito do cocho: primeiro a comida da dieta; a ração quando nada da dieta cabe na barriga. A de outra dieta é recusada.
+- **Filhote come da bolsa:** tem bolsa desde o nascimento, com 4 espaços, e come dela sozinho (`BagMeal`), no mesmo ritmo e ganho do adulto. Continua sem comer do cocho. A mão ([V]) e o Parasauro continuam valendo, e o XP de cuidar segue no Parasauro. O aviso "sem comida para o filhote" do Parasauro não aparece se o filhote tem comida na própria bolsa.
+- **Peso:** capacidade do adulto x escala do corpo (0,35 ao nascer até 1,0), com mínimo de 3 kg (`DinoBag.MIN_YOUNG_CAPACITY`), nunca acima da do adulto. Só Compsognathus (6 kg) e dodô (8 kg) ficam no mínimo ao nascer. **Provisório para a `SHIRO`.**
+- **Tela do dino:** filhote e jovem abrem a bolsa pelo [E], e o dono põe e tira (antes, "Só o adulto carrega"). Coleta, colheita e sela continuam só no adulto.
+- **A rever:** o recém-nascido nasce com a barriga cheia e a fome padrão (100 em 2400 s, dobrada no estágio filhote) gasta exatamente 100 até virar adulto. Sem nenhuma comida, ele só começa a perder vida por volta da idade adulta.

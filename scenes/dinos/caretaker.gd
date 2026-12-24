@@ -121,7 +121,9 @@ func feed_tick() -> void:
 			continue
 		var item := baby.find_hand_feed_item(dino.bag.get_amount)
 		if item == null:
-			_warn_no_food(baby)
+			# Com comida na própria bolsa o filhote se vira: não há o que avisar.
+			if baby.bag == null or baby.find_hand_feed_item(baby.bag.get_amount) == null:
+				_warn_no_food(baby)
 		elif dino.bag.remove(item, 1) == 1:
 			baby.apply_hand_feed()
 			dino.training.on_care(baby)

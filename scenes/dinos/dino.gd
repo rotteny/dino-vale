@@ -3407,6 +3407,9 @@ func _refresh_growth_body() -> void:
 	var difference := absf(get_growth_scale() - _shown_scale)
 	if difference >= SCALE_STEP or (difference > 0.0 and is_adult()):
 		_setup_body()
+		# A bolsa cresce junto com o corpo.
+		if bag != null:
+			bag.refresh_capacity()
 
 
 ## Pinta o modelo da cor da espécie (model_tint) e da do atributo que mutou. Sem nenhuma, tira a cor.
@@ -3446,7 +3449,8 @@ func get_food_fraction() -> float:
 
 
 ## A barriga esvazia; perto de um comedouro, o dino come sozinho, e sem cocho come da própria
-## bolsa (BagMeal). Sem comida, perde vida aos poucos até morrer.
+## bolsa (BagMeal). O filhote não come do cocho: come da bolsa e na mão. Sem comida, perde vida
+## aos poucos até morrer.
 func _process_hunger(delta: float) -> void:
 	var is_baby := get_growth_stage() == GrowthStage.BABY
 	var rate := BABY_HUNGER_MULT if is_baby else 1.0
@@ -3454,15 +3458,16 @@ func _process_hunger(delta: float) -> void:
 		rate *= EggRules.BROOD_HUNGER_MULT
 	food = maxf(food - species.max_food / species.food_seconds * rate * delta, 0.0)
 	_feed_check_left -= delta
-	if _feed_check_left <= 0.0 and can_eat_from_feeders():
+	if _feed_check_left <= 0.0:
 		_feed_check_left = FEED_CHECK_SECONDS
-		_eat_from_feeders()
+		if can_eat_from_feeders():
+			_eat_from_feeders()
 		BagMeal.eat(self)
 	if food <= 0.0:
 		health.take_damage(health.max_health * species.starve_per_minute / 60.0 * delta, null)
 
 
-## Este dino come de comedouro? Só o domado vivo, e o filhote não (só na mão do dono). Vale
+## Este dino come de comedouro? Só o domado vivo, e o filhote não (come da bolsa ou na mão). Vale
 ## também no cliente (dono, vida e crescimento vêm pela rede): o ícone do cocho usa isto.
 func can_eat_from_feeders() -> bool:
 	return taming.is_tamed() and not health.is_dead() and get_growth_stage() != GrowthStage.BABY
@@ -3482,7 +3487,7 @@ func get_plate_height() -> float:
 func get_feeder_foods() -> Array[ItemData]:
 	var foods: Array[ItemData] = species.diet_foods.duplicate()
 	for item: ItemData in Catalog.get_items():
-		if item.ration_diet != &"" and item.ration_diet == species.diet:
+		if species.is_own_ration(item):
 			foods.append(item)
 	return foods
 
