@@ -629,7 +629,7 @@ func _update_ghost_stairs(fit: StructureRules.Placement) -> void:
 	if key == _ghost_stair_key:
 		return
 	_ghost_stair_key = key
-	_ghost_stair_mesh.mesh = WoodStairs.make_mesh(StructureRules.stair_width(fit.kind), fit.run, fit.rise)
+	_ghost_stair_mesh.mesh = WoodStairs.make_mesh(StructureRules.stair_width(fit.kind), fit.run, fit.rise, _placing.grid_tier)
 
 
 ## A prévia da parede de andar de cima tem o tamanho que ela terá (saia, ou cortada pela verga

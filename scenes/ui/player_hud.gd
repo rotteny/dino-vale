@@ -390,7 +390,7 @@ func _on_item_rejected(_item: ItemData) -> void:
 	if now < _next_reject_msec:
 		return
 	_next_reject_msec = now + NO_SPACE_MSEC
-	var key := "NOTICE_NO_SPACE" if _player.inventory.allow_overweight else "NOTICE_TOO_HEAVY"
+	var key := "NOTICE_INVENTORY_FULL" if _player.inventory.allow_overweight else "NOTICE_TOO_HEAVY"
 	_activity_log.push(tr(key), &"warn")
 	_show_notice(key)
 

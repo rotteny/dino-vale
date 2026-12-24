@@ -7,6 +7,7 @@ extends PieceMeshBase
 ##
 ## As peças vizinhas se encontram em vigas (postes) idênticas, então as junções não
 ## brigam em profundidade (z-fighting). Medidas em metros, na célula de 2 m.
+## StonePieceMesh herda daqui e troca a geometria de cada parte.
 
 enum Part {
 	FLOOR, WALL, DOOR_FRAME, DOOR_LEAF, ROOF, BED, FENCE, GATE_FRAME, GATE_LEAF, COLUMN,

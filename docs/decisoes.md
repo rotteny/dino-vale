@@ -1118,3 +1118,31 @@ Implementação:
 - **Save antigo:** nada se perde; o que passar dos lugares fica excedente, visível e retirável, sem receber nada nem abrir lugar novo até baixar. `SaveGame.VERSION` continua 1.
 - **Rede:** só o host altera; o cliente pede por item e lugar, e pede para arrumar (`request_arrange`). As caixas replicam `layout` no lugar de `stock`.
 - **Aviso de cocho quase vazio:** menos de 25% dos lugares ocupados (menos de 2 pilhas).
+## 2026-12-24: Bloco 216, peças de pedra
+
+Decisão do autor (2026-12-24): parede, portão e coluna de pedra entram agora, para a pedra ter uso, já que o Doedicurus vai coletá-la. Antes só existia a fundação.
+
+Entraram as nove peças que existem em madeira (menos a cama): parede, porta, teto, mureta (cerca), portão médio, portão gigante, coluna, escada e escadaria. Todas `tier` 2: só Rex e Therizino ferem (`breaks_stone`), com fator 0,25; reparo pela regra do bloco 188; desmonte e devolução como nas outras. Madeira ou palha no mesmo lugar podem ser trocadas por pedra (parede, porta e teto, como já valia de palha para madeira).
+
+Números **provisórios, para a `SHIRO` revisar**. Peso do kit = soma dos ingredientes (pedra 1 kg, tábua 0,6 kg). Cada receita rende 1, na bancada de carpinteiro, como a fundação de pedra.
+
+| Peça | Vida (madeira) | Pedra | Tábua | Kit | Nível |
+|---|---|---|---|---|---|
+| Parede | 800 (300) | 8 | 1 | 8,6 kg | 12 |
+| Porta | 500 (180) | 6 | 3 | 7,8 kg | 12 |
+| Teto | 320 (120) | 6 | 2 | 7,2 kg | 12 |
+| Mureta | 320 (120) | 4 | 1 | 4,6 kg | 12 |
+| Portão médio | 600 (220) | 14 | 6 | 17,6 kg | 12 |
+| Portão gigante | 1100 (400) | 20 | 8 | 24,8 kg | 15 |
+| Coluna | 540 (200) | 5 | 1 | 5,6 kg | 12 |
+| Escada | 400 (150) | 8 | 1 | 8,6 kg | 12 |
+| Escadaria | 800 (300) | 18 | 3 | 19,8 kg | 12 |
+
+- **Conta de referência:** base 2 x 2 (4 fundações, 7 paredes, 1 porta, 4 tetos) = 110 pedras e 26 tábuas: cerca de 2,5 min do Doedicurus (44 por minuto, 16 por rocha, cerca de 7 rochas). A coleta do Doedicurus ainda não existe.
+- **Contra o Rex:** dano por golpe 10 (poder 40 x 0,25), parede de pedra aguenta 80 golpes. Contra o Therizino (poder cerca de 32), cerca de 100.
+- **Peso:** os kits de portão são pesados (perto do limite de carga do jogador); conferir jogando e com as pilhas (bloco 211).
+- **Visual:** `StonePieceMesh` herda de `WoodPieceMesh` (mesmas partes e medidas, então colisão e encaixe são iguais) e desenha blocos em fiadas, com cor por vértice, no estilo da fundação.
+- **Proteção de temperatura 35 (pedra):** ainda não há onde registrar o dado; entra com o abrigo (194j).
+- **Pilhas:** os kits seguem o padrão dos kits de madeira; o que o bloco 211 definir para eles vale para os de pedra na junção. `Catalog`: entradas novas no fim das duas listas.
+- **Teste:** `tests/stone_pieces_test.gd`.
+- **Não verificado:** visual das peças, ícones e sensação em jogo.

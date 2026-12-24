@@ -1,6 +1,6 @@
 class_name WoodGate
 extends WoodFence
-## Portão de madeira em dois tamanhos (o `kind` da cena escolhe).
+## Portão de madeira ou de pedra em dois tamanhos (o `kind` e o `tier` da cena escolhem).
 ## Médio: 2 bordas (4 m), vão livre de 3,6 x 4,2 m: o Parasauro (3,7 m), o Stego e o Trike passam.
 ## Gigante: 3 bordas (6 m), vão de 5,6 x 7,0 m: passa qualquer dino, o Bronto (pegada de 4,8 m, 5 m
 ## de altura) e o Rex com cavaleiro.
@@ -83,9 +83,9 @@ func _refresh_body() -> void:
 	var post_x := GIANT_POST_X if giant else POST_X
 	var leaf_length := GIANT_LEAF_LENGTH if giant else LEAF_LENGTH
 	($Frame as MeshInstance3D).mesh = make_mesh(
-		WoodPieceMesh.Part.GATE_GIANT_FRAME if giant else WoodPieceMesh.Part.GATE_FRAME, depth
+		WoodPieceMesh.Part.GATE_GIANT_FRAME if giant else WoodPieceMesh.Part.GATE_FRAME, depth, tier
 	)
-	var leaf := make_mesh(WoodPieceMesh.Part.GATE_GIANT_LEAF if giant else WoodPieceMesh.Part.GATE_LEAF, depth)
+	var leaf := make_mesh(WoodPieceMesh.Part.GATE_GIANT_LEAF if giant else WoodPieceMesh.Part.GATE_LEAF, depth, tier)
 	($LeafLeft as MeshInstance3D).mesh = leaf
 	($LeafRight as MeshInstance3D).mesh = leaf
 	var post_height := clear_height + 0.2

@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/mundo/wood_fence.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/stone_piece_mesh.gd" id="2"]
+
+[sub_resource type="ArrayMesh" id="ColumnMesh"]
+script = ExtResource("2")
+part = 9
+
+[sub_resource type="BoxShape3D" id="ColumnShape"]
+size = Vector3(0.3, 2.4, 0.3)
+
+[sub_resource type="SceneReplicationConfig" id="StateConfig"]
+properties/0/path = NodePath(".:health")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+properties/1/path = NodePath(".:built_by")
+properties/1/spawn = true
+properties/1/replication_mode = 2
+
+[node name="StoneColumn" type="StaticBody3D"]
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("1")
+kind = &"column"
+kit_id = &"kit_stone_column"
+max_health = 540.0
+tier = 2
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("ColumnMesh")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.2, 0)
+shape = SubResource("ColumnShape")
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("StateConfig")

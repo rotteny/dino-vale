@@ -1014,6 +1014,83 @@ func _icon_kit_stone_floor() -> void:
 	c.line([46, 25, 18, 39], 1.6, STONE.darkened(0.35))
 
 
+func _icon_kit_stone_wall() -> void:
+	c.part(c.pts([6, 8, 58, 8, 58, 58, 6, 58]), STONE.darkened(0.35))
+	_stone_blocks(8, 10, 56, 56, 4)
+
+
+func _icon_kit_stone_door() -> void:
+	c.part(c.pts([8, 4, 56, 4, 56, 60, 8, 60]), STONE.darkened(0.35))
+	_stone_blocks(11, 6, 53, 14, 1)
+	c.part(c.pts([18, 16, 46, 16, 46, 60, 18, 60]), STONE.lightened(0.1))
+	c.part(c.seg(19, 26, 45, 26, 5.0), BARK)
+	c.part(c.seg(19, 48, 45, 48, 5.0), BARK)
+	c.dot(40, 37, 2.4, IRON)
+
+
+func _icon_kit_stone_roof() -> void:
+	c.part(c.pts([4, 34, 32, 48, 32, 56, 4, 42]), STONE.darkened(0.3))
+	c.part(c.pts([60, 34, 32, 48, 32, 56, 60, 42]), STONE.darkened(0.42))
+	c.part(c.pts([4, 34, 32, 12, 60, 34, 32, 48]), STONE.darkened(0.05))
+	c.line([14, 26, 43, 42], 1.6, STONE.darkened(0.4))
+	c.line([23, 19, 52, 35], 1.6, STONE.darkened(0.4))
+
+
+func _icon_kit_stone_column() -> void:
+	_stone_blocks(24, 12, 40, 52, 4)
+	c.part(c.pts([16, 4, 48, 4, 48, 14, 16, 14]), STONE.darkened(0.2))
+	c.part(c.pts([16, 50, 48, 50, 48, 60, 16, 60]), STONE.darkened(0.2))
+
+
+func _icon_kit_stone_fence() -> void:
+	_stone_blocks(4, 30, 60, 56, 2)
+	c.part(c.seg(4, 27, 60, 27, 6.0), STONE.lightened(0.15))
+
+
+func _icon_kit_stone_gate() -> void:
+	_stone_gate(24, 9)
+
+
+func _icon_kit_stone_gate_giant() -> void:
+	_stone_gate(12, 11)
+	c.part(c.seg(5, 9, 59, 9, 8.0), STONE.darkened(0.25))
+
+
+func _icon_kit_stone_stairs() -> void:
+	c.part(c.pts([8, 56, 8, 45, 19, 45, 19, 34, 30, 34, 30, 23, 41, 23, 41, 12, 56, 12, 56, 56]), STONE.darkened(0.3))
+	for step: Array in [[8, 45, 19], [19, 34, 30], [30, 23, 41], [41, 12, 56]]:
+		c.part(c.seg(step[0], step[1], step[2], step[1], 6.0), STONE.lightened(0.1))
+
+
+func _icon_kit_stone_stairs_wide() -> void:
+	for i in 4:
+		var y := 12 + i * 12
+		var half := 14 + i * 5
+		c.part(c.pts([32 - half, y, 32 + half, y, 32 + half, y + 6, 32 - half, y + 6]), STONE.lightened(0.1))
+		c.part(c.pts([32 - half, y + 6, 32 + half, y + 6, 32 + half, y + 12, 32 - half, y + 12]), STONE.darkened(0.35))
+
+
+## Fiadas de blocos desencontrados dentro do retângulo.
+func _stone_blocks(left: float, top: float, right: float, bottom: float, rows: int) -> void:
+	var height := (bottom - top) / rows
+	for row in rows:
+		var y := top + height * row
+		var middle := left + (right - left) * (0.4 if row % 2 == 0 else 0.6)
+		for span: Array in [[left, middle], [middle, right]]:
+			c.part(c.pts([span[0], y, span[1], y, span[1], y + height, span[0], y + height]), STONE)
+
+
+## Esteios e verga de pedra com duas folhas de laje presas por travas de madeira.
+func _stone_gate(top: float, left: float) -> void:
+	var right := 64.0 - left
+	for x: Array in [[left, 31.0], [33.0, right]]:
+		c.part(c.pts([x[0], top + 4, x[1], top + 4, x[1], 58, x[0], 58]), STONE.lightened(0.1))
+		c.part(c.seg(x[0] + 2, top + 14, x[1] - 2, top + 14, 4.0), BARK)
+		c.part(c.seg(x[0] + 2, 46, x[1] - 2, 46, 4.0), BARK)
+	_stone_blocks(left - 7, top, left, 58, 4)
+	_stone_blocks(right, top, right + 7, 58, 4)
+
+
 func _icon_kit_forge() -> void:
 	c.part(c.pts([38, 6, 48, 6, 48, 28, 38, 28]), STONE.darkened(0.45))
 	c.part(c.pts([8, 56, 8, 34, 18, 22, 46, 22, 56, 34, 56, 56]), STONE)

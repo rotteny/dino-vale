@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/mundo/wood_stairs.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/stone_piece_mesh.gd" id="2"]
+
+[sub_resource type="ArrayMesh" id="StairsMesh"]
+script = ExtResource("2")
+width_cells = 2
+run_cells = 2
+rise = 1.8
+part = 12
+
+[sub_resource type="ConvexPolygonShape3D" id="StairsShape"]
+points = PackedVector3Array(-1, 0, 1, -1, -0.3, 1, -1, 1.8, -1, -1, -0.3, -1, 1, 0, 1, 1, -0.3, 1, 1, 1.8, -1, 1, -0.3, -1)
+
+[sub_resource type="SceneReplicationConfig" id="StateConfig"]
+properties/0/path = NodePath(".:health")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+properties/1/path = NodePath(".:built_by")
+properties/1/spawn = true
+properties/1/replication_mode = 2
+
+[node name="StoneStairsWide" type="StaticBody3D"]
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("1")
+width_cells = 2
+kind = &"stairs_wide"
+kit_id = &"kit_stone_stairs_wide"
+max_health = 800.0
+tier = 2
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("StairsMesh")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("StairsShape")
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("StateConfig")

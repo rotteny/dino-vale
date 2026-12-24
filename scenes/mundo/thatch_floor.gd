@@ -69,12 +69,8 @@ static func _get_key(material_tier: int, body_depth: float) -> String:
 
 
 static func _build_mesh(material_tier: int, body_depth: float) -> ArrayMesh:
-	if material_tier >= StructureRules.TIER_STONE:
-		var stone := StonePieceMesh.new()
-		stone.depth = body_depth
-		return stone
 	if material_tier >= StructureRules.TIER_WOOD:
-		var wood := WoodPieceMesh.new()
+		var wood := StonePieceMesh.create(material_tier)
 		wood.depth = body_depth
 		wood.part = WoodPieceMesh.Part.FLOOR
 		return wood

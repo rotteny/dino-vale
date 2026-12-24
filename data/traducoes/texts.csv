@@ -777,3 +777,21 @@ NOTICE_MACHINE_BUSY,"Ocupada: espere terminar e recolha o que está pronto","Bus
 GARDEN_SEED_SLOT,Cova: leve a semente para cá,Bed: move a seed here
 NOTICE_NO_SPACE,Inventário sem espaço,No room in your inventory
 INV_MENU_SPLIT,Dividir pilha,Split stack
+ITEM_KIT_STONE_WALL,Parede de pedra,Stone wall
+RECIPE_STONE_WALL,Parede de pedra,Stone wall
+ITEM_KIT_STONE_DOOR,Porta de pedra,Stone door
+RECIPE_STONE_DOOR,Porta de pedra,Stone door
+ITEM_KIT_STONE_ROOF,Teto de pedra,Stone roof
+RECIPE_STONE_ROOF,Teto de pedra,Stone roof
+ITEM_KIT_STONE_FENCE,Mureta de pedra,Low stone wall
+RECIPE_STONE_FENCE,Mureta de pedra,Low stone wall
+ITEM_KIT_STONE_GATE,Portão médio de pedra,Medium stone gate
+RECIPE_STONE_GATE,Portão médio de pedra,Medium stone gate
+ITEM_KIT_STONE_GATE_GIANT,Portão gigante de pedra,Giant stone gate
+RECIPE_STONE_GATE_GIANT,Portão gigante de pedra,Giant stone gate
+ITEM_KIT_STONE_COLUMN,Coluna de pedra,Stone column
+RECIPE_STONE_COLUMN,Coluna de pedra,Stone column
+ITEM_KIT_STONE_STAIRS,Escada de pedra,Stone stairs
+RECIPE_STONE_STAIRS,Escada de pedra,Stone stairs
+ITEM_KIT_STONE_STAIRS_WIDE,Escadaria de pedra,Wide stone stairs
+RECIPE_STONE_STAIRS_WIDE,Escadaria de pedra,Wide stone stairs
