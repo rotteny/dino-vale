@@ -1339,3 +1339,13 @@ Decisão do autor: "parassauro sem comida não ajuda."
 - **Por que as duas:** só com a segunda, o Parasauro vazio ainda acelerava o crescimento enquanto durava a barriga de nascimento, e o filhote morria cerca de 68 s depois de um sozinho. Agora morre no mesmo tempo (some o "limite conhecido" do bloco 234).
 - **Vários Parasauros:** o que está sem comida não segura o filhote, então não tira o lugar do que tem.
 - **Consequência:** filhote alimentado só na mão ou pela própria bolsa, ao lado de um Parasauro sem comida, não ganha bônus. Jovem em modo defensor sem cuidado ativo volta a poder brigar.
+
+## 2026-12-24: Bloco 237, sons de golpe
+
+Queixa do autor: "golpes na árvore, na pedra ou no dino não têm som."
+
+- **Causa:** árvore, rocha, veio, arbusto, carcaça, dino domado e construção golpeada pelo jogador não mandavam aviso nenhum. O golpe em ser vivo já tinha som, mas chegava à câmera perto de -12 dB de pico (medido no headless a 4 m) e sumia sob a música.
+- **O que soa agora:** árvore e arbusto soam madeira; rocha e veio, pedra; construção e móvel, o próprio material (palha, madeira ou pedra); carcaça e dino domado, soco ou ferramenta na carne. Vale de mãos vazias e com a ferramenta errada, um som por golpe.
+- **Dino domado:** o golpe dele soa no cenário mesmo que a espécie não colete aquela fonte (um por material: madeira, pedra, carcaça). O golpe de dino domado em construção segue mudo (não fere, e procurar entre milhares de peças a cada golpe sai caro).
+- **Como:** sem som novo e sem RPC novo. Reusa o `HitSounds` e o `StructureSounds` e o aviso `receive_hit_effect`, com o efeito `DamageRules.Kind.THUD` (só som). Quem entra precisa da mesma versão do jogo.
+- **Volume e variação:** golpes com +4 dB (`HitEffects.HIT_GAIN_DB`; o desabamento não muda) e, a cada toque, tom de 0,94 a 1,06 e até 2 dB a menos. Volume escolhido sem ouvir: ajustar depois do teste do autor.
