@@ -810,3 +810,11 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Sem dano:** 1,5 s depois de nascer, carregar, renascer, teleportar ou desmontar; e durante a proteção ao nascer (só o jogador). O jogo ainda não tem água.
 - **Rede:** o corpo do jogador a pé é movido pelo dono, que avisa a velocidade do pouso; quem hospeda valida e decide o dano. O do dino montado é calculado direto em quem hospeda.
 - **Números:** constantes em `scripts/fall_rules.gd`. **Teste:** `tests/fall_damage_test.gd`.
+
+## 2026-12-23: primeiros passos (proposta, bloco 173)
+
+- **Problema (playtest):** mundo novo sem indicação do que fazer, palha como gargalo de origem desconhecida e lista de criação que assusta.
+- **Proposta:** 9 objetivos, um por vez, em texto pequeno no canto (tela limpa): picareta, piso de palha, bancada, machado, saco de dormir, dodô, flecha de sono, montaria, montar. 20 XP cada, sem item. Desliga nas opções.
+- **Estado:** por jogador, decidido por quem hospeda e salvo no save do jogador; save antigo não vê o que já fez.
+- **Spec:** `docs/specs/primeiros-passos.md`. Nada implementado.
+- **A decidir:** galho, pedra e erva soltos no chão não renascem (36 madeiras, 18 pedras e 16 ervas por mundo).
