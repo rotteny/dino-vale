@@ -1339,3 +1339,14 @@ Decisão do autor: "parassauro sem comida não ajuda."
 - **Por que as duas:** só com a segunda, o Parasauro vazio ainda acelerava o crescimento enquanto durava a barriga de nascimento, e o filhote morria cerca de 68 s depois de um sozinho. Agora morre no mesmo tempo (some o "limite conhecido" do bloco 234).
 - **Vários Parasauros:** o que está sem comida não segura o filhote, então não tira o lugar do que tem.
 - **Consequência:** filhote alimentado só na mão ou pela própria bolsa, ao lado de um Parasauro sem comida, não ganha bônus. Jovem em modo defensor sem cuidado ativo volta a poder brigar.
+
+## 2026-12-24: Bloco 238, fuga desordenada
+
+Queixa do autor: dodôs atingidos corriam sincronizados e em linha reta, no sentido exatamente oposto, e era fácil conduzi-los. Vale para toda fuga (estado FLEE): quem foge ao ser atacado, herbívoro que desiste, dino atordoado.
+
+- **Onde:** `scenes/dinos/flee_route.gd` (`FleeRoute`), um por dino, com gerador próprio. Só roda no host; a rede não mudou.
+- **Reação:** atraso de 0,05 a 0,6 s por indivíduo.
+- **Rumo:** desvio de 35° a 80° em relação ao oposto da ameaça, para um lado preferido. Troca a cada 0,6 a 1,8 s (alterna faixa fechada e aberta); 20% dos trechos vão para o outro lado. O `herd_spacing` torce o rumo em até 25°. O cruzamento entre lados passa pelo meio, na curva do corpo (150°/s).
+- **Velocidade:** 0,85 a 1,1 vez a de corrida, sorteada por fuga.
+- **Duração:** no mínimo 2x o tempo de correr o `forget_distance` em linha reta, nunca menos que 12 s, vezes um sorteio de 1,0 a 1,5 (12 a 21 s nas espécies atuais). Depois disso vale a regra antiga (só para quando despista). Apanhar de novo recomeça o tempo.
+- **Atenção:** herbívoro que evita porte maior também foge pelo menos esse tempo, mesmo que a ameaça já esteja longe.

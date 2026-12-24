@@ -323,6 +323,8 @@ var net_growth: int:
 
 ## Bando do selvagem (só no host). Null: sozinho (domado, nascido de ovo, criado fora da população).
 var herd: Herd
+## Trajeto de fuga, criado na primeira vez que foge (só em quem hospeda).
+var _flee_route: FleeRoute
 ## Só no host: o ninho desta fêmea (INF = não tem) e até onde ela se afasta dele.
 var nest_spot: Vector3 = Vector3.INF
 var nest_radius: float = 0.0
@@ -2070,12 +2072,28 @@ func _lunge(delta: float) -> void:
 
 
 func _process_flee(delta: float) -> void:
-	# Para de fugir quando despista quem o ataca ou quando o torpor baixa. A espécie que foge
-	# ao ser atacada só para quando despista (forget_distance).
-	if _has_lost_target() or not (_is_groggy() or _is_scared_of(_target)):
+	# Só para depois do tempo mínimo da fuga (FleeRoute), e então quando despista quem o ataca ou
+	# o torpor baixa. A espécie que foge ao ser atacada só para quando despista (forget_distance).
+	var route := get_flee_route()
+	if not is_instance_valid(_target) or Health.of(_target).is_dead() \
+			or (route.is_over() and (_has_lost_target() or not (_is_groggy() or _is_scared_of(_target)))):
 		_calm_down()
 		return
-	_move_towards(_flat(global_position - _target.global_position), species.run_speed, delta)
+	if not route.tick(delta):
+		_stop()
+		_play("Idle")
+		return
+	var spacing := get_spacing()
+	spacing.refresh(delta)
+	var heading := route.steer(_flat(global_position - _target.global_position), spacing.push, delta)
+	_play("Run")
+	_move_towards(heading, species.run_speed * route.speed_factor, delta)
+
+
+func get_flee_route() -> FleeRoute:
+	if _flee_route == null:
+		_flee_route = FleeRoute.new()
+	return _flee_route
 
 
 ## Ainda foge de quem persegue: a espécie que foge, sempre; o oportunista, enquanto perto.
@@ -2542,7 +2560,15 @@ func _enter(state: State) -> void:
 			_stuck_spot = global_position
 			_stuck_left = STUCK_SECONDS
 			_play("Walk")
-		State.FLEE, State.CHASE:
+		State.FLEE:
+			# Já fugindo e apanhou de novo: segue no mesmo trajeto. Novo: demora um instante a reagir.
+			if previous == State.FLEE:
+				get_flee_route().extend(species)
+				_play("Run")
+			else:
+				get_flee_route().start(species)
+				_play("Idle")
+		State.CHASE:
 			_play("Run")
 		State.WARN:
 			_play("Warn")
