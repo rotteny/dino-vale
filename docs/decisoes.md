@@ -1047,3 +1047,17 @@ Decisões do autor sobre `docs/specs/genetica-e-niveis.md`. Só documentação; 
 - **Save:** versão não muda; o XP antigo é cortado para caber no próximo nível da curva nova.
 - **Painel:** a linha "Treino" mostra níveis ganhos / níveis até o teto. "Nível X / teto Y" fica para o bloco D.
 - **Teste:** `tests/dino_level_cap_test.gd`.
+
+## 2026-12-24: XP do dino por atividades (bloco 213, B2 de `specs/genetica-e-niveis.md`)
+
+Tabela da `SHIRO` aprovada pelo autor para ajustar jogando.
+
+- **Números:** `data/progressao/treino_dinos.tres` (`DinoXpConfig`). Curva e teto continuam em `TrainingRules`. Só o host calcula.
+- **Fontes:** coleta 1 por golpe que pôs item na carga; luta = fração da Vida tirada x (10 + 4 x nível), +25% no abate, sem nível mínimo; posto 8 por produto; zona nova 100 e quadrado de 24 m 2 (só montado); quadrado novo com 40% da Carga 1 (montado ou seguindo); choco 5 por ovo-minuto e +30 ao chocar; aviso do vigia 60; filhote alimentado 10. Filhote e jovem não ganham nada.
+- **Limites:** cota por hora por atividade (acima dela, 20%) e reserva geral que enche 40 por minuto e guarda até 400 (substitui a janela de 60 s). A janela da cota é uma só por dino e conta tempo de jogo.
+- **Luta:** cada dino recebe no máximo uma Vida inteira de cada alvo. Alvo domado, dormindo ou nocauteado rende 0; a menos de 20 m de construção também, salvo se estiver atacando (proteção da spec).
+- **Zona:** só é marcada quando a reserva paga os 100 de uma vez.
+- **Quadrados:** o dino só os anota montado ou carregado. Parado no quadrado, o prazo de 20 min não corre.
+- **Choco:** o bônus vai para o último chocador quando a soma chocada passa da metade (não separa dois chocadores).
+- **Save:** campo `training` do dino, só com o que difere do zero (reserva, fração, cotas, zonas e quadrados como lista corrida `[quadrado, idade, ...]`). Descanso por alvo, animal e filhote não vai ao save. Versão do save não muda.
+- **Teste:** `tests/dino_xp_activities_test.gd`.

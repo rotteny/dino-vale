@@ -161,6 +161,7 @@ func tick(delta: float) -> void:
 	grace -= spared
 	if is_brooded:
 		var step := delta * sitter.get_speed()
+		sitter.dino.training.on_brood(clampf(hatch_seconds - incubation, 0.0, step))
 		incubation += step
 		brooded += step
 		integrity = minf(integrity + EggRules.BROOD_RECOVERY * delta, 100.0)
@@ -172,6 +173,9 @@ func tick(delta: float) -> void:
 	_refresh_bars()
 	if incubation >= hatch_seconds:
 		_finish()
+		# Quem fez mais da metade leva o bônus: o último chocador, mesmo que já tenha saído.
+		if brooded > hatch_seconds * 0.5 and is_instance_valid(brooder):
+			brooder.dino.training.on_hatch()
 		hatched.emit(get_birth_data())
 	elif age >= spoil_seconds or integrity <= 0.0:
 		_finish()

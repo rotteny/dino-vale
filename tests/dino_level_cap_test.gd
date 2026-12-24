@@ -140,10 +140,10 @@ func _tame(dino: Dino) -> void:
 	dino.taming.tamed.emit()
 
 
-## Dá `amount` de XP limpando o teto por minuto. Devolve o que entrou.
+## Dá `amount` de XP com a reserva cheia. Devolve o que entrou.
 func _award(dino: Dino, amount: int) -> int:
-	dino.training._window.clear()
-	return dino.training.award(amount)
+	dino.training._reserve = dino.training.config.reserve_max
+	return int(dino.training.award(amount))
 
 
 ## Dá XP até parar de entrar ou até o nível pedido. Devolve o total.
@@ -152,7 +152,7 @@ func _feed(dino: Dino, goal: int = DinoGenes.MAX_LEVEL) -> int:
 	for i in 5000:
 		if dino.genes.get_level() >= goal:
 			break
-		var granted := _award(dino, TrainingRules.XP_PER_WINDOW)
+		var granted := _award(dino, 40)
 		if granted == 0:
 			break
 		total += granted
@@ -200,10 +200,11 @@ func _test_in_game() -> void:
 
 	# Sem nível mínimo do alvo: nível 45 contra selvagem 1.
 	_check(hunter.genes.get_level() == 45 and small.genes.get_level() == 1, "cacador 45 contra alvo 1")
-	hunter.training.on_strike(small, true, false)
-	_check(hunter.genes.xp == TrainingRules.XP_HIT, "golpe em alvo fraco rende: %d" % hunter.genes.xp)
-	hunter.training.on_strike(small, true, true)
-	_check(hunter.genes.xp == 2 * TrainingRules.XP_HIT + TrainingRules.XP_KILL, "abate tambem: %d" % hunter.genes.xp)
+	_check(hunter.training.can_reward_strike(small), "selvagem fraco conta")
+	hunter.training.on_strike(small, 0.5, false)
+	_check(hunter.genes.xp == 7, "metade da Vida de um nivel 1 vale 7: %d" % hunter.genes.xp)
+	hunter.training.on_strike(small, 0.5, true)
+	_check(hunter.genes.xp == 17, "com o abate, 17: %d" % hunter.genes.xp)
 
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(adult.get_save_data()))
 	var other := _dino(Vector3(24, 0, 0), 5)

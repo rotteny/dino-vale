@@ -221,12 +221,12 @@ B1, teto e curva:
 - [x] Os 20 níveis deixam de ser limite, inclusive no aviso de nível (`player.gd` recusa hoje `count > MAX_TRAINED`) e no painel.
 
 B2, atividades:
-- [ ] Cada linha da tabela de atividades dá o XP descrito e 0 no caso de proteção.
-- [ ] Nível 30 contra selvagem 1 ganha XP (sem nível mínimo); tirar, deixar regenerar e tirar de novo do mesmo alvo não passa de 100% do valor mais o abate.
-- [ ] Acima da cota a atividade rende 20%, sem afetar as outras; a reserva geral nunca passa de 400 nem de 40 por minuto em média.
-- [ ] 60 min parado montado, ou andando em círculo de 10 m, rende menos de 10 XP de exploração e carga.
-- [ ] Zona paga uma vez por dino, mesmo depois de salvar e carregar.
-- [ ] Números num Resource (`data/progressao/`), para o servidor ajustar.
+- [x] Cada linha da tabela de atividades dá o XP descrito e 0 no caso de proteção.
+- [x] Nível 30 contra selvagem 1 ganha XP (sem nível mínimo); tirar, deixar regenerar e tirar de novo do mesmo alvo não passa de 100% do valor mais o abate.
+- [x] Acima da cota a atividade rende 20%, sem afetar as outras; a reserva geral nunca passa de 400 nem de 40 por minuto em média.
+- [x] 60 min parado montado, ou andando em círculo de 10 m, rende menos de 10 XP de exploração e carga.
+- [x] Zona paga uma vez por dino, mesmo depois de salvar e carregar.
+- [x] Números num Resource (`data/progressao/`), para o servidor ajustar.
 
 **C. Mutação dupla e teto 150** (depende de B1)
 - [ ] Em 100 000 ovos: 1 mutação entre 20% e 21%, 2 entre 2,0% e 2,6%, nunca 3; nunca negativa.

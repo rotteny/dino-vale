@@ -161,7 +161,7 @@ func _train(dino: Dino, levels: int) -> void:
 	for i in 2000:
 		if dino.genes.trained >= goal:
 			return
-		dino.training._window.clear()
+		dino.training._reserve = dino.training.config.reserve_max
 		dino.training.award(40)
 
 

@@ -316,7 +316,7 @@ var _state_time: float = 0.0
 var _idle_duration: float = 2.0
 var _cooldown_left: float = 0.0
 var _has_hit: bool = false
-## Crédito de XP de golpe: cada golpe soma strike_power_scale e um ganho gasta 1, para o treino
+## Crédito de XP de coleta: cada golpe soma strike_power_scale e um ganho gasta 1, para o treino
 ## não acelerar junto com a cadência.
 var _strike_xp_credit: float = 1.0
 var _has_killed_target: bool = false
@@ -2177,20 +2177,17 @@ func _process_strike() -> void:
 func _strike_area() -> void:
 	_strike_xp_credit = minf(
 			_strike_xp_credit + species.strike_power_scale, 1.0 + species.strike_power_scale)
-	var gives_xp := _strike_xp_credit >= 0.9999
-	var spent_xp := false
 	# O mesmo golpe pode coletar de uma fonte e ferir quem está no arco.
 	if gatherer != null:
 		var gained := gatherer.gather()
-		if gives_xp and not gained.is_empty():
+		if _strike_xp_credit >= 0.9999 and not gained.is_empty():
 			training.on_gather(gained)
-			spent_xp = true
+			_strike_xp_credit -= 1.0
 		_report_gathered(gained)
 		if multiplayer.is_server() and not gained.is_empty():
 			PlayerProgress.on_dino_gathered(self, gained)
 	var damage := get_strike_power()
 	if damage <= 0.0:
-		_spend_strike_xp(spent_xp)
 		return
 	# Alvo atrás de peça sólida: o golpe não passa, e vai para a peça.
 	var cover := {}
@@ -2210,10 +2207,12 @@ func _strike_area() -> void:
 			if being == _target:
 				cover = blocker
 			continue
-		var was_awake := not (being is Dino and (being as Dino).taming.is_asleep())
-		var killed := Health.of(being).take_damage(damage, self)
-		training.on_strike(being, was_awake, killed, gives_xp)
-		spent_xp = spent_xp or (gives_xp and was_awake)
+		var target_health := Health.of(being)
+		var rewards_xp := training.can_reward_strike(being)
+		var before := target_health.get_fraction()
+		var killed := target_health.take_damage(damage, self)
+		if rewards_xp:
+			training.on_strike(being as Dino, before - target_health.get_fraction(), killed)
 		if being == _target:
 			# Acertou: a briga renova o interesse. Só se cansa de quem não consegue morder.
 			_interest_target = null
@@ -2225,7 +2224,6 @@ func _strike_area() -> void:
 	# Só fere o material que a espécie fere (domado, nada).
 	if not cover.is_empty() and StructureDamage.strike(self, cover["piece"], cover["point"]) > 0.0:
 		_interest_target = null
-	_spend_strike_xp(spent_xp)
 
 
 ## O golpe também quebra o que está no arco: móveis baixos (cama, saco) não barram o caminho.
@@ -2245,11 +2243,6 @@ func _strike_furniture_around() -> void:
 			continue
 		if StructureDamage.strike_furniture(self, furniture, point) > 0.0:
 			_interest_target = null
-
-
-func _spend_strike_xp(spent: bool) -> void:
-	if spent:
-		_strike_xp_credit -= 1.0
 
 
 ## Poder real do golpe: Força x peso do golpe (strike_power_scale) x estágio de crescimento x
@@ -3186,6 +3179,7 @@ func get_save_data() -> Dictionary:
 		"potential": Array(genes.potential),
 		"xp": genes.xp,
 		"trained": genes.trained,
+		"training": training.get_save_data(),
 		"health_fraction": health.get_fraction(),
 		"stamina_fraction": stamina.get_fraction(),
 		"order": _order,
@@ -3224,6 +3218,7 @@ func load_save_data(data: Dictionary) -> void:
 	genes.trained = DinoGenes.sanitize_trained(data.get("trained"))
 	genes.load_base(data)
 	genes.xp = DinoGenes.sanitize_xp(data.get("xp"), genes.trained)
+	training.load_save_data(data.get("training"))
 	# Saves antigos não têm estes campos: sem mutação e adulto.
 	genes.mutations = clampi(DinoGenes.to_int(data.get("mutations"), 0), 0, DinoGenes.MAX_MUTATIONS)
 	var attribute := DinoGenes.to_int(data.get("mutated_attr"), -1)
@@ -3464,3 +3459,4 @@ func _work_at_station(delta: float) -> void:
 	if _work_left <= 0.0:
 		_work_left = get_work_seconds()
 		_work_station.add_product(1)
+		training.on_work()
