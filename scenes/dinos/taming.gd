@@ -86,7 +86,8 @@ func get_level() -> int:
 ## Nível com que ele acordaria se a doma terminasse agora.
 func get_tamed_level() -> int:
 	var bonus := roundi(get_level() * _species.max_level_bonus * _effectiveness)
-	return mini(get_level() + bonus, DinoGenes.MAX_LEVEL)
+	var limit := maxi(TrainingRules.lineage_cap(_genes.mutations), get_level())
+	return mini(get_level() + bonus, limit)
 
 
 func is_asleep() -> bool:

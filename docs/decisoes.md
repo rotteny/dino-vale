@@ -1033,3 +1033,39 @@ Bloco 191b de `docs/specs/calor-do-ovo.md`.
   - Atropelamento do jogador: só Rex e Bronto.
   - Roupa e equipamento vestidos liberam espaço no inventário.
 - 2026-12-24 — `citipati_test`: tira os selvagens antes de medir "não revida", porque um vizinho sorteado perto feria o jogador de vez em quando.
+## 2026-12-24 — Bloco 208, genética e níveis do dino (respostas do autor)
+
+Decisões do autor sobre `docs/specs/genetica-e-niveis.md`. Só documentação; nada implementado.
+
+- **Doma:** "domado com 100" é 100% de eficiência. Para o XP o dino conta como nível 1 (a curva recomeça), e o nível mostrado continua o da doma.
+- **Teto:** o dobro do nível na doma, com mínimo de 39 até para quem foi domado no nível 1. Na spec: `min(max(2 x L0, 39), 90 + 3 x mutações, 150)`.
+- **Filhote** não ganha XP. Ovo de ninho selvagem não tem o bônus da doma.
+- **Criação:** herança 70/30; mutação só positiva.
+- **Para testar jogando:** +3 de teto por mutação (até 20) e cerca de 14 h do nível 45 ao 90.
+- **XP do dino:** vem de várias atividades (lutar, coletar, explorar e outras), umas rendendo mais que outras. A tabela e as cotas são proposta da spec, a confirmar jogando; substitui o alvo com metade do nível do dino.
+- **A confirmar:** se "filhote não ganha XP" vale só enquanto cresce, e se explorar conta só montado.
+
+## 2026-12-24: Teto por dino e curva de XP (bloco 209, B1 de `specs/genetica-e-niveis.md`)
+
+- **Teto:** `min(max(2 x L0, 39), 90 + 3 x mutações, 150)`, com L0 = nível na doma ou no nascimento. O nível nunca baixa; acima do teto o dino só para de ganhar XP.
+- **Curva:** `80 + 20n`, com `n` = níveis ganhos por XP desde a doma ou o nascimento. Substitui `300 + 60n` e o limite de 20 níveis (`MAX_TRAINED`).
+- **`trained` continua** (save e RPC do dono) e é `nível - L0`: o host o recalcula ao carregar; o cliente, que não recebe os status iniciais, tira dele o L0 (`DinoGenes.get_initial_level`).
+- **`MAX_LEVEL` passou de 90 para 150** (saneamento, rede e aviso), antecipado do bloco C porque o teto por mutação passa de 90. Doma e ninho continuam em 90; a cria é cortada em `90 + 3 x mutações` (igual a antes sem mutação).
+- **Combate:** sem nível mínimo do alvo (decisão do autor). Fontes de XP, 40 por minuto e 100 por alvo não mudam até o B2.
+- **Save:** versão não muda; o XP antigo é cortado para caber no próximo nível da curva nova.
+- **Painel:** a linha "Treino" mostra níveis ganhos / níveis até o teto. "Nível X / teto Y" fica para o bloco D.
+- **Teste:** `tests/dino_level_cap_test.gd`.
+
+## 2026-12-24: XP do dino por atividades (bloco 213, B2 de `specs/genetica-e-niveis.md`)
+
+Tabela da `SHIRO` aprovada pelo autor para ajustar jogando.
+
+- **Números:** `data/progressao/treino_dinos.tres` (`DinoXpConfig`). Curva e teto continuam em `TrainingRules`. Só o host calcula.
+- **Fontes:** coleta 1 por golpe que pôs item na carga; luta = fração da Vida tirada x (10 + 4 x nível), +25% no abate, sem nível mínimo; posto 8 por produto; zona nova 100 e quadrado de 24 m 2 (só montado); quadrado novo com 40% da Carga 1 (montado ou seguindo); choco 5 por ovo-minuto e +30 ao chocar; aviso do vigia 60; filhote alimentado 10. Filhote e jovem não ganham nada.
+- **Limites:** cota por hora por atividade (acima dela, 20%) e reserva geral que enche 40 por minuto e guarda até 400 (substitui a janela de 60 s). A janela da cota é uma só por dino e conta tempo de jogo.
+- **Luta:** cada dino recebe no máximo uma Vida inteira de cada alvo. Alvo domado, dormindo ou nocauteado rende 0; a menos de 20 m de construção também, salvo se estiver atacando (proteção da spec).
+- **Zona:** só é marcada quando a reserva paga os 100 de uma vez.
+- **Quadrados:** o dino só os anota montado ou carregado. Parado no quadrado, o prazo de 20 min não corre.
+- **Choco:** o bônus vai para o último chocador quando a soma chocada passa da metade (não separa dois chocadores).
+- **Save:** campo `training` do dino, só com o que difere do zero (reserva, fração, cotas, zonas e quadrados como lista corrida `[quadrado, idade, ...]`). Descanso por alvo, animal e filhote não vai ao save. Versão do save não muda.
+- **Teste:** `tests/dino_xp_activities_test.gd`.

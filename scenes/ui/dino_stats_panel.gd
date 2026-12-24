@@ -236,9 +236,9 @@ func get_bond_text() -> String:
 
 ## Texto da linha de treino: "Treino 7/20  312/960 XP", ou "Treino completo". Pura, para os testes.
 static func build_training_text(genes: DinoGenes) -> String:
-	if TrainingRules.is_complete(genes.trained, genes.get_level()):
+	if genes.is_at_level_cap():
 		return TranslationServer.translate("UI_DINO_TRAINING_DONE")
-	var head: String = TranslationServer.translate("UI_DINO_TRAINING").format({"done": genes.trained, "max": TrainingRules.MAX_TRAINED})
+	var head: String = TranslationServer.translate("UI_DINO_TRAINING").format({"done": genes.trained, "max": genes.get_level_cap() - genes.get_initial_level()})
 	var tail: String = TranslationServer.translate("UI_DINO_TRAINING_XP").format({"xp": genes.xp, "need": TrainingRules.xp_for_next(genes.trained)})
 	return head + "   " + tail
 
@@ -246,7 +246,7 @@ static func build_training_text(genes: DinoGenes) -> String:
 func _refresh_training() -> void:
 	var genes := _dino.genes
 	_training_label.text = build_training_text(genes)
-	var complete := TrainingRules.is_complete(genes.trained, genes.get_level())
+	var complete := genes.is_at_level_cap()
 	_xp_bar.max_value = maxf(float(TrainingRules.xp_for_next(genes.trained)), 1.0)
 	_xp_bar.value = 0.0 if complete else float(genes.xp)
 

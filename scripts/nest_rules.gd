@@ -22,4 +22,4 @@ static func can_father(sex: DinoGenes.Sex, is_adult: bool, is_dead: bool, is_tam
 
 ## Os genes do ovo: nível da mãe, sorteados de novo, sem mutação (mutação é prêmio de quem cria).
 static func roll_egg_genes(mother_level: int, rng: RandomNumberGenerator) -> DinoGenes:
-	return DinoGenes.roll(clampi(mother_level, 1, DinoGenes.MAX_LEVEL), rng)
+	return DinoGenes.roll(clampi(mother_level, 1, TrainingRules.BASE_LEVEL_CAP), rng)

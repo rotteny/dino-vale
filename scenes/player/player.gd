@@ -653,7 +653,7 @@ func receive_dino_level_up(species_key: String, level: int, count: int) -> void:
 		return
 	if not species_key.begins_with("SPECIES_") or species_key.length() > 40:
 		return
-	if level < 1 or level > DinoGenes.MAX_LEVEL or count < 1 or count > TrainingRules.MAX_TRAINED:
+	if level < 1 or level > DinoGenes.MAX_LEVEL or count < 1 or count >= DinoGenes.MAX_LEVEL:
 		return
 	dino_leveled_up.emit(species_key, level, count)
 

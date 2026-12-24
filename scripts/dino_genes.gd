@@ -17,8 +17,8 @@ enum Sex { FEMALE, MALE }
 enum Attribute { HEALTH, STAMINA, STRENGTH, CARRY, APTITUDE }
 
 const MAX_WILD_LEVEL: int = 30
-## Teto de qualquer dino, somando doma, criação e treino.
-const MAX_LEVEL: int = 90
+## Máximo absoluto de qualquer dino. O teto de cada um é get_level_cap().
+const MAX_LEVEL: int = 150
 ## Ganho de um nível, em centésimos do ganho cheio: sorteado de MIN_GAIN a FULL_GAIN.
 const MIN_GAIN: int = 40
 const FULL_GAIN: int = 100
@@ -44,8 +44,9 @@ const POTENTIAL_DRIFT: int = 5
 ## Viés de cada atributo, na mesma ordem, de 0 a MAX_POTENTIAL; vazio = sem potencial
 ## (sorteio uniforme). Só o host e o save conhecem: não replica.
 var potential: PackedInt32Array = PackedInt32Array()
-## Treino por uso (TrainingRules): XP acumulado para o próximo nível e níveis de treino já
-## ganhos (0 a MAX_TRAINED). Só o host calcula; o dono recebe por RPC. Não vão no spawn.
+## Treino por uso (TrainingRules): XP acumulado para o próximo nível e níveis ganhos por XP
+## desde a doma ou o nascimento (nível atual menos o inicial). Só o host calcula; o dono
+## recebe por RPC. Não vão no spawn.
 var xp: int = 0
 var trained: int = 0
 ## Quantas mutações a linhagem já acumulou (contador herdado, ver breed).
@@ -103,6 +104,22 @@ func get_level() -> int:
 	return level
 
 
+## Nível com que começou (doma ou nascimento). Sai de `trained`, e não dos status iniciais,
+## porque o cliente do dono recebe só o primeiro.
+func get_initial_level() -> int:
+	return maxi(get_level() - trained, 1)
+
+
+## Até que nível o XP leva este dino.
+func get_level_cap() -> int:
+	return TrainingRules.level_cap(get_initial_level(), mutations)
+
+
+## Chegou ao teto (ou já veio acima dele): não ganha mais XP. O nível nunca baixa.
+func is_at_level_cap() -> bool:
+	return get_level() >= get_level_cap()
+
+
 func has_base() -> bool:
 	return base_points.size() == points.size() and base_values.size() == values.size()
 
@@ -111,6 +128,8 @@ func has_base() -> bool:
 func freeze_base() -> void:
 	base_points = points.duplicate()
 	base_values = values.duplicate()
+	trained = 0
+	xp = 0
 
 
 func get_base_points() -> PackedInt32Array:
@@ -134,6 +153,10 @@ func load_base(data: Dictionary) -> void:
 	base_values = sanitize_values(data.get("base_values"), base_points)
 	for i in values.size():
 		base_values[i] = mini(base_values[i], values[i])
+	var initial_level := 1
+	for amount in base_points:
+		initial_level += amount
+	trained = get_level() - initial_level
 
 
 ## Migração: os atuais menos os níveis de treino, tirados do maior atributo. O save antigo
@@ -205,9 +228,9 @@ static func breed(mother: DinoGenes, father: DinoGenes, rng: RandomNumberGenerat
 		# O filho recebe o par (pontos, qualidade) de um dos pais, nunca uma mistura.
 		child.points[i] = source.get_base_points()[i]
 		child.values[i] = source.get_base_values()[i]
-	# A herança sozinha pode passar do teto: corta antes da mutação.
-	child.trim_to_max_level()
 	var lineage := maxi(mother.mutations, father.mutations)
+	# A herança sozinha pode passar do teto: corta antes da mutação.
+	child.trim_to(TrainingRules.lineage_cap(lineage))
 	child.mutations = lineage
 	if lineage < MAX_MUTATIONS:
 		for i in child.points.size():
@@ -215,7 +238,8 @@ static func breed(mother: DinoGenes, father: DinoGenes, rng: RandomNumberGenerat
 				child.mutated_attr = i
 				child.mutations = lineage + 1
 				# Pontos que passariam do nível máximo são cortados.
-				var added := mini(MUTATION_POINTS, maxi(MAX_LEVEL - child.get_level(), 0))
+				var room := TrainingRules.lineage_cap(child.mutations) - child.get_level()
+				var added := mini(MUTATION_POINTS, maxi(room, 0))
 				child.points[i] += added
 				# A mutação dá o ganho cheio, sem sorteio.
 				child.values[i] += FULL_GAIN * added
@@ -249,7 +273,11 @@ static func _is_father_better(mother: DinoGenes, father: DinoGenes, index: int) 
 ## Se a soma passou do nível máximo, tira pontos do maior atributo, levando junto
 ## o ganho médio de um ponto dele (divisão inteira): os values nunca passam do teto.
 func trim_to_max_level() -> void:
-	while get_level() > MAX_LEVEL:
+	trim_to(MAX_LEVEL)
+
+
+func trim_to(level_limit: int) -> void:
+	while get_level() > level_limit:
 		_drop_from_largest()
 
 
@@ -310,12 +338,12 @@ static func sanitize_potential(raw: Variant) -> PackedInt32Array:
 	return result
 
 
-## Níveis de treino vindos de fora (save, rede): inteiro entre 0 e o máximo; o resto vira 0.
+## Níveis de XP vindos de fora (save, rede): inteiro entre 0 e o máximo; o resto vira 0.
 static func sanitize_trained(raw: Variant) -> int:
-	return clampi(to_int(raw, 0), 0, TrainingRules.MAX_TRAINED)
+	return clampi(to_int(raw, 0), 0, MAX_LEVEL - 1)
 
 
-## XP vindo de fora: entre 0 e o que falta para o próximo nível (treino completo, 0).
+## XP vindo de fora: entre 0 e um a menos do que o próximo nível pede.
 static func sanitize_xp(raw: Variant, trained_levels: int) -> int:
 	return clampi(to_int(raw, 0), 0, maxi(TrainingRules.xp_for_next(trained_levels) - 1, 0))
 
@@ -365,8 +393,8 @@ static func from_dict(data: Dictionary) -> DinoGenes:
 	genes.values = sanitize_values(data.get("values"), genes.points)
 	genes.potential = sanitize_potential(data.get("potential"))
 	genes.trained = sanitize_trained(data.get("trained"))
-	genes.xp = sanitize_xp(data.get("xp"), genes.trained)
 	genes.load_base(data)
+	genes.xp = sanitize_xp(data.get("xp"), genes.trained)
 	genes.mutations = clampi(to_int(data.get("mutations"), 0), 0, MAX_MUTATIONS)
 	var attr := to_int(data.get("mutated_attr"), -1)
 	genes.mutated_attr = attr if attr >= 0 and attr < genes.points.size() else -1
