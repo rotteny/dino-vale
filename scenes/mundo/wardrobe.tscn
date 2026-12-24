@@ -1,0 +1,122 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/mundo/storage_chest.gd" id="1"]
+
+[sub_resource type="SceneReplicationConfig" id="StateConfig"]
+properties/0/path = NodePath(".:stock")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+
+[sub_resource type="BoxShape3D" id="AreaShape"]
+size = Vector3(1.7, 2.1, 1)
+
+[sub_resource type="BoxShape3D" id="BodyShape"]
+size = Vector3(1.4, 1.95, 0.65)
+
+[sub_resource type="StandardMaterial3D" id="Wood"]
+albedo_color = Color(0.5, 0.33, 0.18, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Dark"]
+albedo_color = Color(0.36, 0.23, 0.12, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Iron"]
+albedo_color = Color(0.52, 0.55, 0.58, 1)
+metallic = 0.6
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="Brass"]
+albedo_color = Color(0.8, 0.64, 0.26, 1)
+metallic = 0.7
+roughness = 0.35
+
+[sub_resource type="BoxMesh" id="Cabinet"]
+material = SubResource("Wood")
+size = Vector3(1.4, 1.8, 0.65)
+
+[sub_resource type="BoxMesh" id="Top"]
+material = SubResource("Dark")
+size = Vector3(1.52, 0.1, 0.75)
+
+[sub_resource type="BoxMesh" id="Door"]
+material = SubResource("Dark")
+size = Vector3(0.62, 1.6, 0.05)
+
+[sub_resource type="BoxMesh" id="Foot"]
+material = SubResource("Dark")
+size = Vector3(0.12, 0.1, 0.12)
+
+[sub_resource type="BoxMesh" id="Handle"]
+material = SubResource("Brass")
+size = Vector3(0.05, 0.22, 0.06)
+
+[node name="Wardrobe" type="Area3D"]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("1")
+text_prefix = "WARDROBE"
+slots = 32
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1.05, 0)
+shape = SubResource("AreaShape")
+
+[node name="Body" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Body"]
+position = Vector3(0, 0.975, 0)
+shape = SubResource("BodyShape")
+
+[node name="Cabinet" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1, 0)
+mesh = SubResource("Cabinet")
+
+[node name="Top" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.95, 0)
+mesh = SubResource("Top")
+
+[node name="DoorLeft" type="MeshInstance3D" parent="."]
+position = Vector3(-0.33, 1, 0.34)
+mesh = SubResource("Door")
+
+[node name="DoorRight" type="MeshInstance3D" parent="."]
+position = Vector3(0.33, 1, 0.34)
+mesh = SubResource("Door")
+
+[node name="HandleLeft" type="MeshInstance3D" parent="."]
+position = Vector3(-0.08, 1.05, 0.39)
+mesh = SubResource("Handle")
+
+[node name="HandleRight" type="MeshInstance3D" parent="."]
+position = Vector3(0.08, 1.05, 0.39)
+mesh = SubResource("Handle")
+
+[node name="FootA" type="MeshInstance3D" parent="."]
+position = Vector3(-0.6, 0.05, 0.24)
+mesh = SubResource("Foot")
+
+[node name="FootB" type="MeshInstance3D" parent="."]
+position = Vector3(0.6, 0.05, 0.24)
+mesh = SubResource("Foot")
+
+[node name="FootC" type="MeshInstance3D" parent="."]
+position = Vector3(-0.6, 0.05, -0.24)
+mesh = SubResource("Foot")
+
+[node name="FootD" type="MeshInstance3D" parent="."]
+position = Vector3(0.6, 0.05, -0.24)
+mesh = SubResource("Foot")
+
+[node name="CountLabel" type="Label3D" parent="."]
+position = Vector3(0, 2.45, 0)
+billboard = 1
+pixel_size = 0.004
+font_size = 48
+outline_size = 12
+text = "0/32"
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.1
+replication_config = SubResource("StateConfig")

@@ -1018,6 +1018,25 @@ func _icon_kit_forge() -> void:
 	c.dot(32, 52, 3.0, FLAME_CORE)
 
 
+func _icon_kit_storage_chest() -> void:
+	c.part(c.pts([8, 30, 56, 30, 56, 54, 8, 54]), WOOD)
+	c.part(c.pts([8, 16, 14, 11, 50, 11, 56, 16, 56, 29, 8, 29]), BARK)
+	c.part(c.pts([15, 11, 21, 11, 21, 54, 15, 54]), IRON)
+	c.part(c.pts([43, 11, 49, 11, 49, 54, 43, 54]), IRON)
+	c.part(c.pts([28, 25, 36, 25, 36, 36, 28, 36]), Color("d8a840"))
+
+
+func _icon_kit_wardrobe() -> void:
+	c.part(c.pts([14, 56, 19, 56, 19, 60, 14, 60]), BARK)
+	c.part(c.pts([45, 56, 50, 56, 50, 60, 45, 60]), BARK)
+	c.part(c.pts([12, 8, 52, 8, 52, 56, 12, 56]), WOOD)
+	c.part(c.pts([9, 4, 55, 4, 55, 10, 9, 10]), BARK)
+	c.part(c.pts([16, 14, 31, 14, 31, 52, 16, 52]), BARK.lightened(0.15))
+	c.part(c.pts([33, 14, 48, 14, 48, 52, 33, 52]), BARK.lightened(0.15))
+	c.line([28, 30, 28, 38], 3.0, Color("d8a840"))
+	c.line([36, 30, 36, 38], 3.0, Color("d8a840"))
+
+
 func _icon_kit_fridge() -> void:
 	c.part(c.pts([12, 56, 18, 56, 18, 60, 12, 60]), IRON)
 	c.part(c.pts([46, 56, 52, 56, 52, 60, 46, 60]), IRON)

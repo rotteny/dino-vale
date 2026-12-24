@@ -179,22 +179,6 @@ func set_open(open: bool) -> void:
 		_focus_start()
 
 
-## Abre o painel pela estação de trabalho (E): na aba Ferramentas, ou na de Construções
-## se a estação não tem receita de ferramenta.
-func open_for_station(station_id: StringName) -> void:
-	set_open(true)
-	var has_tools := false
-	for row in _rows:
-		if row.recipe.requires_station == station_id and _is_equipment(row.recipe):
-			has_tools = true
-			break
-	_set_tab(Tab.TOOLS if has_tools else Tab.BUILDINGS)
-	# A receita do passo, se é desta estação, decide a aba.
-	var pinned: RecipeData = _pinned_source.call()
-	if pinned != null and pinned.requires_station == station_id:
-		_set_tab(_get_recipe_tab(pinned))
-
-
 ## Liga o painel ao inventário do jogador e cria as linhas de receita.
 func bind_inventory(inventory: Inventory) -> void:
 	_inventory = inventory

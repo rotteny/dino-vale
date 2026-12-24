@@ -1,13 +1,12 @@
 class_name Feeder
 extends StorageBox
-## Comedouro: o jogador escolhe no painel (FeederPanel) que comida e quanto vai para o cocho,
+## Comedouro: o jogador escolhe no painel (StoragePanel) que comida e quanto vai para o cocho,
 ## e pode tirar de volta. Os dinos domados por perto comem sozinhos, cada um só o que for da
 ## sua dieta. A comida estraga 2x mais devagar que na mochila (regra do autor). O estoque,
 ## o estrago e os pedidos são do StorageBox.
 
 const FEEDERS_GROUP: StringName = &"feeders"
-## Os painéis abertos neste computador ouvem este grupo (`open_for`).
-const PANEL_GROUP: StringName = &"feeder_panels"
+
 ## Até onde um dino come deste cocho. O kit (kit_feeder.tres) mostra o mesmo número no anel.
 const FEED_RANGE: float = 20.0
 ## Abaixo desta fração, a contagem fica vermelha para avisar com antecedência.
@@ -33,10 +32,6 @@ static func accepts(item: ItemData) -> bool:
 
 func can_store(item: ItemData) -> bool:
 	return accepts(item)
-
-
-func get_panel_group() -> StringName:
-	return PANEL_GROUP
 
 
 func get_text_prefix() -> String:

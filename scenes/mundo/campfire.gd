@@ -1,30 +1,16 @@
 class_name Campfire
-extends Interactable
+extends Machine
 ## Fogueira: queima por um tempo, assa carne e legumes e, com madeira, deixa carvão vegetal.
 ##
-## O [E] abre o painel (CampfirePanel): combustível (palha e madeira), comida (carne crua e o que há
+## O [E] abre o painel (MachinePanel): combustível (palha e madeira), comida (carne crua e o que há
 ## em `recipes`, na mesma fila, até `queue_capacity`) e a saída (assados, carvão e o que apodreceu). O combustível soma segundos
 ## no mesmo reservatório (teto `max_seconds`); palha só acende, madeira também dá carvão (1 a cada 3).
 ## Só o fogo aceso assa: apagou, o assado pausa sem perder o progresso, a comida nem o que já saiu.
 ##
 ## Só quem hospeda altera o estado (relógio, fila, saída); os outros recebem pela rede. Os
 ## dicionários são trocados por novos a cada mudança, para o StateSync perceber. O pedido do cliente
-## (`request_move`) é conferido de novo aqui: quem pede, distância, tipo, quantidade e espaço.
+## é conferido de novo (veja Machine): quem pede, distância, tipo, quantidade e espaço.
 ## A carne que fica dentro continua estragando (grupo `spoilers`, veja SpoilRules).
-
-## Aviso ou recusa para o jogador (chave de texts.csv).
-signal notice(text_key: String)
-## O estado mudou (nos dois lados): o painel se atualiza.
-signal changed
-
-## Os painéis abertos neste computador ouvem este grupo (`open_for`).
-const PANEL_GROUP: StringName = &"campfire_panels"
-const KIND_FUEL_PREFIX: String = "fuel:"
-const KIND_MEAT: String = "meat"
-const KIND_ALL: String = "all"
-## Comida de `recipes`: "cook:<id>" (a carne usa KIND_MEAT).
-const KIND_COOK_PREFIX: String = "cook:"
-const MAX_REQUEST_AMOUNT: int = 1000
 
 ## Combustíveis aceitos.
 @export var fuels: Array[FuelEntry] = []
@@ -64,6 +50,7 @@ var _shown_second: int = -1
 
 
 func _ready() -> void:
+	super()
 	# Aquece ovos férteis por perto enquanto estiver acesa (ver FertileEgg).
 	add_to_group(FertileEgg.HEAT_GROUP)
 	add_to_group(SpoilClock.GROUP)
@@ -124,28 +111,6 @@ func get_prompt() -> String:
 	return tr("PROMPT_CAMPFIRE_OPEN").format({"status": status, "n": get_queue_total()})
 
 
-## Só quem hospeda (o Interactor confere a distância): manda abrir o painel no computador de quem apertou E.
-func interact(player: Player) -> void:
-	if player == null or player.health.is_dead():
-		return
-	var peer := player.get_multiplayer_authority()
-	if peer == multiplayer.get_unique_id():
-		open_here()
-	elif peer in multiplayer.get_peers():
-		_receive_open.rpc_id(peer)
-
-
-@rpc("authority", "call_remote", "reliable")
-func _receive_open() -> void:
-	if multiplayer.get_remote_sender_id() == 1:
-		open_here()
-
-
-## Abre o painel deste computador (se o HUD criou um) para esta fogueira.
-func open_here() -> void:
-	get_tree().call_group(PANEL_GROUP, "open_for", self)
-
-
 ## "m:ss" de uma quantidade de segundos (arredonda para cima).
 static func format_time(seconds: float) -> String:
 	var total := ceili(maxf(seconds, 0.0))
@@ -177,48 +142,70 @@ func get_cooked(raw: ItemData) -> ItemData:
 	return recipes.get(raw)
 
 
-## O tipo de pedido de um cru.
-func get_kind_of(raw: ItemData) -> String:
-	return KIND_MEAT if raw == raw_item else KIND_COOK_PREFIX + String(raw.id)
+func get_title_key() -> String:
+	return "CAMPFIRE_TITLE"
 
 
-## Pedido do jogador: pôr combustível ou comida crua (`into_fire`), tirar comida crua ou pegar a saída.
-## `kind`: "fuel:<id>", "meat", "cook:<id>", id de algo da saída, ou "all" (pegar tudo). Tudo é conferido aqui.
-@rpc("any_peer", "call_local", "reliable")
-func request_move(kind: String, amount: int, into_fire: bool) -> void:
-	if not multiplayer.is_server():
-		return
-	var sender := _get_sender()
-	var player := _find_player(sender)
-	if player == null or player.health.is_dead() or not player.is_near(self):
-		_reply(sender, "NOTICE_CAMPFIRE_NOT_NOW")
-		return
-	if amount < 1 or amount > MAX_REQUEST_AMOUNT or kind.length() > 40:
-		print("[campfire] pedido descartado de %d: fora da faixa (quantidade %d)" % [sender, amount])
-		return
-	var reason := apply_move(player, kind, amount, into_fire)
-	if not reason.is_empty():
-		_reply(sender, reason)
+func get_notice_prefix() -> String:
+	return "CAMPFIRE"
 
 
-## Só no host: faz a troca e devolve "" ou a chave do motivo da recusa. Público para os testes.
-func apply_move(player: Player, kind: String, amount: int, into_fire: bool) -> String:
-	if kind == KIND_ALL:
-		return "" if into_fire else _take_all(player)
-	if kind.begins_with(KIND_FUEL_PREFIX):
-		if not into_fire:
-			return ""
-		return _put_fuel(player, StringName(kind.trim_prefix(KIND_FUEL_PREFIX)), amount)
-	if kind == KIND_MEAT or kind.begins_with(KIND_COOK_PREFIX):
-		for raw in get_raw_items():
-			if get_kind_of(raw) == kind:
-				return _put_food(player, raw, amount) if into_fire else _take_from(player, queue, queue_old, String(raw.id), amount, true)
-		print("[campfire] pedido descartado: %s não se assa" % kind)
+func can_store(item: ItemData) -> bool:
+	return _find_fuel(item) != null or get_cooked(item) != null
+
+
+func get_input_title() -> String:
+	return tr("CAMPFIRE_FOOD").format({"current": get_queue_total(), "max": queue_capacity})
+
+
+func get_output_title() -> String:
+	return tr("CAMPFIRE_OUTPUT").format({"current": get_output_total(), "max": output_capacity})
+
+
+func get_input_stacks() -> Array:
+	return stacks_of(queue)
+
+
+func get_output_stacks() -> Array:
+	return stacks_of(output)
+
+
+func get_bars() -> Array:
+	return [
+		[tr("CAMPFIRE_FUEL").format({"time": format_time(_seconds_left)}), _seconds_left, max_seconds],
+		["", cook_progress, cook_seconds],
+	]
+
+
+func get_state_text() -> String:
+	if is_output_full() and get_queue_total() > 0:
+		return tr("CAMPFIRE_STATE_FULL")
+	if not is_lit() and get_queue_total() > 0:
+		return tr("CAMPFIRE_NEEDS_FIRE")
+	return ""
+
+
+## Combustível vira segundos de fogo, comida crua entra na fila; sai a crua da fila ou o que
+## está pronto.
+func apply_move(player: Player, item: ItemData, amount: int, into: bool) -> String:
+	if into:
+		if _find_fuel(item) != null:
+			return _put_fuel(player, item.id, amount)
+		if get_cooked(item) != null:
+			return _put_food(player, item, amount)
+		print("[campfire] pedido descartado: %s não entra" % item.id)
 		return ""
-	if into_fire:
-		print("[campfire] pedido descartado: tipo %s não entra" % kind)
-		return ""
-	return _take_from(player, output, output_old, kind, amount, false)
+	var id := String(item.id)
+	if queue.has(id):
+		return _take_from(player, queue, queue_old, id, amount, true)
+	return _take_from(player, output, output_old, id, amount, false)
+
+
+func _find_fuel(item: ItemData) -> FuelEntry:
+	for entry in get_fuels():
+		if entry.item == item:
+			return entry
+	return null
 
 
 func _put_fuel(player: Player, id: StringName, amount: int) -> String:
@@ -285,12 +272,6 @@ func _take_from(player: Player, source: Dictionary, source_old: Dictionary, id: 
 	SpoilRules.take(new_source, new_old, id, accepted)
 	_store(is_queue, new_source, new_old)
 	_changed()
-	return ""
-
-
-func _take_all(player: Player) -> String:
-	for id: String in output.keys():
-		_take_from(player, output, output_old, id, int(output[id]), false)
 	return ""
 
 
@@ -478,29 +459,3 @@ func _refresh_fire() -> void:
 	if second != _shown_second:
 		_shown_second = second
 		prompt_changed.emit()
-
-
-func _get_sender() -> int:
-	var sender := multiplayer.get_remote_sender_id()
-	return multiplayer.get_unique_id() if sender == 0 else sender
-
-
-func _find_player(peer_id: int) -> Player:
-	for player: Player in get_tree().get_nodes_in_group(Player.PLAYERS_GROUP):
-		if player.get_multiplayer_authority() == peer_id:
-			return player
-	return null
-
-
-## Avisa quem mexe: no próprio host é direto, nos outros vai pela rede.
-func _reply(peer_id: int, text_key: String) -> void:
-	if peer_id == multiplayer.get_unique_id():
-		notice.emit(text_key)
-	elif peer_id in multiplayer.get_peers():
-		_receive_notice.rpc_id(peer_id, text_key)
-
-
-@rpc("authority", "call_remote", "reliable")
-func _receive_notice(text_key: String) -> void:
-	if multiplayer.get_remote_sender_id() == 1 and text_key.begins_with("NOTICE_"):
-		notice.emit(text_key)

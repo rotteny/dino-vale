@@ -1,7 +1,7 @@
 class_name WorkStation
-extends Interactable
+extends Machine
 ## Posto de trabalho: um dino domado da função certa trabalha perto dele e o
-## que ele produz fica guardado aqui, até o jogador pegar.
+## que ele produz fica guardado aqui, até o jogador pegar pela tela (MachinePanel).
 ##
 ## Hoje só o ninhal (galinheiro) usa este script. A serraria é uma máquina do
 ## jogador (Sawmill): nenhum dino trabalha nela.
@@ -33,6 +33,7 @@ static func find_nearest(tree: SceneTree, wanted_kind: StringName, spot: Vector3
 
 
 func _ready() -> void:
+	super()
 	add_to_group(STATIONS_GROUP)
 	$StateSync.delta_synchronized.connect(_refresh)
 	_refresh()
@@ -56,10 +57,28 @@ func get_prompt() -> String:
 	})
 
 
-## Passa para o inventário o que couber.
-func interact(player: Player) -> void:
-	stored -= player.inventory.add_item(product, stored)
-	_refresh()
+func get_title_key() -> String:
+	return name_key
+
+
+func has_input_grid() -> bool:
+	return false
+
+
+func get_output_title() -> String:
+	return "%s %d/%d" % [tr(product.name_key), stored, capacity]
+
+
+func get_output_stacks() -> Array:
+	return [[product, stored]] if stored > 0 else []
+
+
+## Só sai; passa para o inventário o que couber.
+func apply_move(player: Player, item: ItemData, amount: int, into: bool) -> String:
+	if not into and item == product and stored > 0:
+		stored -= player.inventory.add_item(product, mini(amount, stored))
+		_refresh()
+	return ""
 
 
 ## O que está guardado, como {id: quantidade}, para cair no chão se o posto quebrar.
@@ -81,4 +100,5 @@ func load_save_data(data: Dictionary) -> void:
 
 func _refresh() -> void:
 	_count_label.text = "%s %d/%d" % [tr(product.name_key), stored, capacity]
+	changed.emit()
 	prompt_changed.emit()

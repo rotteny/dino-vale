@@ -1,7 +1,7 @@
 class_name Forge
-extends Interactable
+extends Machine
 ## Forja: máquina no molde da serraria. O jogador abastece a entrada, escolhe o modo e
-## recolhe a saída por um painel (ForgePanel); ela trabalha sozinha e só com o mundo aberto.
+## recolhe a saída por um painel (MachinePanel); ela trabalha sozinha e só com o mundo aberto.
 ## Nenhum dino a opera. Fundir: minério + carvão -> lingote. Carvoejar: madeira -> carvão.
 ## Enquanto carvoeja, não funde. O carvão é um depósito só: saída do carvoejar e
 ## combustível do fundir.
@@ -10,22 +10,15 @@ extends Interactable
 ## recebem tudo pela rede. O material só sai da entrada quando o produto fica pronto, então
 ## trocar de modo ou tirar a entrada nunca perde nada (só o progresso do lote).
 
-## Aviso ou recusa para o jogador (chave de texts.csv).
-signal notice(text_key: String)
-## O estado mudou (nos dois lados): o painel e o texto se atualizam.
-signal changed
-
 enum Mode { SMELT, CHARCOAL }
 
 const GROUP: StringName = &"forges"
-## Os painéis abertos neste computador ouvem este grupo (`open_for`).
-const PANEL_GROUP: StringName = &"forge_panels"
+
 const KIND_ORE: String = "ore"
 const KIND_WOOD: String = "wood"
 const KIND_COAL: String = "coal"
 const KIND_INGOTS: String = "ingots"
-## Maior quantidade aceita em um pedido. Acima disso o pedido é descartado.
-const MAX_REQUEST_AMOUNT: int = 1000
+
 const EPSILON: float = 0.00001
 ## Cor da lâmpada (boca do forno): trabalhando, saída cheia e parada.
 const LAMP_WORKING: Color = Color(1.0, 0.55, 0.12)
@@ -66,6 +59,7 @@ var _shown: Array = []
 
 
 func _ready() -> void:
+	super()
 	add_to_group(GROUP)
 	$StateSync.delta_synchronized.connect(_refresh)
 	set_physics_process(multiplayer.is_server())
@@ -166,63 +160,101 @@ func get_prompt() -> String:
 	return tr("PROMPT_FORGE").format({"count": ingots})
 
 
-## Só quem hospeda (o Interactor confere a distância): manda abrir o painel no
-## computador de quem apertou E.
-func interact(player: Player) -> void:
-	if player == null or player.health.is_dead():
-		return
-	var peer := player.get_multiplayer_authority()
-	if peer == multiplayer.get_unique_id():
-		open_here()
-	elif peer in multiplayer.get_peers():
-		_receive_open.rpc_id(peer)
+func get_title_key() -> String:
+	return "FORGE_TITLE"
 
 
-@rpc("authority", "call_remote", "reliable")
-func _receive_open() -> void:
-	if multiplayer.get_remote_sender_id() == 1:
-		open_here()
+func get_notice_prefix() -> String:
+	return "FORGE"
 
 
-func open_here() -> void:
-	get_tree().call_group(PANEL_GROUP, "open_for", self)
+## Lingote só sai.
+func can_store(item: ItemData) -> bool:
+	return item == ore_item or item == coal_item or item == wood_item
 
 
-## Pedido do jogador para pôr material na entrada ou tirar de um depósito. O pedido é dado
-## de fora: tudo é conferido aqui (quem, distância, tipo, quantidade e espaço), e a troca é
-## um passo só, então dois pedidos juntos não duplicam item.
-@rpc("any_peer", "call_local", "reliable")
-func request_move(kind: String, amount: int, into_forge: bool) -> void:
-	if not multiplayer.is_server():
-		return
-	var sender := _get_sender()
-	var player := _check_user(sender)
-	if player == null:
-		return
-	if amount < 1 or amount > MAX_REQUEST_AMOUNT or kind.length() > 16:
-		print("[forge] pedido descartado de %d: fora da faixa (quantidade %d)" % [sender, amount])
-		return
-	var item := get_item(kind)
-	# Lingote só sai.
-	if item == null or (into_forge and kind == KIND_INGOTS):
-		print("[forge] pedido descartado de %d: tipo ou sentido inválido" % sender)
-		return
-	if into_forge:
+func get_input_title() -> String:
+	var parts: PackedStringArray = []
+	for kind in _input_kinds():
+		parts.append("%s %d/%d" % [tr(get_item(kind).name_key), get_amount(kind), get_capacity(kind)])
+	return tr("FORGE_INPUT_TITLE").format({"list": ", ".join(parts)})
+
+
+func get_output_title() -> String:
+	var kind := _output_kind()
+	return tr("FORGE_OUTPUT_TITLE").format({
+		"item": tr(get_item(kind).name_key), "current": get_amount(kind), "max": get_capacity(kind),
+	})
+
+
+## Tudo o que está guardado fica à mão, mesmo o que o modo atual não usa.
+func get_input_stacks() -> Array:
+	return _stacks_for([KIND_ORE, KIND_COAL, KIND_WOOD].filter(_is_input_kind))
+
+
+func get_output_stacks() -> Array:
+	return _stacks_for([KIND_ORE, KIND_COAL, KIND_WOOD, KIND_INGOTS].filter(
+			func(kind: String) -> bool: return not _is_input_kind(kind)))
+
+
+func get_bars() -> Array:
+	return [["", progress, get_batch_seconds()]]
+
+
+func get_state_text() -> String:
+	var missing := get_missing_item()
+	if is_output_full():
+		return tr("FORGE_FULL")
+	if missing != null:
+		return tr("FORGE_NEEDS").format({"item": tr(missing.name_key)})
+	return tr("FORGE_WORKING").format({"seconds": "%.0f" % ceilf(get_batch_seconds() - progress)})
+
+
+func apply_move(player: Player, item: ItemData, amount: int, into: bool) -> String:
+	var kind := ""
+	for each: String in [KIND_ORE, KIND_WOOD, KIND_COAL, KIND_INGOTS]:
+		if get_item(each) == item:
+			kind = each
+	if kind.is_empty() or (into and kind == KIND_INGOTS):
+		print("[forge] pedido descartado: tipo ou sentido inválido")
+		return ""
+	if into:
 		var count := mini(mini(amount, player.inventory.get_amount(item)), get_capacity(kind) - get_amount(kind))
 		if count <= 0:
-			if player.inventory.get_amount(item) > 0:
-				_reply(sender, "NOTICE_FORGE_FULL")
-			return
+			return "NOTICE_FORGE_FULL" if player.inventory.get_amount(item) > 0 else ""
 		var cost: Dictionary[ItemData, int] = {item: count}
 		if player.inventory.spend(cost):
 			_add(kind, count)
 	else:
 		var count := mini(amount, get_amount(kind))
-		if count <= 0:
-			return
-		# Inventário cheio: só sai o que cabe.
-		_add(kind, -player.inventory.add_item(item, count))
+		if count > 0:
+			# Inventário cheio: só sai o que cabe.
+			_add(kind, -player.inventory.add_item(item, count))
 	_refresh()
+	return ""
+
+
+func _input_kinds() -> Array[String]:
+	var kinds: Array[String] = []
+	kinds.assign([KIND_ORE, KIND_COAL] if mode == Mode.SMELT else [KIND_WOOD])
+	return kinds
+
+
+## Fora a saída do modo (e os lingotes), o resto é entrada.
+func _is_input_kind(kind: String) -> bool:
+	return kind != KIND_INGOTS and kind != _output_kind()
+
+
+func _output_kind() -> String:
+	return KIND_INGOTS if mode == Mode.SMELT else KIND_COAL
+
+
+func _stacks_for(kinds: Array) -> Array:
+	var stacks: Array = []
+	for kind: String in kinds:
+		if get_amount(kind) > 0:
+			stacks.append([get_item(kind), get_amount(kind)])
+	return stacks
 
 
 ## Pedido para trocar de modo. Zera o progresso do lote; nada de material se perde.
@@ -230,11 +262,10 @@ func request_move(kind: String, amount: int, into_forge: bool) -> void:
 func request_mode(wanted: int) -> void:
 	if not multiplayer.is_server():
 		return
-	var sender := _get_sender()
-	if _check_user(sender) == null:
+	if _get_user() == null:
 		return
 	if wanted < 0 or wanted >= Mode.size():
-		print("[forge] pedido descartado de %d: modo desconhecido (%d)" % [sender, wanted])
+		print("[forge] pedido descartado: modo desconhecido (%d)" % wanted)
 		return
 	set_mode(wanted as Mode)
 
@@ -272,35 +303,6 @@ func _add(kind: String, count: int) -> void:
 			coal += count
 		KIND_INGOTS:
 			ingots += count
-
-
-func _check_user(sender: int) -> Player:
-	for player: Player in get_tree().get_nodes_in_group(Player.PLAYERS_GROUP):
-		if player.get_multiplayer_authority() != sender:
-			continue
-		if not player.health.is_dead() and player.is_near(self):
-			return player
-		break
-	_reply(sender, "NOTICE_FORGE_NOT_NOW")
-	return null
-
-
-func _get_sender() -> int:
-	var sender := multiplayer.get_remote_sender_id()
-	return multiplayer.get_unique_id() if sender == 0 else sender
-
-
-func _reply(peer_id: int, text_key: String) -> void:
-	if peer_id == multiplayer.get_unique_id():
-		notice.emit(text_key)
-	elif peer_id in multiplayer.get_peers():
-		_receive_notice.rpc_id(peer_id, text_key)
-
-
-@rpc("authority", "call_remote", "reliable")
-func _receive_notice(text_key: String) -> void:
-	if multiplayer.get_remote_sender_id() == 1 and text_key.begins_with("NOTICE_FORGE_"):
-		notice.emit(text_key)
 
 
 ## O que está guardado, como {id: quantidade}, para cair no chão se a forja quebrar.

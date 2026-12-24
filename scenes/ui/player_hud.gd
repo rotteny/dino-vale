@@ -9,11 +9,9 @@ const PAUSE_SCENE: PackedScene = preload("res://scenes/ui/pause_menu.tscn")
 const DEATH_SCENE: PackedScene = preload("res://scenes/ui/death_screen.tscn")
 const RESET_CONFIRM_SCENE: PackedScene = preload("res://scenes/ui/reset_confirm_panel.tscn")
 const DINO_SCREEN_SCENE: PackedScene = preload("res://scenes/ui/dino_screen.tscn")
-const SAWMILL_PANEL_SCENE: PackedScene = preload("res://scenes/ui/sawmill_panel.tscn")
-const FORGE_PANEL_SCENE: PackedScene = preload("res://scenes/ui/forge_panel.tscn")
-const FRIDGE_PANEL_SCENE: PackedScene = preload("res://scenes/ui/fridge_panel.tscn")
-const FEEDER_PANEL_SCENE: PackedScene = preload("res://scenes/ui/feeder_panel.tscn")
-const CAMPFIRE_PANEL_SCENE: PackedScene = preload("res://scenes/ui/campfire_panel.tscn")
+
+const STORAGE_PANEL_SCENE: PackedScene = preload("res://scenes/ui/storage_panel.tscn")
+
 ## Altura de uma linha do texto de interação, em pixels.
 const PROMPT_LINE_HEIGHT: float = 34.0
 ## Linhas de detalhe (todas depois da primeira) saem pequenas e apagadas.
@@ -60,6 +58,8 @@ var _log_bound_msec: int = 0
 ## Pedido de criação em andamento: até lá o log não conta o resultado nem os ingredientes.
 var _craft_until_msec: int = 0
 var _craft_item: ItemData
+var _bench_panel: BenchPanel
+var _seed_panel: SeedPanel
 ## Logo depois de ligar ao jogador o inventário chega de uma vez (save, rede): não é ganho.
 var log_grace_msec: int = 1500
 ## Dica e barra de desmontar peças da grade (criadas em _bind_dismantler).
@@ -201,11 +201,8 @@ func bind_player(player: Player) -> void:
 	player.hotbar.use_failed.connect(_show_notice)
 	player.melee_attack.gathered.connect(_on_gathered)
 	_bind_dino_screen(player)
-	_bind_sawmill_panel(player)
-	_bind_forge_panel(player)
-	_bind_storage_panel(FRIDGE_PANEL_SCENE, player)
-	_bind_storage_panel(FEEDER_PANEL_SCENE, player)
-	_bind_campfire_panel(player)
+	_bind_machine_panels(player)
+	_bind_storage_panel(player)
 	_bind_reset_confirm(player)
 	_taming_panel.bind_inventory(player.inventory)
 
@@ -400,7 +397,7 @@ func _bind_activity_log(player: Player) -> void:
 	player.activity.connect(_on_activity)
 	player.alerted.connect(_on_alerted)
 	player.dino_leveled_up.connect(_on_dino_leveled_up)
-	player.station_opened.connect(_inventory_panel.open_for_station)
+	player.station_opened.connect(func(station_id: StringName) -> void: _bench_panel.open_for_station(station_id))
 
 
 func _log_warning(text_key: String) -> void:
@@ -697,37 +694,30 @@ func _on_local_ui_requested(target: Interactable) -> void:
 	if target is DinoInteraction:
 		_dino_screen.open_for((target as DinoInteraction).dino)
 	elif target is GardenBed:
-		var notice := GardenSeedMenu.plant_or_ask(self, _player, target as GardenBed)
+		var notice := _seed_panel.plant_or_ask(target as GardenBed)
 		if not notice.is_empty():
 			_show_notice(notice)
 
 
-## Painel da serraria: abre com [E] na máquina (ela chama o painel pelo grupo). Esconde
-## a mira e o texto de interação com o painel aberto.
-func _bind_sawmill_panel(player: Player) -> void:
-	var sawmill_panel := SAWMILL_PANEL_SCENE.instantiate() as SawmillPanel
-	add_child(sawmill_panel)
-	sawmill_panel.bind_player(player)
-	sawmill_panel.notice.connect(_show_notice)
-	sawmill_panel.visibility_changed.connect(func() -> void:
-		_crosshair.visible = not sawmill_panel.visible
-		_set_prompt_visible(not sawmill_panel.visible))
+## Telas abertas pelo [E], no molde da tela de dois lados: máquinas, bancadas e canteiro.
+func _bind_machine_panels(player: Player) -> void:
+	var machine_panel := MachinePanel.new()
+	_bench_panel = BenchPanel.new()
+	_seed_panel = SeedPanel.new()
+	for panel: ScreenPanel in [machine_panel, _bench_panel, _seed_panel]:
+		add_child(panel)
+		panel.bind_player(player)
+		panel.notice.connect(_show_notice)
+		panel.visibility_changed.connect(func() -> void:
+			_crosshair.visible = not panel.visible
+			_set_prompt_visible(not panel.visible))
+	_bench_panel.bind_first_steps(_first_steps_hint)
+	_bench_panel.install_requested.connect(player.builder.start_placement)
 
 
-## Painel da forja: mesmo molde do da serraria.
-func _bind_forge_panel(player: Player) -> void:
-	var forge_panel := FORGE_PANEL_SCENE.instantiate() as ForgePanel
-	add_child(forge_panel)
-	forge_panel.bind_player(player)
-	forge_panel.notice.connect(_show_notice)
-	forge_panel.visibility_changed.connect(func() -> void:
-		_crosshair.visible = not forge_panel.visible
-		_set_prompt_visible(not forge_panel.visible))
-
-
-## Painel da geladeira: mesmo molde do da forja.
-func _bind_storage_panel(scene: PackedScene, player: Player) -> void:
-	var panel := scene.instantiate() as StoragePanel
+## Painel das caixas (geladeira, comedouro, baú e armário): um só, no molde do da forja.
+func _bind_storage_panel(player: Player) -> void:
+	var panel := STORAGE_PANEL_SCENE.instantiate() as StoragePanel
 	add_child(panel)
 	panel.bind_player(player)
 	panel.notice.connect(_show_notice)
@@ -834,16 +824,6 @@ func _on_reset_result(notice_key: String) -> void:
 
 ## Painel da fogueira: abre com [E] nela (ela chama o painel pelo grupo). Esconde a mira e o
 ## texto de interação com o painel aberto.
-func _bind_campfire_panel(player: Player) -> void:
-	var campfire_panel := CAMPFIRE_PANEL_SCENE.instantiate() as CampfirePanel
-	add_child(campfire_panel)
-	campfire_panel.bind_player(player)
-	campfire_panel.notice.connect(_show_notice)
-	campfire_panel.visibility_changed.connect(func() -> void:
-		_crosshair.visible = not campfire_panel.visible
-		_set_prompt_visible(not campfire_panel.visible))
-
-
 ## Perecível do inventário apodreceu: "2 Carne crua apodreceram" no registro de atividades.
 func _on_item_spoiled(item: ItemData, amount: int) -> void:
 	var key := "LOG_EGG_SPOILED" if item.is_egg() else "LOG_ROTTED"

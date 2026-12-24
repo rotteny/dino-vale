@@ -925,3 +925,32 @@ Duas decisões do autor, que mudam pontos dos blocos 189 e 192.
 - **Atropelamento do jogador a pé:** dino **selvagem**, a 90% da corrida ou mais, com 2,8 vezes a altura do jogador; 4% da Vida máxima, no máximo 1 vez por segundo. Proteção ao nascer, roupa e escudo valem; número vermelho. Domado e montado não atropelam; jogador na sela não é atropelado; parede no meio impede o dano.
 - **Altura do jogador = 1,75 m** (o boneco em pé mede de 1,78 a 1,84 m no topo da malha). Com a cápsula de colisão (1,8 m) o limiar seria 5,04 m e nem o Rex nem o Bronto (5,0 m) atropelariam. Hoje só Rex e Bronto adultos atropelam.
 - **Passa por cima, não empurra:** o corpo do jogador é movido no computador dele, então um empurrão do host chegaria atrasado e brigaria com a posição enviada pelo cliente. O host replica `Dino.net_overrunning` (selvagem grande em disparada) e cada computador desliga a colisão entre o dino e o jogador que está por baixo, até os corpos se separarem (`DinoOverrun.tick_players`). O dano é só do host. Parado ou andando, o corpo do dino continua sólido. Sem a passagem no cliente, o teste de co-op mediu o jogador arrastado 18 m.
+## 2026-12-24 — Bloco 195, tela de dois lados (parte 1)
+
+Regra do autor: todo inventário é uma grade, o jogador à esquerda e o alvo (dino, bancada, baú, armário) à direita; a pilha se arrasta inteira ou dividida.
+
+- **Um componente:** `TransferView` (duas `ItemGrid`, detalhe, peso do jogador). A bolsa do dino (`DinoBagPanel`) e o `StoragePanel` usam o mesmo. Geladeira e comedouro perderam os painéis próprios: um `StoragePanel` atende todas as `StorageBox`.
+- **Gestos:** arrastar move a pilha; **Shift**+arrastar, a metade (para cima); **Ctrl**+arrastar ou **botão direito** abre a escolha da quantidade (barra, na própria tela). Duplo clique ou Y movem a pilha; X do controle move 1; botões "1", "metade", "tudo" e "Quantidade…" com foco. O modificador vale na hora de soltar. O botão direito deixou de mover 1 direto.
+- **O que aparece à esquerda:** só o que o alvo aceita (como antes).
+- **Rede:** o host move. Agora ele também exige o alvo aberto (a bolsa e a caixa guardam quem abriu), além de dono/distância, quantidade e espaço.
+- **Baú e armário (`StorageChest`), números provisórios para a `SHIRO`:** baú 16 lugares de 50, armário 32 de 50; qualquer item menos ovo; comida estraga como na mochila; baú 5 kg, 150 de vida, receita 10 madeira + 4 fibra na bancada rústica; armário 10 kg, 200 de vida, 10 tábuas + 6 madeira + 4 fibra na bancada de carpinteiro; os dois exigem piso. O estragado que passar dos lugares não se perde ao carregar o save.
+- **Ids:** `kit_storage_chest` (`chest_iron` já é o peitoral).
+
+**Fica para o próximo bloco:** fogueira, forja, serraria, composteira, galinheiro, panela, pilão e bancadas. Proposta de layout:
+
+- **Máquinas (fogueira, forja, serraria, composteira, galinheiro):** o `TransferView` com o alvo em duas grades empilhadas, "Entrada" e "Saída" (a saída só devolve), e acima delas o que é próprio da máquina (barra de progresso, modo, fogo). Os `request_move` que elas já têm servem para dividir.
+- **Panela e pilão:** hoje gastam direto da mochila e só guardam o lote pronto. Ganham grade própria (entrada e saída), para o material ficar na máquina e o lote não depender de o jogador ter tudo na hora; a lista de receitas fica abaixo do detalhe.
+- **Bancadas de criação (rústica, carpinteiro, ferreiro):** continuam criando direto da mochila, sem grade própria: não guardam nada, e uma grade obrigaria a transferir material antes de cada criação. A tela mostra a mochila à esquerda e a lista de receitas da bancada à direita.
+- **Canteiro e poço:** não são inventário; ficam como estão.
+
+## 2026-12-24 — Bloco 199, máquinas, bancadas e canteiro na tela de dois lados (parte 2)
+
+Regra do autor: todas as bancadas funcionam abrindo o inventário; a grade do jogador à esquerda e o alvo à direita, com a pilha inteira ou dividida.
+
+- **Máquinas** (fogueira, forja, serraria, composteira, galinheiro, panela, pilão): classe base `Machine` (alvo aberto, distância, faixa da quantidade, avisos) e uma tela só, `MachinePanel`. À direita: entrada, barras/estado/modo e saída (a saída só devolve). O galinheiro só tem saída. Os painéis antigos da fogueira, forja e serraria saíram.
+- **Panela e pilão** (`RecipeMachine`): grade própria de entrada (40 unidades, número provisório para a `SHIRO`) e escolha da receita embaixo do detalhe; o pilão tem 1 lote ou o máximo. Ao começar, o custo sai primeiro da entrada e o que faltar vem da mochila de quem pediu (mantém o "cozinhar com o que carrego"). Água do ensopado: cantil de quem pediu. O que fica na entrada estraga como na mochila, para a panela não virar geladeira. Quebrar a máquina devolve a entrada e o lote pronto. Só a escolha de receita do bloco 194g entrou; salada, caldo e poção ficam para depois.
+- **Bancadas** (rústica, carpinteiro, ferreiro): `BenchPanel`, a mochila à esquerda e as receitas da bancada à direita, criando da mochila como no Tab. **Sem grade própria de propósito:** a bancada não guarda nada, e uma grade obrigaria a transferir material antes de cada criação. O [E] deixou de abrir o menu do Tab; o Tab perto da bancada continua criando e tendo equipar, usar, largar e barra.
+- **Canteiro:** vazio, [E] abre a tela com as sementes à esquerda e a cova à direita, com os botões de replantio e adubação. Com semente selecionada na barra rápida, [E] planta direto (atalho mantido, sem tela). Plantado, [E] continua regando ou colhendo em cruz.
+- **Mudanças no [E]:** panela e pilão não cozinham nem entregam mais direto (tela: receita e "Pegar tudo"); composteira não recolhe nem deposita direto (botões "Pegar tudo" e "Depositar tudo"); galinheiro não recolhe direto ("Pegar tudo"); ter só um tipo de semente não planta mais direto (selecione-a na barra ou leve-a para a cova). Todas as máquinas com saída ganharam "Pegar tudo".
+- **Rede:** o host move e exige a máquina aberta por quem pede, além de distância, quantidade e encaixe. O plantio (`request_plant`) não exige tela aberta, por causa do atalho da barra; o host confere distância, semente e cova vazia.
+- **Saves:** sem mudança de formato; panela e pilão ganham `input`/`input_old`, ausentes nos saves antigos (entrada vazia).

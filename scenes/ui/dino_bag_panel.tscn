@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scenes/ui/dino_bag_panel.gd" id="1"]
 [ext_resource type="Theme" path="res://assets/ui/rpg_theme.tres" id="2"]
-[ext_resource type="Script" path="res://scenes/ui/item_grid.gd" id="3"]
 
 [node name="DinoBagPanel" type="PanelContainer"]
 visible = false
@@ -37,42 +36,6 @@ theme_override_font_sizes/font_size = 26
 text = "BAG_TITLE"
 
 [node name="TitleSeparator" type="HSeparator" parent="Rows"]
-
-[node name="Columns" type="HBoxContainer" parent="Rows"]
-size_flags_vertical = 3
-mouse_filter = 2
-theme_override_constants/separation = 14
-
-[node name="YouColumn" type="VBoxContainer" parent="Rows/Columns"]
-custom_minimum_size = Vector2(350, 0)
-size_flags_horizontal = 3
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="YouTitle" type="Label" parent="Rows/Columns/YouColumn"]
-theme_override_font_sizes/font_size = 20
-text = "BAG_YOU_TITLE"
-
-[node name="YouGrid" type="ScrollContainer" parent="Rows/Columns/YouColumn"]
-unique_name_in_owner = true
-script = ExtResource("3")
-
-[node name="Separator" type="VSeparator" parent="Rows/Columns"]
-
-[node name="BagColumn" type="VBoxContainer" parent="Rows/Columns"]
-custom_minimum_size = Vector2(350, 0)
-size_flags_horizontal = 3
-mouse_filter = 2
-theme_override_constants/separation = 6
-
-[node name="BagTitle" type="Label" parent="Rows/Columns/BagColumn"]
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 20
-text = "BAG_BAG_TITLE"
-
-[node name="BagGrid" type="ScrollContainer" parent="Rows/Columns/BagColumn"]
-unique_name_in_owner = true
-script = ExtResource("3")
 
 [node name="WeightBar" type="ProgressBar" parent="Rows"]
 unique_name_in_owner = true
