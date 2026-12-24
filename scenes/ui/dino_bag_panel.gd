@@ -229,9 +229,9 @@ func _refresh() -> void:
 		return
 	var bag := _dino.bag
 	var capacity := bag.get_capacity()
-	_view.set_content(
-		_list(_player.inventory.get_items(), false), _list(bag.get_items(), true), tr("BAG_BAG_TITLE")
-	)
+	var mine := _player.inventory.get_grid_stacks(bag.is_allowed).filter(
+			func(entry: Variant) -> bool: return entry != null)
+	_view.set_content(mine, _list(bag.get_items()), tr("BAG_BAG_TITLE"))
 	_weight_bar.max_value = maxf(capacity, 0.1)
 	_weight_bar.value = bag.get_weight()
 	_weight_label.text = tr("INVENTORY_WEIGHT").format(
@@ -239,14 +239,13 @@ func _refresh() -> void:
 	)
 
 
-## Os itens que a bolsa aceita e que existem naquele lado, na ordem da lista de carga da espécie.
-func _list(amounts: Dictionary[ItemData, int], is_bag: bool) -> Array:
+## Os totais da bolsa, na ordem da lista de carga da espécie. O que apodreceu nela não está na
+## lista, mas precisa poder sair.
+func _list(amounts: Dictionary[ItemData, int]) -> Array:
 	var listed: Array = _dino.species.get_carry_items().duplicate()
-	# O que apodreceu na bolsa não está na lista de carga, mas precisa poder sair.
-	if is_bag:
-		for item: ItemData in amounts:
-			if not listed.has(item):
-				listed.append(item)
+	for item: ItemData in amounts:
+		if not listed.has(item):
+			listed.append(item)
 	var shown: Array = []
 	for item: ItemData in listed:
 		var amount: int = amounts.get(item, 0)
@@ -255,6 +254,6 @@ func _list(amounts: Dictionary[ItemData, int], is_bag: bool) -> Array:
 	return shown
 
 
-func _on_move_requested(item: ItemData, amount: int, from_bag: bool) -> void:
+func _on_move_requested(item: ItemData, amount: int, from_bag: bool, _slot: int) -> void:
 	if _dino != null and _dino.bag != null:
 		_dino.bag.request_move.rpc_id(1, String(item.id), amount, not from_bag)

@@ -19,3 +19,4 @@ name_key = "ITEM_EGG_DEINONYCHUS"
 weight = 2.0
 world_mesh = SubResource("Mesh")
 egg_species = &"deinonychus"
+max_stack = 1

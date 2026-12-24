@@ -19,3 +19,4 @@ world_mesh = SubResource("BoxMesh_kit")
 placed_scene = ExtResource("2_kit")
 grid_piece = &"stairs"
 grid_tier = 1
+max_stack = 50

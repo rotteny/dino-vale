@@ -18,6 +18,8 @@ const SLOT_SIZE: Vector2 = Vector2(64, 64)
 ## O que o slot guarda agora (null se vazio) e quantas unidades.
 var item: ItemData
 var amount: int = 0
+## O lugar que este quadrado mostra no dono das pilhas (-1: lista sem lugar).
+var stack_index: int = -1
 ## Y do controle pede a ação principal de qualquer item (a carga do dino), não só de kit e roupa.
 var always_activates: bool = false
 

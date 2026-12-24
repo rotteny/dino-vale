@@ -36,7 +36,7 @@ func _init() -> void:
 
 
 ## Grupo de seleção (duas grades podem dividir o mesmo) e o que aceitar ao soltar um arrasto
-## sobre um slot: `can_drop(data) -> bool` e `drop(data)`.
+## sobre um slot: `can_drop(data) -> bool` e `drop(data, slot)`.
 func setup(group: ButtonGroup, can_drop: Callable, drop: Callable) -> void:
 	_group = group
 	_can_drop = can_drop
@@ -58,14 +58,20 @@ func set_items(amounts: Dictionary[ItemData, int]) -> void:
 	set_stacks(stacks)
 
 
-## Mostra as pilhas [item, quantidade] na ordem (o mesmo item pode ocupar mais de um slot), com
-## pelo menos `min_slots` slots, para um baú mostrar todos os lugares que tem.
+## Mostra as pilhas na ordem (o mesmo item pode ocupar mais de um slot), com pelo menos
+## `min_slots` slots, para um baú mostrar todos os lugares que tem. Cada entrada é
+## [item, quantidade] ou [item, quantidade, lugar, ...]; null é um lugar vazio.
 func set_stacks(stacks: Array, min_slots: int = 0) -> void:
 	var used := maxi(stacks.size(), min_slots)
 	_resize(maxi(_rows, ceili(used / float(COLUMNS))) * COLUMNS)
 	for i in _slots.size():
-		if i < stacks.size():
-			_slots[i].set_content(stacks[i][0], stacks[i][1])
+		var entry: Variant = stacks[i] if i < stacks.size() else null
+		# Sem lugar informado, o quadrado é o próprio lugar.
+		_slots[i].stack_index = i
+		if entry is Array:
+			_slots[i].set_content(entry[0], entry[1])
+			if (entry as Array).size() > 2:
+				_slots[i].stack_index = entry[2]
 		else:
 			_slots[i].set_content(null, 0)
 
@@ -94,7 +100,7 @@ func _resize(count: int) -> void:
 		slot.set_drag_forwarding(
 			Callable(),
 			func(_at: Vector2, data: Variant) -> bool: return _can_drop.call(data),
-			func(_at: Vector2, data: Variant) -> void: _drop.call(data)
+			func(_at: Vector2, data: Variant) -> void: _drop.call(data, slot)
 		)
 		_grid.add_child(slot)
 		_slots.append(slot)

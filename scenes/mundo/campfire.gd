@@ -10,7 +10,8 @@ extends Machine
 ## Só quem hospeda altera o estado (relógio, fila, saída); os outros recebem pela rede. Os
 ## dicionários são trocados por novos a cada mudança, para o StateSync perceber. O pedido do cliente
 ## é conferido de novo (veja Machine): quem pede, distância, tipo, quantidade e espaço.
-## A carne que fica dentro continua estragando (grupo `spoilers`, veja SpoilRules).
+## A carne que fica dentro continua estragando, 1 unidade por vez (SpoilRules); o podre vai para a
+## saída e, sem lugar, some.
 
 ## Combustíveis aceitos.
 @export var fuels: Array[FuelEntry] = []
@@ -36,9 +37,9 @@ var _seconds_left: float = 0.0
 ## Comida crua esperando para assar (em ordem de chegada do tipo) e saída, como {id: quantidade}. Só o host altera.
 var queue: Dictionary = {}
 var output: Dictionary = {}
-## Quantas de cada são velhas (só no host; veja SpoilRules).
-var queue_old: Dictionary = {}
-var output_old: Dictionary = {}
+## Segundos até cada pilha perder 1 unidade, {id: segundos} (só no host; veja SpoilRules).
+var queue_left: Dictionary = {}
+var output_left: Dictionary = {}
 ## Segundos de fogo já gastos na unidade que está assando.
 var cook_progress: float = 0.0
 ## Madeiras postas que ainda não viraram carvão (o carvão sai quando há lugar na saída).
@@ -53,7 +54,6 @@ var _shown_second: int = -1
 
 func _ready() -> void:
 	super()
-	add_to_group(SpoilClock.GROUP)
 	$StateSync.delta_synchronized.connect(_on_synchronized)
 	if is_multiplayer_authority():
 		_set_seconds_left(initial_seconds)
@@ -70,6 +70,7 @@ func _physics_process(delta: float) -> void:
 func tick(delta: float) -> void:
 	if not is_multiplayer_authority() or delta <= 0.0 or not is_finite(delta):
 		return
+	tick_spoil(delta)
 	_make_charcoal()
 	if not is_lit():
 		return
@@ -197,8 +198,8 @@ func apply_move(player: Player, item: ItemData, amount: int, into: bool) -> Stri
 		return ""
 	var id := String(item.id)
 	if queue.has(id):
-		return _take_from(player, queue, queue_old, id, amount, true)
-	return _take_from(player, output, output_old, id, amount, false)
+		return _take_from(player, queue, queue_left, id, amount, true)
+	return _take_from(player, output, output_left, id, amount, false)
 
 
 func _find_fuel(item: ItemData) -> FuelEntry:
@@ -240,49 +241,36 @@ func _put_food(player: Player, raw: ItemData, amount: int) -> String:
 	var count := mini(mini(amount, have), queue_capacity - get_queue_total())
 	if count <= 0:
 		return "NOTICE_CAMPFIRE_QUEUE_FULL"
-	var old_part := mini(player.inventory.get_old_amount(raw), count)
-	var cost: Dictionary[ItemData, int] = {raw: count}
-	if not player.inventory.spend(cost):
+	var portions := player.inventory.take_portions(raw, count)
+	if portions.is_empty():
 		return "NOTICE_MISSING_ITEMS"
 	var new_queue := queue.duplicate()
-	var new_old := queue_old.duplicate()
 	var id := String(raw.id)
-	SpoilRules.add_fresh(new_queue, id, count)
-	if old_part > 0:
-		new_old[id] = SpoilRules.old_of(new_queue, new_old, id) + old_part
+	for portion: Array in portions:
+		SpoilRules.put_count(new_queue, queue_left, id, portion[0], portion[1])
 	queue = new_queue
-	queue_old = new_old
 	_changed()
 	# Sem fogo, a comida entra e espera.
 	return "" if is_lit() else "NOTICE_CAMPFIRE_NEEDS_FIRE"
 
 
 ## Tira `amount` de `source` (fila ou saída) para a mochila; o que não couber fica.
-func _take_from(player: Player, source: Dictionary, source_old: Dictionary, id: String, amount: int, is_queue: bool) -> String:
+func _take_from(player: Player, source: Dictionary, source_left: Dictionary, id: String, amount: int, is_queue: bool) -> String:
 	var item := Catalog.find_item(StringName(id))
 	var count := mini(amount, int(source.get(id, 0)))
 	if item == null or count <= 0:
 		return ""
-	var old_part := mini(SpoilRules.old_of(source, source_old, id), count)
-	var accepted := player.inventory.add_item_split(item, count, old_part)
+	var accepted := player.inventory.add_item(item, count, float(source_left.get(id, -1.0)))
 	if accepted <= 0:
 		return ""
 	var new_source := source.duplicate()
-	var new_old := source_old.duplicate()
-	SpoilRules.take(new_source, new_old, id, accepted)
-	_store(is_queue, new_source, new_old)
+	SpoilRules.take_count(new_source, source_left, id, accepted)
+	if is_queue:
+		queue = new_source
+	else:
+		output = new_source
 	_changed()
 	return ""
-
-
-## Troca a fila (ou a saída) pelo dicionário novo, para a rede perceber.
-func _store(is_queue: bool, new_dict: Dictionary, new_old: Dictionary) -> void:
-	if is_queue:
-		queue = new_dict
-		queue_old = new_old
-	else:
-		output = new_dict
-		output_old = new_old
 
 
 ## Assa com `seconds` de fogo: uma unidade a cada `cook_seconds`, em fila, com a saída livre.
@@ -310,16 +298,15 @@ func _cook(seconds: float) -> void:
 		_changed()
 
 
-## O primeiro tipo da fila (a velha primeiro) sai assado e fresco: assar renova a comida.
+## O primeiro tipo da fila sai assado e fresco: assar renova a comida.
 func _finish_one() -> void:
 	var new_queue := queue.duplicate()
-	var new_old := queue_old.duplicate()
 	var raw_id: String = new_queue.keys()[0]
-	SpoilRules.take(new_queue, new_old, raw_id, 1)
+	SpoilRules.take_count(new_queue, queue_left, raw_id, 1)
 	queue = new_queue
-	queue_old = new_old
+	var cooked := get_cooked(Catalog.find_item(StringName(raw_id)))
 	var new_output := output.duplicate()
-	SpoilRules.add_fresh(new_output, String(get_cooked(Catalog.find_item(StringName(raw_id))).id), 1)
+	SpoilRules.put_count(new_output, output_left, String(cooked.id), 1, SpoilRules.full_left(cooked))
 	output = new_output
 
 
@@ -330,32 +317,30 @@ func _make_charcoal() -> void:
 	var new_output := output.duplicate()
 	while charcoal_acc >= wood_per_charcoal and _total_of(new_output) < output_capacity:
 		charcoal_acc -= wood_per_charcoal
-		SpoilRules.add_fresh(new_output, String(charcoal_item.id), 1)
+		SpoilRules.put_count(new_output, output_left, String(charcoal_item.id), 1, -1.0)
 	output = new_output
 	_changed()
 
 
-## Virada de época (SpoilClock): a carne velha apodrece. A podre da fila vai para a saída, de
-## onde se pega para o narcótico.
-func on_epoch_turned(item: ItemData) -> void:
-	if not multiplayer.is_server() or not item.is_perishable():
-		return
-	var id := String(item.id)
-	var rotten_id := String(item.spoils_into.id)
+## Só no host: a comida de dentro estraga. O podre (da fila e da saída) vai para a saída, de onde
+## se pega para o narcótico; sem lugar, some. Público para os testes.
+func tick_spoil(delta: float) -> void:
 	var new_queue := queue.duplicate()
-	var new_queue_old := queue_old.duplicate()
 	var new_output := output.duplicate()
-	var new_output_old := output_old.duplicate()
-	SpoilRules.turn(new_queue, new_queue_old, id, rotten_id)
-	var from_queue := int(new_queue.get(rotten_id, 0))
-	if from_queue > 0:
-		new_queue.erase(rotten_id)
-		SpoilRules.add_fresh(new_output, rotten_id, from_queue)
-	SpoilRules.turn(new_output, new_output_old, id, rotten_id)
+	# A saída primeiro: o que apodrece na fila chega agora e não envelhece no mesmo passo.
+	var rotted_output := SpoilRules.tick_counts(new_output, output_left, delta)
+	var rotted := SpoilRules.tick_counts(new_queue, queue_left, delta)
+	for item: ItemData in rotted_output:
+		rotted[item] = int(rotted.get(item, 0)) + rotted_output[item]
+	if rotted.is_empty():
+		return
+	for item: ItemData in rotted:
+		var into := item.spoils_into
+		if into != null:
+			var count := mini(rotted[item], output_capacity - _total_of(new_output))
+			SpoilRules.put_count(new_output, output_left, String(into.id), count, SpoilRules.full_left(into))
 	queue = new_queue
-	queue_old = new_queue_old
 	output = new_output
-	output_old = new_output_old
 	_changed()
 
 
@@ -367,19 +352,20 @@ func get_drop_contents() -> Dictionary:
 	return drops
 
 
-## Quantas das unidades de get_drop_contents já são velhas.
-func get_drop_old() -> Dictionary:
-	var drops := queue_old.duplicate()
-	for id: String in output_old:
-		drops[id] = int(drops.get(id, 0)) + int(output_old[id])
-	return drops
+## As pilhas de get_drop_contents, com o tempo de estrago de cada.
+func get_drop_stacks() -> Array:
+	var stacks: Array = []
+	for side: Array in [[queue, queue_left], [output, output_left]]:
+		for id: String in side[0]:
+			stacks.append({"id": id, "n": side[0][id], "left": (side[1] as Dictionary).get(id, -1.0)})
+	return stacks
 
 
 func get_save_data() -> Dictionary:
 	return {
 		"seconds_left": _seconds_left,
-		"queue": queue, "queue_old": queue_old,
-		"output": output, "output_old": output_old,
+		"queue": queue, "queue_left": queue_left,
+		"output": output, "output_left": output_left,
 		"cook_progress": cook_progress, "charcoal_acc": charcoal_acc,
 	}
 
@@ -394,12 +380,12 @@ func load_save_data(data: Dictionary) -> void:
 		made.append(get_cooked(raw))
 	# Cru e assado que estragaram na fogueira (carne podre, comida estragada) ficam na saída.
 	for item: ItemData in raws + made.slice(1):
-		if item.is_perishable() and not made.has(item.spoils_into):
+		if item.is_perishable() and item.spoils_into != null and not made.has(item.spoils_into):
 			made.append(item.spoils_into)
 	queue = _read_counts(data.get("queue"), queue_capacity, raws)
-	queue_old = SpoilRules.sanitize(queue, _read_counts(data.get("queue_old"), queue_capacity, raws))
+	queue_left = SpoilRules.read_lefts(queue, data.get("queue_left"), data.get("queue_old"))
 	output = _read_counts(data.get("output"), output_capacity + 12, made)
-	output_old = SpoilRules.sanitize(output, _read_counts(data.get("output_old"), output_capacity + 12, made))
+	output_left = SpoilRules.read_lefts(output, data.get("output_left"), data.get("output_old"))
 	cook_progress = clampf(_read_float(data.get("cook_progress")), 0.0, cook_seconds)
 	charcoal_acc = clampi(DinoGenes.to_int(data.get("charcoal_acc"), 0), 0, 1000)
 	_shown_second = -1

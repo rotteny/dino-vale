@@ -1,6 +1,6 @@
 # Spec: pilhas por item (SHIRO, 2026-12-24, bloco 201)
 
-Base lida no código do bloco 195: `scenes/player/inventory.gd`, `scenes/dinos/dino_bag.gd`, `scripts/storage_box.gd`, `storage_chest.gd`, `fridge.gd`, `feeder.gd`, `spoil_rules.gd`, `spoil_store.gd`, `spoil_clock.gd`. **Nada implementado.**
+Base lida no código do bloco 195: `scenes/player/inventory.gd`, `scenes/dinos/dino_bag.gd`, `scripts/storage_box.gd`, `storage_chest.gd`, `fridge.gd`, `feeder.gd`, `spoil_rules.gd`, `spoil_store.gd`, `spoil_clock.gd`. **Implementado no bloco 211**, menos os lugares da bolsa do dino (esperam a sela de carga). Onde o texto diverge das respostas do autor (seção 4), vale `docs/decisoes.md`.
 
 ## 0. Regras do autor e estado atual
 

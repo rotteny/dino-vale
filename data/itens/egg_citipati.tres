@@ -19,3 +19,4 @@ name_key = "ITEM_EGG_CITIPATI"
 weight = 3.0
 world_mesh = SubResource("Mesh")
 egg_species = &"citipati"
+max_stack = 1

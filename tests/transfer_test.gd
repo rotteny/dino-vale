@@ -162,7 +162,7 @@ func _drag(from: InventorySlot, to: InventorySlot, modifier: Key = KEY_NONE) -> 
 func _storage_targets() -> void:
 	print("-- abre cada alvo")
 	var targets := {
-		&"kit_feeder": ["FEEDER", 0], &"kit_fridge": ["FRIDGE", 0],
+		&"kit_feeder": ["FEEDER", 8], &"kit_fridge": ["FRIDGE", 12],
 		&"kit_storage_chest": ["CHEST", 16], &"kit_wardrobe": ["WARDROBE", 32],
 	}
 	var index := 0
@@ -227,52 +227,61 @@ func _drag_and_split() -> void:
 	await _frames(3)
 	_check(_have(&"wood") == 6, "botão da metade (sobram %d)" % _have(&"wood"))
 	_check(TransferView.half_of(1) == 1 and TransferView.half_of(5) == 3, "metade arredonda para cima")
-	_player.inventory.add_item(_item(&"wood"), 94)
+	_player.inventory.add_item(_item(&"wood"), 394)
 	await _frames(2)
-	view.get_grid(false).get_slot_for(_item(&"wood")).activated.emit(_item(&"wood"))
+	# A mochila tem 2 pilhas: cada duplo clique leva uma.
+	for i in 2:
+		view.get_grid(false).get_slot_for(_item(&"wood")).activated.emit(_item(&"wood"))
+		await _frames(3)
 	await _frames(3)
 	var amounts: Array = []
 	for each in view.get_grid(true).get_slots():
 		if each.item == _item(&"wood"):
 			amounts.append(each.amount)
-	_check(amounts == [50, 50, 34], "o baú parte em pilhas de 50 %s" % [amounts])
+	_check(amounts == [200, 200, 34], "o baú parte na pilha do item %s" % [amounts])
 	await _drag(view.get_grid(true).get_slots()[0], view.get_grid(false).get_slots()[0])
-	_check(_have(&"wood") == 50 and box.get_amount(_item(&"wood")) == 84, "tirar uma pilha tira só ela")
+	_check(_have(&"wood") == 200 and box.get_amount(_item(&"wood")) == 234, "tirar uma pilha tira só ela")
+	# Arrastar dentro do baú divide e junta; a mochila não muda.
+	await _drag(view.get_grid(true).get_slots()[1], view.get_grid(true).get_slots()[5], KEY_SHIFT)
+	_check(box.get_slot_stack(5).get("amount") == 100 and box.get_used_slots() == 3,
+			"arrastar no baú divide a pilha (%d lugares)" % box.get_used_slots())
+	await _drag(view.get_grid(true).get_slots()[5], view.get_grid(true).get_slots()[1])
+	_check(box.get_slot_stack(1).get("amount") == 200 and box.get_used_slots() == 2 and _have(&"wood") == 200, "e junta de volta")
 	panel.close()
 
 
 func _refusals() -> void:
 	print("-- recusa o que não cabe")
 	var box := _chest()
-	box.stock = {}
-	box.stock_old = {}
+	# 15 machados e uma pilha de madeira quase cheia: 16 lugares.
+	box.stock = {"axe": 15, "wood": 190}
 	_clear_inventory()
-	_player.inventory.add_item(_item(&"wood"), 900)
+	_player.inventory.add_item(_item(&"wood"), 100)
 	_player.inventory.add_item(_item(&"stone"), 5)
 	_player.inventory.add_item(_item(&"fiber"), 5)
 	var panel := await _open(box)
-	box.request_move.rpc_id(1, "wood", 790, true)
-	_check(box.get_amount(_item(&"wood")) == 790 and box.count_slots(box.stock) == 16, "16 lugares cheios")
+	_check(box.get_used_slots() == 16, "16 lugares cheios")
 	box.request_move.rpc_id(1, "stone", 5, true)
 	_check(box.get_amount(_item(&"stone")) == 0 and _have(&"stone") == 5, "item novo não entra sem lugar")
 	_check(panel.get_notice_text() == tr("NOTICE_CHEST_FULL"), "aviso de cheio: %s" % panel.get_notice_text())
 	box.request_move.rpc_id(1, "wood", 100, true)
-	_check(box.get_amount(_item(&"wood")) == 800 and _have(&"wood") == 100, "só completa a pilha aberta (%d)" % box.get_amount(_item(&"wood")))
+	_check(box.get_amount(_item(&"wood")) == 200 and _have(&"wood") == 90, "só completa a pilha aberta (%d)" % box.get_amount(_item(&"wood")))
 	for bad: int in [0, -3, StorageBox.MAX_REQUEST_AMOUNT + 1]:
 		box.request_move.rpc_id(1, "wood", bad, false)
 	box.request_move.rpc_id(1, "nada", 1, false)
 	box.request_move.rpc_id(1, "egg_dodo_fertile", 1, true)
-	_check(box.get_amount(_item(&"wood")) == 800 and box.stock.size() == 1, "pedidos fora da faixa são descartados")
+	_check(box.get_amount(_item(&"wood")) == 200 and box.stock.size() == 2, "pedidos fora da faixa são descartados")
 	panel.close()
 	box.request_move.rpc_id(1, "wood", 10, false)
-	_check(box.get_amount(_item(&"wood")) == 800, "sem a caixa aberta o host recusa")
+	_check(box.get_amount(_item(&"wood")) == 200, "sem a caixa aberta o host recusa")
 	await _open(box)
 	_player.place_at(box.global_position + Vector3(0.0, 0.1, 30.0))
 	box.request_move.rpc_id(1, "wood", 10, false)
-	_check(box.get_amount(_item(&"wood")) == 800, "longe o host recusa")
+	_check(box.get_amount(_item(&"wood")) == 200, "longe o host recusa")
 	await _frames(3)
 	_check(not panel.visible, "longe a tela fecha")
 	_clear_inventory()
+	box.stock = {"wood": 800}
 	await _open(box)
 	box.request_move.rpc_id(1, "wood", 800, false)
 	_check(_have(&"wood") == 800, "tira acima da Carga")
@@ -349,7 +358,6 @@ func _save_and_destroy() -> void:
 		if node is StorageChest and (node as StorageChest).text_prefix == "WARDROBE":
 			wardrobe = node
 	box.stock = {"wood": 120, "meat": 5}
-	box.stock_old = {"meat": 2}
 	wardrobe.stock = {"stone": 70}
 	var at := box.global_position
 	var wardrobe_at := wardrobe.global_position
@@ -363,12 +371,13 @@ func _save_and_destroy() -> void:
 			box = node
 		if node is StorageChest and (node as Node3D).global_position.distance_to(wardrobe_at) < 0.5:
 			wardrobe = node
-	_check(box != null and box.stock == {"wood": 120, "meat": 5} and box.stock_old == {"meat": 2}, "baú volta do save")
+	_check(box != null and box.stock == {"wood": 120, "meat": 5}, "baú volta do save")
 	_check(wardrobe != null and wardrobe.stock == {"stone": 70} and wardrobe.slots == 32, "armário volta do save")
 	if box == null or wardrobe == null:
 		return
 	wardrobe.load_save_data({"stock": {"stone": 5000, "egg_dodo_fertile": 3, "nada": 1}})
-	_check(wardrobe.stock == {"stone": 1600}, "save adulterado é cortado nos lugares %s" % [wardrobe.stock])
+	_check(wardrobe.stock == {"stone": 5000} and wardrobe.get_used_slots() == 50,
+			"save antigo acima dos lugares vira excedente; ovo e id estranho caem %s" % [wardrobe.stock])
 	wardrobe.load_save_data({"stock": {"wood": 1600, "food_rotten": 4}})
 	_check(int(wardrobe.stock.get("food_rotten", 0)) == 4, "o estragado que passou dos lugares não some")
 	Durability.of(box).apply_damage(10000.0)

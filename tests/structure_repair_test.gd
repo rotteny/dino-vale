@@ -249,7 +249,6 @@ func _destroy() -> void:
 	var fridge := _place(&"kit_fridge", BASE + Vector3(-14.0, 0.0, 0.0)) as Fridge
 	await _frames(2)
 	fridge.stock = {"meat": 7}
-	fridge.stock_old = {"meat": 3}
 	var at := fridge.global_position
 	var wild := _dino(&"tyrannosaurus", at, 2.0)
 	await _frames(2)
@@ -263,7 +262,7 @@ func _destroy() -> void:
 	_check(bags.size() == 1 and bags[0].debris_id == &"kit_fridge", "uma sacolinha (%d)" % bags.size())
 	if bags.size() == 1:
 		var pack := bags[0].get_pack()
-		_check(pack["items"] == {"meat": 7} and pack["old"] == {"meat": 3}, "conteúdo inteiro, velhas continuam velhas %s" % [pack["items"]])
+		_check(pack["items"] == {"meat": 7} and pack["stacks"].size() == 1 and pack["stacks"][0]["n"] == 7, "conteúdo inteiro, com o tempo da pilha %s" % [pack["stacks"]])
 		_check(bags[0].get_prompt().contains(tr("ITEM_KIT_FRIDGE")), "dica diz de onde veio: %s" % bags[0].get_prompt())
 	wild.free()
 

@@ -1,9 +1,9 @@
 class_name StorageBox
 extends Interactable
-## Caixa de guardar no mundo (geladeira, comedouro, baú e armário): estoque, estrago
-## (SpoilStore), pedidos de pôr e tirar pelo painel (StoragePanel) e save.
+## Caixa de guardar no mundo (geladeira, comedouro, baú e armário): lugares com pilhas
+## (ItemStacks), estrago, pedidos de pôr, tirar e arrumar pelo painel (StoragePanel) e save.
 ##
-## Só quem hospeda decide. Os outros recebem só o estoque.
+## Só quem hospeda decide. Os outros recebem só as pilhas (`layout`).
 
 ## Aviso ou recusa para o jogador (chave de texts.csv).
 signal notice(text_key: String)
@@ -18,19 +18,31 @@ const PANEL_GROUP: StringName = &"storage_panels"
 ## Quantos computadores podem estar com a mesma caixa aberta.
 const MAX_VIEWERS: int = 16
 
-## Unidades que cabem (de todos os itens juntos).
-@export var capacity: int = 60
+## Lugares na grade, cada um com uma pilha de até `ItemData.max_stack`.
+@export var slots: int = 16
 ## Quantas vezes mais devagar estraga.
 @export var slowdown: float = 1.0
 
-## Estoque {id: quantidade}. Só quem hospeda altera; a cada mudança vira um dicionário novo,
-## para a rede perceber e enviar.
-var stock: Dictionary = {}
-## Quantas unidades de cada item são velhas (só no host; veja SpoilRules).
-var stock_old: Dictionary = {}
+## O que os outros computadores recebem: [id, quantidade] por lugar. Vira um array novo a cada
+## mudança, para a rede perceber.
+var layout: Array = []:
+	set(value):
+		layout = value
+		if is_inside_tree() and not multiplayer.is_server():
+			_get_stacks().set_layout(value)
+## Conteúdo como {id: quantidade}. Escrever troca tudo (testes e ferramentas, só no host).
+var stock: Dictionary:
+	get:
+		var totals := {}
+		var items := _stacks.get_totals()
+		for item: ItemData in items:
+			totals[String(item.id)] = items[item]
+		return totals
+	set(value):
+		_get_stacks().load_totals(value, null, Callable())
+		_sync()
 
-## Só no host: o relógio de dentro.
-var _spoil := SpoilStore.new()
+var _stacks := ItemStacks.new()
 ## Só no host: quem está com a caixa aberta (ids de par). Só esses movem item.
 var _viewers: Array[int] = []
 
@@ -38,6 +50,7 @@ var _viewers: Array[int] = []
 
 
 func _ready() -> void:
+	_get_stacks()
 	$StateSync.delta_synchronized.connect(_refresh)
 	set_physics_process(multiplayer.is_server())
 	if multiplayer.is_server():
@@ -49,18 +62,12 @@ func _physics_process(delta: float) -> void:
 	tick(delta)
 
 
-## Só quem hospeda: anda o estrago de dentro. Público para os testes não esperarem quadros.
+## Só quem hospeda: anda o estrago de dentro, 1 unidade por vez. Público para os testes.
 func tick(delta: float) -> void:
 	if not multiplayer.is_server():
 		return
-	_spoil.factor = slowdown
-	var clock := SpoilStore.find_clock(get_tree())
-	for id: String in stock.keys():
-		var item := Catalog.find_item(StringName(id))
-		if item == null or not item.is_perishable():
-			continue
-		for i in _spoil.advance(item, delta, clock):
-			_turn(item)
+	if not _get_stacks().tick(delta, slowdown).is_empty():
+		_sync()
 
 
 ## O que a caixa aceita que entre (cada subclasse diz).
@@ -68,32 +75,38 @@ func can_store(_item: ItemData) -> bool:
 	return false
 
 
-## Lugares fixos na grade (0 = sem limite de pilhas, só o de unidades).
 func get_slot_count() -> int:
-	return 0
+	return slots
 
 
-## As pilhas mostradas na grade: [item, quantidade], na ordem do Catalog.
+func get_used_slots() -> int:
+	return _stacks.used()
+
+
+## A pilha do lugar, ou {}. Só leitura.
+func get_slot_stack(index: int) -> Dictionary:
+	return _stacks.stack_at(index)
+
+
+## As pilhas como se mostram na grade: por lugar, [item, quantidade, lugar] ou null.
 func get_stacks() -> Array:
-	var stacks: Array = []
-	for item in Catalog.get_items():
-		var amount := get_amount(item)
-		if amount > 0:
-			stacks.append([item, amount])
-	return stacks
+	var shown: Array = []
+	shown.resize(maxi(_stacks.size(), slots))
+	for index in _stacks.size():
+		var stack := _stacks.stack_at(index)
+		if not stack.is_empty():
+			shown[index] = [stack["item"], int(stack["amount"]), index]
+	return shown
 
 
 ## Título do lado da caixa no painel.
 func get_inside_title() -> String:
-	return tr(get_text_prefix() + "_INSIDE_TITLE").format({"current": get_total(), "max": capacity})
+	return tr(get_text_prefix() + "_INSIDE_TITLE").format({"current": get_used_slots(), "max": slots})
 
 
-## Quantas unidades de `item` ainda cabem, dado o conteúdo `amounts` ({id: quantidade}).
-func get_room_in(amounts: Dictionary, _item: ItemData) -> int:
-	var total := 0
-	for id: String in amounts:
-		total += int(amounts[id])
-	return maxi(0, capacity - total)
+## Quantas unidades de `item` ainda cabem.
+func get_room_for(item: ItemData) -> int:
+	return _get_stacks().room_for(item)
 
 
 ## Começo das chaves de aviso e de texto desta caixa em texts.csv ("FRIDGE", "FEEDER").
@@ -103,13 +116,13 @@ func get_text_prefix() -> String:
 
 func get_total() -> int:
 	var total := 0
-	for id: String in stock:
-		total += int(stock[id])
+	for index in _stacks.size():
+		total += int(_stacks.stack_at(index).get("amount", 0))
 	return total
 
 
 func get_amount(item: ItemData) -> int:
-	return int(stock.get(String(item.id), 0))
+	return _stacks.get_amount(item)
 
 
 ## Só quem hospeda (o Interactor confere a distância): manda abrir o painel no computador
@@ -149,18 +162,16 @@ func request_close() -> void:
 		_viewers.erase(_get_sender())
 
 
-## Pedido do jogador para guardar ou tirar. O pedido é dado de fora: tudo é conferido aqui
-## (quem, distância, item, quantidade e espaço), e a troca é um passo só.
+## Pedido do jogador para guardar ou tirar; `slot` é o lugar de onde sai (-1 = qualquer). O
+## pedido é dado de fora: tudo é conferido aqui (quem, distância, item, quantidade, lugar e
+## espaço), e a troca é um passo só.
 @rpc("any_peer", "call_local", "reliable")
-func request_move(id: String, amount: int, into_box: bool) -> void:
+func request_move(id: String, amount: int, into_box: bool, slot: int = -1) -> void:
 	if not multiplayer.is_server():
 		return
 	var sender := _get_sender()
-	var player := _check_user(sender)
+	var player := _check_viewer(sender)
 	if player == null:
-		return
-	if not _viewers.has(sender):
-		_reply(sender, "NOT_NOW")
 		return
 	if amount < 1 or amount > MAX_REQUEST_AMOUNT or id.length() > MAX_ID_LENGTH:
 		print("[storage] pedido descartado de %d: fora da faixa (quantidade %d)" % [sender, amount])
@@ -171,78 +182,73 @@ func request_move(id: String, amount: int, into_box: bool) -> void:
 		print("[storage] pedido descartado de %d: item não aceito" % sender)
 		return
 	if into_box:
-		_put(player, item, amount, sender)
+		_put(player, item, amount, slot, sender)
 	else:
-		_take(player, item, amount)
-	_refresh()
+		_take(player, item, amount, slot)
 
 
-func _put(player: Player, item: ItemData, amount: int, sender: int) -> void:
-	var have := player.inventory.get_amount(item)
-	var count := mini(mini(amount, have), get_room_in(stock, item))
+## Pedido de arrastar uma pilha dentro da caixa (mover, juntar, trocar, dividir).
+@rpc("any_peer", "call_local", "reliable")
+func request_arrange(from: int, to: int, amount: int) -> void:
+	if not multiplayer.is_server() or _check_viewer(_get_sender()) == null:
+		return
+	if to < slots and _get_stacks().arrange(from, to, amount):
+		_sync()
+
+
+func _check_viewer(sender: int) -> Player:
+	var player := _check_user(sender)
+	if player != null and not _viewers.has(sender):
+		_reply(sender, "NOT_NOW")
+		return null
+	return player
+
+
+func _put(player: Player, item: ItemData, amount: int, slot: int, sender: int) -> void:
+	var from_slot: Dictionary = player.inventory.get_slot_stack(slot)
+	var have := int(from_slot.get("amount", 0)) if from_slot.get("item") == item \
+			else player.inventory.get_amount(item)
+	var count := mini(mini(amount, have), get_room_for(item))
 	if count <= 0:
 		if have > 0:
 			_reply(sender, "FULL")
 		return
-	var old_part := mini(player.inventory.get_old_amount(item), count)
-	var had := get_amount(item) > 0
-	var cost: Dictionary[ItemData, int] = {item: count}
-	if not player.inventory.spend(cost):
-		return
-	var id := String(item.id)
-	var new_stock := stock.duplicate()
-	var new_old := stock_old.duplicate()
-	var rotted := 0
-	if item.is_perishable():
-		_spoil.factor = slowdown
-		var aged := _spoil.put(item, count, old_part, had, SpoilStore.find_clock(get_tree()))
-		rotted = aged.x
-		SpoilRules.add_fresh(new_stock, String(item.spoils_into.id), aged.x)
-		SpoilRules.add_fresh(new_stock, id, aged.y + aged.z)
-		if aged.y > 0:
-			new_old[id] = SpoilRules.old_of(new_stock, new_old, id) + aged.y
-	else:
-		SpoilRules.add_fresh(new_stock, id, count)
-	stock = new_stock
-	stock_old = new_old
-	if rotted > 0:
-		_reply(sender, "SPOILED")
+	for portion: Array in player.inventory.take_portions(item, count, slot):
+		_stacks.add(item, portion[0], portion[1])
+	_sync()
 
 
-func _take(player: Player, item: ItemData, amount: int) -> void:
-	var id := String(item.id)
-	var count := mini(mini(amount, get_amount(item)), player.inventory.get_room_for(item))
+func _take(player: Player, item: ItemData, amount: int, slot: int) -> void:
+	var from_slot := _stacks.stack_at(slot)
+	var from_here: bool = from_slot.get("item") == item
+	var wanted := mini(amount, int(from_slot["amount"]) if from_here else get_amount(item))
+	var count := mini(wanted, player.inventory.get_room_for(item))
+	# Sem espaço, o que não cabe fica na caixa.
+	if count < wanted:
+		player.inventory.reject(item)
 	if count <= 0:
 		return
-	var new_stock := stock.duplicate()
-	var new_old := stock_old.duplicate()
-	var old_part := mini(SpoilRules.old_of(new_stock, new_old, id), count)
-	SpoilRules.take(new_stock, new_old, id, count)
-	if not item.is_perishable():
-		player.inventory.add_item(item, count)
-	else:
-		var aged := _spoil.leave(item, count, old_part, SpoilStore.find_clock(get_tree()))
-		var rotted := aged.x - player.inventory.add_item(item.spoils_into, aged.x)
-		# A comida estragada que não couber na mochila fica na caixa.
-		SpoilRules.add_fresh(new_stock, String(item.spoils_into.id), rotted)
-		player.inventory.add_item_split(item, aged.y + aged.z, aged.y)
-		if aged.x > 0:
-			_reply(player.get_multiplayer_authority(), "SPOILED")
-	stock = new_stock
-	stock_old = new_old
+	var portions := _stacks.take_at(slot, count) if from_here else _stacks.take(item, count)
+	for portion: Array in portions:
+		player.inventory.add_item(item, portion[0], portion[1])
+	_sync()
 
 
 func _on_peer_left(peer_id: int) -> void:
 	_viewers.erase(peer_id)
 
 
-func _turn(item: ItemData) -> void:
-	var new_stock := stock.duplicate()
-	var new_old := stock_old.duplicate()
-	SpoilRules.turn(new_stock, new_old, String(item.id), String(item.spoils_into.id))
-	stock = new_stock
-	stock_old = new_old
-	_refresh()
+## As pilhas, com os lugares da cena (o export só está certo depois de instanciada).
+func _get_stacks() -> ItemStacks:
+	_stacks.slot_count = slots
+	return _stacks
+
+
+## Só quem hospeda: o conteúdo mudou.
+func _sync() -> void:
+	layout = _stacks.get_layout(false)
+	if is_node_ready():
+		_refresh()
 
 
 func _check_user(sender: int) -> Player:
@@ -261,7 +267,7 @@ func _get_sender() -> int:
 	return multiplayer.get_unique_id() if sender == 0 else sender
 
 
-## `what`: FULL, NOT_NOW ou SPOILED.
+## `what`: FULL ou NOT_NOW.
 func _reply(peer_id: int, what: String) -> void:
 	var text_key := "NOTICE_%s_%s" % [get_text_prefix(), what]
 	if peer_id == multiplayer.get_unique_id():
@@ -278,50 +284,32 @@ func _receive_notice(text_key: String) -> void:
 
 ## O que está guardado, como {id: quantidade}, para cair no chão se a caixa quebrar.
 func get_drop_contents() -> Dictionary:
-	return stock.duplicate()
+	return stock
 
 
-## Quantas das unidades de get_drop_contents já são velhas.
-func get_drop_old() -> Dictionary:
-	return stock_old.duplicate()
+## As pilhas de get_drop_contents, com o tempo de estrago de cada.
+func get_drop_stacks() -> Array:
+	return _stacks.to_data().filter(func(entry: Dictionary) -> bool: return not entry.is_empty())
 
 
 func get_save_data() -> Dictionary:
-	return {"stock": stock, "stock_old": stock_old, "left": _spoil.get_left_data(), "debt": _spoil.get_debt_data()}
+	return {"stock": stock, "slots": _get_stacks().to_data()}
 
 
-## Dado de fora (save): só o que a caixa aceita e o que isso vira ao estragar, dentro da
-## capacidade. Não dispara aviso nenhum.
+## Dado de fora (save): só o que a caixa aceita e o que isso vira ao estragar. Save antigo (só
+## totais) vira pilhas; nada se perde, o que passar dos lugares fica excedente. Sem aviso.
 func load_save_data(data: Dictionary) -> void:
-	var loaded := {}
-	var saved_stock := _read_dictionary(data.get("stock"))
-	for id: String in saved_stock:
-		var item := Catalog.find_item(StringName(id))
-		if item == null or not (can_store(item) or SpoilStore.is_rotten_form(item)):
-			continue
-		var count := clampi(DinoGenes.to_int(saved_stock[id], 0), 0, _get_load_room(loaded, item))
-		if count > 0:
-			# Chave pelo id atual: um item antigo (ovo de Comp) soma no que o substituiu.
-			var key := String(item.id)
-			loaded[key] = int(loaded.get(key, 0)) + count
-	stock = loaded
-	stock_old = SpoilRules.sanitize(loaded, _read_dictionary(data.get("stock_old")))
-	_spoil.load_data(data.get("left"), data.get("debt"))
-	_refresh()
-
-
-## Quanto do save ainda entra. O estrago pode abrir uma pilha a mais do que os lugares, por isso
-## cada caixa pode ser mais folgada ao carregar.
-func _get_load_room(loaded: Dictionary, item: ItemData) -> int:
-	return get_room_in(loaded, item)
-
-
-func _read_dictionary(value: Variant) -> Dictionary:
-	var result := {}
-	if value is Dictionary:
-		for key: Variant in value:
-			result[str(key)] = (value as Dictionary)[key]
-	return result
+	var allow := func(item: ItemData) -> bool: return can_store(item) or SpoilRules.is_rotten_form(item)
+	var stacks := _get_stacks()
+	if data.get("slots") is Array:
+		stacks.load_data(data["slots"], allow)
+	else:
+		var saved_left: Variant = data.get("left")
+		var old_left := func(item: ItemData) -> float:
+			var value: Variant = (saved_left as Dictionary).get(String(item.id)) if saved_left is Dictionary else null
+			return float(value) if value is float or value is int else SpoilRules.legacy_left(item)
+		stacks.load_totals(data.get("stock"), data.get("stock_old"), old_left, allow)
+	_sync()
 
 
 func _refresh() -> void:
@@ -331,4 +319,4 @@ func _refresh() -> void:
 
 
 func _update_visual() -> void:
-	_count_label.text = "%d/%d" % [get_total(), capacity]
+	_count_label.text = "%d/%d" % [get_used_slots(), slots]

@@ -76,7 +76,7 @@ func _update_live() -> void:
 	_fertilize_button.text = tr("GARDEN_FERTILIZE_ON" if _bed.auto_fertilize else "GARDEN_FERTILIZE_OFF")
 
 
-func _on_move_requested(item: ItemData, _amount: int, from_target: bool) -> void:
+func _on_move_requested(item: ItemData, _amount: int, from_target: bool, _slot: int) -> void:
 	if from_target or _bed == null or not is_instance_valid(_bed):
 		return
 	_bed.request_plant.rpc_id(1, String(item.id))

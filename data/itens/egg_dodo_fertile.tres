@@ -19,3 +19,4 @@ name_key = "ITEM_EGG_DODO_FERTILE"
 weight = 0.5
 world_mesh = SubResource("Mesh")
 egg_species = &"dodo"
+max_stack = 1

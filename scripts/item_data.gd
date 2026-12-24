@@ -16,6 +16,8 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 @export var name_key: String
 ## Peso de uma unidade, em quilos.
 @export var weight: float = 1.0
+## Unidades que cabem num lugar (docs/specs/pilhas.md). 1 = não empilha.
+@export_range(1, 1000) var max_stack: int = 100
 ## Forma mostrada quando o item está no chão.
 @export var world_mesh: Mesh
 ## Ícone desenhado. Vazio: usa assets/ui/icons/items/<id>.png e, sem ele, a malha renderizada
@@ -27,8 +29,8 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 @export var player_food: float = 0.0
 ## Quanta sede de jogador uma unidade repõe ao ser comida (as frutas).
 @export var player_thirst: float = 0.0
-## Perecível: segundos de uma "época" de estrago (veja SpoilRules). Cada unidade dura de 1 a 2 épocas;
-## ao fim vira `spoils_into`. Com 0, o item não estraga.
+## Perecível: segundos até uma pilha perder 1 unidade (veja SpoilRules); o relógio reinicia a cada
+## perda. A unidade vira `spoils_into` (vazio: some). Com 0, o item não estraga.
 @export var spoil_epoch_seconds: float = 0.0
 ## No que o item se transforma ao estragar (carne crua e assada viram carne podre).
 @export var spoils_into: ItemData
@@ -144,7 +146,7 @@ func is_edible_by_player() -> bool:
 
 
 func is_perishable() -> bool:
-	return spoil_epoch_seconds > 0.0 and spoils_into != null
+	return spoil_epoch_seconds > 0.0
 
 
 func is_kit() -> bool:

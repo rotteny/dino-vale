@@ -21,3 +21,4 @@ weight = 7.0
 world_mesh = SubResource("SaddleMesh_1")
 saddle_species = &"stegosaurus"
 saddle_level = 1
+max_stack = 1

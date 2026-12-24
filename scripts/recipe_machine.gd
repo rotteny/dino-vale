@@ -4,7 +4,7 @@ extends Machine
 ## que fazer e o lote pronto sai na saída. Na hora de começar, o custo sai primeiro da entrada e o
 ## que faltar vem da mochila de quem pediu (o atalho de antes: cozinhar com o que se carrega).
 ##
-## O que fica na entrada estraga como na mochila (grupo `spoilers`, veja SpoilRules), para a
+## O que fica na entrada estraga como na mochila, 1 unidade por vez (SpoilRules), para a
 ## máquina não virar geladeira.
 
 ## Unidades que cabem na entrada, somando todos os itens.
@@ -12,8 +12,8 @@ extends Machine
 
 ## Entrada {id: quantidade}; só o host altera (vira um dicionário novo a cada mudança, para a rede).
 var input: Dictionary = {}
-## Quantas de cada são velhas (só no host).
-var input_old: Dictionary = {}
+## Segundos até cada pilha perder 1 unidade, {id: segundos} (só no host).
+var input_left: Dictionary = {}
 ## Id do item pronto esperando o jogador e quantas unidades.
 var batch: String = ""
 var batch_amount: int = 0
@@ -21,7 +21,14 @@ var batch_amount: int = 0
 
 func _ready() -> void:
 	super()
-	add_to_group(SpoilClock.GROUP)
+	# Quem herda pode ter o próprio _physics_process: o estrago anda por um sinal à parte.
+	if multiplayer.is_server():
+		get_tree().physics_frame.connect(_tick_spoil_frame)
+
+
+func _tick_spoil_frame() -> void:
+	if not is_queued_for_deletion() and can_process():
+		tick_spoil(get_physics_process_delta_time())
 
 
 ## Todas as receitas que dá para escolher.
@@ -103,8 +110,7 @@ func apply_move(player: Player, item: ItemData, amount: int, into: bool) -> Stri
 		return _put_input(player, item, amount)
 	if input.has(id):
 		var count := mini(amount, int(input[id]))
-		var old_part := mini(SpoilRules.old_of(input, input_old, id), count)
-		var accepted := player.inventory.add_item_split(item, count, old_part)
+		var accepted := player.inventory.add_item(item, count, float(input_left.get(id, -1.0)))
 		if accepted > 0:
 			_take_input(id, accepted)
 	elif id == batch and batch_amount > 0:
@@ -157,15 +163,22 @@ func start(player: Player, recipe: RecipeData, lots: int = 1) -> String:
 	return ""
 
 
-## Virada de época: a comida velha da entrada apodrece e fica ali para o jogador tirar.
-func on_epoch_turned(item: ItemData) -> void:
-	if not multiplayer.is_server() or not item.is_perishable():
-		return
+## Só no host: a comida da entrada estraga e o podre fica ali para o jogador tirar (sem lugar,
+## some). Público para os testes.
+func tick_spoil(delta: float) -> void:
 	var new_input := input.duplicate()
-	var new_old := input_old.duplicate()
-	SpoilRules.turn(new_input, new_old, String(item.id), String(item.spoils_into.id))
+	var rotted := SpoilRules.tick_counts(new_input, input_left, delta)
+	if rotted.is_empty():
+		return
 	input = new_input
-	input_old = new_old
+	for item: ItemData in rotted:
+		var into := item.spoils_into
+		if into == null:
+			continue
+		var count := mini(rotted[item], input_capacity - get_input_total())
+		var with_rotten := input.duplicate()
+		SpoilRules.put_count(with_rotten, input_left, String(into.id), count, SpoilRules.full_left(into))
+		input = with_rotten
 	changed.emit()
 
 
@@ -178,13 +191,19 @@ func get_drop_contents() -> Dictionary:
 	return drops
 
 
-func get_drop_old() -> Dictionary:
-	return input_old.duplicate()
+## As pilhas de get_drop_contents, com o tempo de estrago de cada.
+func get_drop_stacks() -> Array:
+	var stacks: Array = []
+	for id: String in input:
+		stacks.append({"id": id, "n": input[id], "left": input_left.get(id, -1.0)})
+	if has_ready_batch():
+		stacks.append({"id": batch, "n": batch_amount, "left": -1.0})
+	return stacks
 
 
 ## Preenche a entrada no save.
 func get_input_save() -> Dictionary:
-	return {"input": input, "input_old": input_old}
+	return {"input": input, "input_left": input_left}
 
 
 ## Save é dado não confiável: só ingredientes, dentro da capacidade. Save antigo não tem entrada.
@@ -203,8 +222,7 @@ func load_input_save(data: Dictionary) -> void:
 				result[String(item.id)] = count
 				total += count
 	input = result
-	var saved_old: Variant = data.get("input_old")
-	input_old = SpoilRules.sanitize(input, saved_old if saved_old is Dictionary else {})
+	input_left = SpoilRules.read_lefts(input, data.get("input_left"), data.get("input_old"))
 
 
 func _is_spoiled_input(item: ItemData) -> bool:
@@ -233,24 +251,17 @@ func _put_input(player: Player, item: ItemData, amount: int) -> String:
 	var count := mini(mini(amount, have), input_capacity - get_input_total())
 	if count <= 0:
 		return "NOTICE_MACHINE_FULL"
-	var old_part := mini(player.inventory.get_old_amount(item), count)
-	var cost: Dictionary[ItemData, int] = {item: count}
-	if not player.inventory.spend(cost):
+	var portions := player.inventory.take_portions(item, count)
+	if portions.is_empty():
 		return "NOTICE_MISSING_ITEMS"
 	var new_input := input.duplicate()
-	var new_old := input_old.duplicate()
-	var id := String(item.id)
-	SpoilRules.add_fresh(new_input, id, count)
-	if old_part > 0:
-		new_old[id] = SpoilRules.old_of(new_input, new_old, id) + old_part
+	for portion: Array in portions:
+		SpoilRules.put_count(new_input, input_left, String(item.id), portion[0], portion[1])
 	input = new_input
-	input_old = new_old
 	return ""
 
 
 func _take_input(id: String, amount: int) -> void:
 	var new_input := input.duplicate()
-	var new_old := input_old.duplicate()
-	SpoilRules.take(new_input, new_old, id, amount)
+	SpoilRules.take_count(new_input, input_left, id, amount)
 	input = new_input
-	input_old = new_old

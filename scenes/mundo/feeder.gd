@@ -9,7 +9,7 @@ const FEEDERS_GROUP: StringName = &"feeders"
 
 ## Até onde um dino come deste cocho. O kit (kit_feeder.tres) mostra o mesmo número no anel.
 const FEED_RANGE: float = 20.0
-## Abaixo desta fração, a contagem fica vermelha para avisar com antecedência.
+## Abaixo desta fração de lugares ocupados, a contagem fica vermelha para avisar com antecedência.
 const LOW_FRACTION: float = 0.25
 const LOW_COLOR: Color = Color(1.0, 0.35, 0.3)
 
@@ -18,6 +18,7 @@ const LOW_COLOR: Color = Color(1.0, 0.35, 0.3)
 
 func _init() -> void:
 	slowdown = 2.0
+	slots = 8
 
 
 func _ready() -> void:
@@ -39,35 +40,28 @@ func get_text_prefix() -> String:
 
 
 func get_prompt() -> String:
-	return tr("PROMPT_FILL_FEEDER").format({"count": get_total(), "capacity": capacity})
+	return tr("PROMPT_FILL_FEEDER").format({"count": get_used_slots(), "capacity": slots})
 
 
 ## Há pelo menos uma unidade de alguma das comidas pedidas?
 func has_food(foods: Array[ItemData]) -> bool:
 	for item in foods:
-		if int(stock.get(String(item.id), 0)) > 0:
+		if get_amount(item) > 0:
 			return true
 	return false
 
 
-## Tira uma unidade de alguma das comidas pedidas e devolve qual foi, ou nada. Sai a velha
-## primeiro; o que já estragou não está na lista de ninguém.
+## Tira uma unidade de alguma das comidas pedidas e devolve qual foi, ou nada. Sai da pilha que
+## estraga primeiro; o que já estragou não está na lista de ninguém.
 func take_food(foods: Array[ItemData]) -> ItemData:
 	for item in foods:
-		var id := String(item.id)
-		if int(stock.get(id, 0)) > 0:
-			var new_stock := stock.duplicate()
-			var new_old := stock_old.duplicate()
-			SpoilRules.take(new_stock, new_old, id, 1)
-			stock = new_stock
-			stock_old = new_old
-			_refresh()
+		if not _get_stacks().take(item, 1).is_empty():
+			_sync()
 			return item
 	return null
 
 
 func _update_visual() -> void:
 	super()
-	var total := get_total()
-	_count_label.modulate = LOW_COLOR if total < capacity * LOW_FRACTION else Color.WHITE
-	_food.visible = total > 0
+	_count_label.modulate = LOW_COLOR if get_used_slots() < slots * LOW_FRACTION else Color.WHITE
+	_food.visible = get_total() > 0

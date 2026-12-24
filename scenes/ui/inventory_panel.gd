@@ -24,13 +24,15 @@ signal hotbar_clear_requested(index: int)
 signal equip_requested(item: ItemData)
 ## O jogador quer comer ou beber este item (fruta, carne, cantil).
 signal use_requested(item: ItemData)
-## O jogador quer largar unidades no chão (a pilha inteira, ou 1).
-signal drop_requested(item: ItemData, amount: int)
+## O jogador quer largar unidades no chão (a pilha escolhida, ou 1); `slot` é o lugar dela.
+signal drop_requested(item: ItemData, amount: int, slot: int)
+## O jogador quer arrastar (mover, juntar, trocar ou dividir) uma pilha para outro lugar.
+signal arrange_requested(from: int, to: int, amount: int)
 ## O jogador quer tirar o que está neste slot de equipamento.
 signal unequip_requested(slot: EquipmentRules.Slot)
 
-## Quantos slots a grade tem (6 colunas x 5 linhas).
-const SLOT_COUNT: int = 30
+## Quantos slots a grade mostra sempre (6 colunas x 5 linhas): os lugares da mochila.
+const SLOT_COUNT: int = Inventory.SLOTS
 ## Janelas baixas (o padrão do projeto é 1152x648): o painel encolhe para caber entre o topo
 ## da tela e a barra rápida. Margem de cima e o que a barra rápida e a vida ocupam embaixo, em px.
 const FIT_TOP_MARGIN: float = 6.0
@@ -46,6 +48,7 @@ const POPUP_EQUIP: int = 3
 const POPUP_USE: int = 4
 const POPUP_DROP: int = 5
 const POPUP_DROP_ONE: int = 6
+const POPUP_SPLIT: int = 7
 
 ## Abas da lista "Criar".
 enum Tab { BUILDINGS, TOOLS, ITEMS }
@@ -57,6 +60,9 @@ var _slots: Array[InventorySlot] = []
 var _rows: Array[RecipeRow] = []
 ## De onde vem a receita que sobe para o topo (primeiros passos); pode devolver null.
 var _pinned_source: Callable = func() -> RecipeData: return null
+## O quadrado escolhido (`stack_index`), quando o item ocupa vários.
+var _selected_index: int = -1
+var _popup_index: int = -1
 ## O item selecionado na grade (null = nenhum).
 var _selected: ItemData
 ## A aba aberta da lista "Criar".
@@ -117,16 +123,7 @@ func _ready() -> void:
 	_detail_icon = ItemIconView.new()
 	_detail_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_detail_icon_holder.add_child(_detail_icon)
-	for i in SLOT_COUNT:
-		var slot := InventorySlot.new()
-		slot.button_group = _slot_group
-		slot.pressed.connect(_on_slot_pressed.bind(slot))
-		slot.activated.connect(_on_slot_activated)
-		slot.context_requested.connect(_on_slot_context)
-		slot.mouse_entered.connect(func() -> void: _hovered_slot = slot)
-		slot.mouse_exited.connect(func() -> void: _hovered_slot = null if _hovered_slot == slot else _hovered_slot)
-		_slot_grid.add_child(slot)
-		_slots.append(slot)
+	_resize_slots(SLOT_COUNT)
 	var tabs := ButtonGroup.new()
 	_buildings_tab.button_group = tabs
 	_tools_tab.button_group = tabs
@@ -225,9 +222,11 @@ func get_slot_for(item: ItemData) -> InventorySlot:
 	return null
 
 
-## Seleciona o item (null limpa a seleção) e atualiza o detalhe.
-func select_item(item: ItemData) -> void:
+## Seleciona o item (null limpa a seleção) e atualiza o detalhe. `index` escolhe o quadrado, quando
+## o item ocupa vários.
+func select_item(item: ItemData, index: int = -1) -> void:
 	_selected = item
+	_selected_index = index
 	_refresh_selection()
 	_update_detail()
 
@@ -292,16 +291,15 @@ func _get_recipe_tab(recipe: RecipeData) -> Tab:
 func _refresh() -> void:
 	if _inventory == null:
 		return
-	# A ordem dos slots segue o Catalog, assim a grade não embaralha a cada mudança.
-	var index := 0
-	for item in Catalog.get_items():
-		var amount := _inventory.get_amount(item)
-		if amount > 0 and index < SLOT_COUNT:
-			_slots[index].set_content(item, amount)
-			index += 1
-	while index < SLOT_COUNT:
-		_slots[index].set_content(null, 0)
-		index += 1
+	var stacks := _inventory.get_grid_stacks()
+	_resize_slots(maxi(stacks.size(), SLOT_COUNT))
+	for i in _slots.size():
+		var entry: Variant = stacks[i] if i < stacks.size() else null
+		_slots[i].stack_index = entry[2] if entry is Array else i
+		if entry is Array:
+			_slots[i].set_content(entry[0], entry[1])
+		else:
+			_slots[i].set_content(null, 0)
 	_carry_bar.max_value = _inventory.max_weight
 	_carry_bar.value = _inventory.get_weight()
 	_carry_label.text = tr("INVENTORY_WEIGHT").format(
@@ -347,8 +345,81 @@ func _sort_rows() -> void:
 
 
 func _refresh_selection() -> void:
+	var chosen := _get_selected_slot()
 	for slot in _slots:
-		slot.set_pressed_no_signal(_selected != null and slot.item == _selected)
+		slot.set_pressed_no_signal(slot == chosen)
+
+
+## O quadrado escolhido: o mesmo lugar, se ainda tem o item; senão o primeiro que o tiver.
+func _get_selected_slot() -> InventorySlot:
+	if _selected == null:
+		return null
+	for slot in _slots:
+		if slot.stack_index == _selected_index and slot.item == _selected:
+			return slot
+	return get_slot_for(_selected)
+
+
+## Unidades da pilha escolhida (0 sem seleção).
+func _get_selected_amount() -> int:
+	var slot := _get_selected_slot()
+	return slot.amount if slot != null else 0
+
+
+func _resize_slots(count: int) -> void:
+	while _slots.size() < count:
+		var slot := InventorySlot.new()
+		slot.button_group = _slot_group
+		slot.pressed.connect(_on_slot_pressed.bind(slot))
+		slot.activated.connect(func(_item: ItemData) -> void: _on_slot_activated(slot))
+		slot.context_requested.connect(func(_item: ItemData, at: Vector2) -> void: open_slot_menu(slot, at))
+		slot.mouse_entered.connect(func() -> void: _hovered_slot = slot)
+		slot.mouse_exited.connect(func() -> void: _hovered_slot = null if _hovered_slot == slot else _hovered_slot)
+		# Sem função de arrastar: o slot continua usando a dele.
+		slot.set_drag_forwarding(
+			Callable(),
+			func(_at: Vector2, data: Variant) -> bool: return _can_drop(data, slot),
+			func(_at: Vector2, data: Variant) -> void: _on_drop(data, slot)
+		)
+		_slot_grid.add_child(slot)
+		_slots.append(slot)
+	while _slots.size() > count:
+		var last: InventorySlot = _slots.pop_back()
+		if _hovered_slot == last:
+			_hovered_slot = null
+		_slot_grid.remove_child(last)
+		last.queue_free()
+
+
+## Arrasto dentro da mochila: de um quadrado com pilha para outro. O vestido não entra nisso.
+func _can_drop(data: Variant, target: InventorySlot) -> bool:
+	if _inventory == null or not data is Dictionary or not (data as Dictionary).get("source") is InventorySlot:
+		return false
+	var source: InventorySlot = (data as Dictionary)["source"]
+	return source != target and _slots.has(source) and target.stack_index < Inventory.SLOTS \
+			and not _inventory.is_worn_slot(source.stack_index) and not _inventory.is_worn_slot(target.stack_index)
+
+
+## Shift leva a metade e Ctrl 1 unidade (o resto fica onde estava).
+func _on_drop(data: Variant, target: InventorySlot) -> void:
+	var source: InventorySlot = (data as Dictionary)["source"]
+	if source.item == null:
+		return
+	var count := source.amount
+	if Input.is_key_pressed(KEY_CTRL):
+		count = 1
+	elif Input.is_key_pressed(KEY_SHIFT):
+		count = ceili(source.amount / 2.0)
+	arrange_requested.emit(source.stack_index, target.stack_index, count)
+
+
+## Põe metade da pilha num lugar vazio (menu: serve ao mouse e ao controle).
+func _split(from: int) -> void:
+	var amount := int(_inventory.get_slot_stack(from).get("amount", 0))
+	for index in Inventory.SLOTS:
+		if _inventory.get_slot_stack(index).is_empty():
+			arrange_requested.emit(from, index, ceili(amount / 2.0))
+			return
 
 
 func _update_detail() -> void:
@@ -364,7 +435,7 @@ func _update_detail() -> void:
 		_install_button.text = tr(_use_key(item))
 	if item == null:
 		return
-	var amount := _inventory.get_amount(item) if _inventory else 0
+	var amount := _get_selected_amount()
 	_detail_icon.set_item(item)
 	_drop_one_button.visible = amount > 1
 	_detail_name.text = tr(item.name_key)
@@ -373,21 +444,22 @@ func _update_detail() -> void:
 	_detail_weight.text = ItemText.weight_line(item, amount)
 	_detail_effect.text = ItemText.describe(item, _inventory, _equipment)
 	_egg_info.show_item(item, _inventory)
-	if item.is_perishable() and _inventory != null:
-		var old_amount := _inventory.get_old_amount(item)
-		_detail_effect.text += "\n" + tr("INV_AGING").format({
-			"fresh": amount - old_amount, "old": old_amount,
-			"min": ceili(item.spoil_epoch_seconds / 60.0),
-		})
+	var slot := _get_selected_slot()
+	if item.is_perishable() and _inventory != null and slot != null:
+		var left := float(_inventory.get_slot_stack(slot.stack_index).get("left", item.spoil_epoch_seconds))
+		_detail_effect.text += "\n" + ItemText.spoil_line(item, left)
 
 
 func _on_slot_pressed(slot: InventorySlot) -> void:
-	select_item(slot.item)
+	select_item(slot.item, slot.stack_index)
 
 
 ## Duplo clique: kit é instalado, ferramenta e roupa equipam (ou tiram); outros itens só ficam selecionados.
-func _on_slot_activated(item: ItemData) -> void:
-	select_item(item)
+func _on_slot_activated(slot: InventorySlot) -> void:
+	var item := slot.item
+	if item == null:
+		return
+	select_item(item, slot.stack_index)
 	if item.is_placeable():
 		install_requested.emit(item)
 	elif item.is_equippable():
@@ -426,10 +498,11 @@ func _drop_selected(one: bool) -> void:
 		_drop(_selected, one)
 
 
+## Larga a pilha escolhida (ou 1 dela).
 func _drop(item: ItemData, one: bool) -> void:
-	var amount := _inventory.get_amount(item) if _inventory != null else 0
-	if amount > 0:
-		drop_requested.emit(item, 1 if one else amount)
+	var slot := _get_selected_slot() if item == _selected else get_slot_for(item)
+	if slot != null and slot.amount > 0:
+		drop_requested.emit(item, 1 if one else slot.amount, slot.stack_index)
 
 
 func _on_install_pressed() -> void:
@@ -484,8 +557,9 @@ func get_popup() -> PopupMenu:
 func open_slot_menu(slot: InventorySlot, at: Vector2) -> bool:
 	if slot.item == null:
 		return false
-	select_item(slot.item)
+	select_item(slot.item, slot.stack_index)
 	_popup_item = slot.item
+	_popup_index = slot.stack_index
 	_popup.clear()
 	if slot.item.is_placeable():
 		_popup.add_item(tr("INV_MENU_PLACE" if slot.item.is_egg() else "INV_MENU_INSTALL"), POPUP_INSTALL)
@@ -497,15 +571,10 @@ func open_slot_menu(slot: InventorySlot, at: Vector2) -> bool:
 	_popup.add_item(tr("INV_DROP"), POPUP_DROP)
 	if slot.amount > 1:
 		_popup.add_item(tr("INV_DROP_ONE"), POPUP_DROP_ONE)
+		_popup.add_item(tr("INV_MENU_SPLIT"), POPUP_SPLIT)
 	_popup.add_item(tr("INV_MENU_CANCEL"), POPUP_CANCEL)
 	_popup.popup(Rect2i(Vector2i(at), Vector2i.ZERO))
 	return true
-
-
-func _on_slot_context(item: ItemData, at: Vector2) -> void:
-	var slot := get_slot_for(item)
-	if slot:
-		open_slot_menu(slot, at)
 
 
 func _on_popup_id(id: int) -> void:
@@ -518,6 +587,8 @@ func _on_popup_id(id: int) -> void:
 			use_requested.emit(_popup_item)
 		elif id == POPUP_DROP or id == POPUP_DROP_ONE:
 			_drop(_popup_item, id == POPUP_DROP_ONE)
+		elif id == POPUP_SPLIT:
+			_split(_popup_index)
 		elif id == POPUP_TO_BAR:
 			hotbar_assign_requested.emit(-1, _popup_item)
 	_popup_item = null
@@ -713,7 +784,7 @@ func _is_equipped(item: ItemData) -> bool:
 
 func _refresh_equipped_tags() -> void:
 	for slot in _slots:
-		slot.set_equipped(slot.item != null and _is_equipped(slot.item))
+		slot.set_equipped(slot.item != null and _inventory != null and _inventory.is_worn_slot(slot.stack_index))
 
 
 ## Encolhe o painel (sem mexer no desenho) quando a janela é baixa demais para ele: em

@@ -129,14 +129,11 @@ func _show_screen(title: String) -> void:
 	_view.focus_start()
 
 
-## O que o jogador carrega e o alvo aceita, como pilhas na ordem do Catalog.
+## O que o jogador carrega e o alvo aceita, uma pilha por lugar.
 func _bag_stacks(accepts: Callable) -> Array:
-	var stacks: Array = []
-	for item in Catalog.get_items():
-		var amount := _player.inventory.get_amount(item)
-		if amount > 0 and accepts.call(item):
-			stacks.append([item, amount])
-	return stacks
+	var stacks := _player.inventory.get_grid_stacks(accepts)
+	# Lista filtrada: sem as casas vazias no meio.
+	return stacks.filter(func(entry: Variant) -> bool: return entry != null)
 
 
 ## Centrada acima da barra rápida; encolhe se a janela for baixa ou estreita demais.
@@ -178,7 +175,7 @@ func _update_live() -> void:
 	pass
 
 
-func _on_move_requested(_item: ItemData, _amount: int, _from_target: bool) -> void:
+func _on_move_requested(_item: ItemData, _amount: int, _from_target: bool, _slot: int) -> void:
 	pass
 
 

@@ -12,3 +12,4 @@ id = &"thatch"
 name_key = "ITEM_THATCH"
 weight = 0.1
 world_mesh = SubResource("ThatchMesh_1")
+max_stack = 200

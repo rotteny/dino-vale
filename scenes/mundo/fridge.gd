@@ -10,6 +10,7 @@ const GROUP: StringName = &"fridges"
 
 func _init() -> void:
 	slowdown = 5.0
+	slots = 12
 
 
 func _ready() -> void:
@@ -19,7 +20,7 @@ func _ready() -> void:
 
 ## O que a geladeira aceita: só perecível (ovo não é comida e tem regra própria, a integridade).
 static func accepts(item: ItemData) -> bool:
-	return item != null and item.is_perishable() and not item.is_egg()
+	return item != null and item.is_perishable() and item.spoils_into != null and not item.is_egg()
 
 
 func can_store(item: ItemData) -> bool:
@@ -31,4 +32,4 @@ func get_text_prefix() -> String:
 
 
 func get_prompt() -> String:
-	return tr("PROMPT_FRIDGE").format({"count": get_total(), "capacity": capacity})
+	return tr("PROMPT_FRIDGE").format({"count": get_used_slots(), "capacity": slots})

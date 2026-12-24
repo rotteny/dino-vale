@@ -21,3 +21,4 @@ has_fire = true
 durability = 60.0
 durability_tier = 0
 durability_size = Vector3(1.2, 0.8, 1.2)
+max_stack = 1

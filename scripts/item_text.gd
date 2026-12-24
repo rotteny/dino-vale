@@ -123,3 +123,11 @@ static func _describe_armor(item: ItemData, equipment: Equipment) -> String:
 
 static func _t(key: String) -> String:
 	return String(TranslationServer.translate(key))
+
+
+## Frase do estrago de uma pilha: o ritmo do item e quanto falta para a próxima unidade (`left`,
+## em segundos no ritmo da mochila).
+static func spoil_line(item: ItemData, left: float) -> String:
+	return TranslationServer.translate("INV_AGING").format({
+		"min": ceili(item.spoil_epoch_seconds / 60.0), "next": ceili(maxf(left, 0.0) / 60.0),
+	})

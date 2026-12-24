@@ -1033,3 +1033,17 @@ Bloco 191b de `docs/specs/calor-do-ovo.md`.
   - Atropelamento do jogador: só Rex e Bronto.
   - Roupa e equipamento vestidos liberam espaço no inventário.
 - 2026-12-24 — `citipati_test`: tira os selvagens antes de medir "não revida", porque um vizinho sorteado perto feria o jogador de vez em quando.
+
+## 2026-12-24 — Bloco 211, pilhas por item (spec `docs/specs/pilhas.md`)
+
+- **Pilha no dado:** `ItemData.max_stack` (padrão 100; madeira, tábua, fibra e palha 200; peças 50; ensopado e ovo não fertilizado 20; chá da memória e canteiro 10; portão 5; ovo fertilizado, ferramenta, roupa, sela, cantil e móvel 1).
+- **Um modelo só (`ItemStacks`):** mochila, baú, armário, cama, geladeira, cocho, bolsa e sacolinha. O inventário enche por peso ou por lugares: jogador 30, geladeira 12, cocho 8, baú 16, armário 32, cama 2.
+- **Vestido e na mão não ocupam lugar** (o peso continua); na grade aparecem nas casas vazias do fim. Tirar com a mochila cheia deixa o item como excedente, sem recusar.
+- **Sem lugar:** o item fica na origem, o recurso não é consumido e sai o aviso "Inventário sem espaço" (no máximo 1 a cada 5 s). Nada cai no chão sozinho.
+- **Estrago (regra do autor, substitui a seção 4 da spec):** 1 unidade por vez em cada pilha e o relógio reinicia inteiro. Juntar fica com o menor tempo, dividir copia. Carne podre (6 min) e comida estragada (10 min) também estragam e somem; sem lugar para o podre, ele some. Tempos das podres: provisórios, para a game design.
+- **Saem** o relógio global (`SpoilClock`), o `SpoilStore` e as duas gerações "fresca/velha". A fogueira, a panela e o pilão contam o mesmo tempo por pilha.
+- **Carne de corpo ou do chão:** o tempo que resta é o cheio menos a idade (mínimo 10%); com 2 tempos cheios, chega podre.
+- **Bolsa do dino sem limite de lugares** (só peso, como antes): os lugares esperam a sela de carga. Ela já usa o mesmo estrago de 1 por vez.
+- **Save antigo:** nada se perde; o que passar dos lugares fica excedente, visível e retirável, sem receber nada nem abrir lugar novo até baixar. `SaveGame.VERSION` continua 1.
+- **Rede:** só o host altera; o cliente pede por item e lugar, e pede para arrumar (`request_arrange`). As caixas replicam `layout` no lugar de `stock`.
+- **Aviso de cocho quase vazio:** menos de 25% dos lugares ocupados (menos de 2 pilhas).

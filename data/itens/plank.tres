@@ -16,3 +16,4 @@ id = &"plank"
 name_key = "ITEM_PLANK"
 weight = 0.6
 world_mesh = SubResource("PlankMesh")
+max_stack = 200
