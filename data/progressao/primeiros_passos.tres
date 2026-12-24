@@ -65,6 +65,7 @@ id = &"sleep_arrow"
 text_key = "STEP_SLEEP_ARROW"
 crafts = Array[StringName]([&"arrow_sleep"])
 chain = Array[ExtResource("recipe")]([ExtResource("bow"), ExtResource("pestle"), ExtResource("narcotic"), ExtResource("arrow_sleep")])
+chain_text_keys = Array[String](["STEP_ARROW_BOW", "STEP_ARROW_PESTLE", "STEP_ARROW_NARCOTIC", "STEP_ARROW_CRAFT"])
 
 [sub_resource type="Resource" id="tame_mount"]
 script = ExtResource("step")

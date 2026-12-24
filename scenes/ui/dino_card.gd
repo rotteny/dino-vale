@@ -25,6 +25,8 @@ const PASSIVE_COLOR: Color = Color(0.72, 0.7, 0.62, 0.7)
 
 var _dino: Dino
 var _mounted: bool = false
+## Há uma tela cheia por cima: o cartão não aparece.
+var _covered: bool = false
 var _clock: float = 0.0
 ## Peso que o host mandou do dino montado (cliente), e se já chegou.
 var _net_weight: float = 0.0
@@ -114,6 +116,12 @@ func bind_dino(dino: Dino, mounted: bool = false) -> void:
 	refresh()
 
 
+func set_covered(covered: bool) -> void:
+	if covered != _covered:
+		_covered = covered
+		refresh()
+
+
 func get_dino() -> Dino:
 	return _dino if is_instance_valid(_dino) else null
 
@@ -121,7 +129,7 @@ func get_dino() -> Dino:
 ## Atualiza título, barras e ícones a partir do dino de agora.
 func refresh() -> void:
 	var dino := get_dino()
-	visible = dino != null and not dino.health.is_dead()
+	visible = dino != null and not dino.health.is_dead() and not _covered
 	if not visible:
 		return
 	_name_label.text = tr(dino.species.name_key).to_upper()

@@ -6,6 +6,8 @@ const NARCOTIC_ID: StringName = &"narcotic"
 
 var _taming: Taming
 var _inventory: Inventory
+## Há uma tela cheia por cima: o painel não aparece.
+var _covered: bool = false
 
 @onready var _progress_bar: ProgressBar = %ProgressBar
 @onready var _torpor_bar: ProgressBar = %TorporBar
@@ -33,8 +35,13 @@ func bind_taming(taming: Taming) -> void:
 	_refresh()
 
 
+func set_covered(covered: bool) -> void:
+	_covered = covered
+	_refresh()
+
+
 func _refresh() -> void:
-	visible = _taming != null and _taming.is_in_progress()
+	visible = not _covered and _taming != null and _taming.is_in_progress()
 	if not visible:
 		return
 	_progress_bar.value = _taming.get_progress()

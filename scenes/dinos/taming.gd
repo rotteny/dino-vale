@@ -123,6 +123,11 @@ func get_torpor_fraction() -> float:
 	return _torpor / _max_torpor
 
 
+## Quantas porções da comida comum ainda faltam (nível alto pede mais).
+func get_food_remaining() -> int:
+	return maxi(ceili((1.0 - _progress) * _food_needed - 0.001), 0)
+
+
 func get_progress() -> float:
 	return _progress
 

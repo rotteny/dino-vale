@@ -171,6 +171,9 @@ func set_open(open: bool) -> void:
 	_hovered_slot = null
 	if open:
 		_station_timer = STATION_CHECK_SECONDS
+		var pinned: RecipeData = _pinned_source.call()
+		if pinned != null:
+			_set_tab(_get_recipe_tab(pinned))
 		_refresh()
 		_refresh_pad_hint()
 		_focus_start()
@@ -186,6 +189,10 @@ func open_for_station(station_id: StringName) -> void:
 			has_tools = true
 			break
 	_set_tab(Tab.TOOLS if has_tools else Tab.BUILDINGS)
+	# A receita do passo, se é desta estação, decide a aba.
+	var pinned: RecipeData = _pinned_source.call()
+	if pinned != null and pinned.requires_station == station_id:
+		_set_tab(_get_recipe_tab(pinned))
 
 
 ## Liga o painel ao inventário do jogador e cria as linhas de receita.

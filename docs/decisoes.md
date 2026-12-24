@@ -834,3 +834,13 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Onde mora:** nó `FirstSteps` no Player (autoridade do host), que ouve os fatos pelo `PlayerProgress` (antes das cotas e do teto de XP) e a montaria pelo `Rider`. O cliente só recebe a lista de ids.
 - **Save:** chave `first_steps` no save do jogador; save antigo marca sem XP o que consegue provar.
 - **Lista de criação:** a receita do passo atual vai para o topo, fora da ordenação por disponibilidade.
+
+## 2026-12-24: ajustes do playtest de novato (bloco 179)
+
+- **Primeiro saco ou cama vira o ponto** de quem o instala, se ele não tiver nenhum (aviso no registro). O [E] continua trocando. Motivo: o passo 5 concluía na instalação e o jogador morria sem poder renascer ali.
+- **Cartão do dino e painel de doma saem com tela aberta** (e na morte): eram desenhados sobre o inventário. Placas e números flutuantes são do mundo 3D e já ficam atrás.
+- **"Instalado" vem do host**, quando o kit vira peça. Antes o HUD deduzia da mochila, e morrer ou largar um kit dizia "Instalado".
+- **Passo do dodô sem número fixo:** o contador pede o que falta ao dodô selvagem mais perto (até 12 m), porque o nível muda a conta.
+- **Passo das flechas em 4 sub-etapas** (arco, pilão, narcótico, flechas), só no texto (`chain_text_keys`); o id salvo não muda.
+- **A criação abre na aba da receita do passo.**
+- **Marcador da sacolinha de morte** (`DeathBagMarker`): ícone pequeno com a distância, só para o dono, na borda quando fora da vista; some a menos de 4 m, com menu aberto ou ao recolher.

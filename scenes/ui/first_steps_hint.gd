@@ -10,6 +10,8 @@ const GAP: float = 8.0
 const DONE_SECONDS: float = 2.0
 const NEXT_SECONDS: float = 3.0
 const REFRESH_SECONDS: float = 0.25
+## Até esta distância (m), o contador da doma usa o número do dino mais perto.
+const TAMING_LOOK_RADIUS: float = 12.0
 const TEXT_COLOR: Color = Color("e2dece")
 const COUNTER_COLOR: Color = Color("c6bbab")
 const DONE_COLOR: Color = Color("9fd67a")
@@ -151,7 +153,9 @@ func is_showing_done() -> bool:
 
 
 func _refresh_text() -> void:
-	_text.text = tr(_shown.text_key).format({
+	var link := _get_target_link(_shown)
+	var key := _shown.chain_text_keys[link] if link >= 0 and link < _shown.chain_text_keys.size() else _shown.text_key
+	_text.text = tr(key).format({
 		"e": _get_key_name(&"interact"),
 		"bolsa": _get_key_name(&"toggle_inventory"),
 		"montar": _get_key_name(&"mount"),
@@ -161,6 +165,10 @@ func _refresh_text() -> void:
 	var parts := PackedStringArray()
 	var needed := _get_needed(_shown)
 	for item: ItemData in needed:
+		# Sem número certo (o dodô de cada nível pede um tanto): só o que há na mochila.
+		if needed[item] <= 0:
+			parts.append("%s %d" % [tr(item.name_key), _player.inventory.get_amount(item)])
+			continue
 		parts.append("%s %d/%d" % [tr(item.name_key), mini(_player.inventory.get_amount(item), needed[item]), needed[item]])
 	_counter.text = " · ".join(parts)
 	_counter.visible = not parts.is_empty()
@@ -181,6 +189,8 @@ func _get_needed(step: FirstStep) -> Dictionary:
 	var recipe := _get_target_recipe(step)
 	if recipe != null:
 		return recipe.ingredients
+	if step.tame == FirstStep.Tame.ANY:
+		return _get_taming_needed(step)
 	if not step.items.is_empty():
 		return step.items
 	if step.tame == FirstStep.Tame.MOUNT:
@@ -194,8 +204,14 @@ func _get_needed(step: FirstStep) -> Dictionary:
 func _get_target_recipe(step: FirstStep) -> RecipeData:
 	if step.mount:
 		return _get_saddle_recipe()
+	var link := _get_target_link(step)
+	return step.chain[link] if link >= 0 else null
+
+
+## O índice do elo que falta na cadeia do passo, ou -1.
+func _get_target_link(step: FirstStep) -> int:
 	if step.chain.is_empty():
-		return null
+		return -1
 	var target := 0
 	if _has(step.chain[0]):
 		# Ter um elo mais adiante dispensa os anteriores (o pilão já serviu).
@@ -203,7 +219,25 @@ func _get_target_recipe(step: FirstStep) -> RecipeData:
 		for index in range(1, step.chain.size()):
 			if _has(step.chain[index]):
 				target = index + 1
-	return step.chain[target] if target < step.chain.size() else null
+	return target if target < step.chain.size() else -1
+
+
+## Doma livre: cada item pede o que falta ao dino dessa comida que está mais perto (depende do
+## nível dele). Sem nenhum por perto, 0 (o contador não promete número).
+func _get_taming_needed(step: FirstStep) -> Dictionary:
+	var result := {}
+	for item: ItemData in step.items:
+		var nearest := TAMING_LOOK_RADIUS
+		result[item] = 0
+		for being: Node in get_tree().get_nodes_in_group(Dino.BEINGS_GROUP):
+			var dino := being as Dino
+			if dino == null or dino.health.is_dead() or dino.taming.is_tamed() or dino.species.taming_food != item:
+				continue
+			var distance := dino.global_position.distance_to(_player.global_position)
+			if distance < nearest:
+				nearest = distance
+				result[item] = dino.taming.get_food_remaining()
+	return result
 
 
 ## Já tem o resultado na mochila, ou (kit) a peça já está no mundo?

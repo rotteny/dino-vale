@@ -40,6 +40,7 @@ var _alert_overlay: AlertOverlay
 ## Bloco central (estados, Vida, Vigor, barra rápida, XP) e cartão do dino do canto direito.
 var _center: CenterHud
 var _dino_card: DinoCard
+var _bag_marker: DeathBagMarker
 var _first_steps_hint: FirstStepsHint
 ## Dino montado e dino próprio sob a mira: o cartão mostra o montado, ou senão o mirado.
 var _mounted_dino: Dino
@@ -82,6 +83,10 @@ func _ready() -> void:
 	add_child(_center)
 	_dino_card = DinoCard.new()
 	add_child(_dino_card)
+	# Atrás de tudo: barras e painéis ficam por cima do marcador.
+	_bag_marker = DeathBagMarker.new()
+	add_child(_bag_marker)
+	move_child(_bag_marker, 0)
 	_first_steps_hint = FirstStepsHint.new()
 	add_child(_first_steps_hint)
 	_ammo_label = AmmoLabel.new()
@@ -145,6 +150,7 @@ func bind_player(player: Player) -> void:
 	# O aviso "Você morreu" agora é o título da tela de morte (DeathScreen).
 	_on_health_changed(player.health.get_health(), player.health.max_health)
 	_death_screen.bind_player(player)
+	_bag_marker.bind_player(player)
 	player.interactor.target_changed.connect(_on_target_changed)
 	player.inventory.item_rejected.connect(_on_item_rejected)
 	player.builder.build_failed.connect(_show_notice)
@@ -232,6 +238,10 @@ func get_notice_text() -> String:
 
 
 ## O painel do dino montado (para os testes).
+func get_death_bag_marker() -> DeathBagMarker:
+	return _bag_marker
+
+
 func get_dino_card() -> DinoCard:
 	return _dino_card
 
@@ -409,8 +419,8 @@ func _on_activity(kind: StringName, text_key: String, arg: String) -> void:
 	if text_key == BASE_LOG_KEY:
 		_push_base_attacked(kind, arg)
 		return
-	var shown := tr(arg) if arg.begins_with("SPECIES_") else arg
-	_activity_log.push(tr(text_key).format({"name": shown}), kind)
+	var shown := tr(arg) if arg.begins_with("SPECIES_") or arg.begins_with("ITEM_") else arg
+	_activity_log.push(tr(text_key).format({"name": shown, "item": shown}), kind)
 
 ## Base atacada ("Base atacada: Parede de madeira, 40 m atrás"). `arg` vem do host como
 ## "chave do kit|ângulo|distância"; o rumo é dito pelo olhar da câmera, como no alerta do vigia.
@@ -481,9 +491,7 @@ func _log_delta(item: ItemData, delta: int, crafting: bool) -> void:
 		if not (crafting and item == _craft_item):
 			_activity_log.push_amount(tr(item.name_key), delta, &"gain")
 	elif delta < 0 and not crafting:
-		if item.is_kit():
-			_activity_log.push(tr("LOG_INSTALLED").format({"item": tr(item.name_key)}), &"info")
-		elif item.get_kind() in [ItemData.Kind.FOOD, ItemData.Kind.RATION]:
+		if item.get_kind() in [ItemData.Kind.FOOD, ItemData.Kind.RATION]:
 			_activity_log.push_amount(tr(item.name_key), delta, &"info")
 
 
@@ -727,6 +735,7 @@ func _on_death_opened() -> void:
 	_player.builder.cancel_placement()
 	_crosshair.visible = false
 	set_prompt_text("")
+	_refresh_covered()
 	_death_screen.focus_first.call_deferred()
 
 
@@ -735,6 +744,7 @@ func _on_death_closed() -> void:
 	_crosshair.visible = not _activity_log.is_typing()
 	_inventory_panel.set_process_input(not _activity_log.is_typing())
 	_pause_menu.set_process_unhandled_input(true)
+	_refresh_covered()
 	_refresh_prompt()
 
 
@@ -747,6 +757,15 @@ func _on_respawn_chosen(kind: StringName) -> void:
 func _on_menu_toggled(open: bool) -> void:
 	_set_prompt_visible(not open)
 	_alert_overlay.visible = not open
+	_refresh_covered()
+
+
+## Com uma tela aberta (inventário, dino, pausa, estação, morte), os cartões do canto saem:
+## são desenhados acima dela. As placas e os números no mundo já ficam atrás da interface.
+func _refresh_covered() -> void:
+	var covered := _player != null and (_player.is_menu_open() or _is_dead())
+	_dino_card.set_covered(covered)
+	_taming_panel.set_covered(covered)
 
 
 ## Desmontou: o cartão volta a depender só da mira.

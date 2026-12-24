@@ -25,6 +25,7 @@ Aparece só um passo por vez: o primeiro ainda não concluído. `{e}`, `{bolsa}`
 Notas:
 
 - **A picareta não dá palha.** A palha do jogador vem só da grama alta, com {e}, sem ferramenta (1 a cada 1,5 s); em escala, o Triceratops golpeando árvore. A ordem "picareta, depois palha" é didática, não dependência.
+- Desde o bloco 179: o passo 6 pede o número do dodô mais perto, e o 7 tem um texto por elo (`STEP_ARROW_*`). Os textos atuais são os de `data/traducoes/texts.csv`.
 - O contador mostra o que há na mochila ("Palha 3/8"). No passo 7 ele mostra o ingrediente do elo que falta (arco, pilão, narcótico, flecha), um elo por vez. No passo 9, o couro vem de esfolar um corpo com o machado.
 - O passo 6 aceita qualquer doma e o 8 qualquer montável. O texto sugere o caminho (espécie sugerida em `suggested_mount`, no Resource), não obriga.
 - **Ordem livre:** fazer o passo 6 antes do 3 marca o 6. A linha continua no primeiro pendente.

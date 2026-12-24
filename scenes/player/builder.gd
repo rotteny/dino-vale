@@ -356,9 +356,11 @@ func _request_build(kit_id: StringName, spot: Vector3, yaw: float, rise: float, 
 		if not egg.is_empty():
 			egg["position"] = ground.position
 			egg_placed.emit(egg)
+			_log_installed(kit)
 		return
 	if player.inventory.spend(cost):
 		structure_built.emit(kit.placed_scene, ground.position, wrapf(yaw, -PI, PI), 0.0, {})
+		_log_installed(kit)
 
 
 ## Peça da grade (piso, parede, porta ou teto)? Encaixa em células e gira de 90 em 90.
@@ -394,6 +396,7 @@ func _build_grid_piece(kit: ItemData, spot: Vector3, yaw: float, cost: Dictionar
 		if StructureRules.is_stairs(fit.kind):
 			shape.merge({"run": fit.run, "rise": fit.rise, "landing": fit.landing_level})
 		structure_built.emit(kit.placed_scene, fit.position, fit.yaw, fit.depth, shape)
+		_log_installed(kit)
 
 
 ## Só quem hospeda: melhora uma peça no lugar, tudo num passo. Confere que o que a peça
@@ -415,6 +418,13 @@ func _replace_piece(kit: ItemData, previous: Structure, cost: Dictionary[ItemDat
 	for item in refund:
 		player.inventory.add_item(item, refund[item])
 	structure_replaced.emit(kit.placed_scene, previous)
+	_log_installed(kit)
+
+
+## "Instalado: X" sai só de uma instalação de verdade: o kit também deixa a mochila ao morrer,
+## largar no chão ou guardar numa caixa.
+func _log_installed(kit: ItemData) -> void:
+	player.send_activity(&"info", "LOG_INSTALLED", kit.name_key)
 
 
 ## Quem hospeda avisa quem pediu por que a construção não foi aceita.

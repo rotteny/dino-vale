@@ -23,5 +23,7 @@ enum Tame { NONE, ANY, MOUNT }
 ## Elos em ordem: o contador mostra os ingredientes do primeiro que falta (e ele sobe na
 ## lista de criação). Vazio = sem receita.
 @export var chain: Array[RecipeData] = []
+## Texto de cada elo (sub-etapa), na ordem da cadeia. Vazio = usa `text_key` em todos.
+@export var chain_text_keys: Array[String] = []
 ## Itens contados direto (frutas para a doma).
 @export var items: Dictionary[ItemData, int] = {}

@@ -666,7 +666,16 @@ func _on_structure_built(scene: PackedScene, at: Vector3, yaw: float, depth: flo
 	}
 	# Andar e, na escada, percurso, altura e andar de chegada.
 	data.merge(shape)
-	_structure_spawner.spawn(data)
+	var piece := _structure_spawner.spawn(data)
+	_claim_first_bed(piece as SleepingBag, player)
+
+
+## O primeiro saco ou cama que o jogador instala, sem ter nenhum ponto, já vale para renascer.
+func _claim_first_bed(bag: SleepingBag, player: Player) -> void:
+	if bag == null or SleepingBag.find_for(get_tree(), player.player_name) != null:
+		return
+	if bag.bind(player.player_name):
+		player.send_activity(&"info", "LOG_SPAWN_AUTO")
 
 
 ## Só quem hospeda: a peça quebrada por um dino sai do mundo, com o que está sobre ela e as
