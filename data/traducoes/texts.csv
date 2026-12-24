@@ -56,6 +56,7 @@ MENU_NEW_WORLD,Começar um mundo novo (o atual vira cópia de segurança),Start 
 RECIPE_FEEDER,Comedouro,Feeder
 PROMPT_FILL_FEEDER,[E] Comedouro ({count}/{capacity}),[E] Feeder ({count}/{capacity})
 PROMPT_FOOD,Comida: {percent}%,Food: {percent}%
+PROMPT_FOOD_YOUNG,Comida: {percent}% (cabe até {max}% nesta idade),Food: {percent}% (holds up to {max}% at this age)
 ITEM_WOOD,Madeira,Wood
 ITEM_THATCH,Palha,Thatch
 ITEM_FLINT,Sílex,Flint

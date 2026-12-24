@@ -42,7 +42,7 @@ func get_prompt() -> String:
 			prompt += "\n" + tr("PROMPT_ALERTS").format({"m": roundi(radius)})
 		# O dono vê quanto o dino ainda tem na barriga.
 		if is_mine:
-			prompt += "\n" + tr("PROMPT_FOOD").format({"percent": roundi(dino.get_food_fraction() * 100.0)})
+			prompt += "\n" + _get_food_line()
 			prompt += _get_breeding_line()
 			if dino.get_growth_stage() == Dino.GrowthStage.BABY:
 				prompt += "\n" + tr("PROMPT_FEED_BABY")
@@ -54,6 +54,16 @@ func get_prompt() -> String:
 	# Com a ração ou a preferida no inventário, o aviso mostra ela no lugar da comida comum.
 	var food := dino.taming.get_next_food(Player.get_local(get_tree()))
 	return tr("PROMPT_FEED").format({"dino": dino_name, "item": tr(food.name_key)})
+
+
+## Comida na barriga em % da barriga de adulto; quem cresce mostra também o teto da idade.
+func _get_food_line() -> String:
+	var max_food := dino.species.max_food
+	var capacity := dino.get_food_capacity()
+	var percent := roundi(minf(dino.food, capacity) / max_food * 100.0)
+	if dino.is_adult():
+		return tr("PROMPT_FOOD").format({"percent": percent})
+	return tr("PROMPT_FOOD_YOUNG").format({"percent": percent, "max": roundi(capacity / max_food * 100.0)})
 
 
 ## Só o corpo é coleta; o dino vivo (alimentar, tela) não passa por esta regra.

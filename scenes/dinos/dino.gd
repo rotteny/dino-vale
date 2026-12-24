@@ -38,9 +38,12 @@ const BABY_SCALE: float = 0.35
 const SCALE_STEP: float = 0.01
 ## Dano de um jovem em relação ao de um adulto.
 const JUVENILE_DAMAGE_MULT: float = 0.5
-## O filhote sente fome em dobro e só come na mão do dono.
-const BABY_HUNGER_MULT: float = 2.0
-## Fração da comida máxima que cada item dado na mão enche.
+## Fome de quem está crescendo (bloco 232). Ao nascer a barriga só enche até esta fração da
+## comida máxima do adulto e esvazia este número de vezes mais rápido. As duas andam em linha
+## reta com a idade até 1 no adulto.
+const BABY_FOOD_CAPACITY_FRACTION: float = 0.2
+const BABY_HUNGER_MULT: float = 3.0
+## Fração da comida máxima do adulto que cada item dado na mão enche.
 const HAND_FEED_FRACTION: float = 0.25
 ## A rede envia a idade em degraus de 10 s: sem tráfego por quadro, e a
 ## escala ainda anda em passos de menos de 0,4%.
@@ -974,7 +977,7 @@ func request_hand_feed(player: Player) -> String:
 		return "NOTICE_FEED_NOT_NEEDED"
 	if not player.is_near(self):
 		return "NOTICE_FEED_TOO_FAR"
-	if food >= species.max_food:
+	if food >= get_food_capacity():
 		return "NOTICE_FEED_FULL"
 	var item := find_hand_feed_item(player.inventory.get_amount)
 	if item != null and player.inventory.spend({item: 1}):
@@ -997,15 +1000,15 @@ func get_hand_feed_gain() -> float:
 	return species.max_food * HAND_FEED_FRACTION
 
 
-## Falta pelo menos o ganho de um item: dar agora não desperdiça nada.
+## Há espaço para um item: o Parasauro só dá agora (a mesma regra da bolsa e do cocho).
 func can_take_hand_feed() -> bool:
-	return food + get_hand_feed_gain() <= species.max_food + 0.001
+	return BagMeal.has_room_for(self, get_hand_feed_gain())
 
 
 ## A única conta do ganho de comida na mão: serve à tecla V e ao Parasauro (Caretaker).
 ## Quem chama já tirou o item da fonte.
 func apply_hand_feed() -> void:
-	food = minf(food + get_hand_feed_gain(), species.max_food)
+	food = minf(food + get_hand_feed_gain(), get_food_capacity())
 	_interaction.refresh()
 
 
@@ -3173,7 +3176,7 @@ func _on_knocked_out() -> void:
 func _on_tamed() -> void:
 	leave_herd()
 	# Comeu durante a doma: começa com a barriga pela metade.
-	food = species.max_food * 0.5
+	food = get_food_capacity() * 0.5
 	genes.add_random_points(taming.get_tamed_level() - genes.get_level())
 	# O que ele tem ao ser domado é o que os filhotes herdam.
 	genes.freeze_base()
@@ -3365,7 +3368,10 @@ func load_save_data(data: Dictionary) -> void:
 	# Save antigo não tem o modo vigilante: volta desligado. Só vale em domado que tem vigia.
 	var saved_watch: Variant = data.get("watch")
 	watch_mode = saved_watch is bool and saved_watch and species.alert_radius > 0.0 and taming.is_tamed()
-	food = data.get("food", species.max_food)
+	# Save de antes do teto por idade pode ter um filhote com mais comida do que cabe.
+	var saved_food: Variant = data.get("food", get_food_capacity())
+	var food_is_number := (saved_food is float or saved_food is int) and is_finite(float(saved_food))
+	food = clampf(float(saved_food), 0.0, get_food_capacity()) if food_is_number else get_food_capacity()
 	# Save antigo não tem bolsa: ela volta vazia. Depois dos genes, que dão a capacidade.
 	if bag != null:
 		bag.load_save_data(data.get("bag"), data.get("bag_spoil"))
@@ -3404,11 +3410,11 @@ func _restore_corpse(data: Dictionary) -> void:
 	_become_corpse()
 
 
-## Filhote que acabou de nascer: já é do dono, com a barriga cheia, e o segue.
+## Filhote que acabou de nascer: já é do dono, com a barriga no teto da idade, e o segue.
 func _adopt_newborn() -> void:
 	var bond := BonusRules.BOND_BROODED if birth_data.get("brooded") == true else BonusRules.BOND_NEWBORN
 	taming.adopt(String(birth_data.get("owner", "")), bond)
-	food = species.max_food
+	food = get_food_capacity()
 	_order = State.FOLLOW
 	_enter(_order)
 
@@ -3483,19 +3489,35 @@ static func _get_tinted_material(base: BaseMaterial3D, tint: Color) -> BaseMater
 	return _tinted_materials[key]
 
 
+## Quanto cabe na barriga agora: cresce com a idade até species.max_food no adulto. Sai da
+## idade, que já vai pela rede e pelo save.
+func get_food_capacity() -> float:
+	return species.max_food * lerpf(BABY_FOOD_CAPACITY_FRACTION, 1.0, _get_age_fraction())
+
+
+## Quantas vezes mais rápido que o adulto a barriga esvazia nesta idade.
+func get_hunger_mult() -> float:
+	return lerpf(BABY_HUNGER_MULT, 1.0, _get_age_fraction())
+
+
+## Quão cheia está a barriga em relação ao que cabe agora (0 a 1). É o que as regras usam
+## (cura, cria, carcaça); a tela mostra em relação ao adulto.
 func get_food_fraction() -> float:
-	return food / species.max_food
+	return minf(food / get_food_capacity(), 1.0)
+
+
+func _get_age_fraction() -> float:
+	return clampf(growth_age / ADULT_SECONDS, 0.0, 1.0)
 
 
 ## A barriga esvazia; perto de um comedouro, o dino come sozinho, e sem cocho come da própria
 ## bolsa (BagMeal). O filhote não come do cocho: come da bolsa e na mão. Sem comida, perde vida
 ## aos poucos até morrer.
 func _process_hunger(delta: float) -> void:
-	var is_baby := get_growth_stage() == GrowthStage.BABY
-	var rate := BABY_HUNGER_MULT if is_baby else 1.0
+	var rate := get_hunger_mult()
 	if brooder != null and brooder.is_brooding():
 		rate *= EggRules.BROOD_HUNGER_MULT
-	food = maxf(food - species.max_food / species.food_seconds * rate * delta, 0.0)
+	food = clampf(food - species.max_food / species.food_seconds * rate * delta, 0.0, get_food_capacity())
 	_feed_check_left -= delta
 	if _feed_check_left <= 0.0:
 		_feed_check_left = FEED_CHECK_SECONDS
@@ -3538,12 +3560,12 @@ func _eat_from_feeders() -> void:
 	for feeder: Feeder in get_tree().get_nodes_in_group(Feeder.FEEDERS_GROUP):
 		if not is_in_feed_range(feeder.global_position):
 			continue
-		while food < species.max_food:
+		while food < get_food_capacity():
 			var fitting := foods.filter(func(food_item: ItemData) -> bool: return BagMeal.fits(self, food_item))
 			var item := feeder.take_food(fitting)
 			if item == null:
 				break
-			food = minf(food + item.food_value, species.max_food)
+			food = minf(food + item.food_value, get_food_capacity())
 
 
 ## Segundos entre uma unidade e outra no posto, já com o ganho da Aptidão.

@@ -189,7 +189,7 @@ func _devour(corpse: Dino) -> bool:
 	if dino.taming.is_tamed():
 		var meat := corpse.carcass.get_item(Carcass.Kind.MEAT)
 		if meat != null:
-			dino.food = minf(dino.food + meat.food_value * taken, species.max_food)
+			dino.food = minf(dino.food + meat.food_value * taken, dino.get_food_capacity())
 	_wake_range = species.rest_wake_range
 	dino.begin_eating(species.devour_seconds)
 	corpse.clear_corpse_if_empty()

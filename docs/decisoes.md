@@ -1264,7 +1264,7 @@ Decisões do autor (2026-12-24), sobre as pendências do bloco 222.
 - **Filhote come da bolsa:** tem bolsa desde o nascimento, com 4 espaços, e come dela sozinho (`BagMeal`), no mesmo ritmo e ganho do adulto. Continua sem comer do cocho. A mão ([V]) e o Parasauro continuam valendo, e o XP de cuidar segue no Parasauro. O aviso "sem comida para o filhote" do Parasauro não aparece se o filhote tem comida na própria bolsa.
 - **Peso:** capacidade do adulto x escala do corpo (0,35 ao nascer até 1,0), com mínimo de 3 kg (`DinoBag.MIN_YOUNG_CAPACITY`), nunca acima da do adulto. Só Compsognathus (6 kg) e dodô (8 kg) ficam no mínimo ao nascer. **Provisório para a `SHIRO`.**
 - **Tela do dino:** filhote e jovem abrem a bolsa pelo [E], e o dono põe e tira (antes, "Só o adulto carrega"). Coleta, colheita e sela continuam só no adulto.
-- **A rever:** o recém-nascido nasce com a barriga cheia e a fome padrão (100 em 2400 s, dobrada no estágio filhote) gasta exatamente 100 até virar adulto. Sem nenhuma comida, ele só começa a perder vida por volta da idade adulta.
+- **Revisto no bloco 232:** o recém-nascido nasce com a barriga no teto da idade e sente fome logo (ver abaixo).
 ## 2026-12-24: Bloco 225, grade nas bancadas de criação
 
 Relato do autor: "a bancada rústica não tem um inventário de grid, só a lista de produtos craftados".
@@ -1291,3 +1291,14 @@ Relato do autor: a flecha sonífera "atravessa o dino". Regra dele: ela para no 
 - **Mira do arco:** a cruz também para na área de flecha, não só no corpo sólido.
 - **Servidor dedicado:** a animação não mexe os ossos, então a área fica na pose de descanso (a cabeça baixada ou deitada pode não contar; o corpo conta).
 - **Teste:** `tests/arrow_test.gd` (121 verificações; no código anterior, 88 falhavam) e o bloco `arrows` do co-op.
+
+## 2026-12-24: Bloco 232, fome do filhote
+
+Pedido do autor: "ele deve sentir fome mais cedo, senão não tem desafio [...] a fome dele só deixa ficar 100% quando chega na fase adulta, antes disso ele tem mais fome que um adulto."
+
+- **Teto da barriga:** 20% da comida máxima do adulto ao nascer (`BABY_FOOD_CAPACITY_FRACTION`), subindo em linha reta até 100% aos 1800 s. Vale para filhote e jovem. Nasce no teto; bolsa, mão, cocho e carcaça não passam dele.
+- **Gasto:** 3x o do adulto ao nascer (`BABY_HUNGER_MULT`), caindo em linha reta até 1x. Substitui o dobro fixo do estágio filhote; o jovem, que gastava 1x, agora também gasta mais.
+- **Na prática (valores atuais das espécies):** recém-nascido sem comida zera em cerca de 2 min 40 s e passa a perder 1% de vida por minuto. Até adulto gasta 150 de comida (antes 100). A bolsa mínima do Compsognathus e do dodô (3 kg) não leva o bastante: o dono precisa repor uma vez.
+- **Item maior que a barriga:** come quando falta 75% do que cabe (`BagMeal.OVERSIZE_ROOM_FRACTION`) e o resto se perde. Recém-nascido desperdiça parte da carne e, principalmente, da ração. O adulto não muda.
+- **Regras e tela:** cura, devorar carcaça e cria usam a fração do teto atual. O cartão e o aviso mostram em relação ao adulto, com o teto de quem cresce ("15/20").
+- **Save e rede:** o teto sai da idade, que já é salva e replicada; comida salva acima do teto é cortada ao carregar.
