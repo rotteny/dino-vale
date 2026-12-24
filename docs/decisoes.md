@@ -1146,3 +1146,34 @@ Números **provisórios, para a `SHIRO` revisar**. Peso do kit = soma dos ingred
 - **Pilhas:** os kits seguem o padrão dos kits de madeira; o que o bloco 211 definir para eles vale para os de pedra na junção. `Catalog`: entradas novas no fim das duas listas.
 - **Teste:** `tests/stone_pieces_test.gd`.
 - **Não verificado:** visual das peças, ícones e sensação em jogo.
+
+## 2026-12-24: Bloco 218, selas de combate e de carga (spec `specs/selas-combate-e-carga.md`)
+
+**Decisões do autor (substituem a spec onde divergem):**
+
+- Espaços da bolsa: sem sela 4, sela de combate 8, sela de carga 48, iguais para toda espécie montável. Quem não monta fica com 4. São dados da ficha (`DinoSpecies.bag_slots_base/combat/cargo`).
+- Sela de carga em 3 níveis: capacidade de peso +15%, +25%, +35% (a bolsa fica com 48 nos três) e um terço da armadura da de combate do mesmo nível (3,3%, 6,7%, 10%).
+- Receita com couro, madeira e lingote. Trocar de sela só com a bolsa vazia, pela tela do dino, sem ir à base.
+- Redução de peso da espécie (`cargo_weight_reduction`): Doedicurus com pedra e Anky com minério pesam 50%. O lingote não tem redução.
+
+**Decisões da implementação (conferir):**
+
+- "Trocar" inclui tirar e subir de nível: os dois pedem bolsa vazia. Pôr a primeira sela num dino sem sela é permitido com itens (os espaços só aumentam).
+- A troca usa o mesmo lugar da mochila (`Inventory.swap_single`), então funciona com 30/30. Tirar sem lugar continua recusado.
+- Tecla J sem sela põe a de combate de maior nível; sem ela, a de carga.
+- Save: `saddle_kind` pelo nome; sem o campo, combate. Os espaços não cortam a carga salva (vira excedente) e o corte por peso usa a melhor sela de carga, para tirar a sela do corpo não apagar carga.
+- Rede: `saddle_kind` no `StateSync`; a cópia da bolsa passa a ir por pilhas e a linha de carga leva os espaços usados. Host e convidado precisam da mesma versão.
+- Therizino, Rex e Bronto ainda não têm sela: ficam com 4 espaços. Doedicurus continua só selvagem.
+- As selas atuais passam a se chamar "Sela de combate de ...".
+
+**Números provisórios (`SHIRO`):** receitas na mesa de ferreiro, níveis de jogador 15, 18 e 20.
+
+| Porte | Nível 1 | Nível 2 (+ a anterior) | Nível 3 (+ a anterior) |
+|---|---|---|---|
+| Nychus | 8 madeira, 3 couro, 2 lingote | 4 madeira, 2 couro curtido, 2 lingote | 4 madeira, 3 couro curtido, 4 lingote |
+| Parasauro, Carno | 14 madeira, 4 couro, 4 lingote | 7 madeira, 3 couro curtido, 4 lingote | 7 madeira, 4 couro curtido, 8 lingote |
+| Trike, Stego, Anky | 20 madeira, 6 couro, 6 lingote | 10 madeira, 4 couro curtido, 6 lingote | 10 madeira, 6 couro curtido, 12 lingote |
+
+- **Visual provisório (`YATORA`):** a mesma sela com fardos dos lados (`SaddleMesh.packs`) e ícone com um fardo (1 a 3 cintas).
+- **Teste:** `tests/saddle_bag_test.gd` e o bloco `saddle` do `tests/coop/coop.gd`.
+- **Não verificado:** visual da sela de carga no dino, ícones, a linha da sela na tela do dino e o texto "peso · espaços" no cartão.

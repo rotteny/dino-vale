@@ -64,6 +64,12 @@ const LIFT: float = 0.04
 		plated = value
 		_build()
 
+## Sela de carga: fardos amarrados dos dois lados, para se distinguir de longe.
+@export var packs: bool = false:
+	set(value):
+		packs = value
+		_build()
+
 ## Dorso da espécie: com ele, a manta segue o corpo.
 @export var back: SaddleBack:
 	set(value):
@@ -129,7 +135,18 @@ func _build() -> void:
 		roll.radial_segments = 8
 		roll.rings = 1
 		_add_part(roll, Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5), Vector3(0.0, 0.17, 0.66)), THATCH)
+	if packs:
+		for side: float in [-1.0, 1.0]:
+			_add_pack(Vector3(side * half_width * 0.75, 0.0, length * 0.22), side)
 	_commit()
+
+
+## Um fardo (dois volumes e a corda) sobre a manta, com a base no ponto `at`.
+func _add_pack(at: Vector3, side: float) -> void:
+	var k := clampf(seat_scale, 0.55, 1.2)
+	_add_box(Vector3(0.3, 0.34, 0.5) * k, at + Vector3(0.0, 0.17 * k, 0.0), THATCH)
+	_add_box(Vector3(0.24, 0.16, 0.36) * k, at + Vector3(side * 0.02, 0.42 * k, 0.0), LEATHER)
+	_add_box(Vector3(0.33, 0.37, 0.06) * k, at + Vector3(0.0, 0.17 * k, 0.0), ROPE)
 
 
 ## A sela moldada no dorso: manta até `half_width + flap_length` de cada lado do
@@ -182,6 +199,12 @@ func _build_draped() -> void:
 		var roll_z := z1 - 0.16
 		var at := Vector3(0.0, _crown(roll_z, 0.3) + 0.11, roll_z)
 		_add_part(roll, Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5), at), THATCH)
+	if packs:
+		var pack_z := lerpf(seat_back, z1, 0.45)
+		for side: float in [-1.0, 1.0]:
+			var arc := side * half_width * 0.75
+			var point := back.get_point_at(pack_z, arc)
+			_add_pack(Vector3(point.x, point.y + LIFT, pack_z), side)
 
 
 ## Altura do topo da manta mais alta sob uma peça de meia largura `half` em `z`.

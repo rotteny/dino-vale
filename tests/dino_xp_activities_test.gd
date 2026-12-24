@@ -294,6 +294,9 @@ func _test_carry() -> void:
 	await physics_frame
 	var training := trike.training
 	_check(trike.get_order() == Dino.State.FOLLOW or trike.set_owner_order(Dino.State.FOLLOW), "seguindo")
+	# Sem sela são 4 espaços, pouco para 40% do peso em item leve: com a sela de carga (bloco 218).
+	trike.saddle_kind = ItemData.SaddleKind.CARGO
+	trike.saddle_level = 1
 	var item: ItemData = trike.species.get_carry_items()[0]
 	var wanted := ceili(trike.bag.get_capacity() * 0.4 / item.weight)
 	trike.bag.add(item, wanted - 2)

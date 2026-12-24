@@ -100,6 +100,17 @@ func add_egg(item: ItemData, state: Dictionary) -> bool:
 	return true
 
 
+## Troca uma unidade de `out_item` (pilha de 1) por `in_item` no mesmo lugar, sem precisar de
+## lugar livre: serve para a troca de sela. Falso se não há essa pilha.
+func swap_single(out_item: ItemData, in_item: ItemData) -> bool:
+	for index in _slots.size():
+		var stack := _slots[index]
+		if not stack.is_empty() and stack["item"] == out_item and int(stack["amount"]) == 1:
+			_slots[index] = {"item": in_item, "amount": 1, "left": SpoilRules.clamp_left(in_item, -1.0)}
+			return true
+	return false
+
+
 ## Tira até `amount` unidades do item e devolve as porções [quantidade, left]. Perecível sai da
 ## pilha com menos tempo; o resto, da menor pilha (libera lugar).
 func take(item: ItemData, amount: int) -> Array:

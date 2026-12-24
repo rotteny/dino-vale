@@ -343,6 +343,26 @@ func c_bag(a: Array) -> Variant:
 	screen.close()
 	return {"rows": rows}
 
+## O cliente abre a tela do dino e, se pedido, aperta o botão da sela `a[1]`. Devolve o que vê.
+func c_saddle(a: Array) -> Variant:
+	var screen := root.find_children("*", "DinoScreen", true, false)[0] as DinoScreen
+	var dino := world().get_node("Dinos/" + str(a[0])) as Dino
+	screen.open_for(dino)
+	await secs(1.0)
+	var pressed := false
+	if not str(a[1]).is_empty():
+		var button := screen.get_saddle_button(StringName(a[1]))
+		pressed = button != null
+		if pressed:
+			button.pressed.emit()
+		await secs(1.2)
+	var seen := {"pressed": pressed, "kind": dino.saddle_kind, "level": dino.saddle_level,
+		"slots": dino.get_bag_slots(), "notice": screen.get_notice_text(),
+		"saddle": screen.get_saddle_text(), "weight": screen.get_bag_panel().get_weight_text()}
+	screen.close()
+	await secs(0.3)
+	return seen
+
 func c_machine(_a: Array) -> Variant:
 	var panel := get_first_node_in_group(Machine.PANEL_GROUP) as MachinePanel
 	return {"open": panel.visible, "input": panel.get_rows("input"), "output": panel.get_rows("output")}
@@ -416,7 +436,7 @@ func host_run() -> void:
 		quit(2); return
 	await secs(1.0)
 	var only := OS.get_environment("COOP_ONLY")
-	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair", "storage", "machines", "overrun", "release", "egg_bars"]:
+	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair", "storage", "machines", "overrun", "release", "egg_bars", "saddle"]:
 		if only.is_empty() or name in only.split(","):
 			print("=== ", name)
 			await call("t_" + name)
@@ -898,6 +918,40 @@ func t_storage() -> void:
 	await secs(1.0)
 	var bag: Dictionary = await H.ask("bag", [String(dino.name), String(cargo.id), 4])
 	check(dino.bag.get_amount(cargo) == 4 and bag.rows == PackedStringArray(["%s x4" % tr(cargo.name_key)]), "cliente divide a pilha com o dino: host=%d cliente=%s" % [dino.bag.get_amount(cargo), bag.rows])
+
+
+## Bloco 218: o convidado troca a sela pela tela do dino; o host decide e os dois veem os mesmos
+## espaços.
+func t_saddle() -> void:
+	add_platform()
+	await H.ask("platform")
+	await heal()
+	var spot_at := spot + Vector3(12, 0.2, 12)
+	var dino := world().call("spawn_dino_by_id", &"triceratops", 1, Transform3D(Basis.IDENTITY, spot_at)) as Dino
+	await secs(1.0)
+	dino.set_physics_process(false)
+	dino.taming.set("_owner_name", "Ana")
+	await H.ask("place", [dino.global_position + Vector3(0, 0.1, 2.0)])
+	cp().inventory.load_save_data({})
+	give(&"saddle_triceratops", 1)
+	give(&"saddle_cargo_triceratops", 1)
+	await secs(1.0)
+	var id := String(dino.name)
+	var seen: Dictionary = await H.ask("saddle", [id, "saddle_triceratops"])
+	check(seen.pressed and dino.saddle_level == 1 and seen.level == 1 and seen.slots == 8 and "0/8" in seen.weight,
+			"cliente poe a sela de combate: %s" % [seen])
+	dino.bag.add(Catalog.get_item(&"thatch"), 1)
+	seen = await H.ask("saddle", [id, "saddle_cargo_triceratops"])
+	check(dino.saddle_kind == ItemData.SaddleKind.COMBAT and seen.notice == tr("NOTICE_SADDLE_BAG_NOT_EMPTY") and "1/8" in seen.weight,
+			"troca recusada com item na bolsa: %s" % [seen])
+	dino.bag.remove(Catalog.get_item(&"thatch"), 1)
+	seen = await H.ask("saddle", [id, "saddle_cargo_triceratops"])
+	check(dino.saddle_kind == ItemData.SaddleKind.CARGO and seen.kind == ItemData.SaddleKind.CARGO and seen.slots == 48
+			and "0/48" in seen.weight and "48" in seen.saddle, "troca para a de carga e o cliente ve 48: %s" % [seen])
+	check(cp().inventory.get_amount(Catalog.get_item(&"saddle_triceratops")) == 1
+			and cp().inventory.get_amount(Catalog.get_item(&"saddle_cargo_triceratops")) == 0, "a de combate voltou ao convidado")
+	dino.queue_free()
+	await secs(1.0)
 
 
 ## Bloco 214: o host tira um dino que o cliente está vendo no cartão e na tela do dino. O despawn

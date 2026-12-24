@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="Script" path="res://scripts/saddle_mesh.gd" id="2_mesh"]
+[ext_resource type="Resource" path="res://data/selas/dorsos/carnotaurus.tres" id="3_back"]
+
+[sub_resource type="ArrayMesh" id="SaddleMesh_1"]
+script = ExtResource("2_mesh")
+back = ExtResource("3_back")
+half_width = 0.44
+flap_length = 0.28
+length = 1.2
+seat_scale = 0.8
+has_roll = false
+packs = true
+blanket_color = Color(0.3, 0.33, 0.2, 1)
+
+[resource]
+script = ExtResource("1_item")
+id = &"saddle_cargo_carnotaurus"
+name_key = "ITEM_SADDLE_CARGO_CARNOTAURUS"
+weight = 7.0
+world_mesh = SubResource("SaddleMesh_1")
+saddle_species = &"carnotaurus"
+saddle_level = 1
+saddle_kind = 1
+max_stack = 1

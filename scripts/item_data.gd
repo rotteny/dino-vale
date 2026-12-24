@@ -6,6 +6,9 @@ extends Resource
 
 ## Tipos de item mostrados no detalhe do inventário.
 enum Kind { RESOURCE, FOOD, RATION, BUILDING, TOOL, SADDLE, ARMOR, EGG }
+## Os dois tipos de sela: a de combate (mais armadura, poucos espaços) e a de carga (muitos
+## espaços e mais peso, pouca armadura). Vai no save pelo nome (ver Dino.saddle_kind_name).
+enum SaddleKind { COMBAT, CARGO }
 
 ## Onde o item é vestido ou segurado. Ferramenta e arma são da mão direita sem precisar disto.
 enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
@@ -95,6 +98,8 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 @export var saddle_species: StringName = &""
 ## Nível da sela (1 em diante). Só vale com saddle_species.
 @export var saddle_level: int = 0
+## Combate (padrão) ou carga. Cada tipo tem os seus níveis.
+@export var saddle_kind: SaddleKind = SaddleKind.COMBAT
 
 @export_group("Equipamento")
 ## Onde a peça é vestida (camisa, calça, botas) ou segurada (escudo, na mão esquerda).

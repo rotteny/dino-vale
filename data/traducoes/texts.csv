@@ -214,16 +214,16 @@ INTRO_3_3,Chame seus amigos e construam a base juntos.,Call your friends and bui
 CHAT_PLACEHOLDER,Digite e aperte Enter (Esc cancela),Type and press Enter (Esc cancels)
 CHAT_JOINED,{name} entrou na partida,{name} joined the game
 CHAT_LEFT,{name} saiu da partida,{name} left the game
-ITEM_SADDLE_TRICERATOPS,Sela de Trike,Trike Saddle
-ITEM_SADDLE_STEGOSAURUS,Sela de Stego,Stego Saddle
-ITEM_SADDLE_PARASAUROLOPHUS,Sela de Parasauro,Parasaur Saddle
-ITEM_SADDLE_DEINONYCHUS,Sela de Nychus,Nychus saddle
-ITEM_SADDLE_CARNOTAURUS,Sela de Carno,Carno Saddle
-RECIPE_SADDLE_TRICERATOPS,Sela de Trike,Trike Saddle
-RECIPE_SADDLE_STEGOSAURUS,Sela de Stego,Stego Saddle
-RECIPE_SADDLE_PARASAUROLOPHUS,Sela de Parasauro,Parasaur Saddle
-RECIPE_SADDLE_DEINONYCHUS,Sela de Nychus,Nychus saddle
-RECIPE_SADDLE_CARNOTAURUS,Sela de Carno,Carno Saddle
+ITEM_SADDLE_TRICERATOPS,Sela de combate de Trike,Trike combat saddle
+ITEM_SADDLE_STEGOSAURUS,Sela de combate de Stego,Stego combat saddle
+ITEM_SADDLE_PARASAUROLOPHUS,Sela de combate de Parasauro,Parasaur combat saddle
+ITEM_SADDLE_DEINONYCHUS,Sela de combate de Nychus,Nychus combat saddle
+ITEM_SADDLE_CARNOTAURUS,Sela de combate de Carno,Carno combat saddle
+RECIPE_SADDLE_TRICERATOPS,Sela de combate de Trike,Trike combat saddle
+RECIPE_SADDLE_STEGOSAURUS,Sela de combate de Stego,Stego combat saddle
+RECIPE_SADDLE_PARASAUROLOPHUS,Sela de combate de Parasauro,Parasaur combat saddle
+RECIPE_SADDLE_DEINONYCHUS,Sela de combate de Nychus,Nychus combat saddle
+RECIPE_SADDLE_CARNOTAURUS,Sela de combate de Carno,Carno combat saddle
 SADDLE_LEVEL_1,Sela rústica,Rustic saddle
 INV_KIND_SADDLE,Sela,Saddle
 INV_EFFECT_SADDLE,"Assento e armadura do {dino}: reduz em {percent}% o dano que ele sofre. Fique perto do dino domado e aperte J para colocar.","Seat and armor for the {dino}: cuts the damage it takes by {percent}%. Stand near the tamed dino and press J to put it on."
@@ -621,16 +621,16 @@ ITEM_AXE_HARDENED,Machado reforçado,Reinforced axe
 RECIPE_AXE_HARDENED,Machado reforçado,Reinforced axe
 ITEM_PICKAXE_HARDENED,Picareta reforçada,Reinforced pickaxe
 RECIPE_PICKAXE_HARDENED,Picareta reforçada,Reinforced pickaxe
-ITEM_SADDLE_TRICERATOPS_2,Sela de couro de Trike,Leather Trike saddle
-ITEM_SADDLE_STEGOSAURUS_2,Sela de couro de Stego,Leather Stego saddle
-ITEM_SADDLE_PARASAUROLOPHUS_2,Sela de couro de Parasauro,Leather Parasaur saddle
-ITEM_SADDLE_DEINONYCHUS_2,Sela de couro de Nychus,Leather Nychus saddle
-ITEM_SADDLE_CARNOTAURUS_2,Sela de couro de Carno,Leather Carno saddle
-RECIPE_SADDLE_TRICERATOPS_2,Sela de couro de Trike,Leather Trike saddle
-RECIPE_SADDLE_STEGOSAURUS_2,Sela de couro de Stego,Leather Stego saddle
-RECIPE_SADDLE_PARASAUROLOPHUS_2,Sela de couro de Parasauro,Leather Parasaur saddle
-RECIPE_SADDLE_DEINONYCHUS_2,Sela de couro de Nychus,Leather Nychus saddle
-RECIPE_SADDLE_CARNOTAURUS_2,Sela de couro de Carno,Leather Carno saddle
+ITEM_SADDLE_TRICERATOPS_2,Sela de combate de couro de Trike,Leather Trike combat saddle
+ITEM_SADDLE_STEGOSAURUS_2,Sela de combate de couro de Stego,Leather Stego combat saddle
+ITEM_SADDLE_PARASAUROLOPHUS_2,Sela de combate de couro de Parasauro,Leather Parasaur combat saddle
+ITEM_SADDLE_DEINONYCHUS_2,Sela de combate de couro de Nychus,Leather Nychus combat saddle
+ITEM_SADDLE_CARNOTAURUS_2,Sela de combate de couro de Carno,Leather Carno combat saddle
+RECIPE_SADDLE_TRICERATOPS_2,Sela de combate de couro de Trike,Leather Trike combat saddle
+RECIPE_SADDLE_STEGOSAURUS_2,Sela de combate de couro de Stego,Leather Stego combat saddle
+RECIPE_SADDLE_PARASAUROLOPHUS_2,Sela de combate de couro de Parasauro,Leather Parasaur combat saddle
+RECIPE_SADDLE_DEINONYCHUS_2,Sela de combate de couro de Nychus,Leather Nychus combat saddle
+RECIPE_SADDLE_CARNOTAURUS_2,Sela de combate de couro de Carno,Leather Carno combat saddle
 SADDLE_LEVEL_2,Sela de couro,Leather saddle
 RECIPE_NEEDS_LEVEL,Nível {level},Level {level}
 NOTICE_LEVEL_TOO_LOW,Seu nível ainda não basta,Your level is too low
@@ -679,27 +679,27 @@ ITEM_LEGS_IRON,Grevas de ferro,Iron greaves
 RECIPE_LEGS_IRON,Grevas de ferro,Iron greaves
 ITEM_BOOTS_IRON,Botas de ferro,Iron boots
 RECIPE_BOOTS_IRON,Botas de ferro,Iron boots
-ITEM_SADDLE_TRICERATOPS_3,Sela reforçada de Trike,Reinforced Trike saddle
-RECIPE_SADDLE_TRICERATOPS_3,Sela reforçada de Trike,Reinforced Trike saddle
-ITEM_SADDLE_STEGOSAURUS_3,Sela reforçada de Stego,Reinforced Stego saddle
-RECIPE_SADDLE_STEGOSAURUS_3,Sela reforçada de Stego,Reinforced Stego saddle
-ITEM_SADDLE_PARASAUROLOPHUS_3,Sela reforçada de Parasauro,Reinforced Parasaur saddle
-ITEM_SADDLE_DEINONYCHUS_3,Sela reforçada de Nychus,Reinforced Nychus saddle
-RECIPE_SADDLE_PARASAUROLOPHUS_3,Sela reforçada de Parasauro,Reinforced Parasaur saddle
-RECIPE_SADDLE_DEINONYCHUS_3,Sela reforçada de Nychus,Reinforced Nychus saddle
-ITEM_SADDLE_CARNOTAURUS_3,Sela reforçada de Carno,Reinforced Carno saddle
-RECIPE_SADDLE_CARNOTAURUS_3,Sela reforçada de Carno,Reinforced Carno saddle
+ITEM_SADDLE_TRICERATOPS_3,Sela de combate reforçada de Trike,Reinforced Trike combat saddle
+RECIPE_SADDLE_TRICERATOPS_3,Sela de combate reforçada de Trike,Reinforced Trike combat saddle
+ITEM_SADDLE_STEGOSAURUS_3,Sela de combate reforçada de Stego,Reinforced Stego combat saddle
+RECIPE_SADDLE_STEGOSAURUS_3,Sela de combate reforçada de Stego,Reinforced Stego combat saddle
+ITEM_SADDLE_PARASAUROLOPHUS_3,Sela de combate reforçada de Parasauro,Reinforced Parasaur combat saddle
+ITEM_SADDLE_DEINONYCHUS_3,Sela de combate reforçada de Nychus,Reinforced Nychus combat saddle
+RECIPE_SADDLE_PARASAUROLOPHUS_3,Sela de combate reforçada de Parasauro,Reinforced Parasaur combat saddle
+RECIPE_SADDLE_DEINONYCHUS_3,Sela de combate reforçada de Nychus,Reinforced Nychus combat saddle
+ITEM_SADDLE_CARNOTAURUS_3,Sela de combate reforçada de Carno,Reinforced Carno combat saddle
+RECIPE_SADDLE_CARNOTAURUS_3,Sela de combate reforçada de Carno,Reinforced Carno combat saddle
 SADDLE_LEVEL_3,Sela reforçada,Reinforced saddle
 SPECIES_ANKYLOSAURUS,Anky,Anky
-ITEM_SADDLE_ANKYLOSAURUS,Sela de Anky,Anky Saddle
-RECIPE_SADDLE_ANKYLOSAURUS,Sela de Anky,Anky Saddle
+ITEM_SADDLE_ANKYLOSAURUS,Sela de combate de Anky,Anky combat saddle
+RECIPE_SADDLE_ANKYLOSAURUS,Sela de combate de Anky,Anky combat saddle
 ITEM_EGG_ANKYLOSAURUS,Ovo fértil de Anky,Fertile Anky egg
 SPECIES_CITIPATI,Citi,Citi
 ITEM_EGG_CITIPATI,Ovo fértil de Citi,Fertile Citi egg
-ITEM_SADDLE_ANKYLOSAURUS_2,Sela de couro de Anky,Leather Anky saddle
-RECIPE_SADDLE_ANKYLOSAURUS_2,Sela de couro de Anky,Leather Anky saddle
-ITEM_SADDLE_ANKYLOSAURUS_3,Sela reforçada de Anky,Reinforced Anky saddle
-RECIPE_SADDLE_ANKYLOSAURUS_3,Sela reforçada de Anky,Reinforced Anky saddle
+ITEM_SADDLE_ANKYLOSAURUS_2,Sela de combate de couro de Anky,Leather Anky combat saddle
+RECIPE_SADDLE_ANKYLOSAURUS_2,Sela de combate de couro de Anky,Leather Anky combat saddle
+ITEM_SADDLE_ANKYLOSAURUS_3,Sela de combate reforçada de Anky,Reinforced Anky combat saddle
+RECIPE_SADDLE_ANKYLOSAURUS_3,Sela de combate reforçada de Anky,Reinforced Anky combat saddle
 BAG_PUT_N,Pôr {n},Put {n}
 BAG_TAKE_N,Tirar {n},Take {n}
 FEEDER_TITLE,Comedouro,Feeder
@@ -795,3 +795,50 @@ ITEM_KIT_STONE_STAIRS,Escada de pedra,Stone stairs
 RECIPE_STONE_STAIRS,Escada de pedra,Stone stairs
 ITEM_KIT_STONE_STAIRS_WIDE,Escadaria de pedra,Wide stone stairs
 RECIPE_STONE_STAIRS_WIDE,Escadaria de pedra,Wide stone stairs
+ITEM_SADDLE_CARGO_TRICERATOPS,Sela de carga de Trike,Trike cargo saddle
+RECIPE_SADDLE_CARGO_TRICERATOPS,Sela de carga de Trike,Trike cargo saddle
+ITEM_SADDLE_CARGO_TRICERATOPS_2,Sela de carga ampla de Trike,Wide Trike cargo saddle
+RECIPE_SADDLE_CARGO_TRICERATOPS_2,Sela de carga ampla de Trike,Wide Trike cargo saddle
+ITEM_SADDLE_CARGO_TRICERATOPS_3,Sela de carga grande de Trike,Large Trike cargo saddle
+RECIPE_SADDLE_CARGO_TRICERATOPS_3,Sela de carga grande de Trike,Large Trike cargo saddle
+ITEM_SADDLE_CARGO_STEGOSAURUS,Sela de carga de Stego,Stego cargo saddle
+RECIPE_SADDLE_CARGO_STEGOSAURUS,Sela de carga de Stego,Stego cargo saddle
+ITEM_SADDLE_CARGO_STEGOSAURUS_2,Sela de carga ampla de Stego,Wide Stego cargo saddle
+RECIPE_SADDLE_CARGO_STEGOSAURUS_2,Sela de carga ampla de Stego,Wide Stego cargo saddle
+ITEM_SADDLE_CARGO_STEGOSAURUS_3,Sela de carga grande de Stego,Large Stego cargo saddle
+RECIPE_SADDLE_CARGO_STEGOSAURUS_3,Sela de carga grande de Stego,Large Stego cargo saddle
+ITEM_SADDLE_CARGO_ANKYLOSAURUS,Sela de carga de Anky,Anky cargo saddle
+RECIPE_SADDLE_CARGO_ANKYLOSAURUS,Sela de carga de Anky,Anky cargo saddle
+ITEM_SADDLE_CARGO_ANKYLOSAURUS_2,Sela de carga ampla de Anky,Wide Anky cargo saddle
+RECIPE_SADDLE_CARGO_ANKYLOSAURUS_2,Sela de carga ampla de Anky,Wide Anky cargo saddle
+ITEM_SADDLE_CARGO_ANKYLOSAURUS_3,Sela de carga grande de Anky,Large Anky cargo saddle
+RECIPE_SADDLE_CARGO_ANKYLOSAURUS_3,Sela de carga grande de Anky,Large Anky cargo saddle
+ITEM_SADDLE_CARGO_PARASAUROLOPHUS,Sela de carga de Parasauro,Parasaur cargo saddle
+RECIPE_SADDLE_CARGO_PARASAUROLOPHUS,Sela de carga de Parasauro,Parasaur cargo saddle
+ITEM_SADDLE_CARGO_PARASAUROLOPHUS_2,Sela de carga ampla de Parasauro,Wide Parasaur cargo saddle
+RECIPE_SADDLE_CARGO_PARASAUROLOPHUS_2,Sela de carga ampla de Parasauro,Wide Parasaur cargo saddle
+ITEM_SADDLE_CARGO_PARASAUROLOPHUS_3,Sela de carga grande de Parasauro,Large Parasaur cargo saddle
+RECIPE_SADDLE_CARGO_PARASAUROLOPHUS_3,Sela de carga grande de Parasauro,Large Parasaur cargo saddle
+ITEM_SADDLE_CARGO_CARNOTAURUS,Sela de carga de Carno,Carno cargo saddle
+RECIPE_SADDLE_CARGO_CARNOTAURUS,Sela de carga de Carno,Carno cargo saddle
+ITEM_SADDLE_CARGO_CARNOTAURUS_2,Sela de carga ampla de Carno,Wide Carno cargo saddle
+RECIPE_SADDLE_CARGO_CARNOTAURUS_2,Sela de carga ampla de Carno,Wide Carno cargo saddle
+ITEM_SADDLE_CARGO_CARNOTAURUS_3,Sela de carga grande de Carno,Large Carno cargo saddle
+RECIPE_SADDLE_CARGO_CARNOTAURUS_3,Sela de carga grande de Carno,Large Carno cargo saddle
+ITEM_SADDLE_CARGO_DEINONYCHUS,Sela de carga de Nychus,Nychus cargo saddle
+RECIPE_SADDLE_CARGO_DEINONYCHUS,Sela de carga de Nychus,Nychus cargo saddle
+ITEM_SADDLE_CARGO_DEINONYCHUS_2,Sela de carga ampla de Nychus,Wide Nychus cargo saddle
+RECIPE_SADDLE_CARGO_DEINONYCHUS_2,Sela de carga ampla de Nychus,Wide Nychus cargo saddle
+ITEM_SADDLE_CARGO_DEINONYCHUS_3,Sela de carga grande de Nychus,Large Nychus cargo saddle
+RECIPE_SADDLE_CARGO_DEINONYCHUS_3,Sela de carga grande de Nychus,Large Nychus cargo saddle
+SADDLE_CARGO_LEVEL_1,Sela de carga,Cargo saddle
+SADDLE_CARGO_LEVEL_2,Sela de carga ampla,Wide cargo saddle
+SADDLE_CARGO_LEVEL_3,Sela de carga grande,Large cargo saddle
+INV_EFFECT_SADDLE_CARGO,"Sela de carga do {dino}: bolsa com {slots} espaços, +{weight}% de peso e {percent}% de proteção. Aperte J perto do dino domado ou use a tela dele.","{dino} cargo saddle: {slots} bag slots, +{weight}% carry weight and {percent}% protection. Press J near the tamed dino or use its screen."
+NOTICE_SADDLE_BAG_NOT_EMPTY,Esvazie a bolsa antes,Empty the bag first
+NOTICE_SADDLE_SAME,Ele já está com essa sela,It already wears that saddle
+BAG_SLOTS,Espaços: {used}/{total},Slots: {used}/{total}
+DINO_SADDLE_CURRENT,"Sela: {saddle} ({percent}% de proteção, {slots} espaços)","Saddle: {saddle} ({percent}% protection, {slots} slots)"
+DINO_SADDLE_NONE,nenhuma,none
+DINO_SADDLE_OFF,Tirar sela,Remove saddle
+DINO_SADDLE_USE,Usar {saddle},Use {saddle}

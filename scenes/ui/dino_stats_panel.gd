@@ -78,13 +78,13 @@ func get_dino() -> Dino:
 
 ## Uma linha por atributo, na ordem de DinoGenes.Attribute: {name, value, points,
 ## stars (1 a 5, da espécie), quality}. Pura, para o painel e para os testes.
-static func build_rows(species: DinoSpecies, genes: DinoGenes) -> Array[Dictionary]:
+static func build_rows(species: DinoSpecies, genes: DinoGenes, saddle_bonus: float = 0.0) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	for attribute in DinoGenes.Attribute.values():
 		var stars := DinoStats.get_stars(species, attribute as DinoGenes.Attribute)
 		rows.append({
 			"name": Dino.ATTRIBUTE_KEYS[attribute],
-			"value": format_value(species, genes, attribute as DinoGenes.Attribute),
+			"value": format_value(species, genes, attribute as DinoGenes.Attribute, saddle_bonus),
 			"points": genes.get_points(attribute as DinoGenes.Attribute),
 			"stars": stars,
 			"quality": "UI_QUALITY_%d" % stars,
@@ -94,7 +94,7 @@ static func build_rows(species: DinoSpecies, genes: DinoGenes) -> Array[Dictiona
 
 ## Valor do atributo como texto. Carga e Aptidão só têm número onde já têm efeito
 ## (carga, alerta e coleta); nas outras espécies, "-".
-static func format_value(species: DinoSpecies, genes: DinoGenes, attribute: DinoGenes.Attribute) -> String:
+static func format_value(species: DinoSpecies, genes: DinoGenes, attribute: DinoGenes.Attribute, saddle_bonus: float = 0.0) -> String:
 	match attribute:
 		DinoGenes.Attribute.HEALTH:
 			return str(roundi(DinoStats.get_health(species, genes)))
@@ -103,7 +103,7 @@ static func format_value(species: DinoSpecies, genes: DinoGenes, attribute: Dino
 		DinoGenes.Attribute.STRENGTH:
 			return "%.1f" % DinoStats.get_strength(species, genes)
 		DinoGenes.Attribute.CARRY:
-			var capacity := DinoStats.get_bag_capacity(species, genes)
+			var capacity := DinoStats.get_bag_capacity(species, genes) * (1.0 + saddle_bonus)
 			return "%.1f kg" % capacity if capacity > 0.0 else "-"
 		DinoGenes.Attribute.APTITUDE:
 			# Quem choca ovos: a Aptidão acelera o choco, na mesma regra da coleta.
@@ -157,7 +157,7 @@ func refresh() -> void:
 	for key in ["UI_DINO_COL_ATTRIBUTE", "UI_DINO_COL_VALUE", "UI_DINO_POINTS", "UI_DINO_COL_QUALITY"]:
 		_grid.add_child(_make_label(tr(key), COLUMN_COLOR))
 	var index := 0
-	for row in build_rows(_dino.species, _dino.genes):
+	for row in build_rows(_dino.species, _dino.genes, _dino.get_saddle_capacity_bonus()):
 		var stars: int = row["stars"]
 		var is_marked := _is_highlighted(index)
 		var tint: Color = HIGHLIGHT_COLOR if is_marked else Color(1, 1, 1)

@@ -1,7 +1,8 @@
 class_name DinoBag
 extends Node
 ## Carga de um dino (Stego, Trike, Parasauro...): guarda o que o golpe coleta e, no
-## Parasauro, a comida dos filhotes, limitada pelo peso. O dono põe e tira por um painel;
+## Parasauro, a comida dos filhotes, limitada pelo peso e pelos espaços (a sela decide quantos,
+## Dino.get_bag_slots). O dono põe e tira por um painel;
 ## o golpe enche (StrikeGatherer) e o Caretaker esvazia (alimenta filhotes).
 ##
 ## Só quem hospeda decide: dono, distância, tipo de item, quantidade e peso. Os
@@ -13,7 +14,9 @@ extends Node
 ##
 ## A comida aqui dentro continua estragando, 2x mais devagar que na mochila (regra do autor),
 ## 1 unidade por vez em cada pilha (ItemStacks). O que estraga vira item podre na própria bolsa.
-## A bolsa ainda não tem limite de lugares, só o de peso: os lugares chegam com a sela de carga.
+## Pilhas além dos espaços (save antigo, ou a sela levada do corpo) são excedente: saem, mas
+## não recebem nada e nenhum espaço novo abre (ItemStacks).
+## A espécie pode aliviar o peso do que coleta (DinoSpecies.cargo_weight_reduction).
 
 ## O conteúdo mudou (nos dois lados).
 signal changed
@@ -21,8 +24,8 @@ signal changed
 signal opened
 ## Aviso ou recusa para o jogador: chave de texts.csv.
 signal notice(text_key: String)
-## Só em quem monta o dino: peso e capacidade atuais, para a linha de carga do HUD.
-signal cargo_status(weight: float, capacity: float)
+## Só em quem monta o dino: peso, capacidade e espaços usados, para a linha de carga do HUD.
+signal cargo_status(weight: float, capacity: float, used_slots: int)
 ## Só em quem monta o dino: o golpe não coletou porque a carga não tem espaço.
 signal cargo_full
 
@@ -40,10 +43,11 @@ const CARGO_SEND_SECONDS: float = 0.5
 const FULL_NOTICE_SECONDS: float = 4.0
 ## Quantas vezes mais devagar que na mochila a comida estraga aqui.
 const SPOIL_SLOWDOWN: float = 2.0
+## Teto da redução de peso de uma espécie (dado em .tres).
+const MAX_WEIGHT_REDUCTION: float = 0.9
 
 var dino: Dino
 
-## Sem limite de lugares (só o peso).
 var _stacks := ItemStacks.new()
 ## Quem hospeda: relógio, para espaçar o aviso de carga cheia e a linha de carga.
 var _clock: float = 0.0
@@ -61,6 +65,7 @@ var _band_cache: int = -1
 
 func _ready() -> void:
 	dino = get_parent() as Dino
+	_apply_slots()
 	set_physics_process(multiplayer.is_server())
 	if multiplayer.is_server():
 		multiplayer.peer_disconnected.connect(_on_peer_left)
@@ -128,18 +133,19 @@ func notify_full() -> void:
 
 func _send_cargo(peer_id: int) -> void:
 	if peer_id == multiplayer.get_unique_id():
-		cargo_status.emit(get_weight(), get_capacity())
+		cargo_status.emit(get_weight(), get_capacity(), get_used_slots())
 	else:
-		_receive_cargo.rpc_id(peer_id, get_weight(), get_capacity())
+		_receive_cargo.rpc_id(peer_id, get_weight(), get_capacity(), get_used_slots())
 
 
 @rpc("authority", "call_remote", "reliable")
-func _receive_cargo(weight: float, capacity: float) -> void:
+func _receive_cargo(weight: float, capacity: float, used_slots: int) -> void:
 	if multiplayer.get_remote_sender_id() != 1 or multiplayer.is_server():
 		return
 	if not is_finite(weight) or not is_finite(capacity):
 		return
-	cargo_status.emit(clampf(weight, 0.0, 100000.0), clampf(capacity, 0.0, 100000.0))
+	cargo_status.emit(clampf(weight, 0.0, 100000.0), clampf(capacity, 0.0, 100000.0),
+			clampi(used_slots, 0, ItemStacks.MAX_EXCESS_SLOTS))
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -148,7 +154,7 @@ func _receive_full() -> void:
 		cargo_full.emit()
 
 
-## Capacidade em kg: base da espécie e +bag_per_point por ponto de Carga.
+## Capacidade em kg: base da espécie, +bag_per_point por ponto de Carga e o bônus da sela de carga.
 ## Quem não hospeda usa o valor que o host mandou.
 func get_capacity() -> float:
 	if dino == null or dino.species == null or dino.species.bag_capacity <= 0.0:
@@ -159,7 +165,38 @@ func get_capacity() -> float:
 
 
 func _compute_capacity() -> float:
-	return DinoStats.get_bag_capacity(dino.species, dino.genes)
+	return DinoStats.get_bag_capacity(dino.species, dino.genes) * (1.0 + dino.get_saddle_capacity_bonus())
+
+
+## Peso de uma unidade nesta bolsa, já com a redução da espécie.
+func get_unit_weight(item: ItemData) -> float:
+	var reduction: float = dino.species.cargo_weight_reduction.get(item.id, 0.0)
+	return item.weight * (1.0 - clampf(reduction, 0.0, MAX_WEIGHT_REDUCTION))
+
+
+## Espaços que a sela de agora dá.
+func get_total_slots() -> int:
+	return dino.get_bag_slots() if dino != null else 0
+
+
+## Pilhas na bolsa (pode passar do total: excedente).
+func get_used_slots() -> int:
+	return _stacks.used()
+
+
+## A pilha do lugar, ou {} (vazio). Não altere o que volta.
+func get_stacks() -> Array:
+	var shown: Array = []
+	shown.resize(_stacks.size())
+	for index in _stacks.size():
+		var stack := _stacks.stack_at(index)
+		if not stack.is_empty():
+			shown[index] = [stack["item"], stack["amount"]]
+	return shown
+
+
+func _apply_slots() -> void:
+	_stacks.slot_count = get_total_slots()
 
 
 func is_allowed(item: ItemData) -> bool:
@@ -185,7 +222,7 @@ func get_weight() -> float:
 	var total := 0.0
 	var items := get_items()
 	for item in items:
-		total += item.weight * items[item]
+		total += get_unit_weight(item) * items[item]
 	return total
 
 
@@ -195,21 +232,37 @@ func get_fruit_weight() -> float:
 	var items := get_items()
 	for item in items:
 		if item.is_fruit:
-			total += item.weight * items[item]
+			total += get_unit_weight(item) * items[item]
 	return total
 
 
-## Quantas unidades do item ainda entram. Regra do autor: a sacola aceita até chegar aos 100% da
-## Carga (a última unidade pode passar um pouco); cheia, recusa. Com 100% o dino não anda mais.
+## Quantas unidades do item ainda entram, pelo que vier primeiro: espaços ou peso. Regra do
+## autor no peso: a sacola aceita até chegar aos 100% da Carga (a última unidade pode passar um
+## pouco); cheia, recusa. Com 100% o dino não anda mais.
 func get_room_for(item: ItemData) -> int:
 	if item == null or not is_allowed(item):
 		return 0
-	if item.weight <= 0.0:
+	return mini(_get_weight_room(item, get_capacity()), _stacks.room_for(item))
+
+
+## Como get_room_for, para o que já tem `age_seconds` de idade: velho demais entra podre, e o
+## espaço que conta é o do item podre.
+func get_room_for_aged(item: ItemData, age_seconds: float) -> int:
+	if item == null or not is_allowed(item):
+		return 0
+	if not item.is_perishable() or not SpoilRules.is_rotten_by_age(item, age_seconds):
+		return get_room_for(item)
+	return mini(_get_weight_room(item, get_capacity()), _stacks.room_for(item.spoils_into))
+
+
+func _get_weight_room(item: ItemData, capacity: float) -> int:
+	var unit := get_unit_weight(item)
+	if unit <= 0.0:
 		return MAX_STORED
-	var left := get_capacity() - get_weight()
+	var left := capacity - get_weight()
 	if left <= WEIGHT_SLACK:
 		return 0
-	return clampi(ceili(left / item.weight - WEIGHT_SLACK), 0, MAX_STORED)
+	return clampi(ceili(left / unit - WEIGHT_SLACK), 0, MAX_STORED)
 
 
 ## Só quem hospeda. Guarda o que couber e devolve quantas unidades entraram.
@@ -232,9 +285,8 @@ func add_aged(item: ItemData, amount: int, age_seconds: float) -> int:
 		return add(item, amount, SpoilRules.left_for_age(item, age_seconds))
 	if not multiplayer.is_server():
 		return 0
-	var accepted := clampi(mini(amount, get_room_for(item)), 0, MAX_STORED)
+	var accepted := _stacks.add(item.spoils_into, clampi(mini(amount, get_room_for_aged(item, age_seconds)), 0, MAX_STORED))
 	if accepted > 0:
-		_stacks.add(item.spoils_into, accepted)
 		_announce()
 	return accepted
 
@@ -414,20 +466,17 @@ func _send_contents(peer_id: int, grant: bool) -> void:
 		if grant:
 			opened.emit()
 		return
-	var amounts: Dictionary = get_save_data()
-	_receive_contents.rpc_id(peer_id, amounts, get_capacity(), grant)
+	_receive_contents.rpc_id(peer_id, _stacks.to_data(), get_capacity(), grant)
 
 
 @rpc("authority", "call_local", "reliable")
-func _receive_contents(amounts: Dictionary, capacity: float, grant: bool) -> void:
+func _receive_contents(stacks: Array, capacity: float, grant: bool) -> void:
 	if multiplayer.get_remote_sender_id() not in [0, 1] or multiplayer.is_server():
 		return
 	_net_capacity = clampf(capacity, 0.0, 100000.0) if is_finite(capacity) else 0.0
-	_stacks.clear()
-	for id: Variant in amounts:
-		var item := Catalog.find_item(StringName(str(id)))
-		if item != null and (is_allowed(item) or SpoilRules.is_rotten_form(item)):
-			_stacks.add(item, clampi(DinoGenes.to_int(amounts[id], 0), 0, MAX_STORED))
+	_apply_slots()
+	_stacks.load_data(stacks, func(item: ItemData) -> bool:
+		return is_allowed(item) or SpoilRules.is_rotten_form(item))
 	changed.emit()
 	if grant:
 		opened.emit()
@@ -460,11 +509,16 @@ func get_spoil_save_data() -> Dictionary:
 
 
 ## Devolve o conteúdo do save. Dado de fora: ignora item desconhecido ou que a
-## espécie não aceita, quantidade inválida, e corta o que passar da capacidade.
+## espécie não aceita, quantidade inválida, e corta o que passar do maior peso que o dino
+## poderia levar (com a melhor sela de carga: tirar a sela do corpo não pode apagar carga).
+## Os espaços não cortam: o que passar vira excedente.
 ## Save antigo (sem pilhas) vale o relógio e as "velhas" que trazia.
 ## Roda depois de os genes estarem prontos (a capacidade depende da Carga).
 func load_save_data(data: Variant, spoil_data: Variant = null) -> void:
 	_stacks.clear()
+	_apply_slots()
+	var bonus := dino.species.saddle.get_max_capacity_bonus() if dino.species.saddle != null else 0.0
+	var limit := DinoStats.get_bag_capacity(dino.species, dino.genes) * (1.0 + bonus)
 	var spoil: Dictionary = spoil_data if spoil_data is Dictionary else {}
 	var saved := ItemStacks.new()
 	if spoil.get("stacks") is Array:
@@ -483,8 +537,8 @@ func load_save_data(data: Variant, spoil_data: Variant = null) -> void:
 		var amount: int = stack["amount"]
 		# O que apodreceu na bolsa volta mesmo não sendo coisa que a espécie carrega.
 		if is_allowed(item) or not SpoilRules.is_rotten_form(item):
-			amount = mini(amount, get_room_for(item))
-		_stacks.add(item, amount, stack["left"])
+			amount = mini(amount, _get_weight_room(item, limit) if is_allowed(item) else 0)
+		_stacks.append(item, amount, stack["left"])
 	_band_cache = -1
 	changed.emit()
 
@@ -497,6 +551,7 @@ func _on_peer_left(peer_id: int) -> void:
 ## Só quem hospeda: a capacidade pode ter mudado (a Carga subiu de nível). Refaz a linha de carga
 ## de quem monta e manda a cópia nova a quem está com o painel aberto.
 func refresh_capacity() -> void:
+	_apply_slots()
 	_announce()
 
 

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="Script" path="res://scripts/saddle_mesh.gd" id="2_mesh"]
+[ext_resource type="Resource" path="res://data/selas/dorsos/stegosaurus.tres" id="3_back"]
+
+[sub_resource type="ArrayMesh" id="SaddleMesh_1"]
+script = ExtResource("2_mesh")
+back = ExtResource("3_back")
+half_width = 0.4
+flap_length = 0.22
+length = 0.8
+seat_scale = 0.6
+has_roll = false
+packs = true
+blanket_color = Color(0.34, 0.2, 0.11, 1)
+trim_color = Color(0.62, 0.44, 0.22, 1)
+
+[resource]
+script = ExtResource("1_item")
+id = &"saddle_cargo_stegosaurus_2"
+name_key = "ITEM_SADDLE_CARGO_STEGOSAURUS_2"
+weight = 7.0
+world_mesh = SubResource("SaddleMesh_1")
+saddle_species = &"stegosaurus"
+saddle_level = 2
+saddle_kind = 1
+max_stack = 1

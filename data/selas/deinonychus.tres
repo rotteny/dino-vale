@@ -5,6 +5,9 @@
 [ext_resource type="Resource" path="res://data/itens/saddle_deinonychus.tres" id="3_item"]
 [ext_resource type="Resource" path="res://data/itens/saddle_deinonychus_2.tres" id="4_item2"]
 [ext_resource type="Resource" path="res://data/itens/saddle_deinonychus_3.tres" id="5_item3"]
+[ext_resource type="Resource" path="res://data/itens/saddle_cargo_deinonychus.tres" id="c1"]
+[ext_resource type="Resource" path="res://data/itens/saddle_cargo_deinonychus_2.tres" id="c2"]
+[ext_resource type="Resource" path="res://data/itens/saddle_cargo_deinonychus_3.tres" id="c3"]
 
 [sub_resource type="Resource" id="Level_1"]
 script = ExtResource("2_level")
@@ -24,6 +27,25 @@ name_key = "SADDLE_LEVEL_3"
 item = ExtResource("5_item3")
 damage_reduction = 0.3
 
+[sub_resource type="Resource" id="Cargo_1"]
+script = ExtResource("2_level")
+name_key = "SADDLE_CARGO_LEVEL_1"
+item = ExtResource("c1")
+capacity_bonus = 0.15
+
+[sub_resource type="Resource" id="Cargo_2"]
+script = ExtResource("2_level")
+name_key = "SADDLE_CARGO_LEVEL_2"
+item = ExtResource("c2")
+capacity_bonus = 0.25
+
+[sub_resource type="Resource" id="Cargo_3"]
+script = ExtResource("2_level")
+name_key = "SADDLE_CARGO_LEVEL_3"
+item = ExtResource("c3")
+capacity_bonus = 0.35
+
 [resource]
 script = ExtResource("1_data")
 levels = Array[ExtResource("2_level")]([SubResource("Level_1"), SubResource("Level_2"), SubResource("Level_3")])
+cargo_levels = Array[ExtResource("2_level")]([SubResource("Cargo_1"), SubResource("Cargo_2"), SubResource("Cargo_3")])

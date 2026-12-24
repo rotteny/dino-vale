@@ -158,10 +158,11 @@ func _can_put_on_saddle(is_mine: bool) -> bool:
 	var local := Player.get_local(get_tree())
 	if not is_mine or dino.saddle_level > 0 or local == null:
 		return false
-	for level in range(1, dino.species.saddle.get_max_level() + 1):
-		var item := dino.species.saddle.get_item(level)
-		if item != null and local.inventory.get_amount(item) > 0:
-			return true
+	for kind: ItemData.SaddleKind in [ItemData.SaddleKind.COMBAT, ItemData.SaddleKind.CARGO]:
+		for level in range(1, dino.species.saddle.get_max_level(kind) + 1):
+			var item := dino.species.saddle.get_item(level, kind)
+			if item != null and local.inventory.get_amount(item) > 0:
+				return true
 	return false
 
 

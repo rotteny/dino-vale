@@ -290,6 +290,15 @@ func add_item(item: ItemData, amount: int, left: float = -1.0) -> int:
 	return accepted
 
 
+## Só quem hospeda: entrega uma unidade de `out_item` e recebe `in_item` no mesmo lugar.
+## Não falha por falta de espaço (troca de sela).
+func swap_single(out_item: ItemData, in_item: ItemData) -> bool:
+	if not _stacks.swap_single(out_item, in_item):
+		return false
+	_announce_change()
+	return true
+
+
 ## Gasta todos os itens da lista, ou nenhum se faltar algum.
 func spend(cost: Dictionary[ItemData, int]) -> bool:
 	if not has_items(cost):

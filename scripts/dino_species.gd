@@ -330,8 +330,13 @@ func get_nameplate_height() -> float:
 ## de gather_rules entra sozinho). Qualquer outro item é recusado.
 @export var bag_items: Array[ItemData] = []
 ## Fração do peso que a espécie tira de um item que carrega (id do item -> 0,5 = pesa a metade).
-## Ainda não é aplicada na carga: entra no bloco das selas e da bolsa.
+## Vale no peso da bolsa do dino (DinoBag); o que não está na lista pesa inteiro.
 @export var cargo_weight_reduction: Dictionary[StringName, float] = {}
+## Espaços da bolsa: sem sela (e quem não é montável), com a sela de combate e com a de carga.
+## Iguais para toda espécie montável (decisão do autor); ficam aqui para o servidor ajustar.
+@export var bag_slots_base: int = 4
+@export var bag_slots_combat: int = 8
+@export var bag_slots_cargo: int = 48
 ## Como o golpe do dino domado coleta (StrikeGatherer). Vazio: o golpe não coleta.
 @export var gather_rules: Array[GatherRule] = []
 ## Solto e na ordem "ficar", colhe frutas dos arbustos até este raio (Forager) e

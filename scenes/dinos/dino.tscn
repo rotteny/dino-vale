@@ -115,6 +115,9 @@ properties/31/replication_mode = 2
 properties/32/path = NodePath(".:net_overrunning")
 properties/32/spawn = true
 properties/32/replication_mode = 2
+properties/33/path = NodePath(".:saddle_kind")
+properties/33/spawn = true
+properties/33/replication_mode = 2
 
 ; A fome muda a cada quadro e, mandada junto do resto, saia 20 vezes por segundo por dino
 ; (45% da banda com 240 dinos). A barra nao precisa de mais que uma atualizacao a cada 2 s.

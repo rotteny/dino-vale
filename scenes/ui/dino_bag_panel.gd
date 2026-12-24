@@ -229,6 +229,11 @@ func _on_notice(text_key: String) -> void:
 		close()
 
 
+## A sela mudou: os espaços e a capacidade são outros.
+func refresh() -> void:
+	_refresh()
+
+
 func _refresh() -> void:
 	if _dino == null or _dino.bag == null or not visible:
 		return
@@ -241,7 +246,7 @@ func _refresh() -> void:
 	_weight_bar.value = bag.get_weight()
 	_weight_label.text = tr("INVENTORY_WEIGHT").format(
 		{"current": "%.1f" % bag.get_weight(), "max": "%.1f" % capacity}
-	)
+	) + " · " + tr("BAG_SLOTS").format({"used": bag.get_used_slots(), "total": bag.get_total_slots()})
 
 
 ## Os totais da bolsa, na ordem da lista de carga da espécie. O que apodreceu nela não está na

@@ -1322,3 +1322,101 @@ func _icon_saddle_deinonychus_3() -> void:
 func _icon_saddle_carnotaurus_3() -> void:
 	_icon_saddle_carnotaurus()
 	_plates()
+
+
+# --- Selas de carga: a da espécie com um fardo (um laço por nível) ---
+
+func _cargo_pack(level: int) -> void:
+	c.part(c.pts([36, 36, 60, 36, 61, 60, 35, 60]), STRAW_DARK)
+	for i in level:
+		c.line([36, 41 + i * 7, 60, 41 + i * 7], 2.5, LEATHER)
+
+
+func _icon_saddle_cargo_triceratops() -> void:
+	_icon_saddle_triceratops()
+	_cargo_pack(1)
+
+
+func _icon_saddle_cargo_triceratops_2() -> void:
+	_icon_saddle_triceratops()
+	_cargo_pack(2)
+
+
+func _icon_saddle_cargo_triceratops_3() -> void:
+	_icon_saddle_triceratops()
+	_cargo_pack(3)
+
+
+func _icon_saddle_cargo_stegosaurus() -> void:
+	_icon_saddle_stegosaurus()
+	_cargo_pack(1)
+
+
+func _icon_saddle_cargo_stegosaurus_2() -> void:
+	_icon_saddle_stegosaurus()
+	_cargo_pack(2)
+
+
+func _icon_saddle_cargo_stegosaurus_3() -> void:
+	_icon_saddle_stegosaurus()
+	_cargo_pack(3)
+
+
+func _icon_saddle_cargo_ankylosaurus() -> void:
+	_icon_saddle_ankylosaurus()
+	_cargo_pack(1)
+
+
+func _icon_saddle_cargo_ankylosaurus_2() -> void:
+	_icon_saddle_ankylosaurus()
+	_cargo_pack(2)
+
+
+func _icon_saddle_cargo_ankylosaurus_3() -> void:
+	_icon_saddle_ankylosaurus()
+	_cargo_pack(3)
+
+
+func _icon_saddle_cargo_parasaurolophus() -> void:
+	_icon_saddle_parasaurolophus()
+	_cargo_pack(1)
+
+
+func _icon_saddle_cargo_parasaurolophus_2() -> void:
+	_icon_saddle_parasaurolophus()
+	_cargo_pack(2)
+
+
+func _icon_saddle_cargo_parasaurolophus_3() -> void:
+	_icon_saddle_parasaurolophus()
+	_cargo_pack(3)
+
+
+func _icon_saddle_cargo_carnotaurus() -> void:
+	_icon_saddle_carnotaurus()
+	_cargo_pack(1)
+
+
+func _icon_saddle_cargo_carnotaurus_2() -> void:
+	_icon_saddle_carnotaurus()
+	_cargo_pack(2)
+
+
+func _icon_saddle_cargo_carnotaurus_3() -> void:
+	_icon_saddle_carnotaurus()
+	_cargo_pack(3)
+
+
+func _icon_saddle_cargo_deinonychus() -> void:
+	_icon_saddle_deinonychus()
+	_cargo_pack(1)
+
+
+func _icon_saddle_cargo_deinonychus_2() -> void:
+	_icon_saddle_deinonychus()
+	_cargo_pack(2)
+
+
+func _icon_saddle_cargo_deinonychus_3() -> void:
+	_icon_saddle_deinonychus()
+	_cargo_pack(3)

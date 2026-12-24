@@ -31,6 +31,7 @@ var _clock: float = 0.0
 ## Peso que o host mandou do dino montado (cliente), e se já chegou.
 var _net_weight: float = 0.0
 var _has_net_weight: bool = false
+var _net_slots: int = 0
 var _name_label: Label
 var _level_label: Label
 var _hint_label: Label
@@ -186,7 +187,8 @@ func _refresh_carry(dino: Dino) -> void:
 	if not known:
 		return
 	var weight := dino.bag.get_weight() if multiplayer.is_server() else _net_weight
-	_carry_bar.set_amount(weight, capacity, str(roundi(weight)))
+	var used := dino.bag.get_used_slots() if multiplayer.is_server() else _net_slots
+	_carry_bar.set_amount(weight, capacity, "%d · %d/%d" % [roundi(weight), used, dino.bag.get_total_slots()])
 	_carry_bar.set_color(HudStyle.carry_color(weight, capacity))
 
 
@@ -198,8 +200,9 @@ func _refresh_states(dino: Dino) -> void:
 	_effects.set_effect(&"dino", 0 if dino.is_adult() else 1, HudStyle.GOOD_COLOR)
 
 
-func _on_cargo_status(weight: float, _capacity: float) -> void:
+func _on_cargo_status(weight: float, _capacity: float, used_slots: int) -> void:
 	_net_weight = weight
+	_net_slots = used_slots
 	_has_net_weight = true
 	refresh()
 

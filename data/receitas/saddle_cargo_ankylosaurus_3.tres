@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="Script" path="res://scripts/recipe_data.gd" id="2_recipe"]
+[ext_resource type="Resource" path="res://data/itens/saddle_cargo_ankylosaurus_3.tres" id="3_result"]
+[ext_resource type="Resource" path="res://data/itens/saddle_cargo_ankylosaurus_2.tres" id="i0"]
+[ext_resource type="Resource" path="res://data/itens/wood.tres" id="i1"]
+[ext_resource type="Resource" path="res://data/itens/tanned_hide.tres" id="i2"]
+[ext_resource type="Resource" path="res://data/itens/iron_ingot.tres" id="i3"]
+
+[resource]
+script = ExtResource("2_recipe")
+name_key = "RECIPE_SADDLE_CARGO_ANKYLOSAURUS_3"
+ingredients = Dictionary[ExtResource("1_item"), int]({
+ExtResource("i0"): 1,
+ExtResource("i1"): 10,
+ExtResource("i2"): 6,
+ExtResource("i3"): 12
+})
+result_item = ExtResource("3_result")
+requires_station = &"smith_table"
+required_level = 20

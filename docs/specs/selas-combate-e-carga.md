@@ -1,6 +1,6 @@
 # Spec: selas de combate e de carga (SHIRO, 2026-12-24, bloco 210)
 
-Base lida no código do bloco 207: `dino_bag.gd`, `Dino.request_saddle`, `data/selas/`, `data/receitas/saddle_*`, `data/especies/`, `data/coleta/`. Complementa `sela.md` e `pilhas.md`. **Nada implementado.**
+Base lida no código do bloco 207: `dino_bag.gd`, `Dino.request_saddle`, `data/selas/`, `data/receitas/saddle_*`, `data/especies/`, `data/coleta/`. Complementa `sela.md` e `pilhas.md`. **Status: implementada no bloco 218 (2026-12-24), com decisões do autor que substituem as seções 1, 3, 4, 5 e 7 onde divergem; ver `docs/decisoes.md`. O visual de carga (bloco C) entrou provisório.**
 
 ## 0. Decisões do autor (2026-12-24)
 

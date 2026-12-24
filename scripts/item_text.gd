@@ -65,7 +65,13 @@ static func describe(item: ItemData, inventory: Inventory, equipment: Equipment)
 			if Catalog.has_species(item.saddle_species):
 				var species := Catalog.get_species(item.saddle_species)
 				dino_name = _t(species.name_key)
-				protection = species.saddle.get_reduction(item.saddle_level) if species.saddle else 0.0
+				protection = species.saddle.get_reduction(item.saddle_level, item.saddle_kind) if species.saddle else 0.0
+				if species.saddle != null and item.saddle_kind == ItemData.SaddleKind.CARGO:
+					return _t("INV_EFFECT_SADDLE_CARGO").format({
+						"dino": dino_name, "percent": roundi(protection * 100.0),
+						"slots": species.bag_slots_cargo,
+						"weight": roundi(species.saddle.get_capacity_bonus(item.saddle_level, item.saddle_kind) * 100.0),
+					})
 			return _t("INV_EFFECT_SADDLE").format({"dino": dino_name, "percent": roundi(protection * 100.0)})
 		ItemData.Kind.RATION:
 			return _t("INV_EFFECT_RATION").format({

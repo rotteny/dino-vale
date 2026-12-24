@@ -251,7 +251,7 @@ func _take_with_yield(body: Dino, kind: Carcass.Kind, item: ItemData, yield_mult
 	var key := "%d:yield:%d" % [body.get_instance_id(), kind]
 	var total: float = _remainders.get(key, 0.0) + yield_mult
 	var bag := dino.bag
-	var count := mini(floori(total + UNIT_EPSILON), bag.get_room_for(item))
+	var count := mini(floori(total + UNIT_EPSILON), bag.get_room_for_aged(item, body.carcass.get_age_seconds()))
 	if count <= 0 or not body.carcass.take_one(kind):
 		return false
 	# A carne leva a idade do corpo, como na mochila (os outros materiais não estragam).

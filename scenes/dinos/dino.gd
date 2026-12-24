@@ -224,7 +224,15 @@ var saddle_level: int = 0:
 		if clamped == saddle_level:
 			return
 		saddle_level = clamped
-		_refresh_saddle()
+		_on_saddle_set()
+## Tipo da sela em uso (combate ou carga). Só vale com saddle_level > 0. Vai pela rede e pelo save.
+var saddle_kind: ItemData.SaddleKind = ItemData.SaddleKind.COMBAT:
+	set(value):
+		var clamped := value if value == ItemData.SaddleKind.CARGO else ItemData.SaddleKind.COMBAT
+		if clamped == saddle_kind:
+			return
+		saddle_kind = clamped
+		_on_saddle_set()
 ## Modo de comportamento do domado (passivo ou defensor). Novo domado e save antigo são
 ## defensor. Vai pela rede só para a placa; quem decide a briga é o host (Defender).
 var behavior: Defender.Mode = Defender.Mode.DEFENDER
@@ -999,11 +1007,51 @@ func end_mating() -> void:
 		_enter(_order)
 
 
-## O dono pede para colocar ou tirar a sela, só em quem hospeda. Confere tudo e
+## O dono pede para colocar ou tirar a sela (tecla J), só em quem hospeda. Confere tudo e
 ## devolve a chave do aviso: NOTICE_SADDLE_ON ou NOTICE_SADDLE_OFF se deu certo,
-## ou o motivo da recusa.
+## ou o motivo da recusa. Sem sela, põe a de combate de maior nível (ou, sem ela, a de carga).
 func request_saddle(player: Player) -> String:
-	if health.is_dead() or not taming.is_tamed() or taming.is_asleep():
+	var reason := _check_saddle_access(player)
+	if not reason.is_empty():
+		return reason
+	if saddle_level > 0:
+		return _take_off_saddle(player)
+	return _put_on_saddle(player)
+
+
+## O dono pede, pela tela do dino, a sela `item_id` do inventário dele (vazio: tirar a atual).
+## Só em quem hospeda. Com outra sela no dino, a troca é num passo só: a nova sai do inventário
+## e a antiga ocupa o lugar dela. Trocar ou tirar só com a bolsa vazia. O id é dado de rede.
+func request_saddle_item(player: Player, item_id: StringName) -> String:
+	var reason := _check_saddle_access(player)
+	if not reason.is_empty():
+		return reason
+	if item_id == &"":
+		return _take_off_saddle(player) if saddle_level > 0 else "NOTICE_SADDLE_NOT_NOW"
+	var item := Catalog.find_item(item_id)
+	if item == null or not item.is_saddle() or item.saddle_species != species.id \
+			or species.saddle.get_item(item.saddle_level, item.saddle_kind) != item:
+		return "NOTICE_SADDLE_WRONG_SPECIES"
+	if player.inventory.get_amount(item) < 1:
+		return "NOTICE_SADDLE_NONE"
+	var current := get_saddle_item()
+	if current == item:
+		return "NOTICE_SADDLE_SAME"
+	if current == null:
+		if not player.inventory.spend({item: 1}):
+			return "NOTICE_SADDLE_NONE"
+	else:
+		if bag != null and not bag.is_empty():
+			return "NOTICE_SADDLE_BAG_NOT_EMPTY"
+		if not player.inventory.swap_single(item, current):
+			return "NOTICE_SADDLE_NONE"
+	_wear_saddle(item)
+	return "NOTICE_SADDLE_ON"
+
+
+## Motivo (chave de aviso) pelo qual o jogador não pode mexer na sela agora, ou vazio.
+func _check_saddle_access(player: Player) -> String:
+	if player == null or player.health.is_dead() or health.is_dead() or not taming.is_tamed() or taming.is_asleep():
 		return "NOTICE_SADDLE_NOT_NOW"
 	if not taming.is_owned_by(player):
 		return "NOTICE_SADDLE_NOT_OWNER"
@@ -1017,9 +1065,24 @@ func request_saddle(player: Player) -> String:
 		return "NOTICE_SADDLE_DISMOUNT_FIRST"
 	if _since_hit < saddle_combat_seconds:
 		return "NOTICE_SADDLE_COMBAT"
-	if saddle_level > 0:
-		return _take_off_saddle(player)
-	return _put_on_saddle(player)
+	return ""
+
+
+## O item da sela que está no dino, ou null.
+func get_saddle_item() -> ItemData:
+	return species.saddle.get_item(saddle_level, saddle_kind) if species.saddle else null
+
+
+## Espaços da bolsa com a sela de agora.
+func get_bag_slots() -> int:
+	if species.saddle == null or saddle_level <= 0:
+		return species.bag_slots_base
+	return species.bag_slots_cargo if saddle_kind == ItemData.SaddleKind.CARGO else species.bag_slots_combat
+
+
+## Aumento da capacidade de peso que a sela de agora dá (só a de carga).
+func get_saddle_capacity_bonus() -> float:
+	return species.saddle.get_capacity_bonus(saddle_level, saddle_kind) if species.saddle else 0.0
 
 
 ## Pode ser montado (com sela, se é adulto, vivo, domado e sem cavaleiro)?
@@ -1034,7 +1097,7 @@ func needs_saddle() -> bool:
 
 ## A redução de dano que a sela dá agora (0 a SaddleData.MAX_REDUCTION).
 func get_saddle_reduction() -> float:
-	return species.saddle.get_reduction(saddle_level) if species.saddle else 0.0
+	return species.saddle.get_reduction(saddle_level, saddle_kind) if species.saddle else 0.0
 
 
 func _is_mountable_without_saddle() -> bool:
@@ -1051,17 +1114,20 @@ func _get_max_saddle_level() -> int:
 	# Antes de a espécie chegar (spawn pela rede) ainda não dá para limitar.
 	if species == null:
 		return 99
-	return species.saddle.get_max_level() if species.saddle else 0
+	if species.saddle == null:
+		return 0
+	return maxi(species.saddle.get_max_level(), species.saddle.get_max_level(ItemData.SaddleKind.CARGO))
 
 
 func _put_on_saddle(player: Player) -> String:
 	var inventory := player.inventory
-	# Havendo mais de uma sela de níveis diferentes, usa a de maior nível.
-	for level in range(species.saddle.get_max_level(), 0, -1):
-		var item := species.saddle.get_item(level)
-		if item != null and inventory.get_amount(item) > 0 and inventory.spend({item: 1}):
-			saddle_level = level
-			return "NOTICE_SADDLE_ON"
+	# Combate antes da carga e, dentro de cada tipo, a de maior nível.
+	for kind: ItemData.SaddleKind in [ItemData.SaddleKind.COMBAT, ItemData.SaddleKind.CARGO]:
+		for level in range(species.saddle.get_max_level(kind), 0, -1):
+			var item := species.saddle.get_item(level, kind)
+			if item != null and inventory.get_amount(item) > 0 and inventory.spend({item: 1}):
+				_wear_saddle(item)
+				return "NOTICE_SADDLE_ON"
 	for item: ItemData in inventory.get_items():
 		if item.is_saddle():
 			return "NOTICE_SADDLE_WRONG_SPECIES"
@@ -1071,7 +1137,9 @@ func _put_on_saddle(player: Player) -> String:
 func _take_off_saddle(player: Player) -> String:
 	if _state == State.WORK:
 		return "NOTICE_SADDLE_STOP_WORK"
-	var item := species.saddle.get_item(saddle_level)
+	if bag != null and not bag.is_empty():
+		return "NOTICE_SADDLE_BAG_NOT_EMPTY"
+	var item := get_saddle_item()
 	if item == null:
 		return "NOTICE_SADDLE_NOT_NOW"
 	# A sela nunca cai no chão: sem espaço na carga, ela continua no dino.
@@ -1080,6 +1148,18 @@ func _take_off_saddle(player: Player) -> String:
 	player.inventory.add_item(item, 1)
 	saddle_level = 0
 	return "NOTICE_SADDLE_OFF"
+
+
+func _wear_saddle(item: ItemData) -> void:
+	saddle_kind = item.saddle_kind
+	saddle_level = item.saddle_level
+
+
+## Nível ou tipo mudou (no host ou pela rede): desenho, armadura e bolsa.
+func _on_saddle_set() -> void:
+	_refresh_saddle()
+	if bag != null:
+		bag.refresh_capacity()
 
 
 ## Põe o desenho e o redutor de dano de acordo com o nível. Roda em todos os
@@ -1091,8 +1171,8 @@ func _refresh_saddle() -> void:
 	if saddle_level > _get_max_saddle_level():
 		saddle_level = _get_max_saddle_level()
 		return
-	health.saddle_multiplier = species.saddle.get_multiplier(saddle_level) if species.saddle else 1.0
-	var item := species.saddle.get_item(saddle_level) if species.saddle else null
+	health.saddle_multiplier = species.saddle.get_multiplier(saddle_level, saddle_kind) if species.saddle else 1.0
+	var item := get_saddle_item()
 	if item == null or item.world_mesh == null:
 		if _saddle != null:
 			_saddle.queue_free()
@@ -1148,7 +1228,7 @@ func _get_saddle_transform(rear: Vector3, front: Vector3) -> Transform3D:
 
 ## A sela do corpo é entregue com o resto do saque, no mesmo nível.
 func _take_saddle_loot(player: Player) -> void:
-	var item := species.saddle.get_item(saddle_level) if species.saddle else null
+	var item := get_saddle_item()
 	if item != null and player.inventory.add_item(item, 1) == 1:
 		saddle_level = 0
 
@@ -3190,6 +3270,7 @@ func get_save_data() -> Dictionary:
 		"growth_age": growth_age,
 		"breeding": breeding.get_save_data(),
 		"saddle_level": saddle_level,
+		"saddle_kind": ItemData.SaddleKind.find_key(saddle_kind).to_lower(),
 		"behavior": Defender.mode_name(behavior),
 		"watch": watch_mode,
 		"bag": bag.get_save_data() if bag != null else {},
@@ -3229,6 +3310,8 @@ func load_save_data(data: Dictionary) -> void:
 	_apply_mutation_tint()
 	breeding.load_save_data(data.get("breeding", {}))
 	# Save antigo não tem sela: o dino volta sem ela. O setter limita ao que a espécie tem.
+	# Save antigo não tem o tipo: a sela que havia é a de combate, no mesmo nível.
+	saddle_kind = ItemData.SaddleKind.CARGO if str(data.get("saddle_kind", "")) == "cargo" else ItemData.SaddleKind.COMBAT
 	saddle_level = DinoGenes.to_int(data.get("saddle_level"), 0)
 	rotation.y = data["yaw"]
 	_home = SaveGame.to_vector(data["home"])

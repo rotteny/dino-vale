@@ -31,6 +31,12 @@ var _station_timer: float = 0.0
 var _station: WorkStation
 ## Botão do modo vigilante, só para espécies com vigia. Criado em código: a cena não muda.
 var _watch_button: Button
+## Linha da sela: a atual, o "Tirar" e um botão por sela da espécie que está na mochila.
+## Criada em código: a cena não muda.
+var _saddle_row: HFlowContainer
+var _saddle_label: Label
+var _saddle_buttons: Dictionary[StringName, Button] = {}
+var _saddle_state: String = ""
 
 @onready var _title_label: Label = %TitleLabel
 @onready var _columns: HBoxContainer = %Columns
@@ -66,6 +72,11 @@ func _ready() -> void:
 	_watch_button.add_theme_font_size_override("font_size", _mode_button.get_theme_font_size("font_size"))
 	_watch_button.pressed.connect(_on_watch_pressed)
 	_mode_button.add_sibling(_watch_button)
+	_saddle_row = HFlowContainer.new()
+	_saddle_label = Label.new()
+	_saddle_label.add_theme_font_size_override("font_size", 14)
+	_saddle_row.add_child(_saddle_label)
+	_columns.add_sibling(_saddle_row)
 	resized.connect(_fit_to_viewport)
 	visibility_changed.connect(_fit_to_viewport)
 	get_viewport().size_changed.connect(_fit_to_viewport)
@@ -76,6 +87,8 @@ func bind_player(player: Player) -> void:
 	_player = player
 	_bag.bind_player(player)
 	_stats.bind_player(player)
+	player.interactor.saddle_notice.connect(_on_saddle_notice)
+	player.inventory.changed.connect(_refresh_saddle_row)
 
 
 func get_dino() -> Dino:
@@ -107,6 +120,15 @@ func get_watch_button() -> Button:
 	return _watch_button
 
 
+## O botão que põe a sela `item_id` (vazio: o "Tirar"), ou null se não está à vista.
+func get_saddle_button(item_id: StringName) -> Button:
+	return _saddle_buttons.get(item_id)
+
+
+func get_saddle_text() -> String:
+	return _saddle_label.text
+
+
 func get_notice_text() -> String:
 	return _notice_label.text
 
@@ -130,6 +152,8 @@ func open_for(dino: Dino) -> bool:
 	_dino = dino
 	# Antes dos painéis: a tela fecha primeiro e não reabre sem carga um dino que está saindo.
 	dino.tree_exiting.connect(close)
+	dino.saddle_changed.connect(_on_saddle_changed)
+	_saddle_state = ""
 	_notice_label.text = ""
 	if dino.bag != null and dino.is_adult():
 		_is_loading = true
@@ -152,6 +176,8 @@ func close() -> void:
 	_stats.close()
 	if is_instance_valid(_dino) and _dino.tree_exiting.is_connected(close):
 		_dino.tree_exiting.disconnect(close)
+	if is_instance_valid(_dino) and _dino.saddle_changed.is_connected(_on_saddle_changed):
+		_dino.saddle_changed.disconnect(_on_saddle_changed)
 	_dino = null
 	if visible:
 		hide()
@@ -254,6 +280,68 @@ func _refresh() -> void:
 	_title_label.text = _dino.get_title()
 	_station = _dino.find_work_station()
 	_refresh_buttons()
+	_refresh_saddle_row()
+
+
+func _on_saddle_changed() -> void:
+	_refresh()
+	_stats.refresh()
+	if _bag.visible:
+		_bag.refresh()
+
+
+func _on_saddle_notice(notice_key: String) -> void:
+	if visible:
+		_notice_label.text = tr(notice_key)
+
+
+## Refaz a linha só quando a sela, as selas da mochila ou a montaria mudam (os botões não podem
+## ser recriados a cada quadro).
+func _refresh_saddle_row() -> void:
+	if not visible or _dino == null or not is_instance_valid(_dino) or not _dino.is_inside_tree():
+		return
+	var shown := _dino.species.is_rideable and _dino.species.saddle != null and _dino.is_adult() \
+			and not _player.rider.is_mounted()
+	_saddle_row.visible = shown
+	if not shown:
+		return
+	var current := _dino.get_saddle_item()
+	var owned: Array[ItemData] = []
+	for item: ItemData in _player.inventory.get_items():
+		if item.is_saddle() and item.saddle_species == _dino.species.id and item != current:
+			owned.append(item)
+	var state := str(current.id if current != null else &"", owned.map(func(item: ItemData) -> StringName: return item.id))
+	if state == _saddle_state:
+		return
+	_saddle_state = state
+	for button: Button in _saddle_buttons.values():
+		_saddle_row.remove_child(button)
+		button.queue_free()
+	_saddle_buttons.clear()
+	_saddle_label.text = tr("DINO_SADDLE_CURRENT").format({
+		"saddle": tr(current.name_key) if current != null else tr("DINO_SADDLE_NONE"),
+		"percent": roundi(_dino.get_saddle_reduction() * 100.0), "slots": _dino.get_bag_slots(),
+	})
+	if current != null:
+		_add_saddle_button(&"", tr("DINO_SADDLE_OFF"))
+	for item in owned:
+		_add_saddle_button(item.id, tr("DINO_SADDLE_USE").format({"saddle": tr(item.name_key)}))
+
+
+func _add_saddle_button(item_id: StringName, text: String) -> void:
+	var button := Button.new()
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 14)
+	button.text = text
+	button.pressed.connect(_on_saddle_pressed.bind(item_id))
+	_saddle_row.add_child(button)
+	_saddle_buttons[item_id] = button
+
+
+func _on_saddle_pressed(item_id: StringName) -> void:
+	if _dino == null or not is_instance_valid(_dino):
+		return
+	_player.interactor.request_saddle_item(_dino.get_node_or_null(^"Interaction") as DinoInteraction, item_id)
 
 
 ## Marca a ordem de agora e mostra "Trabalhar" só com posto perto (ou se já trabalha). Montado,

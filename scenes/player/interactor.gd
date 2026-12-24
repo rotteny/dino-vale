@@ -158,6 +158,23 @@ func _request_saddle(target_path: NodePath) -> void:
 	_report_saddle.rpc_id(get_multiplayer_authority(), target.dino.request_saddle(player))
 
 
+## A tela do dino pede a sela `item_id` do inventário (vazio: tirar). Quem hospeda decide.
+func request_saddle_item(target: DinoInteraction, item_id: StringName) -> void:
+	if target != null:
+		_request_saddle_item.rpc_id(1, target.get_path(), String(item_id))
+
+
+@rpc("authority", "call_local", "reliable")
+func _request_saddle_item(target_path: NodePath, item_id: String) -> void:
+	if not multiplayer.is_server() or player.is_dead() or item_id.length() > 64:
+		return
+	var target := get_node_or_null(target_path) as DinoInteraction
+	if target == null or not player.is_near(target):
+		return
+	var notice := target.dino.request_saddle_item(player, StringName(item_id))
+	_report_saddle.rpc_id(get_multiplayer_authority(), notice)
+
+
 @rpc("any_peer", "call_local", "reliable")
 func _report_saddle(notice_key: String) -> void:
 	if multiplayer.get_remote_sender_id() in [0, 1]:
