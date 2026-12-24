@@ -27,11 +27,13 @@ Dino Vale é um jogo de **sobrevivência cooperativo** em terceira pessoa. Você
 
 | | |
 |---|---|
-| 🦕 **Doma e vínculo** | Derrube com flecha de sono, alimente e conquiste. Cada dino domado tem nível, sexo e atributos sorteados: Vida, Vigor, Força, Carga e Aptidão. |
+| 🦕 **Doma e vínculo** | Derrube com flecha de sono, alimente e conquiste (o dodô se doma acordado). Cada dino domado tem nível, sexo e atributos sorteados: Vida, Vigor, Força, Carga e Aptidão. |
 | 🐾 **Os dinos trabalham** | O golpe de um dino num recurso coleta muito mais que um humano: o Stego derruba árvores, o Trike junta palha, o Anky quebra minério. |
 | 🏕️ **Base de verdade** | Paredes de palha, madeira e pedra, portões para dinos grandes, escadas, andares, cocho com alcance, geladeira, forja e mesa de ferreiro. |
 | 🥚 **Criação** | Casais, ovos que precisam de calor na temperatura certa (fogueira ou um Citi chocando), filhotes que crescem e herdam os atributos dos pais. |
-| ⚔️ **Natureza viva** | Bandos que passeiam, Comps curiosos, Nychus oportunistas, Carnos e Rex caçando, e herbívoros que revidam. Morte de dino é permanente. |
+| ⚔️ **Natureza viva** | Bandos que passeiam, Comps que atacam em grupo, Nychus oportunistas, Carnos e Rex caçando, e herbívoros que revidam. Morte de dino é permanente. |
+| 🗺️ **Vale com zonas de perigo** | Os selvagens nascem espalhados, longe do ponto de início, e as regiões mais distantes guardam os mais perigosos. |
+| 🧭 **Primeiros passos** | Uma linha discreta no canto sugere o próximo objetivo, da primeira picareta à primeira montaria. Dá para desligar nas opções. |
 | 🤝 **Co-op sem teto** | Hospede jogando ou rode um servidor dedicado. Quem limita o número de jogadores é o hardware, não o jogo. |
 
 <div align="center">
@@ -39,15 +41,30 @@ Dino Vale é um jogo de **sobrevivência cooperativo** em terceira pessoa. Você
 <img src="docs/readme/prints/base.jpg" alt="Pequena base com dinos domados" width="49%">
 </div>
 
+## 🧭 Começando no vale
+
+São nove objetivos, um de cada vez, com o que falta e onde achar. Cada um dá um pouco de XP.
+
+<img src="docs/readme/prints/primeiros-passos.png" alt="Começo de um mundo novo, com o primeiro objetivo no canto da tela">
+
+- **Chão que repõe:** madeira, pedra e erva soltas voltam depois de 20 a 40 minutos, perto de onde estavam.
+- **Cuidado com a altura:** quedas grandes machucam, a pé ou montado. Galopar numa encosta íngreme também pode doer.
+- **Renascer:** o primeiro saco de dormir ou cama vira seu ponto, e um ícone no canto mostra onde ficou a sacolinha com seus pertences.
+- **Controle:** o Start abre e fecha a pausa, como o Esc.
+
 ## 🦴 Os dinos
 
 Onze espécies até agora, só animais extintos que existiram de verdade, sem versões monstruosas. Todos têm uma função principal única.
+
+- **Estrelas da espécie:** de 1 a 5 em cada atributo, mostram onde aquela espécie é forte ou fraca.
+- **Fome:** sem cocho por perto, o dino domado come da própria bolsa.
+- **Vida própria:** parado ele não fica andando no lugar, e de vez em quando se coça.
 
 <table>
 <tr>
 <td width="50%"><img src="docs/readme/prints/comp.jpg" alt="Comp"><br>
 <b>Comp</b> · <i>Compsognathus</i><br>
-Pequeno e curioso. Tira couro e carne das carcaças. Selvagem, ataca em grupo e foge quando apanha.<br>
+O mini predador do começo. Sozinho só observa; em bando de dois ou mais, ataca, e um jogador fraco pode não sobreviver. Foge quando apanha, e dá para escapar correndo. Domado, tira couro e carne das carcaças.<br>
 <sub>🍖 carnívoro · ❤️ 30 · domável · não montável</sub></td>
 <td width="50%"><img src="docs/readme/prints/nychus.jpg" alt="Nychus"><br>
 <b>Nychus</b> · <i>Deinonychus</i><br>
@@ -103,12 +120,21 @@ Ovos precisam de calor na faixa certa de cada espécie: fogueira, ou um Citi cho
 Cada espécie tem o tamanho de bando próprio: Comps de 3 a 4, Nychus em trio, Trikes de 1 a 3. Fora da briga, eles passeiam e vocalizam pelo vale.</td>
 </tr>
 <tr>
-<td><b>Dodô</b> · <i>Raphus cucullatus</i><br>
-A galinha do vale: põe ovos no galinheiro, e o ovo é a comida preferida de Comp e Nychus na doma. Pacífico, doma com frutas sem nocaute; selvagem, foge.<br>
+<td><img src="docs/readme/prints/dodo.png" alt="Bando de dodôs no campo"><br>
+<b>Dodô</b> · <i>Raphus cucullatus</i><br>
+A galinha do vale: põe ovos no galinheiro (e deixa alguns pelo campo), e o ovo é a comida preferida de Comp e Nychus na doma. Pacífico, doma com frutas sem nocaute; selvagem, foge grasnando.<br>
 <sub>🌿 herbívoro · ❤️ 25 · domável · não montável</sub></td>
-<td></td>
+<td><img src="docs/readme/prints/nychus-montado.png" alt="Jogador montado num Nychus com sela"><br>
+<b>Primeira montaria carnívora</b><br>
+O Nychus é o degrau de entrada: sela barata, corre muito e cansa logo. Depois dele vem o Carno.</td>
 </tr>
 </table>
+
+## 🧺 Carga
+
+Os dinos carregam muito mais que você: de 60 kg do jogador a 550 kg do Trike e 600 kg do Anky. A bolsa abre numa grade igual à da mochila, com o peso de cada pilha, e os atributos ao lado.
+
+<img src="docs/readme/prints/bolsa-do-dino.png" alt="Tela do Trike com a mochila, a bolsa em grade, o peso e as estrelas da espécie">
 
 ## 🎒 Itens e progressão
 
@@ -152,11 +178,22 @@ scenes/      cenas .tscn: player/, dinos/, mundo/, ui/
 scripts/     código que não pertence a uma cena só (autoloads, utilitários)
 data/        dados de jogo em Resources (.tres): especies/, receitas/
 docs/        convenções, decisões técnicas e anotações de estudo
-tools/       geradores de modelos, ícones e selas
+tools/       geradores de modelos, ícones e selas, e o cliente do bot de testes
+tests/       testes que rodam sem janela
 CREDITS.md   licença e autor de cada asset de terceiros
 LICENSE.md   termo de uso do jogo (freeware, todos os direitos reservados)
 CLAUDE.md    contexto do projeto para o Claude
 ```
+
+## 🧪 Desenvolvimento
+
+Os testes ficam em `tests/` e rodam sem janela, um por vez (use um save separado para não mexer no seu):
+
+```
+Godot_v4.8-stable_win64_console.exe --headless --fixed-fps 60 --path C:\Projetos\dino-vale -s tests/first_steps_test.gd
+```
+
+Há também uma API para uma IA jogar como um jogador e fazer playtest. Ela só existe em build de depuração, só liga com `-- --bot-port=8765` e só escuta no próprio computador. Os comandos estão em [tools/bot/README.md](tools/bot/README.md).
 
 ## 🤝 Jogar em grupo
 
