@@ -1,6 +1,6 @@
 # Genética e níveis do dino
 
-Proposta (bloco 204). Nada implementado. Depende das respostas da seção 6.
+Proposta (bloco 204), atualizada com as respostas do autor de 2026-12-24 (bloco 208). Nada implementado. Seção 6: o que foi decidido e o que falta confirmar.
 
 ## 0. Regra do autor (2026-12-24)
 
@@ -64,53 +64,89 @@ O filhote nasce com esses pontos como **seus** status iniciais, inclusive os mut
 
 `mutated_attr` (um inteiro) vira máscara de 5 bits `mutated_mask` para marcar os dois; a cor da placa usa o primeiro.
 
-## 3. Nível na doma e XP
+## 3. Nível na doma, teto e XP
 
 ### "Domado com 100"
-É a eficiência da doma em 100%. O código já faz a conta do exemplo:
+É a eficiência da doma em 100% (decidido). A doma não muda:
 
 `L0 = nível_selvagem + round(nível_selvagem x 0,5 x eficiência)`
 
-| Selvagem | Eficiência | L0 | Máximo (2 x L0) | Alternativa (3 x selvagem) |
-|---|---|---|---|---|
-| 30 | 100% | 45 | 90 | 90 |
-| 30 | 80% | 42 | 84 | 90 |
-| 30 | 60% | 39 | 78 | 90 |
-| 30 | 0% | 30 | 60 | 90 |
-| 20 | 100% | 30 | 60 | 60 |
-| 1 | 100% | 2 | 4 | 3 |
-
-Não muda nada na doma.
-
 ### "Para o XP conta como nível 1"
-O dino nasce ou é domado com `L0` e a curva de XP começa do zero: o primeiro nível de XP custa o mesmo para um L0 de 5 ou de 45. Os níveis por XP contam a partir da doma.
+A curva de XP recomeça na doma (ou no nascimento). O nível mostrado continua o da doma: quem foi domado com 45 aparece como 45 e paga pelo 46 o preço do primeiro nível de XP.
 
-### "Pode dobrar"
-`teto = min(2 x L0, 90 + 3 x mutações, 150)`
+### Teto por dino (decidido: dobro, com mínimo de 39)
 
-No exemplo, `2 x 45` e `3 x 30` dão 90. Eles divergem quando a eficiência é menor que 100%: selvagem 30 com 60% dá L0 39; `2 x L0` = **78** e `3 x 30` = **90**. Recomendo `2 x L0`: é o "dobrar de nível" da frase e faz a doma bem feita valer até o fim. Com `3 x selvagem`, a doma ruim seria toda compensada pelo XP.
+`teto = min(max(2 x L0, 39), 90 + 3 x mutações, 150)`
+
+O nível atual nunca baixa: se já estiver acima do teto, só para de ganhar XP. Arredondamento: o mesmo `round` da doma.
+
+| Selvagem | Eficiência | L0 | Teto | Níveis de XP | XP total |
+|---|---|---|---|---|---|
+| 1 | 100% | 2 | 39 | 37 | 16 280 |
+| 5 | 100% | 8 | 39 | 31 | 11 780 |
+| 13 | 100% | 20 | 40 | 20 | 5 400 |
+| 19 | 0% | 19 | 39 | 20 | 5 400 |
+| 20 | 100% | 30 | 60 | 30 | 11 100 |
+| 30 | 0% | 30 | 60 | 30 | 11 100 |
+| 30 | 60% | 39 | 78 | 39 | 17 940 |
+| 30 | 100% | 45 | 90 | 45 | 23 400 |
+
+O mínimo de 39 vale para todo `L0` até 19. Efeito a observar: um nível 1 e um nível 19 terminam no mesmo 39; o de 19 chega lá com um terço do XP e passa aos filhotes pontos iniciais bem melhores, então domar alto continua valendo.
 
 O treino deixa de parar em 20 níveis: vai até o teto.
 
+### Filhote
+Enquanto cresce (filhote e jovem) não ganha XP (decidido). Ao virar adulto passa a ganhar, a partir do zero, com teto calculado pelo nível de nascimento pela mesma fórmula, inclusive o mínimo de 39 (leitura nossa, ver pergunta 1 da seção 6). O filhote de ninho selvagem não tem o bônus da doma (decidido): mãe 30 dá teto 60.
+
 ### Curva de XP
-A curva atual foi feita para 20 níveis; para 45, daria 72 900 XP (45 h). Proposta: `xp_próximo(n) = 80 + 20 x n`, com `n` = níveis de XP já ganhos (cada nível mais caro que o anterior).
+`xp_próximo(n) = 80 + 20 x n`, com `n` = níveis de XP já ganhos. O primeiro nível custa 80 para qualquer dino e cada um custa mais que o anterior. A curva atual (`300 + 60n`) pediria 72 900 XP para 45 níveis.
 
-| Níveis de XP | XP acumulado | Horas a 27 XP/min | A 40 XP/min (teto) | Hoje, a 27 |
-|---|---|---|---|---|
-| 10 | 1 700 | 1,0 | 0,7 | 3,5 |
-| 20 | 5 400 | 3,3 | 2,2 | 10,7 |
-| 45 (30 a 100%) | 23 400 | 14,4 | 9,8 | não existe |
-| 67 (linhagem de 150) | 49 580 | 30,6 | 20,7 | não existe |
+Faixa segura: base 60 a 150, passo 15 a 30. Abaixo disso o teto chega em uma tarde; acima, vira enfeite.
 
-Faixa segura: base 60 a 150, passo 15 a 30. Abaixo disso o teto chega em uma tarde; acima, o teto vira enfeite.
+### XP por atividades (decidido: várias atividades, umas rendem mais)
 
-**Ajuste obrigatório:** o alvo do XP de combate precisa ter metade do nível do dino, e o selvagem para em 30. Um dino acima do 60 nunca ganharia XP batendo. Regra nova: `nível_alvo >= min(0,5 x nível_dino, 15)`.
+**Hoje** (`TrainingRules` e `DinoTraining`): coleta 1 por golpe que coletou; golpe em selvagem 1 (até 100 por alvo) e abate 15, só se o alvo tiver metade do nível do dino; alerta do vigia 60 (300 s por animal); alimentar filhote 10 (60 s por filhote); teto de 40 XP por minuto. Posto, exploração, carga e choco não rendem nada.
 
-**Consequência:** dino domado de nível baixo quase não treina (L0 2, teto 4). É o que a regra pede e dá motivo para domar nível alto.
+**Proposta.** "Cota" é quanto a atividade rende cheio por hora, por dino; acima dela rende 20%.
+
+| Atividade | Quando conta | XP | Ritmo fazendo só isso | Cota por hora | Proteção contra farm |
+|---|---|---|---|---|---|
+| Coletar no golpe | golpe que pôs item na carga, montado ou não | 1 por golpe (crédito de `strike_power_scale`, como hoje) | ~27/min | 1 200 | gasta a reserva do recurso; carga cheia = 0 |
+| Lutar: dano | dano em selvagem acordado | `fração da Vida máxima tirada x (10 + 4 x nível do alvo)` | 14 a 130 por alvo | 1 200 (com o abate) | cada alvo paga no máximo 100% da Vida (regenerar não rende de novo) |
+| Lutar: abate | o golpe do dino matou | +25% do valor do alvo | alvo nível 1: 17; 15: 87; 30: 162 (dano + abate) | junto do dano | sem nível mínimo; domado, dormindo ou nocauteado = 0; a menos de 20 m de construção = 0, salvo se o alvo estiver atacando |
+| Trabalhar em posto | cada produto guardado (hoje só o dodô no ninhal, 1 a cada 30 s) | 8 | 16/min | 480 | posto cheio = 0; é passivo, por isso a cota baixa |
+| Explorar: zona | montado, primeira vez daquele dino em cada zona do mapa | 100 | único (7 zonas, 700) | fora da cota | uma vez por dino, salvo no save |
+| Explorar: terreno | montado, entrou num quadrado de 24 m que não pisou nos últimos 20 min | 2 | ~20/min | 600 | dar voltas não rende; o mapa de 400 x 400 m tem cerca de 280 quadrados |
+| Carregar carga | entrou num quadrado novo (mesma regra) com 40% ou mais da Carga, montado ou seguindo | 1 | ~10/min | 400 | parado não rende; soma com explorar |
+| Chocar (Citipati) | por minuto de incubação feito por ele, por ovo; bônus se fez mais da metade | 5 por ovo-minuto; +30 ao chocar | até ~15/min com 3 ovos | 900 | ovo custa acasalamento (descanso de 20 min); a incubação não volta atrás |
+| Vigiar (Parasauro) | aviso dado com o modo vigilante | 60 | depende do mapa | 400 | 300 s por animal; só com a ordem ligada |
+| Cuidar de filhote (Parasauro) | filhote alimentado | 10 | 10 por filhote por minuto | 600 | gasta comida; 60 s por filhote |
+
+**Teto geral:** continua 40 XP por minuto em média, mas como reserva: enche 40 por minuto e guarda até 400. A janela atual de 60 s cortaria um abate de nível 30 (162). Máximo de 2 400 por hora somando tudo.
+
+Valem as travas de hoje: só domado, adulto, acordado, vivo e com o dono conectado. Frações de XP acumulam no host. O XP passivo que o **jogador** ganha dos dinos não muda.
+
+### Conta do ritmo
+Script em Python, biblioteca padrão; minutos de cada atividade numa hora, já com cotas e teto geral.
+
+| Perfil (minutos na hora) | XP/h | 45 níveis (45 ao 90) | 37 níveis (2 ao 39) |
+|---|---|---|---|
+| Bom: coleta 30, luta 20 (alvo 20), montado 30 carregado | 2 400 (teto) | 9,8 h | 6,8 h |
+| **Médio: coleta 22, luta 14 (alvo 15), montado 18, carregado 12** | **1 686** | **13,9 h** | **9,7 h** |
+| Casual: coleta 15, luta 6 (alvo 8), montado 10 | 762 | 30,7 h | 21,4 h |
+| Só coleta | 1 284 | 18,2 h | 12,7 h |
+| Só combate (alvo 15) | 1 590 | 14,7 h | 10,2 h |
+| Só passeio com carga | 1 160 | 20,2 h | 14,0 h |
+
+Premissas (medir jogando): 27 golpes úteis por minuto; 1 alvo a cada 2 min de luta no perfil médio; 10 quadrados novos por minuto montado.
+
+O uso misto fica na meta de ~14 h. Nenhuma atividade sozinha chega ao ritmo do misto, então não há um jeito único que domine. Passivas sozinhas são lentas de propósito (20 níveis: ninhal 11 h, vigia 14 h, cuidado 9 h, choco contínuo 6 h).
+
+Faixas seguras: cotas de coleta e combate 900 a 1 500 (acima de 1 700 uma atividade só chega ao ritmo do misto); passivas 300 a 900 (acima disso, deixar o jogo ligado vira a melhor escolha); teto geral 40 a 60 por minuto.
 
 ## 4. Teto de 150
 
-- Selvagem: máximo 30, sem mudança. Domado: L0 até 45, teto até 90.
+- Selvagem: máximo 30, sem mudança. Domado: L0 até 45, teto de 39 a 90.
 - Sem mutação, nenhum dino passa de 90, nem com o melhor cruzamento (o `L0` do filhote também é cortado em 90).
 - Cada mutação faz duas coisas: +2 níveis no `L0` do filhote (herdáveis) e +3 no teto da linhagem. Com 20, o teto é 150.
 - Chegar a 150 exige também `L0 >= 75`, o que pede juntar os melhores atributos de várias linhagens.
@@ -140,24 +176,34 @@ A versão do save continua 1; a falta do campo é o sinal.
 |---|---|
 | Dino selvagem | `base_* = points / values` |
 | Dino domado | `base` = pontos atuais menos `trained` níveis, tirados do maior atributo (como `trim_to_max_level`). O save não diz onde o treino caiu; o `L0` fica exato, a divisão é aproximada |
-| Nível atual | nunca baixa. Se passar de `2 x L0`, fica como está e só para de ganhar XP |
+| Nível atual | nunca baixa. Se passar do teto da seção 3, fica como está e só para de ganhar XP |
 | `xp` | cortado para menos do que o próximo nível pede na curva nova |
 | Ovo (mundo, inventário, sacolinha) | `base = pontos` (nunca treinou) |
 | Gravidez | pai salvo sem `base`: usa `father_points` / `father_values` |
 | `mutations` | mantido (vale +3 de teto cada) |
 | `mutated_attr` | vira o bit correspondente em `mutated_mask` |
 
-## 6. Perguntas ao autor
+## 6. Decisões e perguntas
 
-1. **O que é o "100"?** Recomendo: eficiência da doma em 100% (dá +50%, como hoje).
-2. **O que é "conta como nível 1"?** Recomendo: a curva de XP começa do zero a partir da doma; o nível mostrado continua 45.
-3. **O dobro vale sobre o nível na doma (2 x 45) ou sobre o original (3 x 30)?** Recomendo: sobre o nível na doma. (`2 x 30` daria 60 e contraria o exemplo.)
-4. **Filhote também "pode dobrar" sobre o nível de nascimento?** Recomendo: sim, mesma fórmula.
-5. **Ovo de ninho selvagem não ganha o +50%** (mãe 30: teto 60, contra 90 domando). Aceita? Recomendo: sim, o ovo é o atalho sem doma.
-6. **Herança 70/30 ou 50/50?** Recomendo: 70/30.
-7. **Mutação só positiva?** Recomendo: sim. O custo já está nos ovos sem mutação.
-8. **Cada mutação vale +3 no teto, até 20?** Recomendo: sim.
-9. **Cerca de 14 h de uso para levar um dino de 45 a 90 está bom?** Recomendo: sim, e ajustar jogando.
+Respostas do autor (2026-12-24):
+
+| # | Decisão |
+|---|---|
+| 1 | "100" é 100% de eficiência da doma |
+| 2 | A curva de XP recomeça na doma; o nível mostrado continua o da doma |
+| 3 | Teto é o dobro do nível na doma, e mesmo um dino nível 1 chega ao menos ao 39 |
+| 4 | Filhote não ganha XP |
+| 5 | Filhote de ninho selvagem fica sem o bônus da doma |
+| 6 | Herança 70/30 |
+| 7 | Mutação só positiva |
+| 8 | +3 no teto por mutação, até 20: aprovado para testar jogando |
+| 9 | ~14 h do 45 ao 90: aprovado para testar jogando |
+| 10 | XP de dino por lutar, coletar, explorar e outras atividades, umas rendendo mais que outras |
+
+Falta confirmar:
+
+1. **"Filhote não ganha XP" é só enquanto cresce?** Entendemos que sim: adulto, ele ganha até o teto do nível de nascimento, com o mínimo de 39. Se for "quem nasce de ovo nunca ganha XP", a criação deixa de subir por uso. Recomendo: só enquanto cresce.
+2. **Explorar só montado?** Recomendo: sim (seguindo, o dino ainda ganha por carregar carga), para dezenas de seguidores não subirem de graça.
 
 ## 7. Blocos de implementação
 
@@ -166,21 +212,35 @@ A versão do save continua 1; a falta do campo é o sinal.
 - [ ] `breed` usa só `base_*`: pais treinados e não treinados, mesma semente, mesmo filhote.
 - [ ] Save antigo carrega pela seção 5 sem baixar nível; salvar e carregar mantém `base_*`; dado inválido é saneado.
 
-**B. Teto por dino e XP** (depende de A)
-- [ ] Domado 30 a 100%: L0 45, teto 90; a 60%: 39 e 78.
-- [ ] Curva `80 + 20n`; primeiro nível custa 80 XP para qualquer L0; treino para no teto.
-- [ ] Dino nível 80 ganha XP contra selvagem 15 e não contra 14.
+**B. Teto por dino, curva e XP de atividades** (depende de A; em duas entregas)
 
-**C. Mutação dupla e teto 150** (depende de B)
-- [ ] Em 100 000 ovos: 1 mutação entre 20% e 21%, 2 entre 2,0% e 2,6%, nunca 3.
-- [ ] Contador nunca passa de 20; nível nunca passa de `min(2 x L0, 90 + 3 x mutações, 150)`.
+B1, teto e curva:
+- [ ] Os oito casos da tabela de teto da seção 3 (L0 e teto).
+- [ ] Primeiro nível de XP custa 80 para qualquer L0; o XP para no teto; nível acima do teto não baixa.
+- [ ] Filhote e jovem ganham 0; o mesmo dino adulto ganha, a partir de `n = 0`.
+- [ ] Os 20 níveis deixam de ser limite, inclusive no aviso de nível (`player.gd` recusa hoje `count > MAX_TRAINED`) e no painel.
+
+B2, atividades:
+- [ ] Cada linha da tabela de atividades dá o XP descrito e 0 no caso de proteção.
+- [ ] Nível 30 contra selvagem 1 ganha XP (sem nível mínimo); tirar, deixar regenerar e tirar de novo do mesmo alvo não passa de 100% do valor mais o abate.
+- [ ] Acima da cota a atividade rende 20%, sem afetar as outras; a reserva geral nunca passa de 400 nem de 40 por minuto em média.
+- [ ] 60 min parado montado, ou andando em círculo de 10 m, rende menos de 10 XP de exploração e carga.
+- [ ] Zona paga uma vez por dino, mesmo depois de salvar e carregar.
+- [ ] Números num Resource (`data/progressao/`), para o servidor ajustar.
+
+**C. Mutação dupla e teto 150** (depende de B1)
+- [ ] Em 100 000 ovos: 1 mutação entre 20% e 21%, 2 entre 2,0% e 2,6%, nunca 3; nunca negativa.
+- [ ] Contador nunca passa de 20; o XP nunca passa de `min(max(2 x L0, 39), 90 + 3 x mutações, 150)`.
 - [ ] Sem mutação, pais máximos geram filhote com nível até 90.
+- [ ] Herança 70/30 mantida (entre 68% e 72% em 10 000 ovos).
 - [ ] Nível 150 passa por save e rede.
 
 **D. Painel** (depende de B)
-- [ ] O dono vê "Nível X / teto Y", os pontos iniciais (o que os filhotes herdam) separados dos de XP e os atributos mutados.
+- [ ] O dono vê "Nível X / teto Y", a barra de XP do próximo nível, os pontos iniciais (o que os filhotes herdam) separados dos de XP e os atributos mutados.
+- [ ] No teto, o painel diz que chegou; filhote diz que ganha XP quando crescer.
+- [ ] Cliente e host veem os mesmos valores.
 - [ ] Teste manual do autor no editor e em duas instâncias.
 
 ## Só o jogo responde
 
-Se 14 h de uso é divertido ou é espera; se a mutação aparece com frequência que anima; se o Rex de 150 fica forte demais contra chefes e jogadores; se domar nível baixo ficou inútil demais.
+Se 14 h de uso é divertido ou é espera; se as premissas de ritmo (golpes, alvos, quadrados por minuto) batem com o jogo; se alguma atividade vira obrigação ou é ignorada; se a mutação aparece com frequência que anima; se o Rex de 150 fica forte demais contra chefes e jogadores; se domar nível baixo ficou inútil demais.

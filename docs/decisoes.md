@@ -916,3 +916,15 @@ Verificação (`tests/comp_jump_test.gd`, jogador nível 1, bandos de 2 a 4):
 - **Decisão do autor:** o dinossauro não tem sede, só fome. O jogador tem fome e sede.
 - **Dois passos novos** (proposta da seção 2, opção A): `eat` (depois da picareta; qualquer alimento, beber do cantil não conta) e `feeder` (depois do dodô; instalar o comedouro). 20 XP cada, 11 passos e 220 XP no total. Sem passo do poço.
 - **Save:** chave `first_steps_version` no jogador (2). Em save anterior, o passo novo só é marcado (sem XP) se algum passo depois dele já está feito.
+
+## 2026-12-24 — Bloco 208, genética e níveis do dino (respostas do autor)
+
+Decisões do autor sobre `docs/specs/genetica-e-niveis.md`. Só documentação; nada implementado.
+
+- **Doma:** "domado com 100" é 100% de eficiência. Para o XP o dino conta como nível 1 (a curva recomeça), e o nível mostrado continua o da doma.
+- **Teto:** o dobro do nível na doma, com mínimo de 39 até para quem foi domado no nível 1. Na spec: `min(max(2 x L0, 39), 90 + 3 x mutações, 150)`.
+- **Filhote** não ganha XP. Ovo de ninho selvagem não tem o bônus da doma.
+- **Criação:** herança 70/30; mutação só positiva.
+- **Para testar jogando:** +3 de teto por mutação (até 20) e cerca de 14 h do nível 45 ao 90.
+- **XP do dino:** vem de várias atividades (lutar, coletar, explorar e outras), umas rendendo mais que outras. A tabela e as cotas são proposta da spec, a confirmar jogando; substitui o alvo com metade do nível do dino.
+- **A confirmar:** se "filhote não ganha XP" vale só enquanto cresce, e se explorar conta só montado.
