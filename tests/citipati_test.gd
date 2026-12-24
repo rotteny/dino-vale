@@ -49,6 +49,7 @@ func _run() -> void:
 	_species = Catalog.get_species(SPECIES_ID)
 	_lab = _ground(-20.0, 60.0)
 	_check_wild_spawn()
+	_clear_wild()
 	await _check_flees()
 	await _check_taming(&"yellow_berry", _species.taming_food_amount)
 	await _check_taming(&"ration_herbivore", ceili(_species.taming_food_amount / 2.0))
@@ -109,6 +110,15 @@ func _check_wild_spawn() -> void:
 		wild.all(func(d: Dino) -> bool: return d.herd != null and d.herd.size() <= _species.herd_size_max),
 		"bando de até %d" % _species.herd_size_max
 	)
+
+
+## Tira os selvagens do mundo: um vizinho sorteado perto do laboratório feria o jogador e
+## quebrava o "não revida" de vez em quando.
+func _clear_wild() -> void:
+	for node in get_nodes_in_group(&"beings"):
+		var dino := node as Dino
+		if dino != null and not dino.taming.is_tamed():
+			dino.free()
 
 
 func _check_flees() -> void:

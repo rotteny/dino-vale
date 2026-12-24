@@ -1024,3 +1024,12 @@ Bloco 191b de `docs/specs/calor-do-ovo.md`.
 - **Inventário (mexida mínima, para a junção com o bloco 199):** componente novo `scenes/ui/egg_item_info.gd`. Em `inventory_panel.gd` e `dino_bag_panel.gd`, só a criação dele ao lado de `_detail_effect` e uma chamada `show_item` no detalhe. `Inventory` passou a mandar `age` no resumo dos ovos. O texto do item não repete mais a faixa em números nem o estado em porcentagem.
 - **Print:** `docs/readme/prints/ovo-barrinhas.png` é a imagem gerada pelo `EggBars` em quatro estados, não uma captura do jogo.
 - **Teste:** `tests/egg_bars_test.gd` e o bloco `egg_bars` do co-op.
+
+- 2026-12-24 — Respostas do autor:
+  - Therizino: sempre 1 na floresta inteira (`herds_max` 1 em `mapa.tres`).
+  - Ovo frio: barra vermelha desde o começo, sem folga.
+  - Curva de XP do jogador aprovada.
+  - Receitas por nível continuam como estão.
+  - Atropelamento do jogador: só Rex e Bronto.
+  - Roupa e equipamento vestidos liberam espaço no inventário.
+- 2026-12-24 — `citipati_test`: tira os selvagens antes de medir "não revida", porque um vizinho sorteado perto feria o jogador de vez em quando.
