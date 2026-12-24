@@ -9,10 +9,20 @@ Montar o "ninho quente" é a decisão: quantas fogueiras, a que distância, e qu
 ## 2. Modelo de calor
 
 - Cada fonte **acesa** dá calor conforme a distância `d` (m, 3D, da origem da fonte à do ovo): `calor = I x limitar((R - d) / (R - 1), 0, 1)`. Valor cheio até 1 m, cai em linha reta até zero em `R`.
-- O calor do ovo é a **soma** de todas as fontes. Parede e andar não bloqueiam (como hoje).
+- O calor do ovo é o **ambiente do lugar** mais a **soma** de todas as fontes. Parede e andar não bloqueiam as fontes (como hoje).
 - Frio: `calor < mín`. Ideal: `mín <= calor <= máx` (qualquer ponto choca na mesma velocidade). Quente: `calor > máx`.
 - Fora da faixa, no chão: integridade cai 100 em 300 s, frio ou quente, perto ou longe (como hoje).
 - Choco (300 s), idade máxima (900 s) e perda guardado (100 em 1200 s) não mudam.
+
+### 2.0 Ambiente e abrigo (resposta do autor, 2026-12-24)
+
+Neve, montanha, vulcão, lava e noite esfriam ou esquentam os ovos, com a mesma função e os mesmos valores do jogador (`temperatura-do-jogador.md`, 3.1 a 3.3): `calor = ambiente_abrigado + fontes`. Roupa e comida não valem para ovo.
+
+- Clareira de dia é 0: a tabela 2.2 não muda.
+- **Montanha:** no pico mais alto (-120) o dodô pede 150 de fogo (duas fogueiras a até 2,5 m); o Stego, três; o Rex, três a até 1,2 m.
+- **Vulcão:** sem fogo nenhum, o dodô choca entre 50 e 122 m do centro e o Rex entre 38 e 63 m (sem contar a altitude). É um ninho natural, pago com a viagem, os predadores e o calor no jogador. Não domina: a madeira de um ninho comum custa pouco (5 a 15). Medir jogando.
+- **Noite (-40):** a menor faixa (a do Rex, 60) é maior que a queda, então sempre há um ninho que serve de dia e de noite (calor das fontes entre `mín + 40` e `máx`; Rex: 210 a 230, três fogueiras a 2,5 m). Regra para os dados: `máx - mín >= 60`.
+- **Abrigo:** recomendo que valha para o ovo igual ao jogador (pergunta 4). No pico, uma casa de metal leva -120 a -70; nunca zera.
 
 ### 2.1 Fontes
 
@@ -72,7 +82,7 @@ A plaquinha deixa de ter texto e porcentagem. Três barrinhas empilhadas, 0,6 m 
 3. **Estragar** (5 cm): esvazia. `segundos_restantes / 900`, onde `segundos_restantes = mínimo(900 - idade, integridade / perda_atual)`, com perda atual de 100/300 por segundo fora da faixa no chão, 100/1200 guardado e zero na faixa (aí vale só a idade). Cinza quando o limite é a idade, laranja quando é a integridade. **Vermelha** quando `segundos_restantes < (300 - incubação) / ritmo`: assim como está, não vai nascer.
    - A barra encolhe de uma vez quando o ovo sai da faixa e volta quando é salvo. É proposital.
 
-As barrinhas aparecem só a até 6 m do jogador local ou com o ovo mirado. A prévia de colocação mostra a barra de temperatura com o ponteiro no ponto da prévia (calculado no computador de quem coloca, só com as fontes; o Citipati não entra na prévia).
+As barrinhas aparecem só a até 6 m do jogador local ou com o ovo mirado. A prévia de colocação mostra a barra de temperatura com o ponteiro no ponto da prévia (calculado no computador de quem coloca, com o ambiente e as fontes; o Citipati não entra na prévia).
 
 ### 4.1 No inventário e na sacolinha
 
@@ -122,8 +132,18 @@ Muda o hábito: os grandes passam a querer o fogo **mais perto**, e encostar o o
 7. A barra de estragar usa o menor entre idade e integridade, fica vermelha quando não dá para chocar, e o cliente vê os mesmos valores do host (atraso de até 5 s).
 8. Nenhuma porcentagem na plaquinha; no inventário não há ponteiro.
 9. 400 ovos e 100 fogueiras em headless: o cálculo de calor gasta menos de 10 ms por segundo de jogo.
+10. Ambiente: sem fogo, um ovo de Rex a 50 m do vulcão incuba; um de dodô no pico mais alto, com uma fogueira a 1 m, não (-120 + 100 = -20).
+11. Noite: Rex com três fogueiras a 2,5 m incuba de dia e à noite.
 
-Entrega sugerida: **191a** regra, fichas e migração; **191b** barrinhas no mundo, prévia e inventário; **191c** forja e panela, se aprovadas.
+Entrega sugerida, na ordem de `temperatura-do-jogador.md`, seção 11:
+
+| Bloco | Entrega | Depende |
+|---|---|---|
+| 191a | Calor somado (`HeatRules` do 194a), faixas nas fichas e migração; aceite 1 a 6 | 194a; perguntas 1 e 3 (sem resposta, vale o recomendado, são só dados e uma função) |
+| 191b | Barrinhas no mundo, prévia e inventário; aceite 7 a 9 | 191a |
+| 191d | Ambiente do lugar no ovo; aceite 10 | 191a |
+| 194j e 194k | Abrigo e noite também no ovo; aceite 11 | pergunta 4 (abrigo) |
+| 191c | Forja e panela | pergunta 2 |
 
 ## 7. Só jogando
 
@@ -137,3 +157,4 @@ Entrega sugerida: **191a** regra, fichas e migração; **191b** barrinhas no mun
 1. **Citipati:** termostato com limite (recomendado: Rex ainda pede fogo) ou continua resolvendo tudo sozinho?
 2. **Forja e panela** aquecem ovo? Recomendo depois: só a fogueira no primeiro bloco.
 3. A grande maioria passa a pedir o ovo perto do fogo (tabela 5.1). Está certo, ou Stego, Trike e Bronto devem continuar querendo calor brando?
+4. **Casa e ovo:** a proteção das paredes vale também para o ovo (recomendado) ou só para o jogador?
