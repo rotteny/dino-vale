@@ -102,6 +102,7 @@ func _initialize() -> void:
 		_check_alert(species[id] as DinoSpecies)
 		_check_regen(species[id] as DinoSpecies)
 		_check_voice(species[id] as DinoSpecies)
+		_check_bag(species[id] as DinoSpecies)
 	print("species_check: %s" % ("FALHOU (%d)" % _fails if _fails > 0 else "OK"))
 	quit(1 if _fails > 0 else 0)
 
@@ -177,3 +178,13 @@ func _check_regen(s: DinoSpecies) -> void:
 	_check((s.graze_bonus_per_second > 0.0) == not is_carnivore, "%s: só herbívoro pasta" % s.id)
 	_check(s.body_mass != DinoSpecies.new().body_mass, "%s: body_mass definido de propósito" % s.id)
 	_check((s.avoid_mass_ratio > 0.0) == (s.id == &"deinonychus"), "%s: só o Nychus evita porte maior" % s.id)
+
+
+## Regra do autor: todo dino tem bolsa e ela aceita a comida da dieta (bloco 222).
+func _check_bag(s: DinoSpecies) -> void:
+	_check(s.bag_capacity > 0.0, "%s: tem bolsa (bag_capacity = %s)" % [s.id, s.bag_capacity])
+	_check(s.bag_slots_base >= 4, "%s: ao menos 4 espaços sem sela (%s)" % [s.id, s.bag_slots_base])
+	_check(not s.diet_foods.is_empty(), "%s: tem dieta" % s.id)
+	for food in s.diet_foods:
+		_check(s.accepts_cargo(food), "%s: a bolsa aceita %s" % [s.id, food.id])
+		_check(food.weight <= s.bag_capacity, "%s: cabe 1 %s na bolsa" % [s.id, food.id])

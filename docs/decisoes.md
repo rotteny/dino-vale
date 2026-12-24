@@ -1201,3 +1201,13 @@ Decisões do autor (2026-12-24). Substituem as diferenças anotadas no bloco 219
 - O modo **carvoejar** saiu da forja. O carvão continua não sendo combustível.
 - **Saves antigos:** forja que carvoejava devolve a madeira da entrada como item na saída (e perde o andamento do lote de carvão). Panela carrega apagada, com os ingredientes e com a lenha que estivesse na entrada (dá para tirar). O fogo que já queimava na fogueira e na forja não dá carvão, e a conta antiga de "3 madeiras = 1 carvão" incompleta (`charcoal_acc`) é descartada.
 - **Rede:** só o host põe e queima; são replicados os segundos de fogo (e o carvão da panela). As marcas de quando cada unidade termina ficam no host e no save (`charcoal_marks`, filtradas ao carregar).
+
+## 2026-12-24: Bloco 222, todo dino tem bolsa
+
+Regra do autor (2026-12-24, bug achado jogando com o dodô): todo dino domado tem bolsa com espaços, para o dono deixar comida e o dino comer dela.
+
+- **Números provisórios para a `SHIRO`:** dodô 8 kg, +3% por ponto de Carga; Therizino 400 kg, +4,5% por ponto. Os dois com 4 espaços (não montam).
+- **Toda espécie tem bolsa:** o dino sempre cria o `DinoBag`, sem o caso "sem bolsa". `tests/species_check.gd` falha com `bag_capacity <= 0`, menos de 4 espaços ou comida da dieta recusada.
+- **A dieta entra sempre:** `DinoSpecies.accepts_cargo` aceita `diet_foods` além de `bag_items`, do que o golpe coleta e das sementes. Antes, herbívoro recusava legumes e cozidos, carnívoro a carne assada, o Rex a própria carne, e dodô, Therizino e Doedicurus não tinham o que receber. Substitui o "Limite" do bloco 158.
+- **Fora desta regra:** ração continua só no cocho (não está em `diet_foods`); filhote continua comendo só na mão (ou do Parasauro) e não abre a bolsa. **A conferir com o autor.**
+- Os pontos de Carga do dodô e do Therizino passam a aparecer em kg na tela do dino.

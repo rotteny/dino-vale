@@ -25,10 +25,8 @@ static func get_stamina(species: DinoSpecies, genes: DinoGenes) -> float:
 	)
 
 
-## Capacidade da bolsa em kg, ou 0 se a espécie não tem bolsa.
+## Capacidade da bolsa em kg.
 static func get_bag_capacity(species: DinoSpecies, genes: DinoGenes) -> float:
-	if species.bag_capacity <= 0.0:
-		return 0.0
 	var effective := clampf(genes.get_effective_points(DinoGenes.Attribute.CARRY), 0.0, float(DinoGenes.MAX_LEVEL))
 	return species.bag_capacity * (1.0 + species.bag_per_point * effective)
 
