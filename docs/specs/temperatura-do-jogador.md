@@ -45,7 +45,7 @@ sensação = ambiente_abrigado(ponto) + fontes(ponto) - proteções
 
 Unidade: a mesma "unidade de calor" do ovo. `0` é o dia ameno da clareira.
 
-- **Fontes:** `I x limitar((R - d) / (R - 1), 0, 1)`, somadas, sem bloqueio por parede. Uma única função (`HeatRules.sources_at`) serve ovo e jogador: fogueira `I = 100`, `R = 7` vale igual para os dois; forja e panela, quando entrarem para o ovo, entram para o jogador junto. A medida no jogador é no centro do corpo.
+- **Fontes:** `I x limitar((R - d) / (R - 1), 0, 1)`, somadas, sem bloqueio por parede. Uma única função (`HeatRules.sources_at`) serve ovo e jogador: fogueira `I = 100`, `R = 7` vale igual para os dois; forja (`I = 120`, `R = 8`, só trabalhando) e panela (`I = 60`, `R = 5`, só cozinhando) também aquecem os dois (resposta do autor, 2026-12-24; bloco 191c). A medida no jogador é no centro do corpo.
 - **Ambiente** (`HeatRules.ambient_at`) vale para o jogador **e para o ovo** (resposta 2).
 - **Abrigo** (3.3) reduz só o ambiente. **Proteções** (roupa e comida) só valem para o jogador.
 
@@ -120,6 +120,11 @@ Casa resolve a noite amena e **nunca** resolve sozinha o extremo, como o autor p
 | 2 fogueiras a 1 m | 200 | com calor |
 | 3 fogueiras a 2,5 m (ninho do Rex) | 225 | superaquecido |
 | 3 fogueiras a 1 m | 300 | superaquecido |
+| 1 forja trabalhando a 1 m | 120 | ideal |
+| 1 panela cozinhando a 1 m | 60 | ideal |
+| Forja + panela a 1 m | 180 | com calor |
+| Forja + fogueira a 1 m | 220 | com calor (no limite) |
+| Forja + fogueira + panela a 1 m | 280 | superaquecido |
 
 Uma fogueira de dia nunca causa calor. "Muitas fontes perto" causa.
 
@@ -312,7 +317,7 @@ Blocos 194a a 194e não dependem de pergunta aberta.
 | 194k | Ciclo de dia e noite | Clareira à noite dá -40; transição sem salto; cliente vê a mesma hora; relógio salvo |
 | 194l | Obsidiana, cristal, vidro, flecha, frasco e lampião | Cada recurso tem fonte, coletor (jogador e Anky) e ralo. Veios só nas áreas descritas. Flecha de obsidiana não se recupera |
 
-Ovo: **191a** (calor somado e faixas) depois do 194a; **191b** (barrinhas); **191d** (ambiente no ovo) depois do 191a; o abrigo do ovo entra no 194j, e a noite, no 194k. Ver `calor-do-ovo.md`.
+Ovo: **191a** (calor somado e faixas) depois do 194a; **191b** (barrinhas); **191d** (ambiente no ovo) depois do 191a; **191c** (forja e panela como fontes, também para o jogador) depois do 191a; o abrigo do ovo entra no 194j, e a noite, no 194k. Ver `calor-do-ovo.md`.
 
 Depois: mamute e bioma de frio; água e sombra (quando houver rios).
 
