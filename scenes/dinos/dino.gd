@@ -3446,8 +3446,9 @@ func _process_growth(delta: float) -> void:
 
 
 ## Quanto o crescimento acelera agora: o do cuidador (Parasauro) que atende este dino, ou 1.
+## De barriga vazia não há cuidado (nem bônus, nem "+"): Parasauro sem comida não ajuda.
 func get_care_multiplier() -> float:
-	if caretaker != null and is_instance_valid(caretaker) and caretaker.holds(self):
+	if food > 0.0 and caretaker != null and is_instance_valid(caretaker) and caretaker.holds(self):
 		return caretaker.dino.species.care_growth_mult
 	return 1.0
 

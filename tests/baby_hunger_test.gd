@@ -15,6 +15,8 @@ var _errors := ErrorCounter.new()
 var _world: Node3D
 var _player: Player
 var _inventory: Inventory
+## Quando o recém-nascido sozinho e sem comida morreu, em segundos.
+var _alone_died_at: int = -1
 
 
 func _check(ok: bool, what: String) -> void:
@@ -33,6 +35,7 @@ func _run() -> void:
 	await _open_world()
 	await _capacity_by_age()
 	await _newborn_dies_without_food()
+	await _newborn_with_empty_carer()
 	await _newborn_with_one_food()
 	await _newborn_with_carer()
 	await _adult_unchanged()
@@ -148,9 +151,56 @@ func _newborn_dies_without_food() -> void:
 		if dino.health.is_dead():
 			died_at = i + 1
 			break
+	_alone_died_at = died_at
 	var starving := (died_at - empty_at) / 60.0
 	_check(died_at > 0 and starving > 18.0 and starving < 23.0 and not dino.is_adult(),
 			"sem comida morre: barriga vazia aos %d s, morre aos %d s (%.1f min de fome)" % [empty_at, died_at, starving])
+
+
+## Parasauro ao lado sem comida em lugar nenhum: não ajuda, o filhote morre como o sozinho.
+func _newborn_with_empty_carer() -> void:
+	_clear()
+	var baby: Dino = await _make(&"dodo", true)
+	var carer_dino: Dino = await _make(&"parasaurolophus", false, -2.5)
+	carer_dino.global_position = baby.global_position + Vector3(3.0, 0.0, 0.0)
+	var carer := carer_dino.find_children("*", "Caretaker", true, false)[0] as Caretaker
+	carer.set_physics_process(false)
+	baby.food = baby.get_food_capacity()
+	var xp := carer_dino.genes.xp
+	var died_at := -1
+	var helped := false
+	for i in int(Dino.ADULT_SECONDS):
+		carer._physics_process(1.0)
+		_live(baby, 1)
+		helped = helped or carer.holds(baby) or baby.is_cared or baby.get_care_multiplier() > 1.0
+		if baby.health.is_dead():
+			died_at = i + 1
+			break
+	_check(not helped and carer_dino.genes.xp == xp,
+			"Parasauro sem comida: nunca há bônus, \"+\" nem XP")
+	_check(died_at > 0 and absi(died_at - _alone_died_at) <= 1 and not baby.is_adult(),
+			"morre como sozinho: aos %d s (sozinho: %d s)" % [died_at, _alone_died_at])
+	await _empty_carer_does_not_block()
+
+
+## O cuidador vazio não toma o lugar do que tem comida, e a barriga vazia corta o bônus.
+func _empty_carer_does_not_block() -> void:
+	_clear()
+	var baby: Dino = await _make(&"triceratops", true)
+	var carers: Array[Caretaker] = []
+	for side: float in [-2.5, -4.0]:
+		var para: Dino = await _make(&"parasaurolophus", false, side)
+		para.global_position = baby.global_position + Vector3(-side, 0.0, 0.0)
+		carers.append(para.find_children("*", "Caretaker", true, false)[0] as Caretaker)
+		carers.back().set_physics_process(false)
+	carers[0].tick()
+	carers[1].dino.bag.add(baby.species.diet_foods[0], 5)
+	carers[1].tick()
+	baby.food = baby.get_food_capacity()
+	_check(not carers[0].holds(baby) and carers[1].holds(baby) and baby.get_care_multiplier() > 1.0,
+			"o Parasauro com comida cuida, mesmo com um vazio por perto")
+	baby.food = 0.0
+	_check(is_equal_approx(baby.get_care_multiplier(), 1.0), "de barriga vazia não há bônus")
 
 
 ## Sem comida na própria bolsa, o Parasauro ao lado (com comida na dele) mantém o filhote.
@@ -166,10 +216,15 @@ func _newborn_with_carer() -> void:
 	baby.food = baby.get_food_capacity()
 	var health := baby.health.get_health()
 	var lowest := health
+	var age := baby.growth_age
+	var grown := 0.0
 	for i in 1500:
 		carer._physics_process(1.0)
 		carer_dino.bag.tick(1.0)
 		lowest = minf(lowest, _live(baby, 1))
+		if i == 599:
+			grown = baby.growth_age - age
+	_check(grown > 600.0 * 1.4, "com comida o cuidado acelera o crescimento: idade %.0f s em 600 s" % grown)
 	_check(stored > 0 and not baby.health.is_dead() and lowest >= health and carer_dino.bag.get_amount(food) < stored,
 			"com o Parasauro e comida: 25 min sem perder vida (deu %d %s)" % [stored - carer_dino.bag.get_amount(food), food.id])
 

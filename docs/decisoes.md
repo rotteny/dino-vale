@@ -1330,3 +1330,12 @@ Pedido do autor: "o filhote sem comida morre. O filhote precisa ser alimentado o
 - **Limite conhecido:** sob cuidado do Parasauro o crescimento é 1,5x e a taxa cai mais cedo; um filhote cuidado, mas sem comida em lugar nenhum, chega a adulto ferido e segue perdendo 1% por minuto.
 - **Adulto:** inalterado.
 - **Soco:** Vigor por golpe 8 → 4, igual ao machado comum (revê o bloco 231). O arco continua em 6.
+
+## 2026-12-24: Bloco 235, Parasauro sem comida não ajuda
+
+Decisão do autor: "parassauro sem comida não ajuda."
+
+- **Regra:** o cuidado (crescimento 1,5x, "+" e efeito de vínculo) exige duas coisas: o Parasauro ter na bolsa comida que o filhote coma (`Caretaker.holds`) e o filhote não estar de barriga vazia (`Dino.get_care_multiplier`). O XP de cuidado já só vinha ao alimentar.
+- **Por que as duas:** só com a segunda, o Parasauro vazio ainda acelerava o crescimento enquanto durava a barriga de nascimento, e o filhote morria cerca de 68 s depois de um sozinho. Agora morre no mesmo tempo (some o "limite conhecido" do bloco 234).
+- **Vários Parasauros:** o que está sem comida não segura o filhote, então não tira o lugar do que tem.
+- **Consequência:** filhote alimentado só na mão ou pela própria bolsa, ao lado de um Parasauro sem comida, não ganha bônus. Jovem em modo defensor sem cuidado ativo volta a poder brigar.

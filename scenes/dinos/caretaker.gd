@@ -6,7 +6,8 @@ extends Node
 ## Só quem hospeda decide. Regras: cuidador domado, vivo, adulto, acordado e não
 ## montado; o efeito é um multiplicador fixo (não soma entre cuidadores); cada
 ## cuidador segura no máximo care_max_young; um filhote já seguro por outro cuidador
-## que ainda o atende não é tomado. Quem cresce é o Dino (get_care_multiplier).
+## que ainda o atende não é tomado. Sem comida na bolsa que o filhote coma, o cuidador não
+## ajuda nem o segura. Quem cresce é o Dino (get_care_multiplier).
 
 ## De quanto em quanto tempo a lista é refeita, em segundos.
 const CHECK_SECONDS: float = 0.5
@@ -65,7 +66,12 @@ static func is_able(carer: Dino) -> bool:
 
 ## Este cuidador está atendendo o dino agora?
 func holds(young: Dino) -> bool:
-	return is_active() and _held.has(young)
+	return is_active() and _held.has(young) and has_food_for(young)
+
+
+## Tem na bolsa algo que este filhote come? Sem isso não há cuidado.
+func has_food_for(young: Dino) -> bool:
+	return dino.bag != null and young.find_hand_feed_item(dino.bag.get_amount) != null
 
 
 func get_held() -> Array[Dino]:
@@ -99,6 +105,8 @@ func _can_take(young: Dino) -> bool:
 	if young.taming.get_owner_name() != dino.taming.get_owner_name():
 		return false
 	if young.global_position.distance_to(dino.global_position) > dino.species.care_radius:
+		return false
+	if not has_food_for(young):
 		return false
 	var other := young.caretaker
 	return other == null or other == self or not is_instance_valid(other) or not other.holds(young)
