@@ -1024,3 +1024,26 @@ Bloco 191b de `docs/specs/calor-do-ovo.md`.
 - **Inventário (mexida mínima, para a junção com o bloco 199):** componente novo `scenes/ui/egg_item_info.gd`. Em `inventory_panel.gd` e `dino_bag_panel.gd`, só a criação dele ao lado de `_detail_effect` e uma chamada `show_item` no detalhe. `Inventory` passou a mandar `age` no resumo dos ovos. O texto do item não repete mais a faixa em números nem o estado em porcentagem.
 - **Print:** `docs/readme/prints/ovo-barrinhas.png` é a imagem gerada pelo `EggBars` em quatro estados, não uma captura do jogo.
 - **Teste:** `tests/egg_bars_test.gd` e o bloco `egg_bars` do co-op.
+
+## 2026-12-24 — Bloco 208, genética e níveis do dino (respostas do autor)
+
+Decisões do autor sobre `docs/specs/genetica-e-niveis.md`. Só documentação; nada implementado.
+
+- **Doma:** "domado com 100" é 100% de eficiência. Para o XP o dino conta como nível 1 (a curva recomeça), e o nível mostrado continua o da doma.
+- **Teto:** o dobro do nível na doma, com mínimo de 39 até para quem foi domado no nível 1. Na spec: `min(max(2 x L0, 39), 90 + 3 x mutações, 150)`.
+- **Filhote** não ganha XP. Ovo de ninho selvagem não tem o bônus da doma.
+- **Criação:** herança 70/30; mutação só positiva.
+- **Para testar jogando:** +3 de teto por mutação (até 20) e cerca de 14 h do nível 45 ao 90.
+- **XP do dino:** vem de várias atividades (lutar, coletar, explorar e outras), umas rendendo mais que outras. A tabela e as cotas são proposta da spec, a confirmar jogando; substitui o alvo com metade do nível do dino.
+- **A confirmar:** se "filhote não ganha XP" vale só enquanto cresce, e se explorar conta só montado.
+
+## 2026-12-24: Teto por dino e curva de XP (bloco 209, B1 de `specs/genetica-e-niveis.md`)
+
+- **Teto:** `min(max(2 x L0, 39), 90 + 3 x mutações, 150)`, com L0 = nível na doma ou no nascimento. O nível nunca baixa; acima do teto o dino só para de ganhar XP.
+- **Curva:** `80 + 20n`, com `n` = níveis ganhos por XP desde a doma ou o nascimento. Substitui `300 + 60n` e o limite de 20 níveis (`MAX_TRAINED`).
+- **`trained` continua** (save e RPC do dono) e é `nível - L0`: o host o recalcula ao carregar; o cliente, que não recebe os status iniciais, tira dele o L0 (`DinoGenes.get_initial_level`).
+- **`MAX_LEVEL` passou de 90 para 150** (saneamento, rede e aviso), antecipado do bloco C porque o teto por mutação passa de 90. Doma e ninho continuam em 90; a cria é cortada em `90 + 3 x mutações` (igual a antes sem mutação).
+- **Combate:** sem nível mínimo do alvo (decisão do autor). Fontes de XP, 40 por minuto e 100 por alvo não mudam até o B2.
+- **Save:** versão não muda; o XP antigo é cortado para caber no próximo nível da curva nova.
+- **Painel:** a linha "Treino" mostra níveis ganhos / níveis até o teto. "Nível X / teto Y" fica para o bloco D.
+- **Teste:** `tests/dino_level_cap_test.gd`.

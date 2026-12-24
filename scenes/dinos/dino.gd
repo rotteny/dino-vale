@@ -3219,10 +3219,11 @@ func load_save_data(data: Dictionary) -> void:
 	genes.values = DinoGenes.sanitize_values(data.get("values"), genes.points)
 	# Sem potencial no save (dino antigo), os níveis futuros sorteiam uniforme.
 	genes.potential = DinoGenes.sanitize_potential(data.get("potential"))
-	# Treino: ausente (save antigo) vale zero; o limite de níveis e o de XP saem do sanitize.
+	# Treino: ausente (save antigo) vale zero. load_base acerta os níveis de XP pelos status
+	# iniciais, e só então o XP é limitado ao que o próximo nível pede.
 	genes.trained = DinoGenes.sanitize_trained(data.get("trained"))
-	genes.xp = DinoGenes.sanitize_xp(data.get("xp"), genes.trained)
 	genes.load_base(data)
+	genes.xp = DinoGenes.sanitize_xp(data.get("xp"), genes.trained)
 	# Saves antigos não têm estes campos: sem mutação e adulto.
 	genes.mutations = clampi(DinoGenes.to_int(data.get("mutations"), 0), 0, DinoGenes.MAX_MUTATIONS)
 	var attribute := DinoGenes.to_int(data.get("mutated_attr"), -1)

@@ -125,6 +125,8 @@ Garantias: nenhum `values[i]` passa de `100 x points[i]`; nível do filho contin
 
 Aprovado pelo autor em 2026-12-21: até 20 níveis de treino, cerca de 10 h por dino.
 
+> Substituído em parte no bloco 209 (2026-12-24): o limite de 20 níveis, a curva `300 + 60n` e o nível mínimo do alvo deram lugar ao teto por dino e à curva `80 + 20n` de `genetica-e-niveis.md`, seção 3.
+
 **Princípio:** só quem usa a função da espécie evolui; XP nasce de ação que **gasta recurso real** (a reserva do recurso, o abate), então a economia (recursos que se esgotam e renascem) já limita o ganho. Sem XP por andar, ficar parado, nem por bater em boneco.
 
 | Função | Evento que dá XP | XP | Limite contra repetição vazia |
