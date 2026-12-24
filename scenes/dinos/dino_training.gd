@@ -212,17 +212,14 @@ func on_care(baby: Node3D) -> void:
 	_award_with_cooldown(_care_until, baby, config.care_xp, DinoXpConfig.CARE, config.care_cooldown_seconds)
 
 
-## Explorar e carregar: zona nova (montado), quadrado novo (montado) e quadrado novo com carga
-## (montado ou seguindo). Público para os testes.
+## Explorar: zona nova e quadrado novo, só montado. Carregar carga não rende XP (decisão do
+## autor, 2026-12-24). Público para os testes.
 func explore() -> void:
 	var is_mounted := is_instance_valid(dino) and dino.get_state() == Dino.State.MOUNTED
-	var is_loaded := _is_loaded()
-	if not (is_mounted or (is_loaded and dino.get_order() == Dino.State.FOLLOW)) \
-			or not can_train() or is_complete():
+	if not is_mounted or not can_train() or is_complete():
 		_cell = NO_CELL
 		return
-	if is_mounted:
-		_discover_zone()
+	_discover_zone()
 	var cell := get_cell_key(dino.global_position)
 	var has_entered := cell != _cell
 	var is_new: bool = not _cells.has(cell) or _clock - _cells[cell] >= config.cell_memory_seconds
@@ -233,10 +230,7 @@ func explore() -> void:
 		_prune_cells()
 	if not (has_entered and is_new):
 		return
-	if is_mounted:
-		award(config.terrain_xp, DinoXpConfig.TERRAIN)
-	if is_loaded:
-		award(config.carry_xp, DinoXpConfig.CARRY)
+	award(config.terrain_xp, DinoXpConfig.TERRAIN)
 
 
 ## O quadrado do mapa em que o ponto cai, como um número só.
@@ -337,13 +331,6 @@ func _apply_quota(amount: float, activity: StringName) -> float:
 	var full := minf(amount, maxf(config.quotas[activity] - _quota_used.get(activity, 0.0), 0.0))
 	return full + (amount - full) * config.over_quota_rate
 
-
-## A carga na bolsa chegou à fração que rende XP por quadrado novo?
-func _is_loaded() -> bool:
-	if not is_instance_valid(dino) or dino.bag == null or dino.bag.is_empty():
-		return false
-	var capacity := dino.bag.get_capacity()
-	return capacity > 0.0 and dino.bag.get_weight() >= capacity * config.carry_min_ratio - EPSILON
 
 
 ## Zona nova, uma vez por dino. Sem reserva para o valor inteiro, espera, para não pagar pela

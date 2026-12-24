@@ -99,7 +99,7 @@ func _test_config() -> void:
 	_check(config != null and config.reserve_max == 400.0 and config.reserve_per_minute == 40.0,
 		"Resource de XP: reserva de 400, 40 por minuto")
 	var expected := {&"gather": 1200.0, &"combat": 1200.0, &"work": 480.0, &"terrain": 600.0,
-		&"carry": 400.0, &"brood": 900.0, &"watch": 400.0, &"care": 600.0}
+		&"brood": 900.0, &"watch": 400.0, &"care": 600.0}
 	_check(config.quotas.size() == DinoXpConfig.ACTIVITIES.size()
 		and DinoXpConfig.ACTIVITIES.all(func(id: StringName) -> bool: return config.quotas.get(id) == expected[id]),
 		"cotas por hora de cada atividade")
@@ -290,25 +290,20 @@ func _test_explore() -> void:
 
 
 func _test_carry() -> void:
+	# Carregar carga não rende XP (decisão do autor, 2026-12-24): nem seguindo, nem montado.
 	var trike := _dino("triceratops", 1, true, Vector3(500.0, 0.0, 500.0))
 	await physics_frame
 	var training := trike.training
 	_check(trike.get_order() == Dino.State.FOLLOW or trike.set_owner_order(Dino.State.FOLLOW), "seguindo")
-	# Sem sela são 4 espaços, pouco para 40% do peso em item leve: com a sela de carga (bloco 218).
 	trike.saddle_kind = ItemData.SaddleKind.CARGO
 	trike.saddle_level = 1
 	var item: ItemData = trike.species.get_carry_items()[0]
-	var wanted := ceili(trike.bag.get_capacity() * 0.4 / item.weight)
-	trike.bag.add(item, wanted - 2)
-	training.tick(1.0)
-	_check(_total(trike) == 0, "menos de 40% da Carga nao rende")
-	trike.bag.add(item, 2)
-	trike.global_position.x += 48.0
-	training.tick(1.0)
-	_check(_total(trike) == 1, "carregado e seguindo, quadrado novo rende 1 (%d)" % _total(trike))
-	for i in 100:
+	trike.bag.add(item, trike.bag.get_room_for(item))
+	_check(trike.bag.get_weight() >= trike.bag.get_capacity() * 0.4, "bolsa carregada")
+	for i in 3:
+		trike.global_position.x += 48.0
 		training.tick(1.0)
-	_check(_total(trike) == 1, "parado nao rende")
+	_check(_total(trike) == 0, "carregado e seguindo, quadrado novo nao rende (%d)" % _total(trike))
 	trike.start_ride()
 	trike.global_position.x += 48.0
 	training._reserve = 400.0
@@ -318,7 +313,7 @@ func _test_carry() -> void:
 		training._zones[zone.id] = true
 	var before := _total(trike)
 	training.tick(1.0)
-	_check(_total(trike) - before == 3, "montado e carregado soma com explorar: 3 (%d)" % (_total(trike) - before))
+	_check(_total(trike) - before == 2, "montado e carregado rende so o explorar: 2 (%d)" % (_total(trike) - before))
 	await _clear()
 
 
@@ -402,7 +397,7 @@ func _test_save() -> void:
 	training.award(400.0, DinoXpConfig.GATHER)
 	training.tick(600.0)
 	training.award(400.0, DinoXpConfig.GATHER)
-	training.award(0.5, DinoXpConfig.CARRY)
+	training.award(0.5, DinoXpConfig.TERRAIN)
 	training._zones[_layout.zones[1].id] = true
 	training._cells[training.get_cell_key(Vector3.ZERO)] = training._clock - 100.0
 	training._cells[7] = training._clock - 5000.0

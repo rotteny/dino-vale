@@ -1201,3 +1201,8 @@ Decisões do autor (2026-12-24). Substituem as diferenças anotadas no bloco 219
 - O modo **carvoejar** saiu da forja. O carvão continua não sendo combustível.
 - **Saves antigos:** forja que carvoejava devolve a madeira da entrada como item na saída (e perde o andamento do lote de carvão). Panela carrega apagada, com os ingredientes e com a lenha que estivesse na entrada (dá para tirar). O fogo que já queimava na fogueira e na forja não dá carvão, e a conta antiga de "3 madeiras = 1 carvão" incompleta (`charcoal_acc`) é descartada.
 - **Rede:** só o host põe e queima; são replicados os segundos de fogo (e o carvão da panela). As marcas de quando cada unidade termina ficam no host e no save (`charcoal_marks`, filtradas ao carregar).
+
+## 2026-12-24: Bloco 223, início do mundo limpo e sem XP por carga
+
+- **Blocos de teste:** a rampa, a plataforma e o bloco de pulo cinza da fase 1 saíram de `scenes/mundo/test_world.tscn` (pedido do autor). Nenhum código ou teste dependia deles.
+- **Sem XP por transportar carga** (decisão do autor): a atividade `carry` saiu de `DinoXpConfig` (constante, cota, `carry_xp` e `carry_min_ratio`) e de `DinoTraining.explore()`. Explorar continua rendendo só montado. Saves com cota antiga de `carry` carregam sem erro (a chave é ignorada).

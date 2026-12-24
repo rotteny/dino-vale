@@ -12,11 +12,10 @@ const GATHER: StringName = &"gather"
 const COMBAT: StringName = &"combat"
 const WORK: StringName = &"work"
 const TERRAIN: StringName = &"terrain"
-const CARRY: StringName = &"carry"
 const BROOD: StringName = &"brood"
 const WATCH: StringName = &"watch"
 const CARE: StringName = &"care"
-const ACTIVITIES: Array[StringName] = [GATHER, COMBAT, WORK, TERRAIN, CARRY, BROOD, WATCH, CARE]
+const ACTIVITIES: Array[StringName] = [GATHER, COMBAT, WORK, TERRAIN, BROOD, WATCH, CARE]
 
 @export_group("Limites")
 ## A reserva geral: enche este tanto por minuto e guarda até o máximo.
@@ -25,7 +24,7 @@ const ACTIVITIES: Array[StringName] = [GATHER, COMBAT, WORK, TERRAIN, CARRY, BRO
 ## Quanto a atividade rende em cheio a cada janela, por dino. Sem a chave, não há cota.
 @export var quotas: Dictionary[StringName, float] = {
 	&"gather": 1200.0, &"combat": 1200.0, &"work": 480.0, &"terrain": 600.0,
-	&"carry": 400.0, &"brood": 900.0, &"watch": 400.0, &"care": 600.0,
+	&"brood": 900.0, &"watch": 400.0, &"care": 600.0,
 }
 @export var quota_window_seconds: float = 3600.0
 ## Fração que a atividade rende depois de estourar a cota.
@@ -53,9 +52,6 @@ const ACTIVITIES: Array[StringName] = [GATHER, COMBAT, WORK, TERRAIN, CARRY, BRO
 @export var terrain_xp: float = 2.0
 @export var cell_size: float = 24.0
 @export var cell_memory_seconds: float = 1200.0
-## Por quadrado novo com pelo menos carry_min_ratio da Carga, montado ou seguindo.
-@export var carry_xp: float = 1.0
-@export_range(0.0, 1.0) var carry_min_ratio: float = 0.4
 
 @export_group("Choco, vigia e cuidado")
 ## Por minuto de incubação feito pelo dino, em cada ovo.
