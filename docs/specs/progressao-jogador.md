@@ -52,22 +52,24 @@ Conta: a taxa ativa esperada é ~2.000 XP/h (tabela da seção 2). O teto passiv
 
 ## 2. Curva de nível
 
-Nível máximo **50** (P). XP para ir do nível n ao n+1: `floor(50 x n^1,5 / 5) x 5 + 50`.
+Nível máximo **50** (P). XP para ir do nível n ao n+1: `floor(4 x n^2,2 / 5) x 5 + 50` (bloco 202; antes, `50 x n^1,5`).
 
-| Nível | XP deste nível | XP acumulado | Taxa esperada | Tempo até lá |
-|---|---|---|---|---|
-| 2 | 100 | 100 | 2.000/h | ~3 min |
-| 5 | 450 | 1.045 | 2.000/h | ~30 min |
-| 10 | 1.400 | 5.985 | 2.000/h | ~3 h |
-| 20 | 4.190 | 34.470 | 2.500/h | ~14 h |
-| 30 | 7.855 | 95.890 | 3.000/h (média) | ~30 h |
-| 40 | 12.225 | 197.955 | 3.500/h | ~55 h |
-| 50 (máx) | 17.200 | 347.085 | 4.000/h | ~95 h |
+| Nível | XP deste nível | XP acumulado | Tempo até lá (estimado, jogador mediano) |
+|---|---|---|---|
+| 2 | 65 | 50 | ~1 min |
+| 5 | 185 | 335 | ~5 min |
+| 10 | 680 | 2.095 | ~30 min |
+| 15 | 1.595 | 7.150 | ~3 h |
+| 20 | 2.960 | 17.670 | ~8 h |
+| 30 | 7.155 | 64.495 | ~25 h |
+| 40 | 13.430 | 162.520 | ~58 h |
+| 50 (máx) | - | 333.145 | ~107 h |
 
-Conta da taxa inicial (1 h típica, calculada): coleta 600 (cota) + fabricar ~240 + construir ~240 + doma 1 dino nível 15 = 170 + 10 mortes de nível 8 = 340 + 10 carcaças ~150 + 5 espécies novas 200 = ~1.940. A taxa sobe com o tempo porque domas e mortes de dinos de nível alto pagam mais (doma de nível 100 = 680).
-O nível 50 em ~95 h é o "teto de longo prazo" de um jogo de hobby; ninguém precisa chegar nele. **Precisa jogar para saber**: se a taxa real for metade, o nível 10 vira 6 h (aceitável); se for o dobro, ajustar o expoente 1,5 para 1,6.
+Os tempos vêm do modelo de `docs/design/xp_curve_sim.py` (ritmo de ações suposto, não medido). Jogador intenso (1,5x o XP) e casual (0,5x) ficam em cerca de 0,7x e 2x esses tempos (nos níveis baixos o casual chega a 3x).
 
-Marcos: nível 10 (~3 h) = primeira escolha forte de build; nível 30 (~30 h) = personagem "pronto" para chefes.
+Os ganhos de XP não caem com o nível: quem encarece é a curva.
+
+Marcos: nível 10 (~30 min) = primeira escolha forte de build; nível 30 (~25 h) = personagem "pronto" para chefes.
 
 ---
 
@@ -199,4 +201,4 @@ Riscos: (a) calibragem do XP só se confirma jogando; (b) Carga penaliza coleta 
 | 3 | ~~Fome/sede matam?~~ **Respondida (autor, 2026-12-21):** sim. Fome ou sede em 0 começam a dar dano até a morte (sem piso de 20%). Ritmo do dano: o desta spec, sem o piso. | — |
 | 4 | ~~Poço~~ **Respondida (autor, 2026-12-21):** sim, poço rústico na base é a fonte de água enquanto o mapa não tem rio/lago. | — |
 
-**O que só jogando responde:** o ritmo de XP (nível 10 em 3 h), se 600 XP/h de coleta é cota folgada ou apertada, se 60% de velocidade sobrecarregado é incômodo certo, e se 40 min de sede cria aperto ou só cansa.
+**O que só jogando responde:** o ritmo de XP (nível 10 em ~30 min), se 600 XP/h de coleta é cota folgada ou apertada, se 60% de velocidade sobrecarregado é incômodo certo, e se 40 min de sede cria aperto ou só cansa.

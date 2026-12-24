@@ -916,3 +916,12 @@ Verificação (`tests/comp_jump_test.gd`, jogador nível 1, bandos de 2 a 4):
 - **Decisão do autor:** o dinossauro não tem sede, só fome. O jogador tem fome e sede.
 - **Dois passos novos** (proposta da seção 2, opção A): `eat` (depois da picareta; qualquer alimento, beber do cantil não conta) e `feeder` (depois do dodô; instalar o comedouro). 20 XP cada, 11 passos e 220 XP no total. Sem passo do poço.
 - **Save:** chave `first_steps_version` no jogador (2). Em save anterior, o passo novo só é marcado (sem XP) se algum passo depois dele já está feito.
+
+## 2026-12-24 — Bloco 202, curva de XP
+
+- **Pedido do autor:** "O XP precisa ser maior nos primeiros níveis. O XP vai ficando cada vez mais difícil à medida que progredimos." Leitura adotada: subir é rápido no começo e cada vez mais difícil.
+- **Curva nova:** `floor(4 x n^2,2 / 5) x 5 + 50` (antes `50 x n^1,5`). Só `xp_scale` e `xp_exponent` em `progression_config.gd`; o `.tres` não sobrescreve. Nível 10 passa de ~2,3 h para ~30 min; o nível 50 segue perto de 107 h. Do nível 38 em diante cada nível pede mais XP que antes. Tempos estimados por modelo (`docs/design/xp_curve_sim.py`), a confirmar jogando.
+- **Ganhos de XP:** sem mudança. XP de coleta que cai com o nível puniria duas vezes.
+- **Save antigo:** o nível e os pontos são mantidos; o XP dentro do nível é limitado ao novo teto (`_apply_state`). Nada é recalculado.
+- **Receitas por nível (8, 10, 12, 15, 18):** sem mudança, então abrem mais cedo em tempo real. Para manter o tempo antigo seriam 11, 14, 16, 19, 22.
+- **Dinos:** o treino deles (`TrainingRules`) é outro sistema e não mudou.
