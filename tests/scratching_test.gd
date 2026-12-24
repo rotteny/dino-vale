@@ -165,6 +165,10 @@ func _measure(d: Dino) -> void:
 
 
 func _try(d: Dino, what: String, expected: bool) -> void:
+	# O sorteio natural não pode cair dentro da espera: a coçada começaria sozinha e o
+	# `_left = 0` abaixo a encerraria, em vez de começar.
+	d._scratch.stop()
+	d._scratch._left = 100.0
 	await _frames(20)
 	d._scratch._left = 0.0
 	await process_frame

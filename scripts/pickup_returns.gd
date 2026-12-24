@@ -3,17 +3,19 @@ extends Node
 ## Volta da madeira, pedra e erva soltas do mapa (bloco 174). Cada item posto no mapa é uma
 ## "vaga", com o nome do nó original. A vaga está no chão (um Pickup com `slot`) ou pendente,
 ## nunca as duas: por isso o total de cada tipo não passa do original. Coletada, a vaga espera
-## um tempo sorteado de jogo e volta num ponto aleatório num anel em volta de onde estava,
-## longe de fundação e de jogador. Item largado no chão não tem vaga e não volta.
+## um tempo sorteado de jogo e volta num ponto aleatório num anel em volta do lugar original do
+## mapa (assim não se afasta com o tempo), nunca onde acabou de estar, longe de fundação e de jogador. Item largado no chão não tem vaga e não volta.
 ##
 ## Só quem hospeda usa. O relógio anda nos quadros de física: pausa e jogo fechado não contam.
 
 ## Espera de cada item coletado, em segundos de jogo (sorteio uniforme).
 const MIN_WAIT_SECONDS: float = 1200.0
 const MAX_WAIT_SECONDS: float = 2400.0
-## Anel do lugar novo, em metros no plano, em volta de onde o item estava.
+## Anel do lugar novo, em metros no plano, em volta do lugar original da vaga.
 const RING_MIN: float = 8.0
 const RING_MAX: float = 25.0
+## Distância mínima do último lugar onde o item esteve, para não repetir.
+const MIN_STEP: float = 3.0
 ## Distância mínima de qualquer jogador.
 const PLAYER_CLEARANCE: float = 20.0
 ## Folga além da borda do piso (a mesma das rochas, ResourceNode.block_margin).
@@ -39,10 +41,10 @@ var spawn_pickup: Callable
 var obstacles: Array[Node] = []
 var rng := RandomNumberGenerator.new()
 
-## Vagas pelo nome: {item: ItemData, amount: int, position: Vector3}.
+## Vagas pelo nome: {item: ItemData, amount: int, position: Vector3 (origem no mapa)}.
 var _slots: Dictionary[StringName, Dictionary] = {}
 var _alive: Dictionary[StringName, Pickup] = {}
-## Vagas à espera: {position: Vector3 (onde estava), left: float}.
+## Vagas à espera: {position: Vector3 (último lugar), left: float}.
 var _pending: Dictionary[StringName, Dictionary] = {}
 
 
@@ -68,7 +70,7 @@ func tick(delta: float) -> void:
 		entry["left"] = float(entry["left"]) - delta
 		if float(entry["left"]) > 0.0:
 			continue
-		var spot := pick_spot(entry["position"])
+		var spot := pick_spot(_slots[slot]["position"], entry["position"])
 		if not spot.is_finite():
 			entry["left"] = RETRY_SECONDS
 			continue
@@ -136,6 +138,7 @@ func get_save_data() -> Array:
 
 ## Save é dado não confiável: vaga desconhecida ou ocupada é ignorada, o tempo é limitado e
 ## posição ruim volta à original.
+## A origem da vaga não vai no save: vem sempre da cena.
 func load_save_data(data: Variant) -> void:
 	_pending.clear()
 	if not data is Array:
@@ -156,14 +159,15 @@ func load_save_data(data: Variant) -> void:
 		_pending[slot] = {"position": at, "left": clampf(float(left), 0.0, MAX_WAIT_SECONDS)}
 
 
-## Um lugar válido no anel em volta de `old`. Vetor não finito se nenhuma tentativa serviu.
-func pick_spot(old: Vector3) -> Vector3:
+## Um lugar válido no anel em volta de `origin`, a `MIN_STEP` ou mais de `last`. Vetor não finito
+## se nenhuma tentativa serviu.
+func pick_spot(origin: Vector3, last: Vector3) -> Vector3:
 	for attempt in ATTEMPTS:
 		# A raiz espalha por igual na área do anel.
 		var distance := sqrt(rng.randf_range(RING_MIN * RING_MIN, RING_MAX * RING_MAX))
 		var offset := Vector2.from_angle(rng.randf() * TAU) * distance
-		var spot := check_spot(old.x + offset.x, old.z + offset.y)
-		if spot.is_finite():
+		var spot := check_spot(origin.x + offset.x, origin.z + offset.y)
+		if spot.is_finite() and _flat_distance(spot, last) >= MIN_STEP:
 			return spot
 	return Vector3(INF, INF, INF)
 

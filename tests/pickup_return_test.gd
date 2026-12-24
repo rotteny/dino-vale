@@ -1,6 +1,6 @@
 extends SceneTree
 ## Volta da madeira, pedra e erva do mapa (bloco 174): espera de 20 a 40 min de jogo, lugar novo
-## no anel de 8 a 25 m, longe de piso e jogador, total nunca passa, save/load e save antigo.
+## no anel de 8 a 25 m em volta da origem, longe de piso e jogador, total nunca passa, save/load e save antigo.
 ## godot --headless --fixed-fps 60 --path <worktree> -s tests/pickup_return_test.gd
 ## (use APPDATA, DINO_VALE_SAVE e DINO_VALE_SETTINGS isolados.)
 
@@ -179,13 +179,38 @@ func _run() -> void:
 		high = maxf(high, distance)
 		ground = ground and _is_good_ground(pickup.global_position)
 		away = away and _flat(pickup.global_position, _player.global_position) >= 20.0
-	print("  distância ao lugar antigo: %.1f a %.1f m" % [low, high])
-	_check(low >= 7.99 and high <= 25.01, "lugar novo entre 8 e 25 m do antigo")
+	print("  distância à origem: %.1f a %.1f m" % [low, high])
+	_check(low >= 7.99 and high <= 25.01, "lugar novo entre 8 e 25 m da origem")
 	_check(ground, "chão plano e livre")
 	_check(away, "20 m ou mais do jogador")
 	_check(_totals() == original, "totais iguais aos originais %s" % _totals())
 	_returns.tick(10000.0)
 	_check(_totals() == original and _world_pickups().size() == 44, "mais tempo não cria itens")
+
+	print("-- várias voltas seguidas")
+	var origin_low := INF
+	var origin_high := 0.0
+	var step_low := INF
+	var all_back := true
+	for cycle in 8:
+		var last := {}
+		for pickup in _world_pickups():
+			last[pickup.slot] = pickup.global_position
+			_collect(pickup)
+		await _frames(2)
+		_returns.tick(PickupReturns.MAX_WAIT_SECONDS)
+		for retry in 5:
+			_returns.tick(PickupReturns.RETRY_SECONDS)
+		all_back = all_back and _world_pickups().size() == 44
+		for pickup in _world_pickups():
+			var home: Vector3 = _returns.get_slots()[pickup.slot]["position"]
+			origin_low = minf(origin_low, _flat(pickup.global_position, home))
+			origin_high = maxf(origin_high, _flat(pickup.global_position, home))
+			step_low = minf(step_low, _flat(pickup.global_position, last[pickup.slot]))
+	print("  8 voltas: origem %.1f a %.1f m, menor passo %.1f m" % [origin_low, origin_high, step_low])
+	_check(all_back and _totals() == original, "8 voltas sem perder nem sobrar item")
+	_check(origin_low >= 7.99 and origin_high <= 25.01, "depois de várias voltas continua entre 8 e 25 m da origem")
+	_check(step_low >= PickupReturns.MIN_STEP - 0.01, "nunca a menos de 3 m do último lugar")
 
 	print("-- jogador perto")
 	_move_player(Vector2.ZERO)
@@ -193,7 +218,7 @@ func _run() -> void:
 	var near_ok := true
 	var near_found := 0
 	for i in 300:
-		var spot := _returns.pick_spot(Vector3.ZERO)
+		var spot := _returns.pick_spot(Vector3.ZERO, Vector3.ZERO)
 		if spot.is_finite():
 			near_found += 1
 			near_ok = near_ok and _flat(spot, _player.global_position) >= 20.0
@@ -211,7 +236,7 @@ func _run() -> void:
 	var floors_ok := true
 	var found := 0
 	for i in 400:
-		var spot := _returns.pick_spot(center)
+		var spot := _returns.pick_spot(center, center)
 		if spot.is_finite():
 			found += 1
 			floors_ok = floors_ok and not _is_over_floor(spot) and _flat(spot, center) >= 7.99 and _flat(spot, center) <= 25.01
@@ -222,10 +247,6 @@ func _run() -> void:
 	print("-- sem lugar, tenta depois")
 	var crowd := Node3D.new()
 	_world.add_child(crowd)
-	for i in 8:
-		var fake := Node3D.new()
-		crowd.add_child(fake)
-		fake.global_position = Vector3(16.0, 0.0, 0.0).rotated(Vector3.UP, i * TAU / 8.0)
 	if _world_pickups().is_empty():
 		_check(false, "sem itens no chão: interrompido")
 		print("FINAL checks=%d fails=%d" % [_checks, _fails])
@@ -233,7 +254,11 @@ func _run() -> void:
 		return
 	var victim := _world_pickups()[0]
 	var slot := victim.slot
-	victim.global_position = center
+	var home: Vector3 = _returns.get_slots()[slot]["position"]
+	for i in 8:
+		var fake := Node3D.new()
+		crowd.add_child(fake)
+		fake.global_position = home + Vector3(16.0, 0.0, 0.0).rotated(Vector3.UP, i * TAU / 8.0)
 	_collect(victim)
 	await _frames(2)
 	var real_players := _returns.players
