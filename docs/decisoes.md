@@ -890,3 +890,24 @@ Regra do autor: jogador e dino domado não danificam estrutura própria; constru
 - **Custo do reparo (muda o das peças):** cada ingrediente da receita x fração de vida perdida, arredondado para cima, mínimo 1 de cada (`RepairRules`). Antes a peça cobrava só o material principal. Continua: [Z], 10 s sem levar golpe, só o host aplica, distância e material conferidos nele.
 - **Mira:** o móvel só entra na mira quando está ferido (caixa própria na camada de física 10); inteiro, a mira segue para a peça atrás e nada muda no desmonte.
 - **Save e rede:** `state.durability` (vida e dono) só quando ferido ou com dono; save antigo carrega com vida cheia. A vida vai pelo `StateSync` do `Durability`.
+## 2026-12-24 — Bloco 189, passar por cima e atropelar
+
+Regra do autor: criatura muito maior passa por cima da menor, para não travar, e correndo causa pequeno dano.
+
+- **Muito maior:** corpo do maior com 2,8 vezes ou mais a altura do menor, no tamanho atual (filhote conta pelo que tem; o cavaleiro não conta). 3 vezes deixaria o Rex (5,0 m) passar sobre o Nychus (1,6 m) e não sobre o Citi (1,7 m), que é quase do mesmo porte; com 2,8 passa sobre os dois. Entre adultos: todos acima de 1,4 m sobre o Comp; Trike, Stego, Carno, Para, Bronto e Rex sobre o dodô; Bronto e Rex sobre Nychus e Citi.
+- **Como:** o mesmo princípio do `DinoSqueeze`: no primeiro contato, os dois corpos ignoram a colisão até se separarem (`DinoOverrun`, guardado no maior, só no host). O menor não é empurrado. Sob um corpo caído de miúdo, a exceção dura até o corpo sumir.
+- **Atropelamento:** com o maior a 90% da corrida da espécie ou mais (montado, só no passo de corrida), a vítima sobreposta perde 4% da Vida máxima, no máximo 1 vez por segundo por par. Passa pelos fatores de dano normais (sela, casal, vínculo), mostra o número pela regra atual (nada entre selvagens) e a vítima reage como a um golpe. Pode matar quem já está por um fio.
+- **Aliados:** domado não atropela domado (de qualquer dono) nem dino nocauteado (não estraga doma); selvagem não atropela a própria espécie, como no golpe.
+- **Jogador a pé não é atropelado.** A regra fala de dinossauros; passar por cima do jogador exigiria desligar a colisão no computador dele, e o predador que o persegue já fere com o golpe. Fica para o autor decidir se quer depois.
+
+## 2026-12-24 — Bloco 192, pular sobre os Comps
+
+Decisão do autor: **Carnotauro é predador, preda dinos e jogadores no alcance, sem aviso nem coleira; Comps não cercam, atacam de onde estão, pular sobre eles escapa.**
+
+Verificação (`tests/comp_jump_test.gd`, jogador nível 1, bandos de 2 a 4):
+
+- **Pular por cima: já valia.** Ápice de 1,16 m; sobre o Comp os pés ficam a 1,04 m, e o corpo dele tem 0,50 m (cápsula de colisão: 0,28 m). Passa sem atravessar o corpo e sem usar a passagem do bloco 185.
+- **Mordida no ar: não valia.** O golpe alcançava até 2,0 m de desnível (`STRIKE_HEIGHT`) e acertou em 29 de 29 passos no ar. Agora o golpe de bicho pequeno (até 1,1 m: Comp, dodô, filhotes) não acerta jogador **no ar e com os pés acima do corpo** (`Dino._is_jumped_over`). De pé num degrau, o alcance segue o mesmo; dino grande não muda.
+- **Depois de sair:** os Comps perseguem em linha reta, todos atrás do jogador; nenhum contorna para fechar o caminho. Correndo (7 m/s contra 5,5) eles ficam para trás; andando (4 m/s) alcançam e mordem de onde chegaram.
+- **Cerco no código:** não há flanco nem vaga em volta do alvo na perseguição e no ataque. Há um porém: **antes** de atacar, o Comp curioso ronda o jogador de lado a 3,5 m (`_process_curious`, `curious_ring`), metade para cada lado. Ficou como está, à espera do autor.
+- **Carnotauro:** sem mudança de código neste bloco.
