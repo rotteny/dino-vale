@@ -258,7 +258,7 @@ var caretaker: Caretaker
 ## Choco de ovos (species.brood_radius). Só existe no host.
 var brooder: Brooder
 var is_cared: bool = false
-## Carga (espécies com bag_capacity), colheita de frutas (gathers_fruit) e coleta no golpe
+## Bolsa (toda espécie), colheita de frutas (gathers_fruit) e coleta no golpe
 ## (gather_rules). Os dois últimos só existem no host.
 var bag: DinoBag
 var forager: Forager
@@ -486,11 +486,11 @@ func _ready() -> void:
 	if not _is_dedicated_server():
 		_voice = DinoVoice.new(self)
 	carcass.changed.connect(_interaction.refresh)
-	if species.bag_capacity > 0.0:
-		bag = DinoBag.new()
-		bag.name = "Bag"
-		bag.dino = self
-		add_child(bag)
+	# Toda espécie tem bolsa: é dela que o dino domado come sem cocho.
+	bag = DinoBag.new()
+	bag.name = "Bag"
+	bag.dino = self
+	add_child(bag)
 	if species.alert_radius > 0.0:
 		add_child(Sentinel.create())
 	training = DinoTraining.create()

@@ -92,8 +92,8 @@ static func build_rows(species: DinoSpecies, genes: DinoGenes, saddle_bonus: flo
 	return rows
 
 
-## Valor do atributo como texto. Carga e Aptidão só têm número onde já têm efeito
-## (carga, alerta e coleta); nas outras espécies, "-".
+## Valor do atributo como texto. A Aptidão só tem número onde já tem efeito
+## (alerta e coleta); nas outras espécies, "-".
 static func format_value(species: DinoSpecies, genes: DinoGenes, attribute: DinoGenes.Attribute, saddle_bonus: float = 0.0) -> String:
 	match attribute:
 		DinoGenes.Attribute.HEALTH:
@@ -104,7 +104,7 @@ static func format_value(species: DinoSpecies, genes: DinoGenes, attribute: Dino
 			return "%.1f" % DinoStats.get_strength(species, genes)
 		DinoGenes.Attribute.CARRY:
 			var capacity := DinoStats.get_bag_capacity(species, genes) * (1.0 + saddle_bonus)
-			return "%.1f kg" % capacity if capacity > 0.0 else "-"
+			return "%.1f kg" % capacity
 		DinoGenes.Attribute.APTITUDE:
 			# Quem choca ovos: a Aptidão acelera o choco, na mesma regra da coleta.
 			if species.brood_radius > 0.0:

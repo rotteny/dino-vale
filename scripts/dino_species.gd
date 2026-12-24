@@ -323,11 +323,12 @@ func get_nameplate_height() -> float:
 
 @export_group("Carga e colheita")
 ## Capacidade da carga do dino (DinoBag), em kg, no nível 1, e o aumento por ponto de
-## Carga, em fração. Com 0, a espécie não tem carga.
+## Carga, em fração. Toda espécie precisa de um valor maior que 0 (species_check): sem bolsa
+## o dono não tem onde deixar comida.
 @export var bag_capacity: float = 0.0
 @export var bag_per_point: float = 0.05
 ## O que a carga aceita além do que a espécie colhe (o item de cada regra de árvore
-## de gather_rules entra sozinho). Qualquer outro item é recusado.
+## de gather_rules) e come (diet_foods), que entram sozinhos, e das sementes. O resto é recusado.
 @export var bag_items: Array[ItemData] = []
 ## Fração do peso que a espécie tira de um item que carrega (id do item -> 0,5 = pesa a metade).
 ## Vale no peso da bolsa do dino (DinoBag); o que não está na lista pesa inteiro.
@@ -392,7 +393,7 @@ func get_nameplate_height() -> float:
 @export var avoid_distance: float = 8.0
 
 
-## Tudo o que a carga aceita: bag_items e o item de cada regra de árvore.
+## O que a espécie carrega por trabalho: bag_items e o item de cada regra de árvore.
 func get_carry_items() -> Array[ItemData]:
 	var items: Array[ItemData] = bag_items.duplicate()
 	for rule in gather_rules:
@@ -402,7 +403,7 @@ func get_carry_items() -> Array[ItemData]:
 
 
 func accepts_cargo(item: ItemData) -> bool:
-	return item != null and get_carry_items().has(item)
+	return item != null and (diet_foods.has(item) or get_carry_items().has(item))
 
 
 ## Alguma regra de coleta desta fonte?

@@ -1206,3 +1206,12 @@ Decisões do autor (2026-12-24). Substituem as diferenças anotadas no bloco 219
 
 - **Blocos de teste:** a rampa, a plataforma e o bloco de pulo cinza da fase 1 saíram de `scenes/mundo/test_world.tscn` (pedido do autor). Nenhum código ou teste dependia deles.
 - **Sem XP por transportar carga** (decisão do autor): a atividade `carry` saiu de `DinoXpConfig` (constante, cota, `carry_xp` e `carry_min_ratio`) e de `DinoTraining.explore()`. Explorar continua rendendo só montado. Saves com cota antiga de `carry` carregam sem erro (a chave é ignorada).
+## 2026-12-24: Bloco 222, todo dino tem bolsa
+
+Regra do autor (2026-12-24, bug achado jogando com o dodô): todo dino domado tem bolsa com espaços, para o dono deixar comida e o dino comer dela.
+
+- **Números provisórios para a `SHIRO`:** dodô 8 kg, +3% por ponto de Carga; Therizino 400 kg, +4,5% por ponto. Os dois com 4 espaços (não montam).
+- **Toda espécie tem bolsa:** o dino sempre cria o `DinoBag`, sem o caso "sem bolsa". `tests/species_check.gd` falha com `bag_capacity <= 0`, menos de 4 espaços ou comida da dieta recusada.
+- **A dieta entra sempre:** `DinoSpecies.accepts_cargo` aceita `diet_foods` além de `bag_items`, do que o golpe coleta e das sementes. Antes, herbívoro recusava legumes e cozidos, carnívoro a carne assada, o Rex a própria carne, e dodô, Therizino e Doedicurus não tinham o que receber. Substitui o "Limite" do bloco 158.
+- **Fora desta regra:** ração continua só no cocho (não está em `diet_foods`); filhote continua comendo só na mão (ou do Parasauro) e não abre a bolsa. **A conferir com o autor.**
+- Os pontos de Carga do dodô e do Therizino passam a aparecer em kg na tela do dino.

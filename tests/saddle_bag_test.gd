@@ -129,10 +129,9 @@ func _slots() -> void:
 		var cargo := dino.bag.get_total_slots()
 		_wear(dino, CARGO, 3)
 		_check([base, combat, cargo, dino.bag.get_total_slots()] == [4, 8, 48, 48], "%s: 4/8/48/48 espaços (%s)" % [id, [base, combat, cargo]])
-	for id: StringName in [&"compsognathus", &"citipati", &"doedicurus"]:
+	for id: StringName in [&"compsognathus", &"citipati", &"doedicurus", &"dodo", &"therizinosaurus"]:
 		var dino: Dino = await _make(id)
 		_check(dino.bag != null and dino.bag.get_total_slots() == 4, "%s: não montável, 4 espaços" % id)
-	_check(Catalog.get_species(&"dodo").bag_slots_base == 4, "dodô: 4 na ficha (sem bolsa)")
 	# O limite é por espaço, além do peso: a capacidade sobe só para o teste.
 	var trike: Dino = await _make(&"triceratops")
 	var weight := trike.species.bag_capacity

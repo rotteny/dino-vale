@@ -1,7 +1,7 @@
 class_name DinoBag
 extends Node
-## Carga de um dino (Stego, Trike, Parasauro...): guarda o que o golpe coleta e, no
-## Parasauro, a comida dos filhotes, limitada pelo peso e pelos espaços (a sela decide quantos,
+## Bolsa de um dino (toda espécie tem): guarda a comida da dieta, de onde o dino domado come
+## (BagMeal), o que o golpe coleta e, no Parasauro, a comida dos filhotes, limitada pelo peso e pelos espaços (a sela decide quantos,
 ## Dino.get_bag_slots). O dono põe e tira por um painel;
 ## o golpe enche (StrikeGatherer) e o Caretaker esvazia (alimenta filhotes).
 ##
@@ -157,7 +157,7 @@ func _receive_full() -> void:
 ## Capacidade em kg: base da espécie, +bag_per_point por ponto de Carga e o bônus da sela de carga.
 ## Quem não hospeda usa o valor que o host mandou.
 func get_capacity() -> float:
-	if dino == null or dino.species == null or dino.species.bag_capacity <= 0.0:
+	if dino == null or dino.species == null:
 		return 0.0
 	if not multiplayer.is_server():
 		return _net_capacity
@@ -313,7 +313,7 @@ func drain_to(inventory: Inventory) -> void:
 func check_access(player: Player) -> String:
 	if player == null or player.health.is_dead() or dino == null:
 		return "NOTICE_BAG_NOT_NOW"
-	if dino.species.bag_capacity <= 0.0 or dino.health.is_dead() or not dino.taming.is_tamed():
+	if dino.health.is_dead() or not dino.taming.is_tamed():
 		return "NOTICE_BAG_NOT_NOW"
 	if not dino.taming.is_owned_by(player):
 		return "NOTICE_BAG_NOT_OWNER"
@@ -377,7 +377,7 @@ func request_move(item_id: String, amount: int, into_bag: bool) -> void:
 		print("[bag] pedido descartado de %d: fora da faixa (quantidade %d, id com %d letras)" % [sender, amount, item_id.length()])
 		return
 	var item := Catalog.find_item(StringName(item_id))
-	# Para dentro, só o que a espécie carrega. Para fora, também o que apodreceu aqui.
+	# Para dentro, só a dieta, sementes e o que a espécie carrega. Para fora, também o que apodreceu aqui.
 	if item == null or (not is_allowed(item) and (into_bag or get_amount(item) <= 0)):
 		_reply(sender, "NOTICE_BAG_WRONG_ITEM")
 		return
