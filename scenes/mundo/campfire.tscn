@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scenes/mundo/campfire.gd" id="1"]
 [ext_resource type="Resource" path="res://data/itens/wood.tres" id="2"]
@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://data/itens/charcoal.tres" id="7_charcoal"]
 
 [ext_resource type="Script" path="res://scripts/item_data.gd" id="script_item"]
+[ext_resource type="Script" path="res://scenes/mundo/heat_source.gd" id="12_heat"]
 [ext_resource type="Resource" path="res://data/itens/potato.tres" id="8_potato"]
 [ext_resource type="Resource" path="res://data/itens/potato_baked.tres" id="9_baked"]
 [ext_resource type="Resource" path="res://data/itens/corn_ear.tres" id="10_corn"]
@@ -127,6 +128,12 @@ position = Vector3(0, 0.9, 0)
 light_color = Color(1, 0.65, 0.35, 1)
 light_energy = 2.0
 omni_range = 8.0
+
+[node name="HeatSource" type="Node3D" parent="."]
+script = ExtResource("12_heat")
+intensity = 100.0
+reach = 7.0
+active = false
 
 [node name="StateSync" type="MultiplayerSynchronizer" parent="."]
 delta_interval = 1.0

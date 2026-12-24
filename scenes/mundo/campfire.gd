@@ -61,6 +61,8 @@ var charcoal_acc: int = 0
 var _shown_second: int = -1
 
 @onready var _fire: Node3D = $Fire
+## Calor que a fogueira dá em volta (ver Climate).
+@onready var _heat: HeatSource = $HeatSource
 
 
 func _ready() -> void:
@@ -474,6 +476,7 @@ func _on_synchronized() -> void:
 
 func _refresh_fire() -> void:
 	_fire.visible = is_lit()
+	_heat.active = is_lit()
 	var second := ceili(_seconds_left)
 	if second != _shown_second:
 		_shown_second = second

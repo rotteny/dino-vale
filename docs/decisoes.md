@@ -916,3 +916,17 @@ Verificação (`tests/comp_jump_test.gd`, jogador nível 1, bandos de 2 a 4):
 - **Decisão do autor:** o dinossauro não tem sede, só fome. O jogador tem fome e sede.
 - **Dois passos novos** (proposta da seção 2, opção A): `eat` (depois da picareta; qualquer alimento, beber do cantil não conta) e `feeder` (depois do dodô; instalar o comedouro). 20 XP cada, 11 passos e 220 XP no total. Sem passo do poço.
 - **Save:** chave `first_steps_version` no jogador (2). Em save anterior, o passo novo só é marcado (sem XP) se algum passo depois dele já está feito.
+
+## 2026-12-24: Calor somado e temperatura ambiente (bloco 194a)
+
+Só regra e testes (`docs/specs/temperatura-do-jogador.md`, 3 e 3.1): nada de efeito no jogador, interface ou mudança no ovo.
+
+- **Um serviço por posição, `Climate`:** `heat_at(ponto)` = `ambient_at` + `sources_at`. As contas ficam em `HeatRules` (sem estado, testáveis sem cena), o índice em `HeatGrid` e os números em `data/clima/clima.tres`. O abrigo (194j) vai reduzir só o `ambient_at`.
+- **Sem autoload:** o índice é uma variável estática do `Climate` (como a grade de ovos), sem mexer no `project.godot`. Cada fonte entra ao nascer e sai ao ser removida, então sair do mundo o esvazia.
+- **Índice:** células de 8 m; cada fonte é anotada em todas as que o alcance dela toca, e a consulta lê uma célula só. Sem teto de fontes: 2.000 espalhadas, 800 consultas em 2,2 ms. Fontes empilhadas no mesmo lugar são todas somadas (o custo cresce com o que está de fato por perto).
+- **`HeatSource` é um nó filho** com `intensity`, `reach` e `active`. A fogueira (100 e 7 m) ganhou o dela em `campfire.tscn` (editado à mão: um nó e um `ext_resource`), ligado só enquanto há fogo. Forja, panela, tocha e lampião só precisam do mesmo nó.
+- **Só o host decide:** o serviço não roda nada sozinho. O índice existe também no cliente (a prévia de colocação do bloco 191b vai consultar lá), mas efeito por temperatura é calculado no host.
+- **Noite (194k):** `Climate.night_factor` (0 a 1) multiplica os -40 do `.tres`; fica em 0 até o ciclo existir. **Zona:** `ZoneData.ambient_heat`, 0 em todas hoje.
+- **Vulcão:** calor cheio até 25 m do centro, zero a partir de 135 m (mesma conta da spec, `(135 - d) / 110`), e o frio da altitude some na mesma proporção.
+- **Ovo não mudou:** `FertileEgg` continua no grupo `heat_source` e em metros até o bloco 191a.
+- **Teste:** `tests/heat_field_test.gd`.
