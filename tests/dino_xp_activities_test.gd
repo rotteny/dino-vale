@@ -294,12 +294,12 @@ func _test_carry() -> void:
 	await physics_frame
 	var training := trike.training
 	_check(trike.get_order() == Dino.State.FOLLOW or trike.set_owner_order(Dino.State.FOLLOW), "seguindo")
-	var item: ItemData = load("res://data/itens/fiber.tres")
+	var item: ItemData = trike.species.get_carry_items()[0]
 	var wanted := ceili(trike.bag.get_capacity() * 0.4 / item.weight)
-	trike.bag._items[item] = wanted - 2
+	trike.bag.add(item, wanted - 2)
 	training.tick(1.0)
 	_check(_total(trike) == 0, "menos de 40% da Carga nao rende")
-	trike.bag._items[item] = wanted
+	trike.bag.add(item, 2)
 	trike.global_position.x += 48.0
 	training.tick(1.0)
 	_check(_total(trike) == 1, "carregado e seguindo, quadrado novo rende 1 (%d)" % _total(trike))

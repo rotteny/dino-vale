@@ -16,6 +16,7 @@ id = &"kit_stone_stairs"
 name_key = "ITEM_KIT_STONE_STAIRS"
 weight = 8.6
 world_mesh = SubResource("BoxMesh_kit")
+max_stack = 50
 placed_scene = ExtResource("2_kit")
 grid_piece = &"stairs"
 grid_tier = 2

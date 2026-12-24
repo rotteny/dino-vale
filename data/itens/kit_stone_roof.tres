@@ -16,6 +16,7 @@ id = &"kit_stone_roof"
 name_key = "ITEM_KIT_STONE_ROOF"
 weight = 7.2
 world_mesh = SubResource("BoxMesh_kit")
+max_stack = 50
 placed_scene = ExtResource("2_kit")
 grid_piece = &"roof"
 grid_tier = 2

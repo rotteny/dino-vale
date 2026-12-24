@@ -17,5 +17,6 @@ script = ExtResource("1")
 id = &"egg_doedicurus"
 name_key = "ITEM_EGG_DOEDICURUS"
 weight = 6.0
+max_stack = 1
 world_mesh = SubResource("Mesh")
 egg_species = &"doedicurus"

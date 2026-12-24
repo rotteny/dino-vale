@@ -16,6 +16,7 @@ id = &"kit_stone_gate"
 name_key = "ITEM_KIT_STONE_GATE"
 weight = 17.6
 world_mesh = SubResource("BoxMesh_kit")
+max_stack = 5
 placed_scene = ExtResource("2_kit")
 grid_piece = &"gate"
 grid_tier = 2
