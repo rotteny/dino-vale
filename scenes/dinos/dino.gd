@@ -342,6 +342,8 @@ var _since_hit: float = 1000000.0
 ## Quanto falta sem dano de queda (só conta em quem hospeda).
 var _fall_grace_left: float = 0.0
 var _fall := FallTracker.new()
+## Só no host: os menores sob este dino, em quem ele passa por cima (nasce no primeiro contato).
+var _overrun: DinoOverrun
 ## O cavaleiro desceu no ar: a queda em andamento ainda conta como montada (só no host).
 var _rider_fall: bool = false
 ## Relógio do dino em segundos (para o prazo de quem o atacou).
@@ -598,7 +600,9 @@ func _physics_process(delta: float) -> void:
 		velocity += get_gravity() * delta
 	if _can_skip_slide():
 		return
+	var speed := _flat(velocity).length()
 	move_and_slide()
+	_pass_over(speed)
 	var impact := _fall.step(self, get_gravity().length(), delta)
 	if impact > 0.0:
 		_land(impact)
@@ -606,6 +610,27 @@ func _physics_process(delta: float) -> void:
 		_rider_fall = false
 	_publish_motion()
 	defender.update_cell()
+
+
+## Só em quem hospeda, depois do move_and_slide: passar por cima e atropelar (DinoOverrun).
+func _pass_over(speed: float) -> void:
+	DinoOverrun.check_contacts(self)
+	if _overrun != null:
+		_overrun.tick(speed)
+
+
+func get_overrun() -> DinoOverrun:
+	if _overrun == null:
+		_overrun = DinoOverrun.new(self)
+	return _overrun
+
+
+## Correndo: a `fraction` da velocidade de corrida da espécie ou mais. Montado, só no passo de
+## corrida (há espécie em que o passo montado comum já é quase a corrida).
+func is_running_at(speed: float, fraction: float) -> bool:
+	if _state == State.MOUNTED and not _ride_is_running:
+		return false
+	return speed >= species.run_speed * fraction
 
 
 ## Pousou (só em quem hospeda). Só há dano de queda montado, ou numa queda que começou montada.
@@ -664,6 +689,7 @@ func _physics_only(delta: float) -> void:
 	var kept := velocity
 	velocity *= 2.0
 	move_and_slide()
+	_pass_over(_flat(kept).length())
 	velocity = Vector3(kept.x, velocity.y * 0.5, kept.z) if is_on_floor() else velocity * 0.5
 	_publish_motion()
 	defender.update_cell()
@@ -2338,10 +2364,15 @@ func _move_towards(direction: Vector3, speed: float, delta: float) -> void:
 	velocity.z = forward.z * speed
 
 
+## Altura do corpo no tamanho atual, sem o cavaleiro.
+func get_body_height() -> float:
+	var height := species.body_height if species.body_height > 0.0 else species.body_radius * 2.0
+	return height * get_growth_scale()
+
+
 ## Altura atual, com o cavaleiro se montado.
 func get_standing_height() -> float:
-	var height := species.body_height if species.body_height > 0.0 else species.body_radius * 2.0
-	height *= get_growth_scale()
+	var height := get_body_height()
 	if _state == State.MOUNTED:
 		height = maxf(height, get_seat_position().y - global_position.y + RIDER_HEIGHT)
 	return height
@@ -2448,8 +2479,7 @@ func _flat(vector: Vector3) -> Vector3:
 func is_pushable() -> bool:
 	if species == null or health.is_dead() or _state == State.MOUNTED:
 		return false
-	var height := species.body_height if species.body_height > 0.0 else species.body_radius * 2.0
-	return height * get_growth_scale() <= PUSHABLE_HEIGHT
+	return get_body_height() <= PUSHABLE_HEIGHT
 
 
 ## Os corpos já não se tocam? `radius`: o do corpo em `point`. Só no plano do chão.
@@ -2457,11 +2487,31 @@ func is_clear_of(point: Vector3, radius: float) -> bool:
 	var capsule := _shape.shape as CapsuleShape3D
 	if capsule == null:
 		return true
+	var ends := _get_flat_axis()
+	var closest := Geometry3D.get_closest_point_to_segment(_flat(point), ends[0], ends[1])
+	return _flat(point).distance_to(closest) > capsule.radius + radius + CLEAR_MARGIN
+
+
+## Folga entre este corpo e o de outro dino, vista de cima (negativa: sobrepostos).
+## INF se algum já não tem cápsula (corpo caído).
+func get_gap_to(other: Dino) -> float:
+	var mine := _shape.shape as CapsuleShape3D
+	var theirs := other._shape.shape as CapsuleShape3D
+	if mine == null or theirs == null:
+		return INF
+	var a := _get_flat_axis()
+	var b := other._get_flat_axis()
+	var closest := Geometry3D.get_closest_points_between_segments(a[0], a[1], b[0], b[1])
+	return closest[0].distance_to(closest[1]) - mine.radius - theirs.radius
+
+
+## As pontas do miolo da cápsula no plano do chão. No gigante em pé as duas coincidem.
+func _get_flat_axis() -> PackedVector3Array:
+	var capsule := _shape.shape as CapsuleShape3D
 	var half := maxf(capsule.height * 0.5 - capsule.radius, 0.0)
 	var axis := _shape.global_basis.y.normalized() * half
 	var center := _shape.global_position
-	var closest := Geometry3D.get_closest_point_to_segment(_flat(point), _flat(center - axis), _flat(center + axis))
-	return _flat(point).distance_to(closest) > capsule.radius + radius + CLEAR_MARGIN
+	return PackedVector3Array([_flat(center - axis), _flat(center + axis)])
 
 
 ## Só no host: sai de perto de quem empurra, escorregando pela parede se houver uma.

@@ -878,3 +878,13 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Quem é pequeno:** vivo, sem cavaleiro e com corpo de até 1,1 m no tamanho atual (`Dino.PUSHABLE_HEIGHT`): Comp, dodô e filhotes que ainda couberem nisso. O menor dos outros adultos tem 1,6 m e continua barrando.
 - **`look` do BotBridge** vale durante o posicionamento de construção, como para o jogador; só menu aberto e morte recusam.
 - **"resources still in use at exit":** era a música (menu ou mundo) tocando quando o jogo fechava; o AudioServer ainda segurava a reprodução. `MusicRelease` para o player no `NOTIFICATION_PREDELETE` e espera 100 ms pela mixagem, só quando o nó é apagado sem `queue_free()` (fechamento do jogo).
+
+## 2026-12-24 — Bloco 189, passar por cima e atropelar
+
+Regra do autor: criatura muito maior passa por cima da menor, para não travar, e correndo causa pequeno dano.
+
+- **Muito maior:** corpo do maior com 2,8 vezes ou mais a altura do menor, no tamanho atual (filhote conta pelo que tem; o cavaleiro não conta). 3 vezes deixaria o Rex (5,0 m) passar sobre o Nychus (1,6 m) e não sobre o Citi (1,7 m), que é quase do mesmo porte; com 2,8 passa sobre os dois. Entre adultos: todos acima de 1,4 m sobre o Comp; Trike, Stego, Carno, Para, Bronto e Rex sobre o dodô; Bronto e Rex sobre Nychus e Citi.
+- **Como:** o mesmo princípio do `DinoSqueeze`: no primeiro contato, os dois corpos ignoram a colisão até se separarem (`DinoOverrun`, guardado no maior, só no host). O menor não é empurrado. Sob um corpo caído de miúdo, a exceção dura até o corpo sumir.
+- **Atropelamento:** com o maior a 90% da corrida da espécie ou mais (montado, só no passo de corrida), a vítima sobreposta perde 4% da Vida máxima, no máximo 1 vez por segundo por par. Passa pelos fatores de dano normais (sela, casal, vínculo), mostra o número pela regra atual (nada entre selvagens) e a vítima reage como a um golpe. Pode matar quem já está por um fio.
+- **Aliados:** domado não atropela domado (de qualquer dono) nem dino nocauteado (não estraga doma); selvagem não atropela a própria espécie, como no golpe.
+- **Jogador a pé não é atropelado.** A regra fala de dinossauros; passar por cima do jogador exigiria desligar a colisão no computador dele, e o predador que o persegue já fere com o golpe. Fica para o autor decidir se quer depois.
