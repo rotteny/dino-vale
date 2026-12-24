@@ -1255,3 +1255,13 @@ Pedidos do autor, jogando: "a coleta de pedra e madeira com ferramentas é muito
 - Separação suave (`HerdSpacing`), refeita 4 vezes por segundo: vizinhos do próprio bando ou domados das células próximas (grade do `Defender`). Parado, sai andando quem está a menos de 70% do espaço, até 90%.
 - Não vale em combate, fuga, trabalho, colheita nem "ficar"; entre tamanhos em que um passa por cima do outro (`DinoOverrun`); nem para a mãe no ninho. O curioso continua encarando no anel.
 - Custo medido em headless: cerca de 22 ms para refazer a conta de 200 dinos juntos, diluídos em 15 quadros.
+
+## 2026-12-24: Bloco 228, ração na bolsa e filhote come da bolsa
+
+Decisões do autor (2026-12-24), sobre as pendências do bloco 222.
+
+- **Ração na bolsa:** a bolsa aceita a ração da dieta da espécie (`DinoSpecies.is_own_ration`), além do cocho. O dino a come com a mesma ordem e efeito do cocho: primeiro a comida da dieta; a ração quando nada da dieta cabe na barriga. A de outra dieta é recusada.
+- **Filhote come da bolsa:** tem bolsa desde o nascimento, com 4 espaços, e come dela sozinho (`BagMeal`), no mesmo ritmo e ganho do adulto. Continua sem comer do cocho. A mão ([V]) e o Parasauro continuam valendo, e o XP de cuidar segue no Parasauro. O aviso "sem comida para o filhote" do Parasauro não aparece se o filhote tem comida na própria bolsa.
+- **Peso:** capacidade do adulto x escala do corpo (0,35 ao nascer até 1,0), com mínimo de 3 kg (`DinoBag.MIN_YOUNG_CAPACITY`), nunca acima da do adulto. Só Compsognathus (6 kg) e dodô (8 kg) ficam no mínimo ao nascer. **Provisório para a `SHIRO`.**
+- **Tela do dino:** filhote e jovem abrem a bolsa pelo [E], e o dono põe e tira (antes, "Só o adulto carrega"). Coleta, colheita e sela continuam só no adulto.
+- **A rever:** o recém-nascido nasce com a barriga cheia e a fome padrão (100 em 2400 s, dobrada no estágio filhote) gasta exatamente 100 até virar adulto. Sem nenhuma comida, ele só começa a perder vida por volta da idade adulta.

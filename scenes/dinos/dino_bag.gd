@@ -1,7 +1,7 @@
 class_name DinoBag
 extends Node
-## Bolsa de um dino (toda espécie tem): guarda a comida da dieta, de onde o dino domado come
-## (BagMeal), o que o golpe coleta e, no Parasauro, a comida dos filhotes, limitada pelo peso e pelos espaços (a sela decide quantos,
+## Bolsa de um dino (toda espécie tem, desde o nascimento): guarda a comida da dieta e a ração,
+## de onde o dino domado come (BagMeal), o que o golpe coleta e, no Parasauro, a comida dos filhotes, limitada pelo peso e pelos espaços (a sela decide quantos,
 ## Dino.get_bag_slots). O dono põe e tira por um painel;
 ## o golpe enche (StrikeGatherer) e o Caretaker esvazia (alimenta filhotes).
 ##
@@ -43,6 +43,9 @@ const CARGO_SEND_SECONDS: float = 0.5
 const FULL_NOTICE_SECONDS: float = 4.0
 ## Quantas vezes mais devagar que na mochila a comida estraga aqui.
 const SPOIL_SLOWDOWN: float = 2.0
+## Menor capacidade, em kg, da bolsa de um filhote ou jovem (nunca acima da do adulto): dá
+## comida de sobra para crescer mesmo nas espécies pequenas.
+const MIN_YOUNG_CAPACITY: float = 3.0
 ## Teto da redução de peso de uma espécie (dado em .tres).
 const MAX_WEIGHT_REDUCTION: float = 0.9
 
@@ -154,8 +157,8 @@ func _receive_full() -> void:
 		cargo_full.emit()
 
 
-## Capacidade em kg: base da espécie, +bag_per_point por ponto de Carga e o bônus da sela de carga.
-## Quem não hospeda usa o valor que o host mandou.
+## Capacidade em kg: base da espécie, +bag_per_point por ponto de Carga e o bônus da sela de carga,
+## vezes o tamanho de agora (filhote e jovem), com o mínimo de MIN_YOUNG_CAPACITY. Quem não hospeda usa o valor que o host mandou.
 func get_capacity() -> float:
 	if dino == null or dino.species == null:
 		return 0.0
@@ -165,7 +168,8 @@ func get_capacity() -> float:
 
 
 func _compute_capacity() -> float:
-	return DinoStats.get_bag_capacity(dino.species, dino.genes) * (1.0 + dino.get_saddle_capacity_bonus())
+	var full := DinoStats.get_bag_capacity(dino.species, dino.genes) * (1.0 + dino.get_saddle_capacity_bonus())
+	return clampf(full * dino.get_growth_scale(), minf(MIN_YOUNG_CAPACITY, full), full)
 
 
 ## Peso de uma unidade nesta bolsa, já com a redução da espécie.
@@ -317,8 +321,6 @@ func check_access(player: Player) -> String:
 		return "NOTICE_BAG_NOT_NOW"
 	if not dino.taming.is_owned_by(player):
 		return "NOTICE_BAG_NOT_OWNER"
-	if not dino.is_adult():
-		return "NOTICE_BAG_TOO_YOUNG"
 	if dino.taming.is_asleep() or dino.get_state() in [Dino.State.UNCONSCIOUS, Dino.State.DEAD]:
 		return "NOTICE_BAG_NOT_NOW"
 	# Montado, só a carga do próprio dino que se monta; a pé, só a de um dino que ninguém monta.

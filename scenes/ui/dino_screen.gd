@@ -144,7 +144,7 @@ func can_open(dino: Dino) -> bool:
 	return dino.get_state() != Dino.State.MOUNTED
 
 
-## Abre a tela deste dino. Com carga (adulto com bolsa), espera o host liberar; sem carga, ou se
+## Abre a tela deste dino. Com bolsa (também o filhote), espera o host liberar; sem carga, ou se
 ## ele recusar, abre só com atributos e ordens. Devolve false se não pôde abrir.
 func open_for(dino: Dino) -> bool:
 	if visible or _is_loading or not can_open(dino):
@@ -155,7 +155,7 @@ func open_for(dino: Dino) -> bool:
 	dino.saddle_changed.connect(_on_saddle_changed)
 	_saddle_state = ""
 	_notice_label.text = ""
-	if dino.bag != null and dino.is_adult():
+	if dino.bag != null:
 		_is_loading = true
 		_bag.open_for(dino)
 		# O host responde por _on_bag_loaded; recusa ou demora, por _on_bag_denied e _on_bag_closed.
