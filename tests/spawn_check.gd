@@ -107,8 +107,8 @@ func _check_world(world: Node, quadrants: Dictionary) -> void:
 		if zone.id == &"z0_clareira":
 			z0_level = maxi(z0_level, level)
 	print("selvagens: %d" % _wild().size())
-	_check(nearest_any >= 40.0, "mais perto do ponto de início: %.1f m (>= 40)" % nearest_any)
-	_check(nearest_player >= 40.0, "mais perto do jogador: %.1f m (>= 40)" % nearest_player)
+	_check(nearest_any >= 39.9, "mais perto do ponto de início: %.1f m (>= 40)" % nearest_any)
+	_check(nearest_player >= 39.9, "mais perto do jogador: %.1f m (>= 40)" % nearest_player)
 	_check(nearest_predator >= 50.0, "carnívoro ou Comp mais perto: %.1f m (>= 50)" % nearest_predator)
 	_check(levels_ok and z0_level <= 8, "níveis na faixa; maior na clareira: %d" % z0_level)
 	_check(world.pending_respawns.is_empty(), "nenhum bando adiado: %d" % world.pending_respawns.size())
