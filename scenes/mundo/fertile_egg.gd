@@ -1,12 +1,13 @@
 class_name FertileEgg
 extends Node3D
-## Ovo fértil no mundo. Choca onde está, na temperatura ideal da espécie, que depende da
-## distância da fonte de calor acesa mais próxima (ver HEAT_GROUP e EggRules). Dá para
+## Ovo fértil no mundo. Choca onde está, na temperatura ideal da espécie: o calor é o do
+## lugar somado ao de todas as fontes acesas (ver Climate e EggRules). Dá para
 ## pegar ([E]) e colocar em outro lugar: aí ele vira item do inventário com o mesmo estado.
 ##
 ## Na temperatura ideal a incubação avança até virar filhote. Frio ou quente demais, a
 ## integridade cai até o ovo estragar. Passado spoil_seconds de idade, estraga de qualquer jeito.
-## Um chocador (Brooder, o Citipati) vale no lugar do fogo: temperatura sempre ideal, mais
+## Um chocador (Brooder, o Citipati) estabiliza a temperatura no meio da faixa, sem limite:
+## com ou sem fogo e em qualquer lugar, mais
 ## rápido com Aptidão e recuperando integridade.
 ##
 ## Só quem hospeda roda a lógica (tick). Os outros computadores recebem a
@@ -17,13 +18,14 @@ signal hatched(birth: Dictionary)
 ## Emitido quando o ovo estraga. Ele some sem virar item.
 signal spoiled
 
-## Grupo das fontes de calor (a fogueira entra nele). Se a fonte tiver
-## is_lit(), só conta acesa.
-const HEAT_GROUP: StringName = &"heat_source"
 ## Todos os ovos no mundo, para os chocadores e os ícones.
 const EGGS_GROUP: StringName = &"fertile_eggs"
 ## Lado da célula da grade de ovos, em metros.
 const CELL_SIZE: float = 4.0
+## De quanto em quanto o calor é recalculado, em segundos.
+const HEAT_INTERVAL: float = 0.5
+## O calor replicado é arredondado, para não gastar rede com variação pequena.
+const HEAT_STEP: float = 5.0
 const TEMPERATURE_KEYS: Array[String] = ["EGG_COLD", "EGG_WARM", "EGG_HOT"]
 
 ## Segundos de incubação no calor até nascer.
@@ -48,6 +50,10 @@ var incubation: float = 0.0
 var integrity: float = 100.0
 ## Temperatura agora. Replicada só para a placa.
 var temperature: EggRules.Temperature = EggRules.Temperature.COLD
+## Calor que o ovo recebe, de 5 em 5. Replicado para a barrinha (bloco 191b).
+var heat: float = 0.0
+## Segundos que restam sem perder integridade (só o host; ovo vindo de um save antigo).
+var grace: float = 0.0
 ## Segundos de incubação feitos por um chocador (decide o vínculo do filhote).
 var brooded: float = 0.0
 ## Quem choca este ovo (só no host; confirme com get_brooder).
@@ -57,6 +63,9 @@ var is_brooded: bool = false
 
 var _is_finished: bool = false
 var _cell: Vector2i
+## Quanto falta para recalcular o calor (0: já no próximo passo).
+var _heat_wait: float = 0.0
+var _has_read_heat: bool = false
 
 ## Ovos na árvore, por célula do chão: o chocador só olha as células do seu raio.
 static var _grid: Dictionary[Vector2i, Array] = {}
@@ -76,7 +85,10 @@ func _exit_tree() -> void:
 
 
 func _notification(what: int) -> void:
-	if what != NOTIFICATION_TRANSFORM_CHANGED or not is_inside_tree() or _cell_of(global_position) == _cell:
+	if what != NOTIFICATION_TRANSFORM_CHANGED or not is_inside_tree():
+		return
+	_heat_wait = 0.0
+	if _cell_of(global_position) == _cell:
 		return
 	_leave_cell()
 	_cell = _cell_of(global_position)
@@ -127,7 +139,10 @@ func tick(delta: float) -> void:
 	# Uma fonte só: o chocador nunca é mais lento que o fogo, então ele vale primeiro.
 	var sitter := get_brooder()
 	is_brooded = sitter != null
-	temperature = EggRules.Temperature.IDEAL if is_brooded else read_temperature()
+	_update_heat(delta, is_brooded)
+	# Carência da migração: o trecho do passo que ainda está nela não estraga.
+	var spared := minf(grace, delta)
+	grace -= spared
 	if is_brooded:
 		var step := delta * sitter.get_speed()
 		incubation += step
@@ -136,7 +151,7 @@ func tick(delta: float) -> void:
 	elif temperature == EggRules.Temperature.IDEAL:
 		incubation += delta
 	else:
-		integrity = maxf(integrity - integrity_loss_per_second * delta, 0.0)
+		integrity = maxf(integrity - integrity_loss_per_second * (delta - spared), 0.0)
 	_refresh_label()
 	if incubation >= hatch_seconds:
 		_finish()
@@ -146,14 +161,36 @@ func tick(delta: float) -> void:
 		spoiled.emit()
 
 
-## A temperatura da espécie, pela fonte de calor acesa mais próxima.
+## A temperatura da espécie com o calor deste instante, sem contar o chocador.
 func read_temperature() -> EggRules.Temperature:
-	var nearest := INF
-	for source: Node3D in get_tree().get_nodes_in_group(HEAT_GROUP):
-		if source.has_method("is_lit") and not source.is_lit():
-			continue
-		nearest = minf(nearest, source.global_position.distance_to(global_position))
-	return EggRules.temperature_at(Catalog.get_species(species_id), nearest)
+	return EggRules.temperature_at(Catalog.get_species(species_id), read_heat())
+
+
+## Calor do lugar somado ao das fontes. O abrigo (bloco 194j) reduz só a parcela do lugar:
+## é aqui que ele entra.
+func read_heat() -> float:
+	return Climate.ambient_at(global_position) + Climate.sources_at(global_position)
+
+
+## Recalcula o calor a cada HEAT_INTERVAL; sob o chocador fica no meio da faixa.
+func _update_heat(delta: float, is_sat_on: bool) -> void:
+	var species := Catalog.get_species(species_id)
+	if is_sat_on:
+		temperature = EggRules.Temperature.IDEAL
+		heat = snappedf(EggRules.ideal_heat(species), HEAT_STEP)
+		_heat_wait = 0.0
+		return
+	_heat_wait -= delta
+	if _heat_wait > 0.0:
+		return
+	var current := read_heat()
+	temperature = EggRules.temperature_at(species, current)
+	heat = snappedf(current, HEAT_STEP)
+	_heat_wait = HEAT_INTERVAL
+	if not _has_read_heat:
+		# Fase própria de cada ovo, para não recalcularem todos no mesmo quadro.
+		_heat_wait *= float(get_instance_id() % 31 + 1) / 31.0
+		_has_read_heat = true
 
 
 ## O chocador que aquece o ovo agora, ou null (só no host).
@@ -212,6 +249,7 @@ func load_data(data: Dictionary) -> bool:
 	incubation = minf(egg["incubation"], hatch_seconds)
 	integrity = egg["integrity"]
 	brooded = minf(egg["brooded"], incubation)
+	grace = EggRules.sanitize_grace(data.get("grace"))
 	return true
 
 
@@ -225,6 +263,8 @@ func get_save_data() -> Dictionary:
 		"incubation": incubation,
 		"integrity": integrity,
 		"brooded": brooded,
+		# Só vale no chão: o ovo que vai para o inventário perde (EggRules.sanitize).
+		"grace": grace,
 	}
 
 

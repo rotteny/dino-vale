@@ -66,8 +66,6 @@ var _shown_second: int = -1
 
 
 func _ready() -> void:
-	# Aquece ovos férteis por perto enquanto estiver acesa (ver FertileEgg).
-	add_to_group(FertileEgg.HEAT_GROUP)
 	add_to_group(SpoilClock.GROUP)
 	$StateSync.delta_synchronized.connect(_on_synchronized)
 	if is_multiplayer_authority():

@@ -2,6 +2,8 @@ class_name ItemText
 extends RefCounted
 ## Textos do detalhe de um item (tipo, peso e efeito), usados pela mochila e pela carga do dino.
 
+## Calor de uma fogueira a até 1 m (campfire.tscn).
+const ONE_CAMPFIRE_HEAT: float = 100.0
 ## Chave do texto de cada tipo de item.
 const KIND_KEYS: Dictionary[ItemData.Kind, String] = {
 	ItemData.Kind.RESOURCE: "INV_KIND_RESOURCE",
@@ -99,10 +101,12 @@ static func _describe_player_food(item: ItemData) -> String:
 ## A faixa de calor da espécie e o estado de cada ovo carregado dela.
 static func _describe_egg(item: ItemData, inventory: Inventory) -> String:
 	var species := Catalog.get_species(item.egg_species)
-	var key := "INV_EFFECT_EGG" if species.egg_heat_min > 0.0 else "INV_EFFECT_EGG_ANY"
-	var lines: PackedStringArray = [_t(key).format({
-		"min": "%.1f" % species.egg_heat_min, "max": "%.1f" % species.egg_heat_max,
+	var lines: PackedStringArray = [_t("INV_EFFECT_EGG").format({
+		"min": "%.0f" % species.egg_heat_min, "max": "%.0f" % species.egg_heat_max,
 	})]
+	# Uma fogueira dá no máximo 100: acima disso é preciso somar fontes.
+	if species.egg_heat_min > ONE_CAMPFIRE_HEAT:
+		lines.append(_t("INV_EGG_NEEDS_MORE_HEAT"))
 	if inventory != null:
 		for egg in inventory.get_eggs():
 			if StringName(egg["species"]) == item.egg_species:

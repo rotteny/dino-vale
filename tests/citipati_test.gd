@@ -199,14 +199,17 @@ func _check_laying() -> Dino:
 func _check_hatching() -> void:
 	var egg := _last_egg()
 	egg.set_physics_process(false)
-	var heat := Node3D.new()
+	var heat := HeatSource.new()
+	heat.reach = 7.0
 	_world.add_child(heat)
-	heat.add_to_group(FertileEgg.HEAT_GROUP)
-	var ideal := (_species.egg_heat_min + _species.egg_heat_max) * 0.5
-	for case: Array in [[_species.egg_heat_min - 0.5, false], [ideal, true], [_species.egg_heat_max + 1.0, false]]:
-		heat.global_position = egg.global_position + Vector3(case[0], 0.0, 0.0)
-		_check((egg.read_temperature() == EggRules.Temperature.IDEAL) == case[1], "calor a %.1f m" % case[0])
-	heat.global_position = egg.global_position + Vector3(ideal, 0.0, 0.0)
+	var ideal := EggRules.ideal_heat(_species)
+	var around := Climate.ambient_at(egg.global_position)
+	for case: Array in [[_species.egg_heat_min - 5.0, false], [ideal, true], [_species.egg_heat_max + 5.0, false]]:
+		heat.intensity = case[0] - around
+		heat.global_position = egg.global_position
+		heat.force_update_transform()
+		_check((egg.read_temperature() == EggRules.Temperature.IDEAL) == case[1], "calor %.0f" % case[0])
+	heat.intensity = ideal - around
 	var young := _citipatis(true).size()
 	egg.tick(egg.hatch_seconds - 1.0)
 	_check(egg.get_incubation_fraction() > 0.99, "quase chocando")

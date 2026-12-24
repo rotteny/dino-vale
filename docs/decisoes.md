@@ -930,3 +930,16 @@ Só regra e testes (`docs/specs/temperatura-do-jogador.md`, 3 e 3.1): nada de ef
 - **Vulcão:** calor cheio até 25 m do centro, zero a partir de 135 m (mesma conta da spec, `(135 - d) / 110`), e o frio da altitude some na mesma proporção.
 - **Ovo não mudou:** `FertileEgg` continua no grupo `heat_source` e em metros até o bloco 191a.
 - **Teste:** `tests/heat_field_test.gd`.
+
+## 2026-12-24: Calor somado no ovo, forja e panela como fontes (bloco 200)
+
+Blocos 191a, 191c e 191d de `docs/specs/calor-do-ovo.md`.
+
+- **O ovo lê o `Climate`:** ambiente do lugar mais a soma das fontes, contra `egg_heat_min/max`, agora em unidades de calor (tabela 2.2 da spec; padrão da classe 60 e 160). Saiu o grupo `heat_source`. Recalcula a cada 0,5 s, cada ovo numa fase própria; `heat` é replicado de 5 em 5 para as barrinhas (191b).
+- **Ambiente já vale (191d):** foi só usar `Climate.heat_at` no lugar das fontes. Vulcão, altitude, zona e o gancho da noite afetam o ovo. O abrigo (194j) entra em `FertileEgg.read_heat`, reduzindo só a parcela do lugar.
+- **Citipati (decisão do autor):** estabiliza qualquer ovo no meio da faixa, o do Rex inclusive, sem limite de termostato. Se desbalancear, ajusta-se depois.
+- **Forja (120 e 8 m) e panela (60 e 5 m):** ganharam um nó `HeatSource` na cena (editadas à mão: o nó e um `ext_resource`), ligado só trabalhando ou cozinhando.
+- **Save antigo:** ovo no chão salvo sem a chave `grace` ganha 300 s sem perder integridade (a idade anda) e o dono recebe um aviso no registro, uma vez; avisos pendentes ficam em `egg_heat_notices`. A carência não vai para o inventário. A versão do save não mudou.
+- **Texto do item:** a faixa aparece em calor, com "Uma fogueira não basta" para Bronto e Rex, até as barrinhas do 191b. A placa do ovo no mundo não mudou.
+- **Therizino:** a ficha dele nasce no bloco 198; a faixa é 80 a 170.
+- **Teste:** `tests/egg_heat_test.gd`; `tests/citipati_test.gd` passou a medir em calor.

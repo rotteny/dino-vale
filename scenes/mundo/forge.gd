@@ -63,6 +63,8 @@ var _shown: Array = []
 @onready var _count_label: Label3D = $CountLabel
 @onready var _smoke: CPUParticles3D = $Smoke
 @onready var _lamp: MeshInstance3D = $Lamp
+## Calor que a forja dá em volta enquanto trabalha (ver Climate).
+@onready var _heat: HeatSource = $HeatSource
 
 
 func _ready() -> void:
@@ -339,6 +341,7 @@ func _refresh() -> void:
 		return
 	_shown = now
 	_smoke.emitting = is_working()
+	_heat.active = is_working()
 	_set_lamp(LAMP_WORKING if is_working() else (LAMP_FULL if is_output_full() else LAMP_IDLE))
 	var product := ingot_item if mode == Mode.SMELT else coal_item
 	var kind := KIND_INGOTS if mode == Mode.SMELT else KIND_COAL

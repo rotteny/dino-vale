@@ -275,10 +275,10 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 @export var mate_cooldown_male: float = 300.0
 ## Cor do ovo fértil da espécie.
 @export var egg_color: Color = Color(0.93, 0.88, 0.75)
-## Faixa ideal do ovo, em metros da fonte de calor acesa mais próxima: mais perto que o
-## mínimo é quente demais (0 = nunca), além do máximo é frio. Veja EggRules.
-@export var egg_heat_min: float = 0.0
-@export var egg_heat_max: float = 6.0
+## Faixa ideal do ovo, em unidades de calor (ambiente somado às fontes; ver Climate): abaixo
+## do mínimo é frio, acima do máximo é quente. Uma fogueira dá 100 a até 1 m e 0 a 7 m.
+@export var egg_heat_min: float = 60.0
+@export var egg_heat_max: float = 160.0
 ## Quem pega o ovo de um ninho é perseguido até se afastar isto dele, em metros.
 @export var egg_guard_radius: float = 40.0
 ## Falso: a fêmea selvagem não faz ninho com ovo fértil.

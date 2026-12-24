@@ -6,7 +6,7 @@ extends RefCounted
 ## "age", "incubation", "integrity", "brooded"}. Os genes têm o potencial, que é segredo do host:
 ## o dicionário inteiro nunca vai pela rede.
 
-## Temperatura do ovo conforme a distância da fonte acesa mais próxima.
+## Temperatura do ovo conforme o calor que ele recebe.
 enum Temperature { COLD, IDEAL, HOT }
 
 ## Segundos de incubação no calor até nascer.
@@ -22,17 +22,32 @@ const BROOD_RECOVERY: float = 100.0 / 600.0
 ## Quanto a fome do chocador anda enquanto há ovo sob cuidado.
 const BROOD_HUNGER_MULT: float = 2.0
 const MAX_OWNER_LENGTH: int = 20
+## Folga de arredondamento na soma das fontes: o calor igual ao mínimo ou ao máximo vale.
+const HEAT_EPSILON: float = 0.001
+## Segundos sem perder integridade dados ao ovo no chão vindo de um save com a regra antiga
+## (a idade anda).
+const MIGRATION_GRACE: float = 300.0
 ## Teto de ovos num inventário ou sacolinha vindos de um save.
 const MAX_STORED_EGGS: int = 500
 
 
-## A temperatura a `distance` metros da fonte acesa mais próxima (INF = nenhuma).
-static func temperature_at(species: DinoSpecies, distance: float) -> Temperature:
-	if distance > species.egg_heat_max:
+## A temperatura para a espécie com este calor (unidades do Climate).
+static func temperature_at(species: DinoSpecies, heat: float) -> Temperature:
+	if heat < species.egg_heat_min - HEAT_EPSILON:
 		return Temperature.COLD
-	if distance < species.egg_heat_min:
+	if heat > species.egg_heat_max + HEAT_EPSILON:
 		return Temperature.HOT
 	return Temperature.IDEAL
+
+
+## O calor em que o chocador segura o ovo: o meio da faixa da espécie.
+static func ideal_heat(species: DinoSpecies) -> float:
+	return (species.egg_heat_min + species.egg_heat_max) * 0.5
+
+
+## Carência vinda do save, conferida e limitada.
+static func sanitize_grace(value: Variant) -> float:
+	return _read_number(value, 0.0, MIGRATION_GRACE)
 
 
 ## Linha do registro para o dono quando a fêmea domada bota, conforme o calor onde o ovo caiu.
