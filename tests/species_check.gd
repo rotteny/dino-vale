@@ -16,7 +16,7 @@ const CHECKED: Array[StringName] = [
 const ALL_SPECIES: Array[StringName] = [
 	&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus",
 	&"tyrannosaurus", &"brontosaurus", &"ankylosaurus",
-	&"citipati", &"dodo", &"therizinosaurus",
+	&"citipati", &"dodo", &"therizinosaurus", &"doedicurus",
 ]
 ## Montáveis abaixo do corte de corpo: o Nychus é a montaria carnívora inicial (pedido do autor,
 ## 2026-12-23). Lista por id, sem baixar o corte, que abriria também o Citipati (2,4 m).
@@ -24,16 +24,20 @@ const RIDE_EXCEPTIONS: Array[StringName] = [&"deinonychus"]
 ## Ordem crescente da base de cada atributo (a do porte, com as exceções da spec: na Vida o
 ## Stego é o maior, depois o Trike, e o Carnotauro fica abaixo deles, pedido do autor;
 ## o Parasaur tem Força menor que a do Nychus e mais Vigor que o Stego, por ser montaria;
+## o Doedicurus tem a Vida do Carnotauro, 250, e por isso fica fora da ordem de Vida;
 ## o Vigor do Carnotauro empata com o do Trike, 200, e o do Anky com o do Parasaur, 180, e por
 ## isso os dois ficam fora dessa ordem).
 const ORDER: Dictionary = {
 	&"max_health": [&"dodo", &"compsognathus", &"citipati", &"deinonychus", &"parasaurolophus", &"ankylosaurus", &"carnotaurus", &"triceratops", &"stegosaurus", &"therizinosaurus", &"tyrannosaurus", &"brontosaurus"],
-	&"strength": [&"dodo", &"compsognathus", &"citipati", &"parasaurolophus", &"deinonychus", &"stegosaurus", &"ankylosaurus", &"triceratops", &"therizinosaurus", &"carnotaurus"],
-	&"max_stamina": [&"dodo", &"compsognathus", &"deinonychus", &"citipati", &"stegosaurus", &"therizinosaurus", &"parasaurolophus", &"triceratops", &"tyrannosaurus", &"brontosaurus"],
-	&"max_torpor": [&"dodo", &"compsognathus", &"citipati", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus", &"ankylosaurus", &"therizinosaurus", &"tyrannosaurus", &"brontosaurus"],
+	&"strength": [&"dodo", &"compsognathus", &"citipati", &"parasaurolophus", &"deinonychus", &"stegosaurus", &"ankylosaurus", &"triceratops", &"doedicurus", &"therizinosaurus", &"carnotaurus"],
+	&"max_stamina": [&"dodo", &"compsognathus", &"deinonychus", &"citipati", &"doedicurus", &"stegosaurus", &"therizinosaurus", &"parasaurolophus", &"triceratops", &"tyrannosaurus", &"brontosaurus"],
+	&"max_torpor": [&"dodo", &"compsognathus", &"citipati", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus", &"doedicurus", &"ankylosaurus", &"therizinosaurus", &"tyrannosaurus", &"brontosaurus"],
 }
 ## Valores que coincidem com o padrão de propósito: espécie -> atributo -> motivo.
 const ALLOWED: Dictionary = {
+	&"doedicurus": {
+		&"max_stamina": "150 é o padrão e é o número da spec do Doedicurus",
+	},
 	&"therizinosaurus": {
 		&"health_per_level": "0,02 é o ritmo de Vida de referência (spec do Therizino)",
 		&"health_per_point": "0,05 é o ritmo de Vida de referência (spec do Therizino)",
@@ -73,7 +77,7 @@ const ALLOWED: Dictionary = {
 const ALERT_LEVELS: Dictionary = {
 	&"compsognathus": 1, &"triceratops": 1, &"stegosaurus": 1, &"deinonychus": 2, &"parasaurolophus": 0, &"carnotaurus": 2,
 	&"tyrannosaurus": 2, &"brontosaurus": 2, &"ankylosaurus": 1,
-	&"citipati": 1, &"dodo": 0, &"therizinosaurus": 2,
+	&"citipati": 1, &"dodo": 0, &"therizinosaurus": 2, &"doedicurus": 1,
 }
 var _fails: int = 0
 

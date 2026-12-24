@@ -1,0 +1,81 @@
+[gd_resource type="Resource" script_class="DinoSpecies" format=3]
+
+[ext_resource type="Script" path="res://scripts/dino_species.gd" id="1_species"]
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
+[ext_resource type="PackedScene" path="res://assets/models/dinos/doedicurus.scn" id="3_model"]
+[ext_resource type="Resource" path="res://data/itens/turnip.tres" id="d_turnip"]
+[ext_resource type="Resource" path="res://data/itens/potato.tres" id="d_potato"]
+[ext_resource type="Resource" path="res://data/itens/corn_ear.tres" id="d_corn_ear"]
+[ext_resource type="Resource" path="res://data/itens/orange.tres" id="20_orange"]
+[ext_resource type="Resource" path="res://data/itens/meat.tres" id="1_meat"]
+[ext_resource type="Resource" path="res://data/itens/red_berry.tres" id="3_red"]
+[ext_resource type="Resource" path="res://data/itens/lilac_berry.tres" id="4_lilac"]
+[ext_resource type="Resource" path="res://data/itens/yellow_berry.tres" id="4_yellow"]
+[ext_resource type="Resource" path="res://data/itens/hide.tres" id="9_hide"]
+[ext_resource type="Resource" path="res://data/itens/potato_baked.tres" id="d_potato_baked"]
+[ext_resource type="Resource" path="res://data/itens/corn_roasted.tres" id="d_corn_roasted"]
+[ext_resource type="Resource" path="res://data/itens/stew.tres" id="d_stew"]
+
+[resource]
+script = ExtResource("1_species")
+id = &"doedicurus"
+name_key = "SPECIES_DOEDICURUS"
+model = ExtResource("3_model")
+animation_prefix = ""
+body_height = 1.8
+body_radius = 1.0
+body_length = 4.0
+nameplate_offset = 2.4
+health_stars = 4
+stamina_stars = 2
+strength_stars = 3
+carry_stars = 4
+aptitude_stars = 3
+max_health = 250.0
+health_per_level = 0.022
+health_per_point = 0.058
+strength = 30.0
+strength_per_level = 0.009
+strength_per_point = 0.055
+max_stamina = 150.0
+stamina_per_point = 0.085
+walk_speed = 1.0
+run_speed = 3.8
+attack_range = 3.0
+attack_hit_time = 0.75
+attack_cooldown = 0.5
+strike_power_scale = 0.6
+strikes_behind = true
+forget_distance = 18.0
+calm_seconds = 8.0
+herd_size_min = 1
+herd_size_max = 1
+voice_interval_min = 18.0
+voice_interval_max = 40.0
+wander_radius = 12.0
+tameable = false
+max_torpor = 120.0
+taming_food = ExtResource("3_red")
+taming_food_amount = 8
+diet = &"herbivore"
+danger = 2
+diet_foods = Array[ExtResource("1_item")]([ExtResource("4_lilac"), ExtResource("3_red"), ExtResource("4_yellow"), ExtResource("d_turnip"), ExtResource("d_potato"), ExtResource("d_corn_ear"), ExtResource("20_orange"), ExtResource("d_potato_baked"), ExtResource("d_corn_roasted"), ExtResource("d_stew")])
+meat_item = ExtResource("1_meat")
+meat_amount = 8
+hide_item = ExtResource("9_hide")
+hide_amount = 5
+respawn_seconds = 1200
+egg_color = Color(0.66, 0.52, 0.34, 1)
+egg_heat_min = 80.0
+egg_heat_max = 170.0
+wild_nest = false
+ride_speed = 2.8
+alert_level = 1
+bag_capacity = 550.0
+bag_per_point = 0.056
+cargo_weight_reduction = Dictionary[StringName, float]({
+&"stone": 0.5
+})
+regen_per_second = 0.001
+graze_bonus_per_second = 0.006
+body_mass = 1800.0

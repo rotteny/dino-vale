@@ -2,6 +2,8 @@
 
 Spec da `SHIRO`, bloco 212 (2026-12-24). Pedido do autor: incluir o *Doedicurus*. A função já estava registrada (`decisoes.md`, 2026-12-21: "Doedicurus = pedra"). Números **provisórios**: a conta mostra coerência, não diversão. **Nada implementado.**
 
+**Atenção (2026-12-24, bloco 215):** o autor mudou parte desta spec (nasce de ovo, coleta sozinho, 16 pedras por rocha, apelido "Doedi", pedra com 50% do peso na carga). Vale o que está em `docs/decisoes.md`.
+
 **Originalidade:** o animal é real (gliptodonte da América do Sul, Pleistoceno, parente dos tatus: cerca de 1,5 m de altura, 4 m de comprimento com a cauda, 1,5 t, carapaça fixa de placas ósseas, cauda com clava na ponta, pastador). Regras, números, visual, textos e sons são do Dino Vale.
 
 ## 1. Função principal única: coletor de pedra

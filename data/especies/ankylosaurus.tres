@@ -78,6 +78,9 @@ ride_speed = 3.0
 alert_level = 1
 bag_capacity = 600.0
 bag_per_point = 0.058
+cargo_weight_reduction = Dictionary[StringName, float]({
+&"ore": 0.5
+})
 bag_items = Array[ExtResource("1_item")]([ExtResource("3_red"), ExtResource("4_lilac"), ExtResource("4_yellow"), ExtResource("20_orange")])
 gather_rules = Array[ExtResource("6_rule")]([ExtResource("7_vein"), ExtResource("7_rock"), ExtResource("8_fruit")])
 hide_item = ExtResource("9_hide")

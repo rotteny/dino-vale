@@ -384,6 +384,10 @@ func _icon_egg_citipati() -> void:
 	_fertile_egg(&"citipati")
 
 
+func _icon_egg_doedicurus() -> void:
+	_fertile_egg(&"doedicurus")
+
+
 ## Ovo de comida do dodô: liso, creme, com poucas pintas cinza-azuladas.
 func _icon_egg_dodo() -> void:
 	c.part(c.pts([32, 5, 41, 9, 49, 20, 54, 35, 53, 47, 45, 57, 32, 61, 19, 57, 11, 47, 10, 35, 15, 20, 23, 9]), Color("e8e0c8"))
