@@ -172,8 +172,9 @@ func get_camera_position() -> Vector3:
 	return _camera.global_position
 
 
-## Ponto do mundo que está no centro da tela, até max_distance metros.
-func get_aim_point(max_distance: float = 60.0, exclude: Array[RID] = []) -> Vector3:
+## Ponto do mundo que está no centro da tela, até max_distance metros. Com `area_mask`, uma área
+## dessas camadas antes do corpo também segura a mira (o arco: lombo e cabeça do dino).
+func get_aim_point(max_distance: float = 60.0, exclude: Array[RID] = [], area_mask: int = 0) -> Vector3:
 	var forward := get_forward()
 	# Começa na altura do jogador, para ignorar o que está entre ele e a câmera.
 	var start := _camera.global_position + forward * _spring_arm.get_hit_length()
@@ -185,11 +186,11 @@ func get_aim_point(max_distance: float = 60.0, exclude: Array[RID] = []) -> Vect
 		query.exclude = skipped
 		var hit := space.intersect_ray(query)
 		if hit.is_empty():
-			return end
+			return _get_area_point(start, end, area_mask, exclude)
 		# O teto escondido pelo corte não segura a mira de quem está embaixo dele.
 		var piece := hit.collider as Structure
 		if piece == null or not piece.is_cut():
-			return hit.position
+			return _get_area_point(start, hit.position, area_mask, exclude)
 		skipped.append(hit.rid)
 	return end
 
@@ -202,6 +203,17 @@ func get_aim_hit(mask: int, max_distance: float, with_areas: bool = false) -> Di
 	var query := PhysicsRayQueryParameters3D.create(start, start + forward * max_distance, mask)
 	query.collide_with_areas = with_areas
 	return get_world_3d().direct_space_state.intersect_ray(query)
+
+
+## O ponto de uma área entre `start` e `end`, ou `end`.
+func _get_area_point(start: Vector3, end: Vector3, area_mask: int, exclude: Array[RID]) -> Vector3:
+	if area_mask == 0:
+		return end
+	var query := PhysicsRayQueryParameters3D.create(start, end, area_mask, exclude)
+	query.collide_with_areas = true
+	query.collide_with_bodies = false
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return end if hit.is_empty() else hit.position
 
 
 func get_forward() -> Vector3:

@@ -2748,41 +2748,20 @@ func _setup_body() -> void:
 		_shape.shape = standing
 		_shape.rotation = Vector3.ZERO
 		_shape.position.y = standing.height * 0.5
-		_build_hurtbox(capsule, size)
 	_interaction_shape.shape = capsule
 	_interaction_shape.position.y = capsule.radius
 	_nameplate.position.y = species.get_nameplate_height() * size
 	_visual.scale = Vector3.ONE * size
+	_refresh_hurtbox(size)
 
 
-## A área que a flecha acerta no gigante em pé: o corpo deitado e o pescoço. Não bloqueia nem
-## detecta nada; só a flecha a procura (HURTBOX_LAYER).
-func _build_hurtbox(body: CapsuleShape3D, size: float) -> void:
-	var area := get_node_or_null(^"Hurtbox") as Area3D
-	if area != null:
+## A área de flecha depende do modelo: sem ele ainda, _setup_model a monta.
+func _refresh_hurtbox(size: float) -> void:
+	if _skeleton == null:
 		return
-	area = Area3D.new()
-	area.name = "Hurtbox"
-	area.collision_layer = HURTBOX_LAYER
-	area.collision_mask = 0
-	area.monitoring = false
-	add_child(area)
-	var trunk := CollisionShape3D.new()
-	trunk.shape = body
-	trunk.rotation = Vector3(PI * 0.5, 0.0, 0.0)
-	trunk.position.y = body.radius
-	area.add_child(trunk)
-	if species.neck_tip == Vector3.ZERO:
-		return
-	var chest := Vector3(0.0, body.radius * 1.5, -body.height * 0.3)
-	var tip := species.neck_tip * size
-	var neck_shape := CapsuleShape3D.new()
-	neck_shape.radius = body.radius * 0.45
-	neck_shape.height = chest.distance_to(tip) + neck_shape.radius * 2.0
-	var neck := CollisionShape3D.new()
-	neck.shape = neck_shape
-	neck.transform = Transform3D(Basis(Quaternion(Vector3.UP, (tip - chest).normalized())), (chest + tip) * 0.5)
-	area.add_child(neck)
+	var area := DinoHurtbox.build(self, _skeleton, size)
+	if _is_corpse:
+		area.collision_layer = 0
 
 
 func _setup_model() -> void:
@@ -2801,6 +2780,7 @@ func _setup_model() -> void:
 		_animation.animation_started.connect(_on_animation_started)
 	_skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	DinoHorns.attach(model, _skeleton, species)
+	_refresh_hurtbox(_shown_scale)
 	if _is_dedicated_server():
 		_keep_only_animation_timing()
 	else:

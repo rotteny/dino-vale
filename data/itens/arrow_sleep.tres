@@ -19,4 +19,5 @@ name_key = "ITEM_ARROW_SLEEP"
 weight = 0.1
 world_mesh = SubResource("Mesh_arrow")
 ammo_kind = &"arrow"
+ammo_damage = 9.0
 ammo_torpor = 25.0

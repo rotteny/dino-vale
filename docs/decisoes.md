@@ -1281,3 +1281,13 @@ Pedido do autor: "um botão para organizar o inventário conforme eu escolher: a
 - **Regra** (`ItemSort`): nome traduzido no idioma de quem pediu (sem acento); peso da pilha, maior primeiro; tipo na ordem recurso, comida, ração, ferramenta/arma, roupa, sela, construção, ovo (`ItemData.get_kind`).
 - **Pilhas:** só as incompletas do mesmo item se juntam, até `max_stack`, e o que se juntou fica com o menor relógio (bloco 211). Pilha cheia guarda o relógio dela. Ovos não se juntam. O vestido e o que está na mão não se mexem; o excedente fica no fim.
 - **Rede:** o cliente pede (modo e idioma, ambos com faixa conferida) e só o host reordena. Na caixa, só quem está com ela aberta.
+## 2026-12-24 — Bloco 227: flecha sonífera e área de acerto das flechas
+
+Relato do autor: a flecha sonífera "atravessa o dino". Regra dele: ela para no dino como a comum, dá metade do dano e aplica torpor.
+
+- **Sonífera:** `ammo_damage = 9` (metade dos 18 da flecha comum), torpor 25 como antes. Antes ela não causava dano e, por isso, o acerto não mostrava número, sangue nem som. Como agora é dano, ela também desconta eficiência de doma no dino que dorme (`register_hit`), pode matar o bicho pequeno ou ferido e conta como agressão.
+- **Atravessar (valia para as duas flechas):** o corpo sólido é uma cápsula baixa (2 raios de altura); lombo, pescoço e cabeça ficavam fora. Agora todo dino tem a área de flecha (`DinoHurtbox`), feita com os ossos da coluna. Ela só é posta na pose atual quando há flecha por perto. Cauda e pernas acima da cápsula continuam fora.
+- **Queda:** a flecha voa reta até 45 m (`Arrow.flat_range`) e só depois cai. Antes, mirando no meio do corpo, ela batia no chão antes de um dino a 25 m.
+- **Mira do arco:** a cruz também para na área de flecha, não só no corpo sólido.
+- **Servidor dedicado:** a animação não mexe os ossos, então a área fica na pose de descanso (a cabeça baixada ou deitada pode não contar; o corpo conta).
+- **Teste:** `tests/arrow_test.gd` (121 verificações; no código anterior, 88 falhavam) e o bloco `arrows` do co-op.

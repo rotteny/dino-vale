@@ -375,6 +375,55 @@ func c_saddle(a: Array) -> Variant:
 	await secs(0.3)
 	return seen
 
+## O cliente mira no meio do dino `a[0]` e dispara a flecha `a[1]` pelo arco.
+func c_arrow(a: Array) -> Variant:
+	var p := me()
+	var dino := world().get_node("Dinos/" + str(a[0])) as Dino
+	p.hotbar.select_ammo(Catalog.get_item(StringName(a[1])))
+	p.set_aiming(true)
+	await secs(1.0)
+	var rig := p.get_node("CameraRig") as CameraRig
+	var arm := rig.get_node("SpringArm3D") as SpringArm3D
+	var point := dino.global_position + Vector3.UP * dino.species.body_height * 0.5
+	for i in 6:
+		var to := point - rig.get_camera_position()
+		var forward := rig.get_forward()
+		rig.rotation.y += wrapf(atan2(-to.x, -to.z) - atan2(-forward.x, -forward.z), -PI, PI)
+		arm.rotation.x += atan2(to.y, Vector2(to.x, to.z).length()) - atan2(forward.y, Vector2(forward.x, forward.z).length())
+		rig.force_update_transform()
+		arm.force_update_transform()
+		await frames(2)
+	p.bow_shooter.shoot()
+	await secs(2.0)
+	p.set_aiming(false)
+	return true
+
+## A flecha do cliente: a de sono para no dino do host, dá metade do dano e torpor.
+func t_arrows() -> void:
+	add_platform()
+	await H.ask("platform")
+	await heal()
+	await H.ask("place", [spot + Vector3.UP * 0.1])
+	cp().inventory.load_save_data({})
+	give(&"bow", 1)
+	give(&"arrow", 4)
+	give(&"arrow_sleep", 4)
+	await secs(1.0)
+	var dealt := {}
+	for ammo: String in ["arrow", "arrow_sleep"]:
+		var dino := world().call("spawn_dino_by_id", &"triceratops", 1, Transform3D(Basis.IDENTITY, spot + Vector3(0, 0.3, -12))) as Dino
+		await secs(1.5)
+		dino.set_physics_process(false)
+		await secs(0.5)
+		var health := dino.health.get_health()
+		await H.ask("arrow", [String(dino.name), ammo])
+		dealt[ammo] = health - dino.health.get_health()
+		if ammo == "arrow_sleep":
+			check(dino.taming.get_torpor_fraction() > 0.0, "flecha de sono do cliente aplica torpor: %.0f%%" % (dino.taming.get_torpor_fraction() * 100.0))
+		dino.queue_free()
+		await secs(0.5)
+	check(dealt.arrow > 0.0 and absf(dealt.arrow_sleep - dealt.arrow * 0.5) < 0.6, "dano do cliente: comum %.1f, sono %.1f" % [dealt.arrow, dealt.arrow_sleep])
+
 func c_machine(_a: Array) -> Variant:
 	var panel := get_first_node_in_group(Machine.PANEL_GROUP) as MachinePanel
 	return {"open": panel.visible, "input": panel.get_rows("input"), "output": panel.get_rows("output")}
@@ -467,7 +516,7 @@ func host_run() -> void:
 		quit(2); return
 	await secs(1.0)
 	var only := OS.get_environment("COOP_ONLY")
-	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair", "storage", "machines", "overrun", "release", "egg_bars", "saddle"]:
+	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair", "storage", "machines", "overrun", "release", "egg_bars", "saddle", "arrows"]:
 		if only.is_empty() or name in only.split(","):
 			print("=== ", name)
 			await call("t_" + name)

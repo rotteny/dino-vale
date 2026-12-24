@@ -16,7 +16,10 @@ signal missed(item: ItemData, at: Vector3)
 const HIT_MASK: int = 169
 
 @export var speed: float = 30.0
-## Queda da flecha, em metros por segundo ao quadrado.
+## Até esta distância a flecha voa reta: acerta onde a mira está. Sem isso ela caía 1,7 m aos
+## 25 m (4 m aos 40 m) e batia no chão antes do dino.
+@export var flat_range: float = 45.0
+## Queda da flecha depois disso, em metros por segundo ao quadrado.
 @export var drop: float = 5.0
 @export var lifetime: float = 4.0
 
@@ -24,6 +27,7 @@ const HIT_MASK: int = 169
 var item: ItemData
 
 var _velocity: Vector3
+var _travelled: float = 0.0
 var _shooter: Player
 ## A montaria de quem atirou: a flecha passa por ela.
 var _mount: Dino
@@ -42,8 +46,11 @@ func _physics_process(delta: float) -> void:
 	if lifetime <= 0.0:
 		_finish()
 		return
-	_velocity += Vector3.DOWN * drop * delta
+	if _travelled > flat_range:
+		_velocity += Vector3.DOWN * drop * delta
 	var next := global_position + _velocity * delta
+	_travelled += _velocity.length() * delta
+	DinoHurtbox.follow_near(get_tree(), global_position, next)
 	var query := PhysicsRayQueryParameters3D.create(global_position, next, HIT_MASK)
 	query.exclude = _get_mount_rids()
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
