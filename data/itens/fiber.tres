@@ -18,3 +18,4 @@ id = &"fiber"
 name_key = "ITEM_FIBER"
 weight = 0.1
 world_mesh = SubResource("CylinderMesh_d52tt")
+max_stack = 200

@@ -26,6 +26,8 @@ func _ready() -> void:
 	add_to_group(StorageBox.PANEL_GROUP)
 	_view = TransferView.new()
 	_view.move_requested.connect(_on_move_requested)
+	_view.arrange_requested.connect(_on_arrange_requested)
+	_view.arrangeable = true
 	$Rows.add_child(_view)
 	$Rows.move_child(_view, _info_label.get_index() + 1)
 	resized.connect(_fit_to_viewport)
@@ -124,17 +126,19 @@ func _on_notice(text_key: String) -> void:
 func _refresh() -> void:
 	if _box == null or not is_instance_valid(_box) or not visible:
 		return
-	var you: Array = []
-	for item in Catalog.get_items():
-		var amount := _player.inventory.get_amount(item)
-		if amount > 0 and _box.can_store(item):
-			you.append([item, amount])
+	var you := _player.inventory.get_grid_stacks(_box.can_store).filter(
+			func(entry: Variant) -> bool: return entry != null)
 	_view.set_content(you, _box.get_stacks(), _box.get_inside_title(), _box.get_slot_count())
 
 
-func _on_move_requested(item: ItemData, amount: int, from_box: bool) -> void:
+func _on_move_requested(item: ItemData, amount: int, from_box: bool, slot: int) -> void:
 	if _box != null and is_instance_valid(_box):
-		_box.request_move.rpc_id(1, String(item.id), amount, not from_box)
+		_box.request_move.rpc_id(1, String(item.id), amount, not from_box, slot)
+
+
+func _on_arrange_requested(from: int, to: int, amount: int) -> void:
+	if _box != null and is_instance_valid(_box):
+		_box.request_arrange.rpc_id(1, from, to, amount)
 
 
 ## Encolhe o painel (sem mexer no desenho) quando a janela é pequena demais para ele.

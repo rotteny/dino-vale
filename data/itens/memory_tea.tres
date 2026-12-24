@@ -17,3 +17,4 @@ name_key = "ITEM_MEMORY_TEA"
 weight = 0.2
 world_mesh = SubResource("Mesh")
 resets_points = true
+max_stack = 10

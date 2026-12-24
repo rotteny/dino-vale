@@ -65,6 +65,10 @@ func _ready() -> void:
 		inventory.changed.connect(_on_inventory_changed)
 		health.guard = _guard_hit
 		health.died.connect(_on_died)
+		# O que está vestido ou na mão sai dos lugares da mochila (e volta quando sai).
+		changed.connect(_sync_worn)
+		# Um save pode ter vestido antes de este nó estar pronto.
+		_sync_worn.call_deferred()
 		_update_armor()
 	else:
 		set_physics_process(false)
@@ -369,6 +373,16 @@ func _on_right_hand_changed() -> void:
 	if is_multiplayer_authority() and get_shield() != null and is_shield_suspended():
 		notice.emit("NOTICE_EQUIP_TWO_HANDED", "")
 	changed.emit()
+
+
+## Só no host: conta à mochila o que está vestido ou na mão (não ocupa lugar).
+func _sync_worn() -> void:
+	var worn: Array[ItemData] = []
+	for slot: EquipmentRules.Slot in EquipmentRules.SLOT_KEYS:
+		var item := get_in_slot(slot)
+		if item != null and inventory.get_amount(item) > 0:
+			worn.append(item)
+	inventory.set_worn(worn)
 
 
 ## Só no host: o item acabou no inventário, então sai do corpo.

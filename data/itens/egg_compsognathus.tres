@@ -19,3 +19,4 @@ name_key = "ITEM_EGG_COMPSOGNATHUS"
 weight = 0.5
 world_mesh = SubResource("Mesh")
 egg_species = &"compsognathus"
+max_stack = 1

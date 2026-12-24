@@ -20,3 +20,4 @@ placed_scene = ExtResource("2_kit")
 durability = 40.0
 durability_tier = 0
 durability_size = Vector3(1.0, 0.4, 2.0)
+max_stack = 1

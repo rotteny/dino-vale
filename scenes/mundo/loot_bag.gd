@@ -4,7 +4,7 @@ extends Interactable
 ## estava vestido. Qualquer jogador pode pegar. Não some com o tempo; só some vazia.
 ##
 ## O conteúdo é do host: nunca vai pela rede (os outros computadores só sabem de quem é e
-## onde está). A comida aqui dentro estraga no mesmo ritmo da mochila (grupo `spoilers`).
+## onde está). A comida aqui dentro estraga no mesmo ritmo da mochila (LootRules.tick_spoil).
 ## Quem hospeda vigia o lugar dela: se o chão sumir, ou ela ficar dentro de
 ## algo sólido ou fora do mapa, ela é posta de novo num lugar alcançável.
 
@@ -35,13 +35,13 @@ var _check_left: float = CHECK_SECONDS
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	add_to_group(SpoilClock.GROUP)
 	_build_visual()
 	set_physics_process(multiplayer.is_server())
 
 
 func _physics_process(delta: float) -> void:
 	tick_eggs(delta)
+	tick_spoil(delta)
 	_check_left -= delta
 	if _check_left <= 0.0:
 		_check_left = CHECK_SECONDS
@@ -68,13 +68,12 @@ func tick_eggs(delta: float) -> void:
 		queue_free()
 
 
-## Chamado pelo SpoilClock na virada de época: a comida velha da sacolinha estraga.
-func on_epoch_turned(item: ItemData) -> void:
-	if not multiplayer.is_server() or not item.is_perishable() or is_queued_for_deletion():
+## Só quem hospeda: a comida de dentro estraga, 1 unidade por vez. Público para os testes.
+func tick_spoil(delta: float) -> void:
+	if not multiplayer.is_server() or is_queued_for_deletion():
 		return
-	var old: Dictionary = _pack.get("old", {})
-	SpoilRules.turn(_pack["items"], old, String(item.id), String(item.spoils_into.id))
-	_pack["old"] = old
+	if LootRules.tick_spoil(_pack, delta) and LootRules.is_empty(_pack):
+		queue_free()
 
 
 func get_prompt() -> String:

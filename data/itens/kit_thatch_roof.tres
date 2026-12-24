@@ -18,3 +18,4 @@ weight = 1.0
 world_mesh = SubResource("BoxMesh_kit")
 placed_scene = ExtResource("2_kit")
 grid_piece = &"roof"
+max_stack = 50

@@ -21,3 +21,4 @@ requires_foundation = true
 durability = 200.0
 durability_tier = 1
 durability_size = Vector3(2.0, 1.2, 1.1)
+max_stack = 1

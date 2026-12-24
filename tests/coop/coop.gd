@@ -308,6 +308,19 @@ func c_box_move(a: Array) -> Variant:
 	await secs(0.8)
 	return true
 
+## Arruma a caixa (de, para, quantidade) e a mochila, como o arrasto da grade.
+func c_box_arrange(a: Array) -> Variant:
+	var box := get_first_node_in_group(StorageBox.PANEL_GROUP).get_box() as StorageBox
+	box.request_arrange.rpc_id(1, a[0], a[1], a[2])
+	await secs(0.8)
+	return true
+
+func c_bag_arrange(a: Array) -> Variant:
+	me().inventory.request_arrange(a[0], a[1], a[2])
+	await secs(0.8)
+	return me().inventory.get_grid_stacks().filter(func(e: Variant) -> bool: return e != null).map(
+			func(e: Array) -> Array: return [e[2], e[1]])
+
 func c_box_close(_a: Array) -> Variant:
 	var panel := get_first_node_in_group(StorageBox.PANEL_GROUP) as StoragePanel
 	var box := panel.get_box()
@@ -324,7 +337,7 @@ func c_bag(a: Array) -> Variant:
 	screen.open_for(dino)
 	await secs(1.0)
 	var item := Catalog.get_item(StringName(a[1]))
-	screen.get_bag_panel().get_view().move_requested.emit(item, a[2], false)
+	screen.get_bag_panel().get_view().move_requested.emit(item, a[2], false, -1)
 	await secs(0.8)
 	var rows := screen.get_bag_panel().get_rows(true)
 	screen.close()
@@ -841,6 +854,20 @@ func t_storage() -> void:
 	await H.ask("box_move", ["wood", 15, true])
 	seen = await H.ask("box")
 	check(chest.stock == {"wood": 15} and seen.inside == PackedStringArray(["%s x15" % tr("ITEM_WOOD")]), "cliente poe metade: host=%s cliente=%s" % [chest.stock, seen.inside])
+	# Pilhas por lugar (bloco 211): o cliente divide e junta; pedido forjado não muda nada.
+	await H.ask("box_arrange", [0, 3, 5])
+	seen = await H.ask("box")
+	check(seen.inside == PackedStringArray(["%s x10" % tr("ITEM_WOOD"), "%s x5" % tr("ITEM_WOOD")]),
+			"cliente divide no bau e ve duas pilhas: %s" % [seen.inside])
+	for forged: Array in [[99, 0, 1], [0, 999, 1], [0, 1, -3], [-1, 2, 1]]:
+		await H.ask("box_arrange", forged)
+	check(chest.get_used_slots() == 2 and chest.stock == {"wood": 15}, "pedidos forjados sao descartados")
+	await H.ask("box_arrange", [3, 0, 5])
+	check(chest.get_used_slots() == 1 and chest.stock == {"wood": 15}, "cliente junta as pilhas")
+	seen = await H.ask("box")
+	var mine_stacks: Array = await H.ask("bag_arrange", [0, 4, 7])
+	check(cp().inventory.get_slot_stack(4).get("amount") == 7 and mine_stacks == [[0, 8], [4, 7]],
+			"cliente divide a mochila e os dois veem igual: %s" % [mine_stacks])
 	# O host abre o mesmo baú e mexe: o cliente vê.
 	host_player.place_at(at + Vector3(1.8, 0.1, 0))
 	await secs(0.3)

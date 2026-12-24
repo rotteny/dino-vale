@@ -358,10 +358,8 @@ func _pot() -> void:
 	await _open(pot)
 	pot.request_move.rpc_id(1, "meat", 4, true)
 	var meat := _item(&"meat")
-	pot.on_epoch_turned(meat)
-	pot.on_epoch_turned(meat)
-	_check(int(pot.input.get(String(meat.spoils_into.id), 0)) == 4 and not pot.input.has("meat"), "carne na panela estraga %s" % [pot.input])
-	_check(pot.is_in_group(SpoilClock.GROUP), "a panela ouve o relógio de estrago")
+	pot.tick_spoil(meat.spoil_epoch_seconds + 1.0)
+	_check(int(pot.input.get(String(meat.spoils_into.id), 0)) == 1 and int(pot.input.get("meat", 0)) == 3, "carne na panela estraga 1 por vez %s" % [pot.input])
 	# Save: novo, antigo e adulterado; destruição devolve o que há dentro.
 	pot.load_save_data({"cooking": "stew", "time_left": 5.0, "batch": "", "batch_amount": 0, "input": {"potato": 3}})
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(pot.get_save_data()))

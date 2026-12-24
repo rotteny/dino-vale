@@ -356,6 +356,7 @@ func _before_block_190(data: Dictionary, _save: Dictionary, ids: Array) -> void:
 func _old(data: Dictionary, _save: Dictionary, level: int, crafted: Array) -> void:
 	data.erase("first_steps")
 	data["inventory"] = {}
+	data.erase("inventory_slots")
 	data["hotbar"] = {}
 	data["equipment"] = {}
 	data["progress"] = {"level": level, "quota": {"crafted": crafted}}

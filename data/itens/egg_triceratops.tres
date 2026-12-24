@@ -19,3 +19,4 @@ name_key = "ITEM_EGG_TRICERATOPS"
 weight = 6.0
 world_mesh = SubResource("Mesh")
 egg_species = &"triceratops"
+max_stack = 1

@@ -142,13 +142,13 @@ func _update_live() -> void:
 	_update_recipes()
 
 
-func _on_move_requested(item: ItemData, amount: int, from_target: bool) -> void:
+func _on_move_requested(item: ItemData, amount: int, from_target: bool, _slot: int) -> void:
 	if _machine != null and is_instance_valid(_machine):
 		_machine.request_move.rpc_id(1, String(item.id), amount, not from_target)
 
 
 func _on_output_move_requested(item: ItemData, amount: int) -> void:
-	_on_move_requested(item, amount, true)
+	_on_move_requested(item, amount, true, -1)
 
 
 func _request_all(into: bool) -> void:

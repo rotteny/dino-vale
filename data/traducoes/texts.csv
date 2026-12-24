@@ -505,7 +505,7 @@ NOTICE_CAMPFIRE_FULL,Fogueira cheia,Campfire full
 NOTICE_CAMPFIRE_QUEUE_FULL,Não cabe mais comida para assar,No room for more food to cook
 NOTICE_CAMPFIRE_NOT_NOW,A fogueira não pode ser usada agora,The campfire can't be used right now
 BTN_TAKE_ALL,Pegar tudo,Take all
-INV_AGING,"Frescas {fresh}, velhas {old} (apodrecem em até {min} min)","Fresh {fresh}, old {old} (rot within {min} min)"
+INV_AGING,"Estraga 1 a cada {min} min (a próxima em {next} min)","1 spoils every {min} min (next in {next} min)"
 LOG_ROTTED,{n} {item} apodreceram,{n} {item} rotted
 PROMPT_MORTAR_BUSY,Pilão: moendo {item} ({seconds} s),Mortar: grinding {item} ({seconds} s)
 PROMPT_MORTAR_TAKE,[E] Pilão: pegar {item} (x{count}),[E] Mortar: take {item} (x{count})
@@ -775,3 +775,5 @@ NOTICE_MACHINE_NOT_NOW,Isto não pode ser usado agora,This can't be used right n
 NOTICE_MACHINE_FULL,Não cabe mais nada na entrada,The input is full
 NOTICE_MACHINE_BUSY,"Ocupada: espere terminar e recolha o que está pronto","Busy: wait until it finishes and take what is ready"
 GARDEN_SEED_SLOT,Cova: leve a semente para cá,Bed: move a seed here
+NOTICE_NO_SPACE,Inventário sem espaço,No room in your inventory
+INV_MENU_SPLIT,Dividir pilha,Split stack

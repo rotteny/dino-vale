@@ -57,6 +57,9 @@ var _log_resync: bool = false
 var _log_bound_msec: int = 0
 ## Pedido de criação em andamento: até lá o log não conta o resultado nem os ingredientes.
 var _craft_until_msec: int = 0
+## No máximo um aviso de "sem espaço" a cada tanto.
+const NO_SPACE_MSEC: int = 5000
+var _next_reject_msec: int = 0
 var _craft_item: ItemData
 var _bench_panel: BenchPanel
 var _seed_panel: SeedPanel
@@ -184,6 +187,7 @@ func bind_player(player: Player) -> void:
 	_inventory_panel.bind_player_stats(player.health, player.stamina, player.equipment, player.progress, player.inventory, player.needs)
 	_inventory_panel.use_requested.connect(_on_use_requested.bind(player))
 	_inventory_panel.drop_requested.connect(player.inventory.request_drop)
+	_inventory_panel.arrange_requested.connect(player.inventory.request_arrange)
 	player.narcotic_applier.result.connect(_on_narcotic_result)
 	player.needs.notice.connect(_show_notice)
 	_inventory_panel.equip_requested.connect(player.equipment.toggle_item)
@@ -380,9 +384,15 @@ func _on_gathered(item: ItemData, amount: int) -> void:
 	_show_text(tr("NOTICE_CRAFTED").format({"item": tr(item.name_key), "amount": amount}))
 
 
+## Não coube: com peso livre, só faltou lugar. No máximo um aviso a cada NO_SPACE_SECONDS.
 func _on_item_rejected(_item: ItemData) -> void:
-	_activity_log.push(tr("NOTICE_TOO_HEAVY"), &"warn")
-	_show_notice("NOTICE_TOO_HEAVY")
+	var now := Time.get_ticks_msec()
+	if now < _next_reject_msec:
+		return
+	_next_reject_msec = now + NO_SPACE_MSEC
+	var key := "NOTICE_NO_SPACE" if _player.inventory.allow_overweight else "NOTICE_TOO_HEAVY"
+	_activity_log.push(tr(key), &"warn")
+	_show_notice(key)
 
 
 func _show_notice(text_key: String) -> void:

@@ -1,97 +1,135 @@
 class_name SpoilRules
 extends RefCounted
-## Regra do estrago em duas gerações (spec fogueira-comida-pilao, A3).
+## Regra do estrago (regra do autor, 2026-12-24): numa pilha, só 1 unidade estraga por vez. A
+## pilha guarda `left`, os segundos (ritmo 1x) até perder 1; perdida, o relógio reinicia com o
+## tempo cheio do item (`ItemData.spoil_epoch_seconds`). O que vira podre também estraga e some.
+## Juntar fica com o menor `left`, dividir copia. Só o host anda o relógio, e só com o jogo aberto.
 ##
-## Cada contêiner guarda, por item, `counts` (quantas unidades) e `old` (quantas dessas são
-## "velhas", sempre um subconjunto). Na virada de época do item (SpoilClock), as velhas viram o
-## item podre e todas as frescas viram velhas. Cada unidade dura entre 1 e 2 épocas, sem float
-## por unidade e sem poder "rejuvenescer" a velha misturando com fresca. Ao gastar, sai a velha
-## primeiro. As chaves podem ser ItemData (inventário) ou ids em texto (comedouro, fogueira).
+## Cada dono de pilhas anda as suas (mochila e sacolinha 1x, bolsa e cocho 2x mais devagar,
+## geladeira 5x). ItemStacks tem as pilhas; aqui ficam a conta do tempo e os compartimentos de
+## máquina ({id: quantidade} e {id: left}, uma pilha por item).
+
+## Menor fração do tempo cheio que sobra a algo que já chega velho (corpo, chão).
+const MIN_AGED_FRACTION: float = 0.1
+
+## Multiplicador de velocidade (0 desliga o estrago). Constante de servidor.
+static var speed_mult: float = 1.0
+## Relógio global de um save antigo, {id: segundos}: tempo das unidades que já eram "velhas".
+static var _legacy_left: Dictionary = {}
 
 
-## Quantas unidades velhas existem (nunca mais que o total).
-static func old_of(counts: Dictionary, old: Dictionary, key: Variant) -> int:
-	return clampi(int(old.get(key, 0)), 0, int(counts.get(key, 0)))
+## Tempo cheio de uma unidade (0 para o que não estraga).
+static func full_left(item: ItemData) -> float:
+	return item.spoil_epoch_seconds if item != null and item.is_perishable() else 0.0
 
 
-## Tira `amount` unidades (a velha primeiro). Altera os dois dicionários no lugar.
-static func take(counts: Dictionary, old: Dictionary, key: Variant, amount: int) -> void:
-	var have := int(counts.get(key, 0))
-	var taken := clampi(amount, 0, have)
-	if taken <= 0:
-		return
-	var old_left := old_of(counts, old, key) - taken
-	if have - taken <= 0:
-		counts.erase(key)
-		old.erase(key)
-		return
-	counts[key] = have - taken
-	if old_left > 0:
-		old[key] = old_left
-	else:
-		old.erase(key)
+## Tempo dentro da faixa do item; negativo, zero ou estranho vira o tempo cheio.
+static func clamp_left(item: ItemData, left: float) -> float:
+	var full := full_left(item)
+	if full <= 0.0 or left <= 0.0 or not is_finite(left):
+		return full
+	return minf(left, full)
 
 
-## Soma unidades frescas.
-static func add_fresh(counts: Dictionary, key: Variant, amount: int) -> void:
-	if amount > 0:
-		counts[key] = int(counts.get(key, 0)) + amount
+## Tempo de algo que já tem `age_seconds` (carne de um corpo ou do chão).
+static func left_for_age(item: ItemData, age_seconds: float) -> float:
+	var full := full_left(item)
+	return clampf(full - age_seconds, full * MIN_AGED_FRACTION, full)
 
 
-## Soma unidades com uma idade em épocas: abaixo de 1 entra fresca, de 1 a 2 entra velha e
-## acima de 2 entra podre (como `rotten_key`). Serve ao chão e à carcaça.
-static func add_aged(counts: Dictionary, old: Dictionary, key: Variant, rotten_key: Variant, amount: int, age_epochs: float) -> void:
+## Com 2 tempos cheios de idade, já chega podre (o que não vira outra coisa não some do chão).
+static func is_rotten_by_age(item: ItemData, age_seconds: float) -> bool:
+	return item.is_perishable() and item.spoils_into != null and age_seconds >= item.spoil_epoch_seconds * 2.0
+
+
+## É o resultado do estrago de algum perecível (carne podre, comida estragada)?
+static func is_rotten_form(item: ItemData) -> bool:
+	for other in Catalog.get_items():
+		if other.is_perishable() and other.spoils_into == item:
+			return true
+	return false
+
+
+## Anda o relógio de uma pilha (`stack["left"]`) e devolve quantas unidades ela perde.
+static func advance(item: ItemData, stack: Dictionary, step: float, amount: int) -> int:
+	var left := float(stack.get("left", item.spoil_epoch_seconds)) - step
+	var lost := 0
+	while left <= 0.0 and lost < amount:
+		left += item.spoil_epoch_seconds
+		lost += 1
+	stack["left"] = maxf(left, 0.001)
+	return lost
+
+
+## Lê o relógio global de um save antigo (o formato novo não tem). Zera com dado ausente.
+static func set_legacy_clock(data: Variant) -> void:
+	_legacy_left.clear()
+	if data is Dictionary:
+		for id: Variant in data:
+			var value: Variant = (data as Dictionary)[id]
+			if (value is int or value is float) and is_finite(float(value)):
+				_legacy_left[str(id)] = float(value)
+
+
+static func legacy_left(item: ItemData) -> float:
+	return clamp_left(item, float(_legacy_left.get(String(item.id), -1.0)))
+
+
+## Compartimento: soma unidades com o tempo que trazem (fica o menor).
+static func put_count(counts: Dictionary, lefts: Dictionary, id: String, amount: int, left: float) -> void:
 	if amount <= 0:
 		return
-	if age_epochs >= 2.0:
-		add_fresh(counts, rotten_key, amount)
-		return
-	add_fresh(counts, key, amount)
-	if age_epochs >= 1.0:
-		old[key] = old_of(counts, old, key) + amount
+	var item := Catalog.find_item(StringName(id))
+	var time := clamp_left(item, left)
+	if time > 0.0:
+		lefts[id] = minf(float(lefts.get(id, time)), time) if int(counts.get(id, 0)) > 0 else time
+	counts[id] = int(counts.get(id, 0)) + amount
 
 
-## Moveu `amount` unidades de um contêiner para outro, preservando a idade: sai a velha primeiro
-## e as velhas que saíram entram velhas no destino.
-static func move(from_counts: Dictionary, from_old: Dictionary, to_counts: Dictionary, to_old: Dictionary, key: Variant, amount: int) -> int:
-	var moved := clampi(amount, 0, int(from_counts.get(key, 0)))
-	if moved <= 0:
-		return 0
-	var moved_old := mini(old_of(from_counts, from_old, key), moved)
-	take(from_counts, from_old, key, moved)
-	add_fresh(to_counts, key, moved)
-	if moved_old > 0:
-		to_old[key] = old_of(to_counts, to_old, key) + moved_old
-	return moved
-
-
-## Virada de época: as velhas apodrecem (viram `into_key`) e as frescas ficam velhas. Devolve
-## quantas apodreceram.
-static func turn(counts: Dictionary, old: Dictionary, key: Variant, into_key: Variant) -> int:
-	var total := int(counts.get(key, 0))
-	if total <= 0:
-		old.erase(key)
-		return 0
-	var rotted := old_of(counts, old, key)
-	if rotted > 0:
-		counts[into_key] = int(counts.get(into_key, 0)) + rotted
-	if total - rotted > 0:
-		counts[key] = total - rotted
-		old[key] = total - rotted
+## Compartimento: tira unidades. Devolve o tempo que elas levam.
+static func take_count(counts: Dictionary, lefts: Dictionary, id: String, amount: int) -> float:
+	var left := float(lefts.get(id, -1.0))
+	var rest := int(counts.get(id, 0)) - amount
+	if rest > 0:
+		counts[id] = rest
 	else:
-		counts.erase(key)
-		old.erase(key)
+		counts.erase(id)
+		lefts.erase(id)
+	return left
+
+
+## Compartimento: anda o estrago, tira 1 por vez de cada pilha vencida e devolve {item: quantas}.
+## Quem chama decide onde vai o podre (sem lugar, some).
+static func tick_counts(counts: Dictionary, lefts: Dictionary, delta: float) -> Dictionary:
+	var rotted: Dictionary = {}
+	if delta <= 0.0 or not is_finite(delta) or speed_mult <= 0.0:
+		return rotted
+	for id: String in counts.keys():
+		var item := Catalog.find_item(StringName(id))
+		if item == null or not item.is_perishable():
+			continue
+		var stack := {"left": float(lefts.get(id, item.spoil_epoch_seconds))}
+		var lost := advance(item, stack, delta * speed_mult, int(counts[id]))
+		lefts[id] = stack["left"]
+		if lost > 0:
+			take_count(counts, lefts, id, lost)
+			rotted[item] = lost
 	return rotted
 
 
-## Save é dado não confiável: corta `old` para ficar dentro do total de cada chave.
-static func sanitize(counts: Dictionary, old: Dictionary) -> Dictionary:
-	var clean := {}
-	for key: Variant in old:
-		var value: Variant = old[key]
-		if not (value is int or value is float) or not counts.has(key):
+## Lê os tempos salvos de um compartimento, na faixa. Save antigo (só "velhas") usa o relógio
+## global salvo.
+static func read_lefts(counts: Dictionary, saved: Variant, saved_old: Variant) -> Dictionary:
+	var lefts := {}
+	for id: String in counts:
+		var item := Catalog.find_item(StringName(id))
+		if item == null or not item.is_perishable():
 			continue
-		var amount := clampi(int(value), 0, int(counts[key]))
-		if amount > 0:
-			clean[key] = amount
-	return clean
+		var value: Variant = (saved as Dictionary).get(id) if saved is Dictionary else null
+		if value is int or value is float:
+			lefts[id] = clamp_left(item, float(value))
+		elif saved_old is Dictionary and DinoGenes.to_int((saved_old as Dictionary).get(id), 0) > 0:
+			lefts[id] = legacy_left(item)
+		else:
+			lefts[id] = full_left(item)
+	return lefts

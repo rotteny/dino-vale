@@ -19,3 +19,4 @@ name_key = "ITEM_EGG_ANKYLOSAURUS"
 weight = 5.0
 world_mesh = SubResource("Mesh")
 egg_species = &"ankylosaurus"
+max_stack = 1

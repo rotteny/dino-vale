@@ -18,3 +18,4 @@ equip_slot = 2
 damage_reduction = 0.06
 block_reduction = 0.0
 worn_tint = Color(0.74, 0.66, 0.42, 1)
+max_stack = 1

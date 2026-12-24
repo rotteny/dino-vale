@@ -1,10 +1,14 @@
 class_name Inventory
 extends Node
-## Itens que um jogador carrega, limitados pelo peso (atributo Carga).
+## Itens que um jogador carrega, limitados pelo peso (atributo Carga) e por `SLOTS` lugares, cada
+## um com uma pilha (ItemStacks, docs/specs/pilhas.md). O que está vestido ou na mão fica à parte
+## (`set_worn`): pesa, mas não ocupa lugar.
 ##
 ## Único lugar que guarda e altera os itens. A interface só escuta os sinais.
 ## No co-op, quem altera é quem hospeda; o dono do jogador recebe uma cópia.
 
+## Lugares fixos da mochila.
+const SLOTS: int = 30
 ## Teto de unidades de um item (a rede e o save nunca passam disso).
 const MAX_STORED: int = 100000
 ## De quanto em quanto tempo o dono recebe a integridade dos ovos carregados.
@@ -12,7 +16,7 @@ const EGG_REFRESH_SECONDS: float = 5.0
 
 ## Emitido quando qualquer quantidade muda.
 signal changed
-## Emitido quando um item não coube inteiro por causa do peso.
+## Emitido quando um item não coube inteiro (sem lugar, ou pelo peso se `allow_overweight` for falso).
 signal item_rejected(item: ItemData)
 ## Emitido quando perecíveis apodrecem aqui (host e dono): `item` é o que apodreceu e `amount` quantas.
 signal spoiled(item: ItemData, amount: int)
@@ -20,7 +24,7 @@ signal spoiled(item: ItemData, amount: int)
 signal restored
 ## No host: o dono pediu para largar unidades no chão (quantidade já conferida). Quem tira da
 ## mochila e põe no chão é o DeathManager, que cuida das sacolinhas.
-signal drop_requested(item: ItemData, amount: int)
+signal drop_requested(item: ItemData, amount: int, slot: int)
 
 ## Peso máximo, em quilos. Vai subir de nível com o atributo Carga.
 @export var max_weight: float = 30.0
@@ -37,31 +41,56 @@ var extra_weight: float = 0.0:
 		extra_weight = value
 		changed.emit()
 
-var _items: Dictionary[ItemData, int] = {}
-## Quantas unidades de cada perecível são "velhas" (subconjunto de `_items`; veja SpoilRules).
-var _old: Dictionary[ItemData, int] = {}
-## Estado de cada ovo fértil carregado (veja EggRules); um por unidade do item de ovo.
-var _eggs: Array[Dictionary] = []
+var _stacks := ItemStacks.new(SLOTS)
+## Vestidos e na mão: uma unidade cada, fora dos lugares ({"item", "amount": 1, "left": 0.0}).
+var _worn: Array[Dictionary] = []
+## Lugares dos ovos no save, esperando o estado deles (load_egg_save_data).
+var _egg_places: Array = []
 var _egg_refresh_left: float = EGG_REFRESH_SECONDS
 
 
 func _ready() -> void:
-	add_to_group(SpoilClock.GROUP)
-	set_physics_process(multiplayer.is_server())
+	set_physics_process(true)
 
 
 func _physics_process(delta: float) -> void:
-	tick_eggs(delta)
+	if multiplayer.is_server():
+		tick_eggs(delta)
+		tick_spoil(delta)
+		return
+	# No dono, o tempo só anda na tela; quem perde unidade é o host.
+	for index in _stacks.size():
+		var stack := _stacks.stack_at(index)
+		if not stack.is_empty() and float(stack["left"]) > 0.0:
+			stack["left"] = maxf(float(stack["left"]) - delta * SpoilRules.speed_mult, 0.0)
+
+
+## Só quem hospeda: o estrago anda, 1 unidade por vez em cada pilha. Público para os testes.
+func tick_spoil(delta: float) -> void:
+	if not multiplayer.is_server():
+		return
+	var rotted := _stacks.tick(delta)
+	if rotted.is_empty():
+		return
+	_announce_change()
+	for item: ItemData in rotted:
+		spoiled.emit(item, rotted[item])
+		if _has_remote_owner():
+			_receive_spoil.rpc_id(_get_owner_id(), item.id, rotted[item])
 
 
 ## Só quem hospeda: os ovos guardados envelhecem, sem chocar. Público para os testes.
 func tick_eggs(delta: float) -> void:
-	if _eggs.is_empty() or not multiplayer.is_server():
+	if not multiplayer.is_server():
 		return
-	var spoiled_species := EggRules.tick_carried(_eggs, delta)
+	var eggs := _stacks.get_eggs()
+	if eggs.is_empty():
+		return
+	var spoiled_species := EggRules.tick_carried(eggs, delta)
+	if not spoiled_species.is_empty():
+		_stacks.keep_eggs(eggs)
 	for species in spoiled_species:
 		var item := Catalog.find_egg_item(species)
-		_change_amount(item, -1)
 		spoiled.emit(item, 1)
 		if _has_remote_owner():
 			_receive_spoil.rpc_id(_get_owner_id(), item.id, 1)
@@ -71,7 +100,7 @@ func tick_eggs(delta: float) -> void:
 		_announce_change()
 
 
-## Só quem hospeda: guarda um ovo com todo o estado dele. Devolve falso se não coube.
+## Só quem hospeda: guarda um ovo com todo o estado dele (um lugar por ovo). Falso se não coube.
 func add_egg(state: Dictionary) -> bool:
 	var egg := EggRules.sanitize(state)
 	if egg.is_empty():
@@ -79,58 +108,138 @@ func add_egg(state: Dictionary) -> bool:
 	var item := Catalog.find_egg_item(StringName(egg["species"]))
 	if item == null:
 		return false
-	if _get_room_for(item) < 1:
-		_reject(item)
+	if _get_room_for(item) < 1 or not _stacks.add_egg(item, egg):
+		reject(item)
 		return false
-	_eggs.append(egg)
-	_change_amount(item, 1)
 	_announce_change()
 	return true
 
 
-## Só quem hospeda: tira o ovo mais antigo desta espécie e devolve o estado (vazio se não há).
-func take_egg(species: StringName) -> Dictionary:
-	for index in _eggs.size():
-		if StringName(_eggs[index]["species"]) == species:
-			var egg: Dictionary = _eggs.pop_at(index)
-			_change_amount(Catalog.find_egg_item(species), -1)
-			_announce_change()
-			return egg
-	return {}
+## Só quem hospeda: tira um ovo desta espécie (o do lugar `slot`, se for dela) e devolve o
+## estado (vazio se não há).
+func take_egg(species: StringName, slot: int = -1) -> Dictionary:
+	var egg := _stacks.take_egg(species, slot)
+	if not egg.is_empty():
+		_announce_change()
+	return egg
 
 
 ## Cópia dos ovos carregados (no dono, só o resumo).
 func get_eggs() -> Array[Dictionary]:
-	return _eggs.duplicate(true)
+	return _stacks.get_eggs().duplicate(true)
 
 
 ## Os ovos com o estado inteiro, para o save (só o host tem).
 func get_egg_save_data() -> Array:
-	return _eggs.duplicate(true)
+	return _stacks.get_eggs().duplicate(true)
 
 
-## Só quem hospeda: restaura os ovos, depois de load_save_data. Não é ganho: não passa pelo peso.
+## Só quem hospeda: restaura os ovos, depois de load_save_data. Não é ganho: não passa pelo peso
+## nem pelos lugares.
 func load_egg_save_data(data: Variant) -> void:
-	for egg in _eggs:
-		var old_item := Catalog.find_egg_item(StringName(egg["species"]))
-		_items.erase(old_item)
-	_eggs.clear()
+	for egg in _stacks.get_eggs():
+		_stacks.take_egg(StringName(egg["species"]))
+	var places := _egg_places.duplicate()
 	for egg in EggRules.sanitize_list(data):
 		var item := Catalog.find_egg_item(StringName(egg["species"]))
-		if item != null:
-			_eggs.append(egg)
-			_change_amount(item, 1)
+		if item == null:
+			continue
+		var index := -1
+		for i in places.size():
+			if places[i][1] == item:
+				index = places[i][0]
+				places.remove_at(i)
+				break
+		_stacks.restore_egg(item, egg, index)
 	_announce_change()
 
 
+## Só quem hospeda: o que está vestido ou na mão sai dos lugares; o que foi tirado volta (sem
+## lugar livre, vira excedente: nada se perde).
+func set_worn(items: Array[ItemData]) -> void:
+	if not multiplayer.is_server():
+		return
+	var wanted := items.duplicate()
+	var kept: Array[Dictionary] = []
+	var removed: Array[ItemData] = []
+	for stack in _worn:
+		var at := wanted.find(stack["item"])
+		if at >= 0:
+			wanted.remove_at(at)
+			kept.append(stack)
+		else:
+			removed.append(stack["item"])
+	var added := false
+	for item: ItemData in wanted:
+		if item != null and not _stacks.take(item, 1).is_empty():
+			kept.append({"item": item, "amount": 1, "left": 0.0})
+			added = true
+	if removed.is_empty() and not added:
+		return
+	_worn = kept
+	for item in removed:
+		_stacks.append(item, 1)
+	_announce_change()
+
+
+## Quantos lugares mostrar: os fixos, os excedentes e, depois deles, o que está vestido.
+func get_slot_count() -> int:
+	return maxi(_stacks.size(), SLOTS) + _worn.size()
+
+
+## Lugares ocupados (o vestido não conta).
+func get_used_slots() -> int:
+	return _stacks.used()
+
+
+## A pilha do lugar (mochila e, do fim em diante, o vestido), ou {}. Só leitura.
+func get_slot_stack(index: int) -> Dictionary:
+	var base := maxi(_stacks.size(), SLOTS)
+	if index >= base:
+		return _worn[index - base] if index - base < _worn.size() else {}
+	return _stacks.stack_at(index)
+
+
+## O lugar é de uma peça vestida ou na mão?
+func is_worn_slot(index: int) -> bool:
+	return index >= maxi(_stacks.size(), SLOTS) and not get_slot_stack(index).is_empty()
+
+
+## As pilhas como se mostram na grade: por lugar, [item, quantidade, lugar, vestido] ou null. O
+## vestido aparece nas casas vazias do fim (ou em casas a mais), sem ocupar lugar. `accepts`
+## filtra.
+func get_grid_stacks(accepts: Callable = Callable()) -> Array:
+	var shown: Array = []
+	shown.resize(maxi(_stacks.size(), SLOTS))
+	for index in _stacks.size():
+		var stack := _stacks.stack_at(index)
+		if not stack.is_empty() and (not accepts.is_valid() or accepts.call(stack["item"])):
+			shown[index] = [stack["item"], int(stack["amount"]), index, false]
+	var base := shown.size()
+	var spot := base - 1
+	for i in _worn.size():
+		var item: ItemData = _worn[i]["item"]
+		if accepts.is_valid() and not accepts.call(item):
+			continue
+		while spot >= 0 and (shown[spot] != null or not _stacks.stack_at(spot).is_empty()):
+			spot -= 1
+		var entry := [item, 1, base + i, true]
+		if spot >= 0:
+			shown[spot] = entry
+			spot -= 1
+		else:
+			shown.append(entry)
+	return shown
+
+
 ## No dono: pede ao host para largar unidades no chão. Só intenção.
-func request_drop(item: ItemData, amount: int) -> void:
+func request_drop(item: ItemData, amount: int, slot: int = -1) -> void:
 	if item != null:
-		_request_drop.rpc_id(1, String(item.id), amount)
+		_request_drop.rpc_id(1, String(item.id), amount, slot)
 
 
 @rpc("any_peer", "call_local", "reliable")
-func _request_drop(item_id: String, amount: int) -> void:
+func _request_drop(item_id: String, amount: int, slot: int) -> void:
 	if not multiplayer.is_server() or item_id.length() > PlayerNeeds.MAX_ID_LENGTH:
 		return
 	var sender := multiplayer.get_remote_sender_id()
@@ -140,20 +249,44 @@ func _request_drop(item_id: String, amount: int) -> void:
 	var item := Catalog.find_item(StringName(item_id))
 	if item == null or amount < 1 or amount > get_amount(item):
 		return
-	drop_requested.emit(item, amount)
+	drop_requested.emit(item, amount, slot)
 
 
-## Guarda o que couber e devolve quantas unidades entraram.
-func add_item(item: ItemData, amount: int) -> int:
+## No dono: arrastar uma pilha para outro lugar da mochila (mover, juntar, trocar, dividir).
+func request_arrange(from: int, to: int, amount: int) -> void:
+	_request_arrange.rpc_id(1, from, to, amount)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _request_arrange(from: int, to: int, amount: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != _get_owner_id():
+		push_warning("Arrumar mochila: pedido de quem não é o dono descartado")
+		return
+	arrange(from, to, amount)
+
+
+## Só quem hospeda. Falso se não pode (lugar de fora da mochila, sem espaço).
+func arrange(from: int, to: int, amount: int) -> bool:
+	if to >= SLOTS or from >= maxi(_stacks.size(), SLOTS) or not _stacks.arrange(from, to, amount):
+		return false
+	_announce_change()
+	return true
+
+
+## Guarda o que couber e devolve quantas unidades entraram. `left` é o tempo que o perecível
+## traz (< 0: cheio).
+func add_item(item: ItemData, amount: int, left: float = -1.0) -> int:
 	# Ovo só entra com o estado dele (add_egg).
 	if item.is_egg():
 		return 0
-	var accepted := mini(amount, _get_room_for(item))
+	var accepted := _stacks.add(item, mini(amount, _get_room_for(item)), left)
 	if accepted > 0:
-		_items[item] = get_amount(item) + accepted
 		_announce_change()
 	if accepted < amount:
-		_reject(item)
+		reject(item)
 	return accepted
 
 
@@ -163,53 +296,33 @@ func spend(cost: Dictionary[ItemData, int]) -> bool:
 		return false
 	for item in cost:
 		if item.is_egg():
-			_drop_eggs(item.egg_species, cost[item])
-		SpoilRules.take(_items, _old, item, cost[item])
+			for i in cost[item]:
+				_stacks.take_egg(item.egg_species)
+		else:
+			_take(item, cost[item], -1)
 	_announce_change()
 	return true
 
 
-## Guarda o que couber de um item que já tem `age_seconds` de idade (chão, carcaça). Perecível:
-## abaixo de 1 época entra fresco, de 1 a 2 entra velho e acima de 2 entra podre.
+## Só quem hospeda: tira até `amount` unidades (do lugar `slot`, se for do item) e devolve as
+## porções [quantidade, tempo que levam].
+func take_portions(item: ItemData, amount: int, slot: int = -1) -> Array:
+	if item == null or item.is_egg() or amount <= 0:
+		return []
+	var portions := _take(item, amount, slot)
+	if not portions.is_empty():
+		_announce_change()
+	return portions
+
+
+## Guarda o que couber de um item que já tem `age_seconds` de idade (chão, carcaça): o tempo
+## que resta encurta e, velho demais, entra podre.
 func add_item_aged(item: ItemData, amount: int, age_seconds: float) -> int:
 	if not item.is_perishable() or age_seconds <= 0.0:
 		return add_item(item, amount)
-	var accepted := mini(amount, _get_room_for(item))
-	if accepted > 0:
-		SpoilRules.add_aged(_items, _old, item, item.spoils_into, accepted, age_seconds / item.spoil_epoch_seconds)
-		_announce_change()
-	if accepted < amount:
-		_reject(item)
-	return accepted
-
-
-## Como add_item, mas `old_amount` das unidades já chegam velhas (saindo de uma fogueira ou
-## do comedouro, onde já tinham idade). Devolve quantas entraram.
-func add_item_split(item: ItemData, amount: int, old_amount: int) -> int:
-	var accepted := add_item(item, amount)
-	var marked := mini(old_amount, accepted)
-	if marked > 0 and item.is_perishable():
-		_old[item] = SpoilRules.old_of(_items, _old, item) + marked
-		_announce_change()
-	return accepted
-
-
-## Quantas unidades do item são velhas (apodrecem na próxima virada de época).
-func get_old_amount(item: ItemData) -> int:
-	return SpoilRules.old_of(_items, _old, item)
-
-
-## Chamado pelo SpoilClock (grupo `spoilers`) na virada de época do item. Só o host converte;
-## o dono recebe o dicionário novo e o aviso pela rede.
-func on_epoch_turned(item: ItemData) -> void:
-	if not multiplayer.is_server() or not item.is_perishable() or get_amount(item) <= 0:
-		return
-	var rotted := SpoilRules.turn(_items, _old, item, item.spoils_into)
-	_announce_change()
-	if rotted > 0:
-		spoiled.emit(item, rotted)
-		if _has_remote_owner():
-			_receive_spoil.rpc_id(_get_owner_id(), item.id, rotted)
+	if SpoilRules.is_rotten_by_age(item, age_seconds):
+		return add_item(item.spoils_into, amount)
+	return add_item(item, amount, SpoilRules.left_for_age(item, age_seconds))
 
 
 func has_items(cost: Dictionary[ItemData, int]) -> bool:
@@ -220,81 +333,104 @@ func has_items(cost: Dictionary[ItemData, int]) -> bool:
 
 
 func get_amount(item: ItemData) -> int:
-	return _items.get(item, 0)
+	var total := _stacks.get_amount(item)
+	for stack in _worn:
+		if stack["item"] == item:
+			total += 1
+	return total
 
 
 ## Cópia dos itens, para ninguém alterar o inventário por fora.
 func get_items() -> Dictionary[ItemData, int]:
-	return _items.duplicate()
+	var totals := _stacks.get_totals()
+	for stack in _worn:
+		var item: ItemData = stack["item"]
+		totals[item] = totals.get(item, 0) + 1
+	return totals
+
+
+## Menor tempo (ritmo 1x) até uma pilha deste item perder 1 unidade; INF se não há.
+func get_spoil_left(item: ItemData) -> float:
+	return _stacks.min_left(item)
 
 
 func get_weight() -> float:
 	var total := extra_weight
-	for item in _items:
-		total += item.weight * _items[item]
+	var items := get_items()
+	for item in items:
+		total += item.weight * items[item]
 	return total
 
 
-## Cabem estas unidades depois de gastar o custo? Serve para não gastar os
-## ingredientes de uma receita cujo resultado não caberia na carga.
+## Cabem estas unidades depois de gastar o custo? Serve para não gastar os ingredientes de uma
+## receita cujo resultado não caberia (peso ou lugares, contando os que o custo libera).
 func has_room_after_spending(cost: Dictionary[ItemData, int], item: ItemData, amount: int) -> bool:
-	var weight_after := get_weight()
-	for ingredient in cost:
-		weight_after -= ingredient.weight * cost[ingredient]
-	weight_after += item.weight * amount
-	return allow_overweight or weight_after <= max_weight + 0.001
+	var gains: Dictionary[ItemData, int] = {item: amount}
+	return has_room_after_exchange(cost, gains)
 
 
 ## Cabem os ganhos depois de gastar o custo? É a conta da troca (melhorar uma peça no
 ## lugar): paga o kit novo e recebe o que a peça velha devolve, num passo só. Se não
 ## coubesse, o material da peça velha sumiria.
 func has_room_after_exchange(cost: Dictionary[ItemData, int], gains: Dictionary[ItemData, int]) -> bool:
+	var after := _stacks.clone()
 	var weight_after := get_weight()
 	for ingredient in cost:
+		after.take(ingredient, cost[ingredient])
 		weight_after -= ingredient.weight * cost[ingredient]
 	for gain in gains:
+		if after.add(gain, gains[gain]) < gains[gain]:
+			return false
 		weight_after += gain.weight * gains[gain]
 	return allow_overweight or weight_after <= max_weight + 0.001
 
 
-## Cabem estas unidades na carga agora?
+## Cabem estas unidades agora?
 func has_room_for(item: ItemData, amount: int) -> bool:
 	return _get_room_for(item) >= amount
 
 
-## Quantas unidades deste item ainda cabem na carga.
+## Quantas unidades deste item ainda cabem (lugares e, se for o caso, peso).
 func get_room_for(item: ItemData) -> int:
 	return _get_room_for(item)
 
 
-func _get_room_for(item: ItemData) -> int:
-	if allow_overweight:
-		return maxi(0, MAX_STORED - get_amount(item))
-	if item.weight <= 0.0:
-		return 9999
-	# A folga mínima evita perder uma unidade por arredondamento de decimais.
-	return maxi(0, floori((max_weight - get_weight()) / item.weight + 0.001))
-
-
-func _change_amount(item: ItemData, delta: int) -> void:
-	var amount := get_amount(item) + delta
-	if amount > 0:
-		_items[item] = amount
-	else:
-		_items.erase(item)
-
-
-func _drop_eggs(species: StringName, amount: int) -> void:
-	for index in range(_eggs.size() - 1, -1, -1):
-		if amount > 0 and StringName(_eggs[index]["species"]) == species:
-			_eggs.remove_at(index)
-			amount -= 1
-
-
-func _reject(item: ItemData) -> void:
+## Avisa o dono de que algo não coube (o item fica na origem).
+func reject(item: ItemData) -> void:
 	item_rejected.emit(item)
 	if _has_remote_owner():
 		_receive_rejection.rpc_id(_get_owner_id(), item.id)
+
+
+func _get_room_for(item: ItemData) -> int:
+	var room := _stacks.room_for(item)
+	if allow_overweight or item.weight <= 0.0:
+		return room
+	# A folga mínima evita perder uma unidade por arredondamento de decimais.
+	return mini(room, maxi(0, floori((max_weight - get_weight()) / item.weight + 0.001)))
+
+
+## Tira do lugar pedido (se for do item), depois das outras pilhas e por fim do vestido.
+func _take(item: ItemData, amount: int, slot: int) -> Array:
+	var portions: Array = []
+	var missing := amount
+	if slot >= 0 and get_slot_stack(slot).get("item") == item:
+		if is_worn_slot(slot):
+			_worn.remove_at(slot - maxi(_stacks.size(), SLOTS))
+			portions.append([1, 0.0])
+		else:
+			portions = _stacks.take_at(slot, missing)
+		for portion: Array in portions:
+			missing -= portion[0]
+	for portion: Array in _stacks.take(item, missing):
+		portions.append(portion)
+		missing -= portion[0]
+	for index in range(_worn.size() - 1, -1, -1):
+		if missing > 0 and _worn[index]["item"] == item:
+			_worn.remove_at(index)
+			portions.append([1, 0.0])
+			missing -= 1
+	return portions
 
 
 func _get_owner_id() -> int:
@@ -309,33 +445,26 @@ func _announce_change() -> void:
 	changed.emit()
 	if not _has_remote_owner():
 		return
-	var amounts: Dictionary[StringName, int] = {}
-	for item in _items:
-		amounts[item.id] = _items[item]
-	var aging: Dictionary[StringName, int] = {}
-	for item in _old:
-		aging[item.id] = _old[item]
+	var worn: Array = []
+	for stack in _worn:
+		worn.append(String((stack["item"] as ItemData).id))
 	var eggs: Array = []
-	for egg in _eggs:
+	for egg in _stacks.get_eggs():
 		eggs.append({
 			"species": egg["species"], "age": egg["age"],
 			"incubation": egg["incubation"], "integrity": egg["integrity"],
 		})
-	_receive_items.rpc_id(_get_owner_id(), amounts, aging, eggs)
+	_receive_items.rpc_id(_get_owner_id(), _stacks.get_layout(), worn, eggs)
 
 
 @rpc("authority", "reliable")
-func _receive_items(amounts: Dictionary, aging: Dictionary, eggs: Array) -> void:
-	_items.clear()
-	_old.clear()
-	_eggs.assign(eggs)
-	for id: StringName in amounts:
-		var item := Catalog.find_item(id)
+func _receive_items(layout: Array, worn: Array, eggs: Array) -> void:
+	_stacks.set_layout(layout, eggs)
+	_worn.clear()
+	for id: Variant in worn:
+		var item := Catalog.find_item(StringName(str(id)))
 		if item != null:
-			_items[item] = amounts[id]
-			var old_amount := int(aging.get(id, 0))
-			if old_amount > 0:
-				_old[item] = old_amount
+			_worn.append({"item": item, "amount": 1, "left": 0.0})
 	changed.emit()
 
 
@@ -354,49 +483,42 @@ func _receive_rejection(item_id: StringName) -> void:
 ## Os itens como {id: quantidade}, para o save.
 func get_save_data() -> Dictionary:
 	var data := {}
-	for item: ItemData in _items:
-		data[String(item.id)] = _items[item]
+	var items := get_items()
+	for item: ItemData in items:
+		data[String(item.id)] = items[item]
 	return data
 
 
-## Troca os itens pelos do save. Roda em todos os computadores, com os mesmos
-## dados, então não precisa avisar ninguém pela rede.
-func load_save_data(data: Dictionary) -> void:
+## As pilhas por lugar, para o save (campo aditivo). O vestido vai no fim, marcado.
+func get_slot_save_data() -> Array:
+	var data := _stacks.to_data()
+	for stack in _worn:
+		data.append({"id": String((stack["item"] as ItemData).id), "n": 1, "worn": true})
+	return data
+
+
+## Troca os itens pelos do save. Roda em todos os computadores, com os mesmos dados, então não
+## precisa avisar ninguém pela rede. Com `slots`, cada pilha volta ao seu lugar; save antigo tem
+## só `data` ({id: quantidade}) e `aging` (as "velhas"). Nada se perde: o que passar dos lugares
+## vira excedente.
+func load_save_data(data: Dictionary, slots: Variant = null, aging: Variant = null) -> void:
 	restored.emit()
-	_items.clear()
-	_old.clear()
-	_eggs.clear()
-	for id: String in data:
-		var item := Catalog.get_item(StringName(id))
+	_stacks.clear()
+	_worn.clear()
+	_egg_places.clear()
+	if slots is Array and not (slots as Array).is_empty():
+		var main: Array = []
+		for entry: Variant in slots:
+			if entry is Dictionary and (entry as Dictionary).get("worn", false) == true:
+				var item := Catalog.find_item(StringName(str((entry as Dictionary).get("id", ""))))
+				if item != null and not item.is_egg() and _worn.size() < EquipmentRules.SLOT_KEYS.size():
+					_worn.append({"item": item, "amount": 1, "left": 0.0})
+			else:
+				main.append(entry)
+		_egg_places = _stacks.load_data(main)
+	else:
 		# Ovos voltam por load_egg_save_data, só no host.
-		if item and not item.is_egg() and int(data[id]) > 0:
-			# Soma: um item antigo (dardo) pode virar um que o save já tem.
-			_items[item] = _items.get(item, 0) + int(data[id])
-	changed.emit()
-
-
-## As unidades velhas como {id: quantidade}, para o save (campo aditivo: save antigo não tem e
-## tudo carrega fresco).
-func get_aging_save_data() -> Dictionary:
-	var data := {}
-	for item in _old:
-		var amount := SpoilRules.old_of(_items, _old, item)
-		if amount > 0:
-			data[String(item.id)] = amount
-	return data
-
-
-## Restaura as velhas depois de `load_save_data`. Dado de fora: o que não bate com os itens é cortado.
-func load_aging_save_data(data: Variant) -> void:
-	_old.clear()
-	if data is Dictionary:
-		for id: Variant in data:
-			var item := Catalog.find_item(StringName(str(id)))
-			var value: Variant = (data as Dictionary)[id]
-			if item != null and item.is_perishable() and (value is int or value is float):
-				var amount := clampi(int(value), 0, get_amount(item))
-				if amount > 0:
-					_old[item] = amount
+		_stacks.load_totals(data, aging, SpoilRules.legacy_left)
 	changed.emit()
 
 

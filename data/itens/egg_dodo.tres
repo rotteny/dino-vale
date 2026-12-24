@@ -18,3 +18,4 @@ id = &"egg_dodo"
 name_key = "ITEM_EGG_DODO"
 weight = 0.3
 world_mesh = SubResource("Mesh")
+max_stack = 20

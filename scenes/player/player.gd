@@ -731,7 +731,7 @@ func get_save_data() -> Dictionary:
 		"position": SaveGame.from_vector(global_position),
 		"health": health.get_health(),
 		"inventory": inventory.get_save_data(),
-		"inventory_aging": inventory.get_aging_save_data(),
+		"inventory_slots": inventory.get_slot_save_data(),
 		"eggs": inventory.get_egg_save_data(),
 		"hotbar": hotbar.get_save_data(),
 		"equipment": equipment.get_save_data(),

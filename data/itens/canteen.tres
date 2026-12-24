@@ -20,3 +20,4 @@ name_key = "ITEM_CANTEEN"
 weight = 0.3
 world_mesh = SubResource("Mesh_canteen")
 canteen_sips = 4
+max_stack = 1

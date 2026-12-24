@@ -10,8 +10,11 @@ extends VBoxContainer
 ## botão direito abre a escolha da quantidade. Duplo clique ou Y do controle movem a pilha; X do
 ## controle move 1; os botões do detalhe fazem tudo isso com foco, para o teclado e o controle.
 
-## Pedido de mover: `from_other` verdadeiro leva do alvo para o jogador.
-signal move_requested(item: ItemData, amount: int, from_other: bool)
+## Pedido de mover: `from_other` verdadeiro leva do alvo para o jogador; `slot` é o lugar de onde
+## sai, no dono daquele lado.
+signal move_requested(item: ItemData, amount: int, from_other: bool, slot: int)
+## Pedido de arrastar uma pilha para outro lugar da mesma grade do alvo.
+signal arrange_requested(from: int, to: int, amount: int)
 ## Pedido de tirar da grade de saída para o jogador.
 signal output_move_requested(item: ItemData, amount: int)
 
@@ -38,6 +41,8 @@ var _output_grid: ItemGrid
 var _extra: VBoxContainer
 ## Os itens se movem? (A bancada só mostra a mochila.)
 var _is_movable: bool = true
+## O alvo deixa arrumar as pilhas entre os lugares dele (as caixas de guardar).
+var arrangeable: bool = false
 ## O alvo aceita uma unidade só (a semente do canteiro).
 var _is_single_unit: bool = false
 ## O item escolhido, de que lado e em que slot (o baú repete o item em várias pilhas).
@@ -263,7 +268,7 @@ func handle_input(event: InputEvent) -> bool:
 	for side: Column in [Column.YOU, Column.OTHER, Column.OUTPUT]:
 		if _grid_of(side).get_slots().has(slot):
 			if slot.item != null:
-				_request(slot.item, 1, side)
+				_request(slot.item, 1, side, slot.stack_index)
 			return true
 	return false
 
@@ -283,14 +288,14 @@ func _side_of(slot: InventorySlot) -> Column:
 	return Column.OTHER if _other_grid.get_slots().has(slot) else Column.OUTPUT
 
 
-func _request(item: ItemData, amount: int, side: Column) -> void:
+func _request(item: ItemData, amount: int, side: Column, slot: int = -1) -> void:
 	if item == null or amount <= 0 or not _is_movable:
 		return
 	var count := mini(amount, StorageBox.MAX_REQUEST_AMOUNT)
 	if side == Column.OUTPUT:
 		output_move_requested.emit(item, count)
 	else:
-		move_requested.emit(item, 1 if _is_single_unit else count, side == Column.OTHER)
+		move_requested.emit(item, 1 if _is_single_unit else count, side == Column.OTHER, slot)
 
 
 func _selected_amount() -> int:
@@ -322,7 +327,7 @@ func _on_slot_pressed(slot: InventorySlot, side: Column) -> void:
 
 
 func _on_slot_activated(slot: InventorySlot, side: Column) -> void:
-	_request(slot.item, slot.amount, side)
+	_request(slot.item, slot.amount, side, slot.stack_index)
 
 
 func _on_slot_context(slot: InventorySlot, side: Column) -> void:
@@ -366,12 +371,10 @@ func _update_detail() -> void:
 	_detail_weight.text = ItemText.weight_line(_selected, amount)
 	_detail_effect.text = ItemText.describe(_selected, _inventory, null)
 	# A idade só é conhecida do lado do jogador (o host não manda a do alvo).
-	if not from_target and _selected.is_perishable() and _inventory != null:
-		var old_amount := _inventory.get_old_amount(_selected)
-		_detail_effect.text += "\n" + tr("INV_AGING").format({
-			"fresh": amount - old_amount, "old": old_amount,
-			"min": ceili(_selected.spoil_epoch_seconds / 60.0),
-		})
+	var slot := _find_selected_slot()
+	if not from_target and _selected.is_perishable() and _inventory != null and slot != null:
+		var left := float(_inventory.get_slot_stack(slot.stack_index).get("left", _selected.spoil_epoch_seconds))
+		_detail_effect.text += "\n" + ItemText.spoil_line(_selected, left)
 	_one_button.text = tr("BAG_TAKE_ONE" if from_target else "BAG_PUT_ONE")
 	_half_button.text = tr("BAG_TAKE_HALF" if from_target else "BAG_PUT_HALF")
 	_all_button.text = tr("BAG_TAKE_ALL" if from_target else "BAG_PUT_ALL")
@@ -424,45 +427,60 @@ func _update_chosen() -> void:
 func _confirm_choice() -> void:
 	var amount := int(_slider.value)
 	var item := _selected
+	var slot := _find_selected_slot()
+	var index := slot.stack_index if slot != null else -1
 	_close_chooser()
-	_request(item, amount, _selected_side)
+	_request(item, amount, _selected_side, index)
 
 
 func _move_selected(portion: StringName) -> void:
 	var amount := _selected_amount()
+	var slot := _find_selected_slot()
+	var index := slot.stack_index if slot != null else -1
 	match portion:
 		&"one":
-			_request(_selected, mini(1, amount), _selected_side)
+			_request(_selected, mini(1, amount), _selected_side, index)
 		&"half":
-			_request(_selected, half_of(amount), _selected_side)
+			_request(_selected, half_of(amount), _selected_side, index)
 		&"all":
-			_request(_selected, amount, _selected_side)
+			_request(_selected, amount, _selected_side, index)
 
 
-## Arrasto aceito só de um slot do outro lado: da mochila para a entrada, da entrada ou da saída
-## para a mochila. A saída não recebe.
+## Arrasto aceito de um slot do outro lado (da mochila para a entrada, da entrada ou da saída
+## para a mochila; a saída não recebe) e, nas caixas, de um lugar para outro delas.
 func _can_drop(data: Variant, grid: ItemGrid) -> bool:
 	if not _is_movable or not data is Dictionary or not (data as Dictionary).get("source") is InventorySlot:
 		return false
 	var source: InventorySlot = (data as Dictionary)["source"]
 	if grid == _you_grid:
 		return _other_grid.get_slots().has(source) or _output_grid.get_slots().has(source)
+	if grid == _other_grid and arrangeable and _other_grid.get_slots().has(source):
+		return true
 	return grid == _other_grid and _you_grid.get_slots().has(source)
 
 
-## O modificador vale na hora de soltar.
-func _on_drop(data: Variant) -> void:
+## O modificador vale na hora de soltar. Dentro da caixa, Shift leva a metade e Ctrl 1 unidade.
+func _on_drop(data: Variant, target: InventorySlot) -> void:
 	var source: InventorySlot = (data as Dictionary)["source"]
 	if source.item == null:
 		return
 	var side := _side_of(source)
+	if side == Column.OTHER and _other_grid.get_slots().has(target):
+		if target != source:
+			var count := source.amount
+			if Input.is_key_pressed(KEY_CTRL):
+				count = 1
+			elif Input.is_key_pressed(KEY_SHIFT):
+				count = half_of(source.amount)
+			arrange_requested.emit(source.stack_index, target.stack_index, count)
+		return
 	if Input.is_key_pressed(KEY_CTRL) and source.amount > 1 and not _is_single_unit:
 		_select(source, side)
 		_open_chooser()
 	elif Input.is_key_pressed(KEY_SHIFT):
-		_request(source.item, half_of(source.amount), side)
+		_request(source.item, half_of(source.amount), side, source.stack_index)
 	else:
-		_request(source.item, source.amount, side)
+		_request(source.item, source.amount, side, source.stack_index)
 
 
 ## Detalhe do item (embaixo das grades).

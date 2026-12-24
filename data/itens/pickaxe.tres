@@ -34,3 +34,4 @@ tool_damage = 12
 tool_cooldown = 0.7
 tool_stamina = 8.0
 tool_yields = Array[ExtResource("4_yield")]([SubResource("Yield_rocks"), SubResource("Yield_veins")])
+max_stack = 1

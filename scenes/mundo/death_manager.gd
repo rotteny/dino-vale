@@ -69,7 +69,7 @@ func drop_bag(owner_name: String, at: Vector3, pack: Dictionary, item_id: String
 
 ## Só no host: tira da mochila e põe no chão, à frente do jogador. As velhas saem primeiro e
 ## continuam velhas; ovo leva o estado junto. Devolve a sacolinha, ou null se nada saiu.
-func drop_item(player: Player, item: ItemData, amount: int) -> LootBag:
+func drop_item(player: Player, item: ItemData, amount: int, slot: int = -1) -> LootBag:
 	if not multiplayer.is_server() or player.is_dead() or item == null:
 		return null
 	var inventory := player.inventory
@@ -85,20 +85,17 @@ func drop_item(player: Player, item: ItemData, amount: int) -> LootBag:
 	if item.is_egg():
 		var eggs: Array = pack["eggs"]
 		for i in amount:
-			var egg := inventory.take_egg(item.egg_species)
+			var egg := inventory.take_egg(item.egg_species, slot)
 			if egg.is_empty():
 				break
 			eggs.append(egg)
 			items[id] = int(items.get(id, 0)) + 1
 	else:
-		var old_taken := mini(inventory.get_old_amount(item), amount)
-		var cost: Dictionary[ItemData, int] = {item: amount}
-		if not inventory.spend(cost):
+		var portions := inventory.take_portions(item, amount, slot)
+		if portions.is_empty():
 			return null
-		items[id] = int(items.get(id, 0)) + amount
-		if old_taken > 0:
-			var old: Dictionary = pack["old"]
-			old[id] = int(old.get(id, 0)) + old_taken
+		for portion: Array in portions:
+			LootRules.add_stack(pack, item, portion[0], portion[1])
 	if merged != null:
 		merged.set_pack(pack)
 		return merged
@@ -193,9 +190,9 @@ func _create_bag(data: Dictionary) -> Node:
 	return bag
 
 
-func _on_drop_requested(item: ItemData, amount: int, player: Player) -> void:
+func _on_drop_requested(item: ItemData, amount: int, slot: int, player: Player) -> void:
 	if is_instance_valid(player) and not player.is_queued_for_deletion():
-		drop_item(player, item, amount)
+		drop_item(player, item, amount, slot)
 
 
 func _find_drop_near(owner_name: String, item_id: StringName, spot: Vector3, amount: int) -> LootBag:

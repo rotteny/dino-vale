@@ -48,7 +48,6 @@ var nests: NestManager
 ## Morte, sacolinha de pertences e renascimento (só quem hospeda decide).
 var _deaths: DeathManager
 ## Relógio global de estrago (carne apodrece). Só anda no host.
-var _spoil_clock: SpoilClock
 ## Só no host: potencial e treino que não podem ir pela rede (ver HostSecrets).
 var _secrets := HostSecrets.new()
 var _autosave_left: float = AUTOSAVE_SECONDS
@@ -88,9 +87,8 @@ func _enter_tree() -> void:
 	_deaths.hunter_clearance = respawn_hunter_clearance
 	_deaths.safe_spot_for = func(player: Player) -> Vector3: return _get_spawn_position(player.get_index())
 	add_child(_deaths)
-	_spoil_clock = SpoilClock.new()
-	_spoil_clock.name = "SpoilClock"
-	add_child(_spoil_clock)
+	# Relógio de estrago de um save anterior às pilhas (vazio em mundo novo).
+	SpoilRules.set_legacy_clock(null)
 	_garden = GardenManager.new()
 	_garden.name = "GardenManager"
 	add_child(_garden)
@@ -493,8 +491,8 @@ func _drop_debris(structure: Node3D) -> void:
 		return
 	var pack := LootRules.empty_pack()
 	pack["items"] = structure.get_drop_contents()
-	if structure.has_method("get_drop_old"):
-		pack["old"] = structure.get_drop_old()
+	if structure.has_method("get_drop_stacks"):
+		pack["stacks"] = structure.get_drop_stacks()
 	_deaths.drop_bag("", structure.global_position + Vector3.UP * 0.1, LootRules.sanitize(pack), &"", kit.id)
 
 
@@ -919,12 +917,12 @@ func save_world() -> void:
 		"herd_targets": population.herd_targets,
 		"nests": nests.get_save_data(),
 		"nest_cooldowns": nests.book.get_save_data(),
-		"spoil": _spoil_clock.get_save_data(),
 	})
 
 
 ## Recria o mundo salvo no lugar dos dinos e itens postos no editor.
 func _load_world(saved: Dictionary) -> void:
+	SpoilRules.set_legacy_clock(saved.get("spoil"))
 	_lift_saved_positions(saved)
 	_player_saves = saved["players"]
 	for data: Dictionary in saved["dinos"]:
@@ -989,7 +987,6 @@ func _load_world(saved: Dictionary) -> void:
 	_load_respawns(saved.get("respawns"))
 	population.load_herd_targets(saved.get("herd_targets"))
 	nests.load_save_data(saved.get("nests"), saved.get("nest_cooldowns"), $Dinos)
-	_spoil_clock.load_save_data(saved.get("spoil"))
 	for bush_name: String in saved["bushes"]:
 		var bush := $Bushes.get_node_or_null(bush_name) as Bush
 		if bush == null:
@@ -1122,9 +1119,8 @@ func _spawn_new_species(known: Variant) -> void:
 func _restore_player(player: Player, saved: Dictionary) -> void:
 	# Progressão antes de tudo: o máximo de vida e a carga dependem dos pontos, e a vida salva vem depois.
 	player.progress.load_save_data(saved.get("progress"))
-	player.inventory.load_save_data(saved["inventory"])
-	# Unidades velhas (estrago). Save antigo não tem: tudo carrega fresco.
-	player.inventory.load_aging_save_data(saved.get("inventory_aging"))
+	# As pilhas por lugar; save antigo só tem os totais e as "velhas".
+	player.inventory.load_save_data(saved["inventory"], saved.get("inventory_slots"), saved.get("inventory_aging"))
 	# Saves antigos não têm barra rápida: ela começa vazia. Vem depois do inventário,
 	# porque a ferramenta equipada só vale se o item ainda estiver nele.
 	var hotbar_data: Variant = saved.get("hotbar", {})
