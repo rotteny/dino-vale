@@ -1,0 +1,86 @@
+[gd_resource type="Resource" script_class="FirstStepsConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/first_steps_config.gd" id="config"]
+[ext_resource type="Script" path="res://scripts/first_step.gd" id="step"]
+[ext_resource type="Script" path="res://scripts/recipe_data.gd" id="recipe"]
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="item"]
+[ext_resource type="Resource" path="res://data/itens/red_berry.tres" id="red_berry"]
+[ext_resource type="Resource" path="res://data/receitas/pickaxe.tres" id="pickaxe"]
+[ext_resource type="Resource" path="res://data/receitas/thatch_floor.tres" id="thatch_floor"]
+[ext_resource type="Resource" path="res://data/receitas/rustic_workbench.tres" id="rustic_workbench"]
+[ext_resource type="Resource" path="res://data/receitas/axe.tres" id="axe"]
+[ext_resource type="Resource" path="res://data/receitas/sleeping_bag.tres" id="sleeping_bag"]
+[ext_resource type="Resource" path="res://data/receitas/bow.tres" id="bow"]
+[ext_resource type="Resource" path="res://data/receitas/pestle.tres" id="pestle"]
+[ext_resource type="Resource" path="res://data/receitas/mistura/narcotic.tres" id="narcotic"]
+[ext_resource type="Resource" path="res://data/receitas/arrow_sleep.tres" id="arrow_sleep"]
+
+[sub_resource type="Resource" id="pickaxe"]
+script = ExtResource("step")
+id = &"pickaxe"
+text_key = "STEP_PICKAXE"
+crafts = Array[StringName]([&"pickaxe", &"pickaxe_hardened", &"pickaxe_iron"])
+chain = Array[ExtResource("recipe")]([ExtResource("pickaxe")])
+
+[sub_resource type="Resource" id="floor"]
+script = ExtResource("step")
+id = &"floor"
+text_key = "STEP_FLOOR"
+builds = Array[String](["thatch_floor", "wood_floor", "stone_floor"])
+chain = Array[ExtResource("recipe")]([ExtResource("thatch_floor")])
+
+[sub_resource type="Resource" id="workbench"]
+script = ExtResource("step")
+id = &"workbench"
+text_key = "STEP_WORKBENCH"
+builds = Array[String](["rustic_workbench"])
+chain = Array[ExtResource("recipe")]([ExtResource("rustic_workbench")])
+
+[sub_resource type="Resource" id="axe"]
+script = ExtResource("step")
+id = &"axe"
+text_key = "STEP_AXE"
+crafts = Array[StringName]([&"axe", &"axe_hardened", &"axe_iron"])
+chain = Array[ExtResource("recipe")]([ExtResource("axe")])
+
+[sub_resource type="Resource" id="bed"]
+script = ExtResource("step")
+id = &"bed"
+text_key = "STEP_BED"
+builds = Array[String](["sleeping_bag", "wood_bed"])
+chain = Array[ExtResource("recipe")]([ExtResource("sleeping_bag")])
+
+[sub_resource type="Resource" id="tame_dodo"]
+script = ExtResource("step")
+id = &"tame_dodo"
+text_key = "STEP_TAME_DODO"
+tame = 1
+items = Dictionary[ExtResource("item"), int]({
+ExtResource("red_berry"): 3
+})
+
+[sub_resource type="Resource" id="sleep_arrow"]
+script = ExtResource("step")
+id = &"sleep_arrow"
+text_key = "STEP_SLEEP_ARROW"
+crafts = Array[StringName]([&"arrow_sleep"])
+chain = Array[ExtResource("recipe")]([ExtResource("bow"), ExtResource("pestle"), ExtResource("narcotic"), ExtResource("arrow_sleep")])
+
+[sub_resource type="Resource" id="tame_mount"]
+script = ExtResource("step")
+id = &"tame_mount"
+text_key = "STEP_TAME_MOUNT"
+tame = 2
+
+[sub_resource type="Resource" id="ride"]
+script = ExtResource("step")
+id = &"ride"
+text_key = "STEP_RIDE"
+mount = true
+
+[resource]
+script = ExtResource("config")
+steps = Array[ExtResource("step")]([SubResource("pickaxe"), SubResource("floor"), SubResource("workbench"), SubResource("axe"), SubResource("bed"), SubResource("tame_dodo"), SubResource("sleep_arrow"), SubResource("tame_mount"), SubResource("ride")])
+bench_stations = Array[StringName]([&"rustic_workbench", &"carpenter_bench", &"smith_table"])
+bench_proves = Array[StringName]([&"floor", &"workbench"])
+suggested_mount = &"parasaurolophus"

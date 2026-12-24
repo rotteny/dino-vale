@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/stamina.gd" id="2"]
@@ -25,6 +25,7 @@
 [ext_resource type="Script" path="res://scenes/player/player_progress.gd" id="23"]
 [ext_resource type="Script" path="res://scenes/player/player_needs.gd" id="24"]
 [ext_resource type="Script" path="res://scenes/player/narcotic_applier.gd" id="25"]
+[ext_resource type="Script" path="res://scenes/player/first_steps.gd" id="first_steps"]
 
 [sub_resource type="SceneReplicationConfig" id="MovementConfig"]
 properties/0/path = NodePath(".:net_position")
@@ -176,6 +177,10 @@ player = NodePath("..")
 
 [node name="Needs" type="Node" parent="." node_paths=PackedStringArray("player")]
 script = ExtResource("24")
+player = NodePath("..")
+
+[node name="FirstSteps" type="Node" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("first_steps")
 player = NodePath("..")
 
 [node name="RoofCutaway" type="Node" parent="." node_paths=PackedStringArray("player")]

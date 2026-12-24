@@ -820,3 +820,17 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Save antigo:** o que está no chão é reconhecido pelo item e pelo lugar; o que já tinha sido coletado entra na fila com sorteio novo.
 - **Números:** constantes em `scripts/pickup_returns.gd`. **Teste:** `tests/pickup_return_test.gd`.
 - **2026-12-23, decisão do autor:** galopar descendo qualquer encosta íngreme pode causar dano de queda, conforme o deslocamento vertical em queda livre (confirma o comportamento do bloco 171; não é bug).
+## 2026-12-23: primeiros passos (proposta, bloco 173)
+
+- **Problema (playtest):** mundo novo sem indicação do que fazer, palha como gargalo de origem desconhecida e lista de criação que assusta.
+- **Proposta:** 9 objetivos, um por vez, em texto pequeno no canto (tela limpa): picareta, piso de palha, bancada, machado, saco de dormir, dodô, flecha de sono, montaria, montar. 20 XP cada, sem item. Desliga nas opções.
+- **Estado:** por jogador, decidido por quem hospeda e salvo no save do jogador; save antigo não vê o que já fez.
+- **Spec:** `docs/specs/primeiros-passos.md`. Nada implementado.
+- **A decidir:** galho, pedra e erva soltos no chão não renascem (36 madeiras, 18 pedras e 16 ervas por mundo).
+
+## 2026-12-23: primeiros passos implementados (bloco 173)
+
+- **Passo 8 (decisão do autor):** sugere o Parasaurolophus ("Domar um Parasauro (qualquer montaria vale)."); qualquer montável continua concluindo. A sugestão é o campo `suggested_mount` de `data/progressao/primeiros_passos.tres`.
+- **Onde mora:** nó `FirstSteps` no Player (autoridade do host), que ouve os fatos pelo `PlayerProgress` (antes das cotas e do teto de XP) e a montaria pelo `Rider`. O cliente só recebe a lista de ids.
+- **Save:** chave `first_steps` no save do jogador; save antigo marca sem XP o que consegue provar.
+- **Lista de criação:** a receita do passo atual vai para o topo, fora da ordenação por disponibilidade.

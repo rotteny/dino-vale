@@ -40,6 +40,7 @@ var _alert_overlay: AlertOverlay
 ## Bloco central (estados, Vida, Vigor, barra rápida, XP) e cartão do dino do canto direito.
 var _center: CenterHud
 var _dino_card: DinoCard
+var _first_steps_hint: FirstStepsHint
 ## Dino montado e dino próprio sob a mira: o cartão mostra o montado, ou senão o mirado.
 var _mounted_dino: Dino
 var _aimed_dino: Dino
@@ -81,6 +82,8 @@ func _ready() -> void:
 	add_child(_center)
 	_dino_card = DinoCard.new()
 	add_child(_dino_card)
+	_first_steps_hint = FirstStepsHint.new()
+	add_child(_first_steps_hint)
 	_ammo_label = AmmoLabel.new()
 	add_child(_ammo_label)
 	_activity_log = ActivityLog.new()
@@ -168,6 +171,9 @@ func bind_player(player: Player) -> void:
 	_inventory_panel.set_station_check(player.is_near_station)
 	_inventory_panel.set_level_source(func() -> int: return player.progress.level)
 	_inventory_panel.bind_hotbar(player.hotbar)
+	_first_steps_hint.bind_player(player, [_dino_card, _taming_panel])
+	_inventory_panel.set_pinned_source(_first_steps_hint.get_pinned_recipe)
+	player.first_steps.changed.connect(_inventory_panel.refresh_pinned)
 	_inventory_panel.bind_equipment(player.equipment)
 	_inventory_panel.bind_player_stats(player.health, player.stamina, player.equipment, player.progress, player.inventory, player.needs)
 	_inventory_panel.use_requested.connect(_on_use_requested.bind(player))
@@ -231,6 +237,10 @@ func get_dino_card() -> DinoCard:
 
 
 ## O bloco central do HUD (para os testes).
+func get_first_steps_hint() -> FirstStepsHint:
+	return _first_steps_hint
+
+
 func get_center_hud() -> CenterHud:
 	return _center
 

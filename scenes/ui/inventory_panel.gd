@@ -55,6 +55,8 @@ const STATION_CHECK_SECONDS: float = 0.3
 var _inventory: Inventory
 var _slots: Array[InventorySlot] = []
 var _rows: Array[RecipeRow] = []
+## De onde vem a receita que sobe para o topo (primeiros passos); pode devolver null.
+var _pinned_source: Callable = func() -> RecipeData: return null
 ## O item selecionado na grade (null = nenhum).
 var _selected: ItemData
 ## A aba aberta da lista "Criar".
@@ -336,9 +338,15 @@ func _refresh_rows() -> void:
 ## grupo vale a ordem do Catalog. Só muda a ordem na tela (`get_rows` segue a do Catalog).
 func _sort_rows() -> void:
 	var index := 0
+	var pinned: RecipeData = _pinned_source.call()
+	for row in _rows:
+		row.set_marked(row.recipe == pinned)
+		if row.recipe == pinned:
+			_recipe_list.move_child(row, index)
+			index += 1
 	for rank in 3:
 		for row in _rows:
-			if row.get_rank() == rank:
+			if row.get_rank() == rank and row.recipe != pinned:
 				_recipe_list.move_child(row, index)
 				index += 1
 
@@ -548,6 +556,16 @@ func bind_hotbar(hotbar: Hotbar) -> void:
 ## Liga a pergunta "há esta estação ao alcance?" (o HUD passa Player.is_near_station).
 func set_station_check(check: Callable) -> void:
 	_station_check = check
+	_refresh_rows()
+
+
+## A receita do passo atual vai para o topo, com uma marca; as demais não mudam de ordem.
+func set_pinned_source(source: Callable) -> void:
+	_pinned_source = source
+	_refresh_rows()
+
+
+func refresh_pinned() -> void:
 	_refresh_rows()
 
 
