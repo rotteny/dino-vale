@@ -980,3 +980,11 @@ Blocos 191a, 191c e 191d de `docs/specs/calor-do-ovo.md`.
 - **Texto do item:** a faixa aparece em calor, com "Uma fogueira não basta" para Bronto e Rex, até as barrinhas do 191b. A placa do ovo no mundo não mudou.
 - **Therizino:** a ficha dele nasce no bloco 198; a faixa é 80 a 170.
 - **Teste:** `tests/egg_heat_test.gd`; `tests/citipati_test.gd` passou a medir em calor.
+## 2026-12-24 — Bloco 202, curva de XP
+
+- **Pedido do autor:** "O XP precisa ser maior nos primeiros níveis. O XP vai ficando cada vez mais difícil à medida que progredimos." Leitura adotada: subir é rápido no começo e cada vez mais difícil.
+- **Curva nova:** `floor(4 x n^2,2 / 5) x 5 + 50` (antes `50 x n^1,5`). Só `xp_scale` e `xp_exponent` em `progression_config.gd`; o `.tres` não sobrescreve. Nível 10 passa de ~2,3 h para ~30 min; o nível 50 segue perto de 107 h. Do nível 38 em diante cada nível pede mais XP que antes. Tempos estimados por modelo (`docs/design/xp_curve_sim.py`), a confirmar jogando.
+- **Ganhos de XP:** sem mudança. XP de coleta que cai com o nível puniria duas vezes.
+- **Save antigo:** o nível e os pontos são mantidos; o XP dentro do nível é limitado ao novo teto (`_apply_state`). Nada é recalculado.
+- **Receitas por nível (8, 10, 12, 15, 18):** sem mudança, então abrem mais cedo em tempo real. Para manter o tempo antigo seriam 11, 14, 16, 19, 22.
+- **Dinos:** o treino deles (`TrainingRules`) é outro sistema e não mudou.

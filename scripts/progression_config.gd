@@ -18,8 +18,8 @@ static var _default: ProgressionConfig
 @export_group("Nível")
 @export var max_level: int = 50
 ## XP do nível n ao n+1: floor(xp_scale x n^xp_exponent / xp_step) x xp_step + xp_flat.
-@export var xp_scale: float = 50.0
-@export var xp_exponent: float = 1.5
+@export var xp_scale: float = 4.0
+@export var xp_exponent: float = 2.2
 @export var xp_step: int = 5
 @export var xp_flat: int = 50
 @export var points_per_level: int = 1
