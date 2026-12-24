@@ -844,3 +844,10 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Passo das flechas em 4 sub-etapas** (arco, pilão, narcótico, flechas), só no texto (`chain_text_keys`); o id salvo não muda.
 - **A criação abre na aba da receita do passo.**
 - **Marcador da sacolinha de morte** (`DeathBagMarker`): ícone pequeno com a distância, só para o dono, na borda quando fora da vista; some a menos de 4 m, com menu aberto ou ao recolher.
+## 2026-12-24: queda em rede e desmontar no ar (bloco 178)
+
+- **Desmontar no ar:** antes anulava o dano dos dois (teleporte e carência). Agora a queda que começou montada continua valendo para o dino até o pouso (dano de montaria), e o jogador segue caindo dali, com a velocidade da montaria, sem teleporte nem carência; no pouso leva o dano inteiro de quem está a pé. A altura já caída conta. Desmontar no chão segue igual. "No ar" = fora do chão e já caiu mais de 0,5 m ou sem chão 1 m abaixo. Até pousar, o jogador não colide com o dino de que saltou.
+- **Host confere a queda:** o host mede a queda de cada cliente pelas posições sincronizadas (`scripts/remote_fall_estimator.gd`): altura entre o último apoio e o pouso, conferindo o caminho a cada 0,4 m (pacote atrasado numa ladeira não vira queda), com a mesma regra de encosta do `FallTracker`. O aviso do cliente é só uma dica: nunca abaixo do que o host viu, no máximo 1,5 m acima (`FallRules.REPORT_TOLERANCE`). Cliente que não avisa sofre pela medida do host. Se houve salto de mais de 2 m entre posições (pacotes atrasados), o host não viu o caminho: vale só o aviso do cliente, limitado à medida (reta sobre ladeira côncava parecia queda de 8 m).
+- **Limite conhecido:** quem falsificar as próprias posições (descer devagar) continua escapando; o movimento é do cliente.
+- **Primeiros passos:** o host só envia o estado a quem já tem o jogador na tela (`ReadyPeers`); quem está entrando pede ao nascer. Acaba o `Node not found .../FirstSteps` na reconexão.
+- **Teste:** `tests/coop/run.sh <porta>` (host e cliente no mesmo PC), `tests/fall_damage_test.gd` e `tests/volcano_descent_test.gd`.

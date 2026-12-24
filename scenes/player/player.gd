@@ -33,6 +33,10 @@ const MAX_INTERACT_DISTANCE: float = 6.0
 const SPAWN_PROTECTION_SECONDS: float = 5.0
 ## Segundos em que o cavaleiro fica virado para onde atirou.
 const SHOT_HOLD: float = 0.5
+## No host, para o jogador de um cliente: quanto esperar o aviso do dono depois de ver o pouso,
+## e quanto um aviso adiantado espera o host ver o pouso.
+const FALL_REPORT_WAIT_SECONDS: float = 0.5
+const FALL_HINT_SECONDS: float = 1.0
 
 @export_group("Movimento")
 ## Velocidades em metros por segundo. São fixas: não sobem de nível (GDD).
@@ -80,6 +84,15 @@ var _protection_left: float = 0.0
 var _fall_grace_left: float = 0.0
 ## Queda livre do corpo (só no dono, que é quem o move).
 var _fall := FallTracker.new()
+## Só no host, para o jogador de um cliente: a queda que o host mesmo mede.
+var _remote_fall := RemoteFallEstimator.new()
+## Altura vista pelo host à espera do aviso do dono, e o aviso à espera do host.
+var _seen_height: float = 0.0
+## Falso se o host não viu a queda por inteiro: aí a altura vista só limita o aviso do dono.
+var _seen_certain: bool = true
+var _seen_left: float = 0.0
+var _hint_height: float = 0.0
+var _hint_left: float = 0.0
 ## Depois de um tiro montado: por quanto tempo e para que lado o boneco ainda aponta.
 var _shot_left: float = 0.0
 var _shot_yaw: float = 0.0
@@ -178,6 +191,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	tick_spawn_protection(delta)
 	_fall_grace_left -= delta
+	if multiplayer.is_server() and not is_multiplayer_authority():
+		_judge_remote_fall(delta)
 	_simulate(delta)
 	_avatar.tick(delta)
 
@@ -256,6 +271,8 @@ func _process_on_foot(direction: Vector3, delta: float) -> void:
 	move_and_slide()
 	# O corpo é movido pelo dono, então só ele sente o pouso; quem hospeda decide o dano.
 	var impact := _fall.step(self, get_gravity().length() * fall_gravity_scale, delta)
+	if is_on_floor():
+		rider.end_air_fall()
 	if FallRules.get_player_fraction(_get_fall_height(impact)) > 0.0:
 		_report_fall.rpc_id(1, impact)
 
@@ -265,12 +282,85 @@ func _get_fall_height(impact_speed: float) -> float:
 
 
 ## No host: o dono pousou com esta velocidade vertical. Dado de cliente: valor inválido não faz
-## nada e o teto está em FallRules. Montado, quem conta é o pouso do dino.
+## nada. De um cliente é só uma dica, limitada ao que o host viu (ver _judge_remote_fall).
+## Montado, quem conta é o pouso do dino.
 @rpc("authority", "call_local", "reliable")
 func _report_fall(impact_speed: float) -> void:
 	if not multiplayer.is_server() or rider.is_mounted() or not can_take_fall_damage():
 		return
-	FallRules.apply(self, FallRules.get_player_fraction(_get_fall_height(impact_speed)))
+	var height := _get_fall_height(impact_speed)
+	if is_multiplayer_authority():
+		FallRules.apply(self, FallRules.get_player_fraction(height))
+	elif height > 0.0:
+		_hint_height = height
+		_hint_left = FALL_HINT_SECONDS
+		if _seen_left > 0.0:
+			_resolve_remote_fall()
+
+
+## Só no host: mede a queda do jogador de um cliente pelas posições que chegam. Ao ver o pouso,
+## espera um pouco o aviso do dono (mais exato); sem ele, vale o que o host viu.
+func _judge_remote_fall(delta: float) -> void:
+	_hint_left -= delta
+	if _seen_left > 0.0:
+		_seen_left -= delta
+		if _seen_left <= 0.0:
+			_resolve_remote_fall()
+	if rider.is_mounted() or is_dead():
+		clear_fall()
+		return
+	# Posição de antes do último teleporte: chegou atrasada.
+	if net_teleports != _teleports:
+		return
+	var height := _remote_fall.step(self, net_position, get_gravity().length() * fall_gravity_scale)
+	if _remote_fall.is_supported():
+		rider.end_air_fall()
+	if height <= 0.0:
+		return
+	if _seen_left > 0.0:
+		_resolve_remote_fall()
+	_seen_height = height
+	_seen_certain = _remote_fall.is_certain()
+	_seen_left = FALL_REPORT_WAIT_SECONDS if _seen_certain else FALL_HINT_SECONDS
+	if _hint_left > 0.0:
+		_resolve_remote_fall()
+
+
+func _resolve_remote_fall() -> void:
+	var hint := _hint_height if _hint_left > 0.0 else 0.0
+	var floor_height := _seen_height if _seen_certain else 0.0
+	var height := clampf(hint, floor_height, _seen_height + FallRules.REPORT_TOLERANCE)
+	_seen_height = 0.0
+	_seen_left = 0.0
+	_hint_left = 0.0
+	if not rider.is_mounted() and can_take_fall_damage():
+		FallRules.apply(self, FallRules.get_player_fraction(height))
+
+
+## Esquece a queda em andamento (teleporte, sela, morte).
+func clear_fall() -> void:
+	_fall.reset()
+	_remote_fall.reset()
+	_seen_height = 0.0
+	_seen_left = 0.0
+	_hint_left = 0.0
+
+
+## Só no host: o dono saltou da sela no ar, depois de já ter caído desde `peak_y`.
+func watch_fall_from(peak_y: float, dino: Dino) -> void:
+	_remote_fall.seed(peak_y, net_position, dino.get_rid())
+
+
+## No dono: saltou da sela no ar. Sai para o lado sem perder a queda e segue com a velocidade
+## que a montaria tinha.
+func fall_from_saddle(fall_velocity: Vector3, peak_y: float, aside: Vector3) -> void:
+	if not test_move(global_transform, aside):
+		global_position += aside
+	net_position = global_position
+	velocity = Vector3(fall_velocity.x, minf(fall_velocity.y, 0.0), fall_velocity.z)
+	var gravity := get_gravity().length() * fall_gravity_scale
+	var speed := -velocity.y
+	_fall.seed(speed, peak_y - global_position.y - FallRules.get_height(speed, gravity))
 
 
 ## Só no host: fora da carência de teleporte e da proteção ao nascer.
@@ -397,6 +487,7 @@ func is_near(node: Node3D) -> bool:
 
 ## Só em quem hospeda: leva o jogador a um lugar em todos os computadores.
 func move_to(to: Vector3) -> void:
+	clear_fall()
 	_teleports += 1
 	_fall_grace_left = FallRules.GRACE_SECONDS
 	_teleport.rpc(to, _teleports)

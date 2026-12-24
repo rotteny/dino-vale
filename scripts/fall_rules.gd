@@ -19,6 +19,8 @@ const DINO_DAMAGE_PER_METER: float = 0.08
 const RIDER_SHARE: float = 0.5
 ## Segundos sem dano de queda depois de nascer, carregar, renascer, teleportar ou desmontar.
 const GRACE_SECONDS: float = 1.5
+## Quanto o aviso do cliente pode passar da altura que o host viu, em metros.
+const REPORT_TOLERANCE: float = 1.5
 ## Teto da velocidade aceita de um cliente, em m/s (bem acima de qualquer queda que mata).
 const MAX_IMPACT_SPEED: float = 200.0
 

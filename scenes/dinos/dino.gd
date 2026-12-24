@@ -97,6 +97,8 @@ const YOUNG_GROUP: StringName = &"young_dinos"
 ## Estados calmos: longe de todo jogador, o dino só pensa a 4 Hz neles (DinoLod).
 const CALM_STATES: Array[State] = [State.IDLE, State.WANDER, State.FOLLOW, State.STAY, State.WORK, State.FORAGE, State.EAT, State.UNCONSCIOUS, State.MATE]
 ## Estados em que o fim da animação conta para a regra: sem passo reduzido.
+## Queda acumulada a partir da qual o dino conta como no ar, em metros.
+const AIRBORNE_HEIGHT: float = 0.5
 const EXACT_ANIMATION_STATES: Array[State] = [State.ATTACK, State.MOUNTED, State.DEAD]
 ## Quadros seguidos em que um dino parado no chão não precisa do move_and_slide.
 const REST_SKIP_TICKS: int = 9
@@ -334,6 +336,8 @@ var _since_hit: float = 1000000.0
 ## Quanto falta sem dano de queda (só conta em quem hospeda).
 var _fall_grace_left: float = 0.0
 var _fall := FallTracker.new()
+## O cavaleiro desceu no ar: a queda em andamento ainda conta como montada (só no host).
+var _rider_fall: bool = false
 ## Relógio do dino em segundos (para o prazo de quem o atacou).
 var _age: float = 0.0
 ## Quem atacou este caçador oportunista (id de instância -> até quando lembra). Só quem tem
@@ -592,15 +596,19 @@ func _physics_process(delta: float) -> void:
 	var impact := _fall.step(self, get_gravity().length(), delta)
 	if impact > 0.0:
 		_land(impact)
+	if is_on_floor():
+		_rider_fall = false
 	_publish_motion()
 	defender.update_cell()
 
 
-## Pousou (só em quem hospeda). Só montado há dano de queda. O cavaleiro apanha antes: se o
+## Pousou (só em quem hospeda). Só há dano de queda montado, ou numa queda que começou montada.
+## O cavaleiro apanha antes: se o
 ## dino morrer, ele já desce.
 func _land(impact_speed: float) -> void:
-	if _state != State.MOUNTED or health.is_dead():
+	if (_state != State.MOUNTED and not _rider_fall) or health.is_dead():
 		return
+	_rider_fall = false
 	var height := FallRules.get_height(impact_speed, get_gravity().length())
 	var share := FallRules.get_player_fraction(height) * FallRules.RIDER_SHARE
 	for player: Player in get_tree().get_nodes_in_group(Player.PLAYERS_GROUP):
@@ -1107,6 +1115,28 @@ func start_ride() -> void:
 	_is_striking = false
 	_nameplate.visible = false
 	_enter(State.MOUNTED)
+
+
+## No ar de verdade (caindo, ou sem chão logo abaixo), e não só um degrau do relevo.
+func is_airborne() -> bool:
+	if is_on_floor():
+		return false
+	if get_fall_height() > AIRBORNE_HEIGHT:
+		return true
+	var query := PhysicsRayQueryParameters3D.create(
+		global_position + Vector3.UP * 0.5, global_position + Vector3.DOWN * 1.0, Rider.WORLD_MASK
+	)
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## Quanto já caiu na queda em andamento, em metros (só em quem hospeda).
+func get_fall_height() -> float:
+	return 0.0 if is_on_floor() else _fall.get_height(get_gravity().length())
+
+
+## O cavaleiro vai descer no ar: o pouso ainda fere como montado.
+func keep_rider_fall() -> void:
+	_rider_fall = true
 
 
 ## Volta à última ordem, seguir ou ficar.
