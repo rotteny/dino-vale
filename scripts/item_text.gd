@@ -60,7 +60,7 @@ static func describe(item: ItemData, inventory: Inventory, equipment: Equipment)
 			return _t("INV_EFFECT_TOOL").format({
 				"yields": "; ".join(parts),
 				"damage": "%.0f" % item.tool_damage,
-				"stamina": "%.0f" % item.tool_stamina,
+				"stamina": String.num(item.tool_stamina, 1).trim_suffix(".0"),
 			})
 		ItemData.Kind.ARMOR:
 			return _describe_armor(item, equipment)

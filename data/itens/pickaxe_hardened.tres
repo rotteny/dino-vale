@@ -43,6 +43,6 @@ world_mesh = SubResource("ToolMesh_1")
 tool_kind = &"pickaxe"
 tool_damage = 12
 tool_cooldown = 0.7
-tool_stamina = 6.0
+tool_stamina = 3.0
 tool_yields = Array[ExtResource("4_yield")]([SubResource("Yield_rocks"), SubResource("Yield_veins"), SubResource("Yield_carcasses")])
 max_stack = 1

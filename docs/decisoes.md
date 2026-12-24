@@ -1291,3 +1291,12 @@ Relato do autor: a flecha sonífera "atravessa o dino". Regra dele: ela para no 
 - **Mira do arco:** a cruz também para na área de flecha, não só no corpo sólido.
 - **Servidor dedicado:** a animação não mexe os ossos, então a área fica na pose de descanso (a cabeça baixada ou deitada pode não contar; o corpo conta).
 - **Teste:** `tests/arrow_test.gd` (121 verificações; no código anterior, 88 falhavam) e o bloco `arrows` do co-op.
+
+## 2026-12-24: Bloco 231, ajustes da coleta por golpe
+
+Pedidos do autor sobre o bloco 224.
+
+- **Stego:** a madeira pesa a metade na bolsa dele (`cargo_weight_reduction`, como a pedra no Doedicurus e o minério no Anky). Continua rendendo 60 por árvore.
+- **Vigor por golpe de ferramenta:** comum 8 → 4, reforçada 6 → 3, ferro 5 → 2,5 (mesma proporção). O custo é do golpe, então vale também para bater em dino com machado ou picareta. O soco continua em 8 (não coleta) e o arco em 6.
+- **Botão seguro:** repete o golpe no ritmo da recarga (mãos, machado, picareta). Montado, pede o golpe do dino de 0,1 em 0,1 s, e quem manda no ritmo é o golpe dele. Para ao soltar, sem Vigor, com a interface aberta ou ao trocar o item da mão, e não retoma sem um clique novo. O arco não repete.
+- **Rede:** nada novo. Cada repetição é o mesmo pedido de um clique, e o host confere como antes.

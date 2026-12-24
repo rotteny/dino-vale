@@ -424,6 +424,66 @@ func t_arrows() -> void:
 		await secs(0.5)
 	check(dealt.arrow > 0.0 and absf(dealt.arrow_sleep - dealt.arrow * 0.5) < 0.6, "dano do cliente: comum %.1f, sono %.1f" % [dealt.arrow, dealt.arrow_sleep])
 
+## O cliente segura o botão de golpe com o machado por `a[0]` segundos; depois solta e espera.
+func c_hold(a: Array) -> Variant:
+	var p := me()
+	p.hotbar.equip_tool(Catalog.get_item(&"axe"))
+	await secs(0.5)
+	var count := [0]
+	var on_swung := func() -> void: count[0] += 1
+	p.melee_attack.swung.connect(on_swung)
+	var event := InputEventAction.new()
+	event.action = &"attack"
+	event.pressed = true
+	Input.parse_input_event(event)
+	await secs(a[0])
+	var held: int = count[0]
+	event = InputEventAction.new()
+	event.action = &"attack"
+	Input.parse_input_event(event)
+	await secs(2.0)
+	p.melee_attack.swung.disconnect(on_swung)
+	return {"held": held, "after": count[0] - held}
+
+func c_facing(_a: Array) -> Variant:
+	return me().get_facing()
+
+## Árvore de teste: precisa existir nos dois lados, com o mesmo nome, pela replicação dela.
+func add_tree(at: Vector3) -> void:
+	var tree := (load("res://scenes/mundo/tree.tscn") as PackedScene).instantiate() as Node3D
+	tree.name = "TestTree"
+	tree.position = at
+	world().add_child(tree)
+
+func c_tree(a: Array) -> Variant:
+	add_tree(a[0])
+	return true
+
+func c_tree_free(_a: Array) -> Variant:
+	world().get_node("TestTree").queue_free()
+	return true
+
+## Botão seguro no cliente: cada golpe é um pedido normal e o host entrega 1 madeira por golpe.
+func t_hold() -> void:
+	add_platform()
+	await H.ask("platform")
+	await heal()
+	await H.ask("place", [spot + Vector3.UP * 0.1])
+	cp().inventory.load_save_data({})
+	give(&"axe", 1)
+	await secs(1.0)
+	var facing: Vector3 = await H.ask("facing")
+	await H.ask("tree", [spot + facing * 1.3])
+	add_tree(spot + facing * 1.3)
+	await secs(0.5)
+	var seen: Dictionary = await H.ask("hold", [4.0])
+	var wood := cp().inventory.get_amount(Catalog.get_item(&"wood"))
+	check(seen.held >= 4 and seen.after == 0, "cliente segura e golpeia (%d), solta e para (%d)" % [seen.held, seen.after])
+	check(wood >= seen.held - 1 and wood <= seen.held, "o host entrega a madeira de cada golpe: %d de %d" % [wood, seen.held])
+	await H.ask("tree_free")
+	world().get_node("TestTree").queue_free()
+	await secs(0.3)
+
 func c_machine(_a: Array) -> Variant:
 	var panel := get_first_node_in_group(Machine.PANEL_GROUP) as MachinePanel
 	return {"open": panel.visible, "input": panel.get_rows("input"), "output": panel.get_rows("output")}
@@ -516,7 +576,7 @@ func host_run() -> void:
 		quit(2); return
 	await secs(1.0)
 	var only := OS.get_environment("COOP_ONLY")
-	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair", "storage", "machines", "overrun", "release", "egg_bars", "saddle", "arrows"]:
+	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair", "storage", "machines", "overrun", "release", "egg_bars", "saddle", "arrows", "hold"]:
 		if only.is_empty() or name in only.split(","):
 			print("=== ", name)
 			await call("t_" + name)

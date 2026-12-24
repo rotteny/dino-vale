@@ -14,6 +14,10 @@ extends Node3D
 ## outro cronômetro de coleta: o ritmo é a recarga do golpe.
 ## A unidade só sai se a fonte (ResourceNode) ainda tem reserva; o custo cai da reserva
 ## depois que o item entrou no inventário, e nunca no golpe.
+##
+## Segurar o botão repete o golpe (mãos, machado, picareta e dino montado) no mesmo ritmo do
+## clique, só no computador do dono: cada repetição é o mesmo pedido de um clique. Para ao
+## soltar, sem Vigor, com a interface aberta ou ao trocar o item da mão; o arco não repete.
 
 ## Emitido a cada golpe dado, tenha acertado ou não.
 signal swung
@@ -31,6 +35,9 @@ const VEINS_GROUP: StringName = &"ore_veins"
 const RESOURCE_GROUPS: Array[StringName] = [TREES_GROUP, ROCKS_GROUP, VEINS_GROUP]
 ## Diferença de altura que o golpe ainda alcança numa carcaça, em metros.
 const CARCASS_HEIGHT: float = 1.5
+## Montado e segurando o botão, de quanto em quanto tempo pede o golpe do dino; quem manda no
+## ritmo é o golpe dele (o host ignora o pedido enquanto o golpe corre).
+const MOUNTED_REPEAT: float = 0.1
 
 @export var player: Player
 ## Golpe sem ferramenta (o soco). Com ferramenta valem os números dela.
@@ -44,6 +51,9 @@ const CARCASS_HEIGHT: float = 1.5
 
 var _cooldown_left: float = 0.0
 var _server_cooldown_left: float = 0.0
+## Botão de golpe seguro desde um golpe no mundo, e o item que estava na mão.
+var _holding: bool = false
+var _held_tool: ItemData
 ## O que o host contabiliza deste jogador: o último alvo de ferramenta atingido e
 ## quantos golpes certos ele já recebeu.
 var _hit_target: Node3D
@@ -57,33 +67,63 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	tick(delta)
+
+
+## Anda as recargas e repete o golpe de quem está segurando o botão.
+func tick(delta: float) -> void:
 	_cooldown_left -= delta
 	_server_cooldown_left -= delta
+	if _holding:
+		_repeat_held()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if player.is_ui_busy():
 		return
 	if event.is_action_pressed("attack"):
-		attack()
+		press()
 
 
-func attack() -> void:
+## O botão de golpe desceu no mundo: golpeia já e fica repetindo enquanto estiver seguro.
+func press() -> void:
+	_held_tool = player.hotbar.get_equipped_tool()
+	_holding = attack()
+
+
+func _repeat_held() -> void:
+	if not Input.is_action_pressed(&"attack") or player.is_ui_busy() \
+			or player.hotbar.get_equipped_tool() != _held_tool:
+		_holding = false
+		return
+	if _cooldown_left > 0.0:
+		return
+	_holding = attack()
+	if player.rider.is_mounted():
+		_cooldown_left = MOUNTED_REPEAT
+
+
+## Um golpe (ou disparo). Devolve false quando segurar o botão não deve continuar: com o arco
+## (cada flecha pede um clique) ou sem Vigor.
+func attack() -> bool:
 	var tool := player.hotbar.get_equipped_tool()
 	# O arco dispara no lugar do golpe, com o mesmo botão: o seu ou o do dino montado.
 	if tool and tool.tool_kind == &"bow":
 		player.bow_shooter.shoot()
-		return
+		return false
 	# Montado, quem ataca é o dino.
 	if player.rider.is_mounted():
 		_request_strike.rpc_id(1)
-		return
-	var stamina := tool.tool_stamina if tool else stamina_cost
-	if _cooldown_left > 0.0 or not player.stamina.spend_stamina(stamina):
-		return
+		return true
+	# Na recarga o clique não faz nada, mas quem segura golpeia quando ela acabar.
+	if _cooldown_left > 0.0:
+		return true
+	if not player.stamina.spend_stamina(tool.tool_stamina if tool else stamina_cost):
+		return false
 	_cooldown_left = tool.tool_cooldown if tool else cooldown
 	ReadyPeers.send(self, &"_show_swing")
 	_request_hit.rpc_id(1, player.get_facing())
+	return true
 
 
 @rpc("authority", "call_local", "unreliable")

@@ -1,7 +1,8 @@
 extends SceneTree
 ## Coleta por golpe (bloco 224): 1 madeira e 1 pedra por golpe de ferramenta no ritmo do
 ## ataque (ferro: 2), carcaça a cada golpe com a maioria do tipo da ferramenta e arbusto
-## arrancado pelo golpe de dino.
+## arrancado pelo golpe de dino. Bloco 231: Vigor por golpe (4, reforçada 3, ferro 2,5),
+## botão seguro repete o golpe e a madeira pesa a metade na bolsa do Stego.
 ## godot --headless --fixed-fps 60 --path <worktree> -s tests/gather_hit_test.gd
 ## (use APPDATA, DINO_VALE_SAVE e DINO_VALE_SETTINGS isolados.)
 
@@ -60,6 +61,8 @@ func _run() -> void:
 	await _test_carcass()
 	await _test_dino_bush()
 	await _test_dino_tree()
+	await _test_vigor()
+	await _test_hold()
 
 	root.get_node("Network").leave()
 	for i in 20:
@@ -238,6 +241,152 @@ func _test_dino_bush() -> void:
 	bush.free()
 
 
+## Vigor gasto num golpe dado agora (lido antes de qualquer regeneração).
+func _spent_by_swing() -> float:
+	_rest()
+	var before := _player.stamina.get_stamina()
+	_player.melee_attack.attack()
+	return before - _player.stamina.get_stamina()
+
+
+func _test_vigor() -> void:
+	print("-- Vigor por golpe")
+	_player.hotbar.unequip_tool()
+	await _frames(60)
+	var bare := _spent_by_swing()
+	_check(is_equal_approx(bare, 8.0), "soco continua em 8 (%.1f)" % bare)
+	for entry: Array in [[&"axe", 4.0, "4"], [&"pickaxe", 4.0, "4"], [&"axe_hardened", 3.0, "3"],
+			[&"pickaxe_hardened", 3.0, "3"], [&"axe_iron", 2.5, "2.5"], [&"pickaxe_iron", 2.5, "2.5"]]:
+		await _frames(60)
+		var tool := _equip(entry[0])
+		var spent := _spent_by_swing()
+		_check(is_equal_approx(spent, entry[1]), "%s: %.1f de Vigor por golpe" % [tool.id, spent])
+		var text := ItemText.describe(tool, _player.inventory, _player.equipment)
+		_check(text.contains(" %s " % entry[2]), "%s: texto mostra %s: %s" % [tool.id, entry[2], text])
+	await _frames(60)
+
+
+## Aperta ou solta o botão de golpe pelo mesmo caminho de um clique no mundo.
+func _button(pressed: bool) -> void:
+	var event := InputEventAction.new()
+	event.action = &"attack"
+	event.pressed = pressed
+	Input.parse_input_event(event)
+
+
+## Quadros em que houve golpe durante `count` quadros.
+func _swing_frames(count: int) -> Array[int]:
+	var at: Array[int] = []
+	var frame := [0]
+	var on_swung := func() -> void: at.append(frame[0])
+	_player.melee_attack.swung.connect(on_swung)
+	for i in count:
+		frame[0] = i
+		await physics_frame
+	_player.melee_attack.swung.disconnect(on_swung)
+	return at
+
+
+func _test_hold() -> void:
+	print("-- botão seguro")
+	var axe := _equip(&"axe")
+	var pickaxe := _equip(&"pickaxe")
+	for entry: Array in [[axe, "machado"], [pickaxe, "picareta"], [null, "mão"]]:
+		if entry[0] != null:
+			_player.hotbar.equip_tool(entry[0])
+		else:
+			_player.hotbar.unequip_tool()
+		var cooldown: float = entry[0].tool_cooldown if entry[0] != null else _player.melee_attack.cooldown
+		await _frames(60)
+		_rest()
+		var count := [0]
+		var on_swung := func() -> void: count[0] += 1
+		_player.melee_attack.swung.connect(on_swung)
+		_button(true)
+		var at := await _swing_frames(200)
+		_player.melee_attack.swung.disconnect(on_swung)
+		var gaps: Array[int] = []
+		for i in range(1, at.size()):
+			gaps.append(at[i] - at[i - 1])
+		var expected := ceili(cooldown * Engine.physics_ticks_per_second)
+		_check(count[0] >= 4 and gaps.all(func(g: int) -> bool: return absi(g - expected) <= 1),
+				"%s: segurando saem %d golpes no ritmo da recarga (%d quadros): %s" % [entry[1], count[0], expected, gaps])
+		_button(false)
+		var after := await _swing_frames(120)
+		_check(after.is_empty(), "%s: soltou, parou %s" % [entry[1], after])
+
+	_player.hotbar.equip_tool(axe)
+	await _frames(60)
+	_rest()
+	_button(true)
+	await _frames(10)
+	_player.set_menu_open(true)
+	var open := await _swing_frames(120)
+	_player.set_menu_open(false)
+	var closed := await _swing_frames(120)
+	_check(open.is_empty() and closed.is_empty(), "interface aberta para e não retoma: %s %s" % [open, closed])
+	_button(false)
+	_player.set_menu_open(true)
+	_button(true)
+	var clicked := await _swing_frames(60)
+	_player.set_menu_open(false)
+	clicked.append_array(await _swing_frames(60))
+	_check(clicked.is_empty(), "clique com a interface aberta não começa a repetir: %s" % [clicked])
+	_button(false)
+
+	await _frames(60)
+	_rest()
+	_button(true)
+	await _frames(10)
+	_player.hotbar.equip_tool(pickaxe)
+	var swapped := await _swing_frames(120)
+	_check(swapped.is_empty(), "trocar o item da mão para: %s" % [swapped])
+	_button(false)
+
+	await _frames(60)
+	_player.stamina.set_fraction(0.06)
+	_button(true)
+	var tired := await _swing_frames(120)
+	_rest()
+	var rested := await _swing_frames(120)
+	_check(tired.size() == 1 and rested.is_empty(), "sem Vigor para e não retoma sozinho: %s %s" % [tired, rested])
+	_button(false)
+
+	_equip(&"bow")
+	_player.inventory.add_item(_item(&"arrow"), 5)
+	await _frames(90)
+	_rest()
+	_button(true)
+	await _frames(200)
+	_check(_have(&"arrow") == 4, "arco: segurando sai só uma flecha (restam %d)" % _have(&"arrow"))
+	_button(false)
+
+	_player.hotbar.unequip_tool()
+	var trike := _tamed("triceratops", _player.global_position + Vector3(3.0, 0.0, 0.0))
+	await _frames(10)
+	_player.rider.mount(trike)
+	await _frames(30)
+	var strikes := [0, false]
+	var watch := func() -> void:
+		var striking: bool = trike.get("_is_striking")
+		if striking and not strikes[1]:
+			strikes[0] += 1
+		strikes[1] = striking
+	physics_frame.connect(watch)
+	_button(true)
+	await _frames(360)
+	_check(_player.rider.is_mounted() and strikes[0] >= 3, "montado: segurando o dino golpeia de novo (%d golpes)" % strikes[0])
+	_button(false)
+	await _frames(120)
+	var total: int = strikes[0]
+	await _frames(240)
+	_check(strikes[0] == total, "montado: soltou, o dino para")
+	physics_frame.disconnect(watch)
+	_player.rider.dismount()
+	await _frames(5)
+	trike.free()
+
+
 func _test_dino_tree() -> void:
 	print("-- árvore golpeada por dino")
 	var stego := _tamed("stegosaurus", BASE + Vector3(-15.0, 0.05, 0.0))
@@ -250,6 +399,9 @@ func _test_dino_tree() -> void:
 	_world.add_child(tree)
 	await _frames(3)
 	var wood := _item(&"wood")
+	_check(is_equal_approx(stego.bag.get_unit_weight(wood), wood.weight * 0.5),
+			"madeira pesa a metade na bolsa do Stego (%.2f de %.2f)" % [stego.bag.get_unit_weight(wood), wood.weight])
+	_check(tree.max_reserve / tree.get_cost(wood) * 5 == 60, "árvore continua rendendo 60 ao dino")
 	stego.call("_strike_area")
 	var got := stego.bag.get_amount(wood)
 	var spent := (tree.max_reserve - tree.reserve) / tree.get_cost(wood)

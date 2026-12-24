@@ -40,6 +40,6 @@ world_mesh = SubResource("ToolMesh_1")
 tool_kind = &"axe"
 tool_damage = 14
 tool_cooldown = 0.8
-tool_stamina = 8.0
+tool_stamina = 4.0
 tool_yields = Array[ExtResource("4_yield")]([SubResource("Yield_trees"), SubResource("Yield_rocks"), SubResource("Yield_carcass")])
 max_stack = 1
