@@ -1215,3 +1215,16 @@ Regra do autor (2026-12-24, bug achado jogando com o dodô): todo dino domado te
 - **A dieta entra sempre:** `DinoSpecies.accepts_cargo` aceita `diet_foods` além de `bag_items`, do que o golpe coleta e das sementes. Antes, herbívoro recusava legumes e cozidos, carnívoro a carne assada, o Rex a própria carne, e dodô, Therizino e Doedicurus não tinham o que receber. Substitui o "Limite" do bloco 158.
 - **Fora desta regra:** ração continua só no cocho (não está em `diet_foods`); filhote continua comendo só na mão (ou do Parasauro) e não abre a bolsa. **A conferir com o autor.**
 - Os pontos de Carga do dodô e do Therizino passam a aparecer em kg na tela do dino.
+## 2026-12-24: Bloco 224, coleta por golpe
+
+Pedidos do autor, jogando: "a coleta de pedra e madeira com ferramentas é muito lenta, cada golpe deveria dar 1 recurso"; "cada golpe é uma coleta"; "na carcaça, cada golpe recolhe, e a maior parte é do tipo da ferramenta"; "coletar arbusto com dinos coleta a fruta e remove o arbusto".
+
+- **Árvore e rocha:** cada golpe de machado dá madeira e cada golpe de picareta dá pedra, sem chance nem fração. Comum e reforçada: 1; ferro: 2 (antes 10, 7 e 5 golpes por unidade). A reforçada deixa de render mais que a comum e fica só com o menor gasto de Vigor (`SHIRO` decide se quer outra vantagem). Sílex (machado na rocha), minério e palha não mudaram.
+- **Esgotamento:** as mesmas **unidades** por fonte (árvore 12 madeiras, rocha 8 pedras), em menos golpes.
+- **Ritmo:** não há cronômetro de coleta além da recarga do golpe (machado 0,8 s, picareta 0,7 s). Velocidade de combate não mudou. O que ainda freia golpes seguidos é o **Vigor**: 100 de Vigor, 8 por golpe (comum) e volta só 1 s depois do último gasto, então depois de 12 golpes seguidos há espera. Proposta para a `SHIRO`: reduzir o Vigor do golpe em recurso.
+- **Carcaça:** cada golpe recolhe. Machado puxa **couro** (e quitina), ligação que já existia; picareta puxa **carne**. Por golpe, comum e reforçada: 2 do tipo + 1 do resto; ferro: 4 + 2. Acabado o tipo da ferramenta, o golpe inteiro tira do resto. O [E] não mudou. Números provisórios para a `SHIRO`.
+- **Dino na árvore:** para manter a regra do autor (dino pelo menos 5x o humano, bloco 110), a madeira do dino passou a `yield_mult` 5 (cada unidade da árvore rende 5: 60 madeiras por árvore) e `per_strength` 0,23 > 0,4. Stego montado: 802 madeiras/min contra 150 do machado de ferro. **A conferir com o autor.**
+- **Carcaça no teste de 5x:** a comparação passa a ser só por corpo (`yield_mult`). Por minuto não há como: o humano esvazia o corpo em 2 ou 3 golpes e o dino tira no máximo 1/3 por golpe.
+- **Arbusto:** o golpe de dino leva o que a espécie coleta e remove o arbusto (a fibra que sobrar vai junto, se a espécie não a coleta); renasce como o colhido por inteiro. Se a carga encher antes, o arbusto fica. À mão nada muda. Só o host decide.
+- **XP:** mais unidades por minuto enchem antes a cota de XP de coleta do jogador (600/h) e a passiva dos dinos (300/h); tetos iguais.
+- **Teste:** `tests/gather_hit_test.gd`; `tests/gather_ratio_check.gd` ajustado.

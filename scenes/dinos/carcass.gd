@@ -2,7 +2,7 @@ class_name Carcass
 extends Node
 ## O que o corpo de um dino rende e o relógio do apodrecimento. Fica em todo dino: vivo, o
 ## estoque só espera; morto, ele é o que o jogador pega com [E] (carne e, com o machado,
-## couro e quitina), o que o machado esfola e o que o carnívoro domado tira com o golpe
+## couro e quitina), o que o golpe de ferramenta recolhe e o que o carnívoro domado tira com o golpe
 ## (StrikeGatherer). Spec: docs/specs/coleta-no-golpe.md, seção 6.
 ##
 ## Só quem hospeda decide e conta o tempo. O estoque viaja pela rede (só para o aviso da
@@ -14,7 +14,7 @@ signal changed
 ## Só quem hospeda: passou o tempo de apodrecer e carne, couro e quitina sumiram.
 signal rotted
 
-## Grupo dos dinos mortos com o relógio andando: são eles que o golpe e o machado procuram.
+## Grupo dos dinos mortos com o relógio andando: são eles que o golpe procura.
 const GROUP: StringName = &"carcasses"
 ## Segundos da morte até apodrecer.
 const ROT_SECONDS: float = 600.0
@@ -189,14 +189,40 @@ func give_to_player(player: Player, with_axe: bool) -> int:
 	return given
 
 
-## Só quem hospeda: o golpe de machado esfolou uma peça. Devolve true se o couro foi
-## para o inventário.
-func skin_for(player: Player) -> bool:
-	var item := get_item(Kind.HIDE)
-	if item == null or hide_left <= 0 or player.inventory.add_item(item, 1) <= 0:
-		return false
-	hide_left -= 1
-	return true
+## Só quem hospeda: um golpe de ferramenta na carcaça. Sai até `amount` do tipo da ferramenta
+## (`main`; o couro leva junto a quitina) e até `side_amount` do resto, nunca mais que o
+## principal. Acabado o tipo da ferramenta, o golpe inteiro tira do resto. O que o inventário
+## não comporta fica no corpo. Devolve {ItemData: unidades} do que entrou.
+func strike_for(player: Player, main: Kind, amount: int, side_amount: int) -> Dictionary:
+	var main_kinds: Array[Kind] = [Kind.MEAT]
+	var side_kinds: Array[Kind] = [Kind.HIDE, Kind.CHITIN]
+	if main != Kind.MEAT:
+		main_kinds = [Kind.HIDE, Kind.CHITIN]
+		side_kinds = [Kind.MEAT]
+	var had_main := main_kinds.any(func(kind: Kind) -> bool: return get_left(kind) > 0)
+	var gained: Dictionary = {}
+	var taken := _give_up_to(player, main_kinds, amount, gained)
+	var side := mini(side_amount, taken) if had_main else amount + side_amount
+	_give_up_to(player, side_kinds, side, gained)
+	return gained
+
+
+## Passa ao inventário até `limit` unidades dos tipos, na ordem dada. Devolve quantas.
+func _give_up_to(player: Player, kinds: Array[Kind], limit: int, gained: Dictionary) -> int:
+	var given := 0
+	for kind in kinds:
+		var item := get_item(kind)
+		var count := mini(limit - given, get_left(kind))
+		if item == null or count <= 0:
+			continue
+		# A carne leva a idade do corpo, como no [E].
+		var moved := player.inventory.add_item_aged(item, count, get_age_seconds())
+		if moved <= 0:
+			continue
+		_set_left(kind, get_left(kind) - moved)
+		gained[item] = int(gained.get(item, 0)) + moved
+		given += moved
+	return given
 
 
 ## O que sobra, em texto para o aviso: "2 Carne, 1 Couro" (vazio se não resta nada).
@@ -268,7 +294,7 @@ func _warn_nearby() -> void:
 			player.send_activity(&"info", "LOG_CARCASS_ROTTEN")
 
 
-## Só o dino morto com o relógio andando é alvo do golpe e do machado.
+## Só o dino morto com o relógio andando é alvo do golpe.
 func _update_group() -> void:
 	if dino == null:
 		return

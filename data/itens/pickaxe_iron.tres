@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/item_data.gd" id="1_item"]
 [ext_resource type="Script" path="res://scripts/tool_mesh.gd" id="2_mesh"]
 [ext_resource type="Script" path="res://scripts/tool_yield.gd" id="4_yield"]
+[ext_resource type="Resource" path="res://data/itens/meat.tres" id="meat"]
 [ext_resource type="Resource" path="res://data/itens/stone.tres" id="y0"]
 [ext_resource type="Resource" path="res://data/itens/ore.tres" id="y1"]
 
@@ -15,13 +16,23 @@ head_color = Color(0.68, 0.72, 0.78, 1)
 script = ExtResource("4_yield")
 target_group = &"rocks"
 item = ExtResource("y0")
-hits = 5
+hits = 1
+amount = 2
 
 [sub_resource type="Resource" id="Yield_ore_veins"]
 script = ExtResource("4_yield")
 target_group = &"ore_veins"
 item = ExtResource("y1")
 hits = 10
+
+[sub_resource type="Resource" id="Yield_carcasses"]
+script = ExtResource("4_yield")
+target_group = &"carcasses"
+item = ExtResource("meat")
+hits = 1
+amount = 4
+carcass_part = 0
+side_amount = 2
 
 [resource]
 script = ExtResource("1_item")
@@ -33,5 +44,5 @@ tool_kind = &"pickaxe"
 tool_damage = 12
 tool_cooldown = 0.7
 tool_stamina = 5.0
-tool_yields = Array[ExtResource("4_yield")]([SubResource("Yield_rocks"), SubResource("Yield_ore_veins")])
+tool_yields = Array[ExtResource("4_yield")]([SubResource("Yield_rocks"), SubResource("Yield_ore_veins"), SubResource("Yield_carcasses")])
 max_stack = 1

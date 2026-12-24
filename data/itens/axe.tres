@@ -15,7 +15,7 @@ shape = &"axe"
 script = ExtResource("4_yield")
 target_group = &"trees"
 item = ExtResource("3_prod")
-hits = 10
+hits = 1
 
 [sub_resource type="Resource" id="Yield_rocks"]
 script = ExtResource("4_yield")
@@ -27,7 +27,9 @@ hits = 10
 script = ExtResource("4_yield")
 target_group = &"carcasses"
 item = ExtResource("6_hide")
-hits = 3
+hits = 1
+amount = 2
+side_amount = 1
 
 [resource]
 script = ExtResource("1_item")

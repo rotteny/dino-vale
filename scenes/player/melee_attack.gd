@@ -8,8 +8,10 @@ extends Node3D
 ## Com machado ou picareta equipados, o golpe também acha árvores (grupo `trees`)
 ## rochas (grupo `rocks`) e veios (grupo `ore_veins`) no alcance. O host conta os golpes certos no alvo
 ## atual e, a cada `hits` do ToolYield da ferramenta para aquele tipo de alvo, entrega
-## 1 unidade ao inventário (machado na árvore = madeira, machado na rocha = sílex,
-## picareta na rocha = pedra). O machado também esfola carcaças: 1 couro a cada 3 golpes.
+## `amount` unidades ao inventário (machado na árvore = madeira e picareta na rocha = pedra, a
+## cada golpe; machado na rocha = sílex, a cada `hits`). Na carcaça, cada golpe de machado ou
+## picareta recolhe: o machado puxa couro e a picareta, carne (Carcass.strike_for). Não há
+## outro cronômetro de coleta: o ritmo é a recarga do golpe.
 ## A unidade só sai se a fonte (ResourceNode) ainda tem reserva; o custo cai da reserva
 ## depois que o item entrou no inventário, e nunca no golpe.
 
@@ -151,17 +153,25 @@ func _strike_resource(target: Node3D, tool: ItemData, direction: Vector3) -> voi
 		return
 	# Sem espaço na carga o inventário avisa o peso e a conta fica no máximo:
 	# o próximo golpe tenta entregar de novo.
-	if player.inventory.add_item(gain.item, 1) > 0:
-		_hit_count = 0
+	var got := 0
+	for i in gain.amount:
+		if target is ResourceNode and not (target as ResourceNode).is_harvestable():
+			break
+		if player.inventory.add_item(gain.item, 1) <= 0:
+			break
+		got += 1
 		if target is ResourceNode:
 			(target as ResourceNode).consume(gain.item, player.global_position, player)
-		player.progress.award_gather(gain.item, 1, true)
-		_confirm_gain.rpc_id(get_multiplayer_authority(), gain.item.id, 1)
+	if got > 0:
+		_hit_count = 0
+		player.progress.award_gather(gain.item, got, true)
+		_confirm_gain.rpc_id(get_multiplayer_authority(), gain.item.id, got)
 
 
-## Golpe de ferramenta numa carcaça (esfolar): o machado rende 1 couro a cada `hits` golpes
-## certos no mesmo corpo. Devolve true se havia carcaça ao alcance e a ferramenta esfola;
-## senão o golpe segue para árvores e rochas. O host decide tudo e tira do estoque do corpo.
+## Golpe de ferramenta numa carcaça: cada golpe de machado ou picareta recolhe do corpo (o
+## tipo da ferramenta é a maior parte). Devolve true se havia carcaça ao alcance e a
+## ferramenta serve; senão o golpe segue para árvores e rochas. O host decide tudo e tira do
+## estoque do corpo.
 func _strike_carcass(direction: Vector3, tool: ItemData) -> bool:
 	var gain := tool.get_tool_yield(Carcass.GROUP)
 	var target := _find_carcass(direction)
@@ -177,11 +187,13 @@ func _strike_carcass(direction: Vector3, tool: ItemData) -> bool:
 	if _hit_count < gain.hits:
 		return true
 	# Sem espaço no inventário a conta fica no máximo e o próximo golpe tenta de novo.
-	var item := target.carcass.get_item(Carcass.Kind.HIDE)
-	if target.carcass.skin_for(player):
+	var main := Carcass.Kind.MEAT if gain.carcass_part == ToolYield.CarcassPart.MEAT else Carcass.Kind.HIDE
+	var gained := target.carcass.strike_for(player, main, gain.amount, gain.side_amount)
+	if not gained.is_empty():
 		_hit_count = 0
 		player.progress.award_carcass(target)
-		_confirm_gain.rpc_id(get_multiplayer_authority(), item.id, 1)
+		for item: ItemData in gained:
+			_confirm_gain.rpc_id(get_multiplayer_authority(), item.id, gained[item])
 		target.clear_corpse_if_empty()
 	return true
 
@@ -193,7 +205,7 @@ func _forget_spent_target() -> void:
 		_hit_target = null
 		_hit_count = 0
 		return
-	if _hit_target is Dino and (_hit_target as Dino).carcass.hide_left <= 0:
+	if _hit_target is Dino and not (_hit_target as Dino).carcass.has_stock():
 		_hit_target = null
 		_hit_count = 0
 		return
@@ -247,7 +259,7 @@ func _get_resource_group(node: Node) -> StringName:
 	return &""
 
 
-## A carcaça com couro mais perto do centro do golpe, ou null. Não usa física: o corpo
+## A carcaça com estoque mais perto do centro do golpe, ou null. Não usa física: o corpo
 ## deitado não está na camada dos dinos, e quem procura é o grupo das carcaças.
 func _find_carcass(facing: Vector3) -> Dino:
 	var center := global_position + facing * reach
@@ -255,7 +267,7 @@ func _find_carcass(facing: Vector3) -> Dino:
 	var best_distance := INF
 	for node: Node in get_tree().get_nodes_in_group(Carcass.GROUP):
 		var body := node as Dino
-		if body == null or body.is_queued_for_deletion() or body.carcass.hide_left <= 0:
+		if body == null or body.is_queued_for_deletion() or not body.carcass.has_stock():
 			continue
 		var offset := body.global_position - center
 		if absf(offset.y) > CARCASS_HEIGHT:

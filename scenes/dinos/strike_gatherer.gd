@@ -134,10 +134,10 @@ func _gather_node(node: ResourceNode, share: float, gained: Dictionary) -> void:
 		return
 	var units := rule.get_units(dino.get_strike_power(), dino.genes.get_effective_points(DinoGenes.Attribute.APTITUDE)) * share
 	var item := rule.item
-	_deliver(node, item, units, gained, node.is_harvestable, func() -> void: node.consume(item, dino.global_position, dino))
+	_deliver(node, item, units, rule.yield_mult, gained, node.is_harvestable, func() -> void: node.consume(item, dino.global_position, dino))
 
 
-## Um golpe esvazia o arbusto: sai de uma vez tudo o que a espécie coleta nele (Força,
+## Um golpe esvazia e remove o arbusto: sai de uma vez tudo o que a espécie coleta nele (Força,
 ## Aptidão e divisão entre alvos não contam). Cada unidade do arbusto entrega `yield_mult`
 ## itens. O que a carga não comporta fica no arbusto; só a última unidade pode entregar menos
 ## que o rendimento (carga quase cheia). A fruta levada pode dar semente para a carga.
@@ -169,13 +169,17 @@ func _gather_bush(bush: Bush, gained: Dictionary) -> void:
 		total += count
 	if total > 0:
 		HitEffects.report_leaves(bush, total)
+		# Levado tudo o que a espécie coleta, o arbusto sai inteiro e renasce cheio. Se a
+		# carga encheu antes, o resto fica para o próximo golpe.
+		if not _bush_has_material(bush, dino.species):
+			bush.remove_harvested()
 
 
-## Põe na carga e tira da fonte, uma unidade por vez. Carga sem espaço: nada entra, nada
-## sai da reserva e o cavaleiro é avisado. `is_available` diz se a fonte ainda tem o
-## que dar (o último ponto de uma árvore a derruba); `take` tira da fonte. `source` guarda o
-## resto fracionário.
-func _deliver(source: Node3D, item: ItemData, units: float, gained: Dictionary, is_available: Callable, take: Callable) -> void:
+## Põe na carga e tira da fonte, uma unidade da reserva por vez; cada uma entrega `yield_mult`
+## itens (carga quase cheia: o que couber). Carga sem espaço: nada entra, nada sai da reserva
+## e o cavaleiro é avisado. `is_available` diz se a fonte ainda tem o que dar (o último ponto
+## de uma árvore a derruba); `take` tira da fonte. `source` guarda os restos fracionários.
+func _deliver(source: Node3D, item: ItemData, units: float, yield_mult: float, gained: Dictionary, is_available: Callable, take: Callable) -> void:
 	var bag := dino.bag
 	if not bag.is_allowed(item):
 		return
@@ -188,14 +192,20 @@ func _deliver(source: Node3D, item: ItemData, units: float, gained: Dictionary, 
 	var total: float = _remainders.get(key, 0.0) + units
 	var whole := floori(total + UNIT_EPSILON)
 	_remainders[key] = maxf(total - float(whole), 0.0)
+	var yield_key := key + ":yield"
 	for i in whole:
 		if not is_available.call():
 			break
-		if bag.add(item, 1) == 0:
+		var due: float = _remainders.get(yield_key, 0.0) + yield_mult
+		var count := floori(due + UNIT_EPSILON)
+		var added := bag.add(item, mini(count, bag.get_room_for(item)))
+		if added < count:
 			bag.notify_full()
+		if added == 0:
 			break
+		_remainders[yield_key] = maxf(due - float(count), 0.0)
 		take.call()
-		gained[item] = int(gained.get(item, 0)) + 1
+		gained[item] = int(gained.get(item, 0)) + added
 
 
 func _find_rule(source: GatherRule.Source) -> GatherRule:
