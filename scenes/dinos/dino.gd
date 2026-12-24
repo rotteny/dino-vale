@@ -2157,6 +2157,8 @@ func _strike_area() -> void:
 		var height_gap := absf(being.global_position.y - global_position.y)
 		if to_being.length() > _get_reach(being, to_being) + 0.5 or height_gap > STRIKE_HEIGHT:
 			continue
+		if being is Player and _is_jumped_over(being as Player):
+			continue
 		if not _is_in_strike_arc(to_being):
 			continue
 		var blocker := StructureDamage.find_blocker(self, being)
@@ -2219,6 +2221,13 @@ func _is_in_strike_arc(to_being: Vector3) -> bool:
 	if species.strikes_behind:
 		return facing < TAIL_BLIND_ARC
 	return species.strike_arc <= -1.0 or facing >= species.strike_arc
+
+
+## Regra do autor: saltar sobre um bicho pequeno (Comp, dodô, filhote) escapa do golpe dele. Só no
+## ar e com os pés acima do corpo: de pé num degrau, o jogador segue ao alcance (STRIKE_HEIGHT).
+func _is_jumped_over(player: Player) -> bool:
+	return is_pushable() and not player.net_grounded \
+			and player.global_position.y - global_position.y > get_body_height()
 
 
 ## Quem o golpe pode ferir. O alvo sempre pode; os outros dependem do lado.
