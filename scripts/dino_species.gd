@@ -141,6 +141,14 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 ## Selvagem gigante não passeia a menos disto de uma fundação, e se afasta. 0 = não liga.
 @export var avoid_foundation_radius: float = 0.0
 
+## Territorial (Therizino): jogador a pé ou carnívoro que entra neste raio, em metros, recebe um
+## aviso; quem ficar até o fim dele, apanha (TerritoryRules). Não vale para domado. 0 = sem.
+@export var territorial_range: float = 0.0
+## Segundos do aviso (o bramido) antes de partir para cima.
+@export var territorial_warn_seconds: float = 2.0
+## Carnívoros que o territorial deixa passar (o Comp).
+@export var territorial_ignores: Array[StringName] = []
+
 @export_group("Doma")
 ## Falso: a espécie é só selvagem. A flecha de sono ainda a derruba, mas a comida não doma.
 @export var tameable: bool = true

@@ -16,7 +16,7 @@ const CHECKED: Array[StringName] = [
 const ALL_SPECIES: Array[StringName] = [
 	&"compsognathus", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus",
 	&"tyrannosaurus", &"brontosaurus", &"ankylosaurus",
-	&"citipati", &"dodo",
+	&"citipati", &"dodo", &"therizinosaurus",
 ]
 ## Montáveis abaixo do corte de corpo: o Nychus é a montaria carnívora inicial (pedido do autor,
 ## 2026-12-23). Lista por id, sem baixar o corte, que abriria também o Citipati (2,4 m).
@@ -27,13 +27,17 @@ const RIDE_EXCEPTIONS: Array[StringName] = [&"deinonychus"]
 ## o Vigor do Carnotauro empata com o do Trike, 200, e o do Anky com o do Parasaur, 180, e por
 ## isso os dois ficam fora dessa ordem).
 const ORDER: Dictionary = {
-	&"max_health": [&"dodo", &"compsognathus", &"citipati", &"deinonychus", &"parasaurolophus", &"ankylosaurus", &"carnotaurus", &"triceratops", &"stegosaurus", &"tyrannosaurus", &"brontosaurus"],
-	&"strength": [&"dodo", &"compsognathus", &"citipati", &"parasaurolophus", &"deinonychus", &"stegosaurus", &"ankylosaurus", &"triceratops", &"carnotaurus"],
-	&"max_stamina": [&"dodo", &"compsognathus", &"deinonychus", &"citipati", &"stegosaurus", &"parasaurolophus", &"triceratops", &"tyrannosaurus", &"brontosaurus"],
-	&"max_torpor": [&"dodo", &"compsognathus", &"citipati", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus", &"ankylosaurus", &"tyrannosaurus", &"brontosaurus"],
+	&"max_health": [&"dodo", &"compsognathus", &"citipati", &"deinonychus", &"parasaurolophus", &"ankylosaurus", &"carnotaurus", &"triceratops", &"stegosaurus", &"therizinosaurus", &"tyrannosaurus", &"brontosaurus"],
+	&"strength": [&"dodo", &"compsognathus", &"citipati", &"parasaurolophus", &"deinonychus", &"stegosaurus", &"ankylosaurus", &"triceratops", &"therizinosaurus", &"carnotaurus"],
+	&"max_stamina": [&"dodo", &"compsognathus", &"deinonychus", &"citipati", &"stegosaurus", &"therizinosaurus", &"parasaurolophus", &"triceratops", &"tyrannosaurus", &"brontosaurus"],
+	&"max_torpor": [&"dodo", &"compsognathus", &"citipati", &"deinonychus", &"parasaurolophus", &"stegosaurus", &"triceratops", &"carnotaurus", &"ankylosaurus", &"therizinosaurus", &"tyrannosaurus", &"brontosaurus"],
 }
 ## Valores que coincidem com o padrão de propósito: espécie -> atributo -> motivo.
 const ALLOWED: Dictionary = {
+	&"therizinosaurus": {
+		&"health_per_level": "0,02 é o ritmo de Vida de referência (spec do Therizino)",
+		&"health_per_point": "0,05 é o ritmo de Vida de referência (spec do Therizino)",
+	},
 	&"tyrannosaurus": {
 		&"health_per_level": "0,02 é o ritmo de Vida de referência (médio)",
 		&"health_per_point": "0,05 é o ritmo de Vida de referência (médio)",
@@ -69,7 +73,7 @@ const ALLOWED: Dictionary = {
 const ALERT_LEVELS: Dictionary = {
 	&"compsognathus": 1, &"triceratops": 1, &"stegosaurus": 1, &"deinonychus": 2, &"parasaurolophus": 0, &"carnotaurus": 2,
 	&"tyrannosaurus": 2, &"brontosaurus": 2, &"ankylosaurus": 1,
-	&"citipati": 1, &"dodo": 0,
+	&"citipati": 1, &"dodo": 0, &"therizinosaurus": 2,
 }
 var _fails: int = 0
 
@@ -161,6 +165,9 @@ func _check_voice(s: DinoSpecies) -> void:
 func _check_regen(s: DinoSpecies) -> void:
 	var is_carnivore := s.diet == &"carnivore"
 	var expected := 0.0015 if is_carnivore else 0.001
+	# O Therizino regenera um pouco mais que os outros herbívoros (docs/specs/therizino.md, 2).
+	if s.id == &"therizinosaurus":
+		expected = 0.0012
 	_check(is_equal_approx(s.regen_per_second, expected), "%s: regen_per_second = %s (esperado %s)" % [s.id, s.regen_per_second, expected])
 	_check((s.devour_meat_fraction > 0.0) == is_carnivore, "%s: só carnívoro devora carcaça" % s.id)
 	_check((s.graze_bonus_per_second > 0.0) == not is_carnivore, "%s: só herbívoro pasta" % s.id)

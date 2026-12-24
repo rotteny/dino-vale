@@ -235,6 +235,7 @@ static func _get_recipes() -> Dictionary:
 			&"ankylosaurus": _ankylosaurus(),
 			&"citipati": _citipati(),
 			&"dodo": _dodo(),
+			&"therizinosaurus": _therizinosaurus(),
 		}
 	return _recipes
 
@@ -265,6 +266,28 @@ static func _citipati() -> Dictionary:
 		]),
 		HURT: _recipe(timbre, {"attack": 0.008, "jitter": 0.03, "peak": 0.65}, [
 			[[0.0, 0.32, 900.0, 1150.0, 480.0, 1.0]],
+		]),
+	}
+
+
+# Therizino: mugido grave e anasalado; a ameaça é um sopro seguido de bramido que sobe.
+static func _therizinosaurus() -> Dictionary:
+	var timbre := {
+		"formants": [Vector3(300.0, 110.0, 2.6), Vector3(900.0, 260.0, 1.4)], "tilt": 1.6,
+		"noise": 0.07, "noise_freq": 600.0, "rough_rate": 20.0, "rough_depth": 0.4, "jitter": 0.012,
+		"vibrato_rate": 5.0, "vibrato_depth": 0.035, "attack": 0.07, "release": 0.18, "peak": 0.7,
+	}
+	return {
+		IDLE: _recipe(timbre, {}, [
+			[[0.0, 0.8, 110.0, 150.0, 95.0, 1.0]],
+			[[0.0, 0.3, 100.0, 130.0, 120.0, 0.7], [0.36, 0.6, 130.0, 160.0, 90.0, 1.0]],
+			[[0.0, 1.0, 95.0, 125.0, 105.0, 0.9]],
+		]),
+		AGGRO: _recipe(timbre, {"rough_depth": 0.6, "noise": 0.25, "noise_freq": 1100.0, "peak": 0.85}, [
+			[[0.0, 0.3, 90.0, 100.0, 90.0, 0.45], [0.34, 0.95, 130.0, 260.0, 220.0, 1.0]],
+		]),
+		HURT: _recipe(timbre, {"attack": 0.01, "release": 0.1, "jitter": 0.03, "noise": 0.15, "peak": 0.8}, [
+			[[0.0, 0.34, 280.0, 320.0, 150.0, 1.0]],
 		]),
 	}
 
