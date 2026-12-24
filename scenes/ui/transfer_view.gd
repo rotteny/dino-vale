@@ -3,6 +3,8 @@ extends VBoxContainer
 ## A troca de itens em dois lados: a grade do jogador à esquerda e a do alvo (dino, cocho,
 ## geladeira, baú) à direita, as duas iguais à da mochila (ItemGrid). Só mostra e pede: quem
 ## move é o host. O dono do painel entrega as pilhas (`set_content`) e escuta `move_requested`.
+## As máquinas usam ainda a grade de saída (`set_output`), que só devolve; as bancadas trocam o
+## lado do alvo pela lista de receitas (`set_other_control`).
 ##
 ## Gestos (bloco 195): arrastar move a pilha toda; Shift+arrastar, a metade; Ctrl+arrastar ou
 ## botão direito abre a escolha da quantidade. Duplo clique ou Y do controle movem a pilha; X do
@@ -10,6 +12,11 @@ extends VBoxContainer
 
 ## Pedido de mover: `from_other` verdadeiro leva do alvo para o jogador.
 signal move_requested(item: ItemData, amount: int, from_other: bool)
+## Pedido de tirar da grade de saída para o jogador.
+signal output_move_requested(item: ItemData, amount: int)
+
+## As três grades.
+enum Column { YOU, OTHER, OUTPUT }
 
 ## Altura reservada ao detalhe, para a tela não pular ao escolher um item.
 const DETAIL_HEIGHT: float = 128.0
@@ -23,9 +30,19 @@ var _you_column: VBoxContainer
 var _other_column: VBoxContainer
 var _other_title: Label
 var _weight_label: Label
+## A saída das máquinas, embaixo da entrada.
+var _output_box: VBoxContainer
+var _output_title: Label
+var _output_grid: ItemGrid
+## O que a máquina mostra entre a entrada e a saída (barras, estado, botões).
+var _extra: VBoxContainer
+## Os itens se movem? (A bancada só mostra a mochila.)
+var _is_movable: bool = true
+## O alvo aceita uma unidade só (a semente do canteiro).
+var _is_single_unit: bool = false
 ## O item escolhido, de que lado e em que slot (o baú repete o item em várias pilhas).
 var _selected: ItemData
-var _is_selected_other: bool = false
+var _selected_side: Column = Column.YOU
 var _selected_index: int = -1
 var _detail_icon: ItemIconView
 var _detail_name: Label
@@ -63,6 +80,16 @@ func _init() -> void:
 	_other_title = _make_label(_other_column, 18)
 	_other_grid = ItemGrid.new()
 	_other_column.add_child(_other_grid)
+	_extra = VBoxContainer.new()
+	_extra.add_theme_constant_override("separation", 3)
+	_other_column.add_child(_extra)
+	_output_box = VBoxContainer.new()
+	_output_box.add_theme_constant_override("separation", 3)
+	_output_box.visible = false
+	_other_column.add_child(_output_box)
+	_output_title = _make_label(_output_box, 15)
+	_output_grid = ItemGrid.new()
+	_output_box.add_child(_output_grid)
 	_build_detail()
 	_mouse_hint = _make_label(self, 12)
 	_mouse_hint.text = "TRANSFER_HINT"
@@ -75,12 +102,12 @@ func _init() -> void:
 
 func _ready() -> void:
 	var group := ButtonGroup.new()
-	for other: bool in [false, true]:
-		var grid := get_grid(other)
+	for side: Column in [Column.YOU, Column.OTHER, Column.OUTPUT]:
+		var grid := _grid_of(side)
 		grid.setup(group, _can_drop.bind(grid), _on_drop)
-		grid.slot_pressed.connect(_on_slot_pressed.bind(other))
-		grid.slot_activated.connect(_on_slot_activated.bind(other))
-		grid.slot_context.connect(_on_slot_context.bind(other))
+		grid.slot_pressed.connect(_on_slot_pressed.bind(side))
+		grid.slot_activated.connect(_on_slot_activated.bind(side))
+		grid.slot_context.connect(_on_slot_context.bind(side))
 	_update_detail()
 
 
@@ -98,6 +125,56 @@ func bind_inventory(inventory: Inventory) -> void:
 func set_column_width(width: float) -> void:
 	_you_column.custom_minimum_size.x = width
 	_other_column.custom_minimum_size.x = width
+
+
+## A grade de saída, com as suas pilhas.
+func set_output(stacks: Array, title: String) -> void:
+	_output_box.visible = true
+	_output_title.text = title
+	_output_grid.set_stacks(stacks)
+	_refresh_selection()
+
+
+## Mostra ou esconde a entrada (o galinheiro só devolve).
+func set_input_visible(on: bool) -> void:
+	_other_title.visible = on
+	_other_grid.visible = on
+
+
+## Esconde a saída (alvo sem ela).
+func hide_output() -> void:
+	_output_box.visible = false
+
+
+## Linhas à vista nas grades do alvo.
+func set_target_rows(input_rows: int, output_rows: int) -> void:
+	_other_grid.set_visible_rows(input_rows)
+	_output_grid.set_visible_rows(output_rows)
+
+
+## Onde a máquina põe barras, estado e botões (entre a entrada e a saída).
+func get_extra() -> VBoxContainer:
+	return _extra
+
+
+## Troca o lado do alvo por outra coisa (as receitas da bancada). Os itens deixam de se mover.
+func set_other_control(control: Control) -> void:
+	set_input_visible(false)
+	hide_output()
+	_is_movable = false
+	_other_column.add_child(control)
+	_mouse_hint.visible = false
+	_update_detail()
+
+
+## O alvo aceita uma unidade por vez: só o botão "Pôr 1".
+func set_single_unit(on: bool) -> void:
+	_is_single_unit = on
+	_update_detail()
+
+
+func get_output_grid() -> ItemGrid:
+	return _output_grid
 
 
 ## As pilhas [item, quantidade] de cada lado. `other_slots`: lugares fixos do alvo (0 = sem limite).
@@ -158,9 +235,9 @@ func get_detail_texts() -> Dictionary[String, String]:
 
 ## Foco no primeiro item (do jogador; sem nada, o do alvo), para o teclado e o controle.
 func focus_start() -> void:
-	_pad_hint.visible = _pad_seen or not Input.get_connected_joypads().is_empty()
-	for grid: ItemGrid in [_you_grid, _other_grid]:
-		if grid.get_slots()[0].item != null:
+	_pad_hint.visible = _is_movable and (_pad_seen or not Input.get_connected_joypads().is_empty())
+	for grid: ItemGrid in [_you_grid, _other_grid, _output_grid]:
+		if grid.is_visible_in_tree() and grid.get_slots()[0].item != null:
 			grid.get_slots()[0].grab_focus()
 			return
 	_you_grid.get_slots()[0].grab_focus()
@@ -175,23 +252,43 @@ func handle_input(event: InputEvent) -> bool:
 	if not event is InputEventJoypadButton or not event.is_pressed():
 		return false
 	_pad_seen = true
-	_pad_hint.visible = true
+	_pad_hint.visible = _is_movable
 	if not event.is_action_pressed(&"interact"):
 		return false
 	var slot := get_viewport().gui_get_focus_owner() as InventorySlot
 	if slot == null:
 		return false
-	for other: bool in [false, true]:
-		if get_grid(other).get_slots().has(slot):
+	for side: Column in [Column.YOU, Column.OTHER, Column.OUTPUT]:
+		if _grid_of(side).get_slots().has(slot):
 			if slot.item != null:
-				_request(slot.item, 1, other)
+				_request(slot.item, 1, side)
 			return true
 	return false
 
 
-func _request(item: ItemData, amount: int, from_other: bool) -> void:
-	if item != null and amount > 0:
-		move_requested.emit(item, mini(amount, StorageBox.MAX_REQUEST_AMOUNT), from_other)
+func _grid_of(side: Column) -> ItemGrid:
+	match side:
+		Column.YOU:
+			return _you_grid
+		Column.OTHER:
+			return _other_grid
+	return _output_grid
+
+
+func _side_of(slot: InventorySlot) -> Column:
+	if _you_grid.get_slots().has(slot):
+		return Column.YOU
+	return Column.OTHER if _other_grid.get_slots().has(slot) else Column.OUTPUT
+
+
+func _request(item: ItemData, amount: int, side: Column) -> void:
+	if item == null or amount <= 0 or not _is_movable:
+		return
+	var count := mini(amount, StorageBox.MAX_REQUEST_AMOUNT)
+	if side == Column.OUTPUT:
+		output_move_requested.emit(item, count)
+	else:
+		move_requested.emit(item, 1 if _is_single_unit else count, side == Column.OTHER)
 
 
 func _selected_amount() -> int:
@@ -203,30 +300,31 @@ func _selected_amount() -> int:
 func _find_selected_slot() -> InventorySlot:
 	if _selected == null:
 		return null
-	var slots := get_grid(_is_selected_other).get_slots()
+	var grid := _grid_of(_selected_side)
+	var slots := grid.get_slots()
 	if _selected_index >= 0 and _selected_index < slots.size() and slots[_selected_index].item == _selected:
 		return slots[_selected_index]
-	return get_grid(_is_selected_other).get_slot_for(_selected)
+	return grid.get_slot_for(_selected)
 
 
-func _select(slot: InventorySlot, other: bool) -> void:
+func _select(slot: InventorySlot, side: Column) -> void:
 	_selected = slot.item
-	_is_selected_other = other
-	_selected_index = get_grid(other).get_slots().find(slot)
+	_selected_side = side
+	_selected_index = _grid_of(side).get_slots().find(slot)
 	_chooser.visible = false
 	_refresh_selection()
 
 
-func _on_slot_pressed(slot: InventorySlot, other: bool) -> void:
-	_select(slot, other)
+func _on_slot_pressed(slot: InventorySlot, side: Column) -> void:
+	_select(slot, side)
 
 
-func _on_slot_activated(slot: InventorySlot, other: bool) -> void:
-	_request(slot.item, slot.amount, other)
+func _on_slot_activated(slot: InventorySlot, side: Column) -> void:
+	_request(slot.item, slot.amount, side)
 
 
-func _on_slot_context(slot: InventorySlot, other: bool) -> void:
-	_select(slot, other)
+func _on_slot_context(slot: InventorySlot, side: Column) -> void:
+	_select(slot, side)
 	_open_chooser()
 
 
@@ -236,7 +334,7 @@ func _refresh_selection() -> void:
 	if slot == null:
 		_selected = null
 		_chooser.visible = false
-	for grid: ItemGrid in [_you_grid, _other_grid]:
+	for grid: ItemGrid in [_you_grid, _other_grid, _output_grid]:
 		for other in grid.get_slots():
 			other.set_pressed_no_signal(other == slot)
 	var focused := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
@@ -249,7 +347,8 @@ func _refresh_selection() -> void:
 
 func _update_detail() -> void:
 	var amount := _selected_amount()
-	_buttons.visible = _selected != null and not _chooser.visible
+	var from_target := _selected_side != Column.YOU
+	_buttons.visible = _selected != null and not _chooser.visible and _is_movable
 	_detail_icon.set_item(_selected)
 	if _selected == null:
 		_detail_name.text = tr("BAG_DETAIL_EMPTY")
@@ -264,17 +363,18 @@ func _update_detail() -> void:
 	_detail_weight.text = ItemText.weight_line(_selected, amount)
 	_detail_effect.text = ItemText.describe(_selected, _inventory, null)
 	# A idade só é conhecida do lado do jogador (o host não manda a do alvo).
-	if not _is_selected_other and _selected.is_perishable() and _inventory != null:
+	if not from_target and _selected.is_perishable() and _inventory != null:
 		var old_amount := _inventory.get_old_amount(_selected)
 		_detail_effect.text += "\n" + tr("INV_AGING").format({
 			"fresh": amount - old_amount, "old": old_amount,
 			"min": ceili(_selected.spoil_epoch_seconds / 60.0),
 		})
-	_one_button.text = tr("BAG_TAKE_ONE" if _is_selected_other else "BAG_PUT_ONE")
-	_half_button.text = tr("BAG_TAKE_HALF" if _is_selected_other else "BAG_PUT_HALF")
-	_all_button.text = tr("BAG_TAKE_ALL" if _is_selected_other else "BAG_PUT_ALL")
-	_half_button.visible = amount > 1
-	_choose_button.visible = amount > 1
+	_one_button.text = tr("BAG_TAKE_ONE" if from_target else "BAG_PUT_ONE")
+	_half_button.text = tr("BAG_TAKE_HALF" if from_target else "BAG_PUT_HALF")
+	_all_button.text = tr("BAG_TAKE_ALL" if from_target else "BAG_PUT_ALL")
+	_half_button.visible = amount > 1 and not _is_single_unit
+	_choose_button.visible = amount > 1 and not _is_single_unit
+	_all_button.visible = not _is_single_unit
 	if _chooser.visible:
 		_slider.max_value = amount
 		_update_chosen()
@@ -295,7 +395,7 @@ func _refresh_weight() -> void:
 
 func _open_chooser() -> void:
 	var amount := _selected_amount()
-	if amount <= 0:
+	if amount <= 0 or not _is_movable or _is_single_unit:
 		return
 	_chooser.visible = true
 	_slider.max_value = amount
@@ -315,33 +415,36 @@ func _close_chooser() -> void:
 
 func _update_chosen() -> void:
 	_chosen_label.text = "%d/%d" % [int(_slider.value), int(_slider.max_value)]
-	_confirm_button.text = tr("BAG_TAKE_N" if _is_selected_other else "BAG_PUT_N").format({"n": int(_slider.value)})
+	_confirm_button.text = tr("BAG_TAKE_N" if _selected_side != Column.YOU else "BAG_PUT_N").format({"n": int(_slider.value)})
 
 
 func _confirm_choice() -> void:
 	var amount := int(_slider.value)
 	var item := _selected
 	_close_chooser()
-	_request(item, amount, _is_selected_other)
+	_request(item, amount, _selected_side)
 
 
 func _move_selected(portion: StringName) -> void:
 	var amount := _selected_amount()
 	match portion:
 		&"one":
-			_request(_selected, mini(1, amount), _is_selected_other)
+			_request(_selected, mini(1, amount), _selected_side)
 		&"half":
-			_request(_selected, half_of(amount), _is_selected_other)
+			_request(_selected, half_of(amount), _selected_side)
 		&"all":
-			_request(_selected, amount, _is_selected_other)
+			_request(_selected, amount, _selected_side)
 
 
-## Arrasto aceito só de um slot da outra grade.
+## Arrasto aceito só de um slot do outro lado: da mochila para a entrada, da entrada ou da saída
+## para a mochila. A saída não recebe.
 func _can_drop(data: Variant, grid: ItemGrid) -> bool:
-	if not data is Dictionary or not (data as Dictionary).get("source") is InventorySlot:
+	if not _is_movable or not data is Dictionary or not (data as Dictionary).get("source") is InventorySlot:
 		return false
-	var other := _you_grid if grid == _other_grid else _other_grid
-	return other.get_slots().has((data as Dictionary)["source"])
+	var source: InventorySlot = (data as Dictionary)["source"]
+	if grid == _you_grid:
+		return _other_grid.get_slots().has(source) or _output_grid.get_slots().has(source)
+	return grid == _other_grid and _you_grid.get_slots().has(source)
 
 
 ## O modificador vale na hora de soltar.
@@ -349,14 +452,14 @@ func _on_drop(data: Variant) -> void:
 	var source: InventorySlot = (data as Dictionary)["source"]
 	if source.item == null:
 		return
-	var from_other := _other_grid.get_slots().has(source)
-	if Input.is_key_pressed(KEY_CTRL) and source.amount > 1:
-		_select(source, from_other)
+	var side := _side_of(source)
+	if Input.is_key_pressed(KEY_CTRL) and source.amount > 1 and not _is_single_unit:
+		_select(source, side)
 		_open_chooser()
 	elif Input.is_key_pressed(KEY_SHIFT):
-		_request(source.item, half_of(source.amount), from_other)
+		_request(source.item, half_of(source.amount), side)
 	else:
-		_request(source.item, source.amount, from_other)
+		_request(source.item, source.amount, side)
 
 
 ## Detalhe do item (embaixo das grades).

@@ -1,8 +1,8 @@
 class_name Sawmill
-extends Interactable
+extends Machine
 ## Serraria: máquina que converte madeira em tábua. Ninguém além do jogador mexe nela:
 ## nenhum dino corta nem leva madeira. O jogador abastece a entrada e recolhe a saída por
-## um painel (SawmillPanel); a máquina trabalha sozinha, sem combustível.
+## um painel (MachinePanel); a máquina trabalha sozinha, sem combustível.
 ##
 ## Só quem hospeda decide: conversão, relógio, distância e quantidades. Os outros
 ## computadores recebem `wood`, `planks` e `progress` pela rede (o painel e a serra
@@ -12,21 +12,12 @@ extends Interactable
 ## A madeira só sai da entrada quando a tábua fica pronta (e volta inteira se o jogador
 ## a tirar antes), então nada se perde com a conversão pela metade.
 
-## Aviso ou recusa para o jogador (chave de texts.csv).
-signal notice(text_key: String)
-## O estado mudou (nos dois lados): o painel e o texto se atualizam.
-signal changed
 ## Só ao carregar um save antigo: o que não coube na entrada, como {id: quantidade},
 ## para o mundo soltar ao lado da serraria.
 signal overflowed(contents: Dictionary)
 
 const GROUP: StringName = &"sawmills"
-## Os painéis abertos neste computador ouvem este grupo (`open_for`).
-const PANEL_GROUP: StringName = &"sawmill_panels"
-const KIND_WOOD: String = "wood"
-const KIND_PLANKS: String = "planks"
-## Maior quantidade aceita em um pedido. Acima disso o pedido é descartado.
-const MAX_REQUEST_AMOUNT: int = 1000
+
 ## Limite de quantidade que um save ou a rede pode trazer.
 const MAX_STORED: int = 100000
 ## Giro da serra enquanto trabalha, em radianos por segundo.
@@ -63,6 +54,7 @@ var _shown_planks: int = -1
 
 
 func _ready() -> void:
+	super()
 	add_to_group(GROUP)
 	$StateSync.delta_synchronized.connect(_refresh)
 	set_physics_process(multiplayer.is_server())
@@ -113,110 +105,63 @@ func get_prompt() -> String:
 	return tr("PROMPT_SAWMILL").format({"wood": wood, "planks": planks})
 
 
-## Só quem hospeda (o Interactor confere a distância): manda abrir o painel no
-## computador de quem apertou E.
-func interact(player: Player) -> void:
-	if player == null or player.health.is_dead():
-		return
-	var peer := player.get_multiplayer_authority()
-	if peer == multiplayer.get_unique_id():
-		open_here()
-	elif peer in multiplayer.get_peers():
-		_receive_open.rpc_id(peer)
+func get_title_key() -> String:
+	return "SAWMILL_TITLE"
 
 
-@rpc("authority", "call_remote", "reliable")
-func _receive_open() -> void:
-	if multiplayer.get_remote_sender_id() == 1:
-		open_here()
+func get_notice_prefix() -> String:
+	return "SAWMILL"
 
 
-## Abre o painel deste computador (se o HUD criou um) para esta serraria.
-func open_here() -> void:
-	get_tree().call_group(PANEL_GROUP, "open_for", self)
+func can_store(item: ItemData) -> bool:
+	return item == wood_item
 
 
-## Pedido do jogador para pôr madeira na entrada ou tirar madeira ou tábua. Tudo é
-## conferido aqui: quem pede, distância, tipo, quantidade e espaço. O pedido é dado de
-## fora; a troca é um passo só (gasta de um lado, soma no outro), então não duplica.
-@rpc("any_peer", "call_local", "reliable")
-func request_move(kind: String, amount: int, into_sawmill: bool) -> void:
-	if not multiplayer.is_server():
-		return
-	var sender := _get_sender()
-	var player := _find_player(sender)
-	if player == null or player.health.is_dead() or not player.is_near(self):
-		_reply(sender, "NOTICE_SAWMILL_NOT_NOW")
-		return
-	if amount < 1 or amount > MAX_REQUEST_AMOUNT or kind.length() > 16:
-		print("[sawmill] pedido descartado de %d: fora da faixa (quantidade %d)" % [sender, amount])
-		return
-	match kind:
-		KIND_WOOD:
-			if into_sawmill:
-				_put_wood(player, amount, sender)
-			else:
-				_take_wood(player, amount)
-		KIND_PLANKS:
-			if not into_sawmill:
-				_take_planks(player, amount)
-		_:
-			print("[sawmill] pedido descartado de %d: tipo desconhecido" % sender)
+func get_input_title() -> String:
+	return tr("SAWMILL_INPUT_TITLE").format({"current": wood, "max": input_capacity})
 
 
-func _put_wood(player: Player, amount: int, sender: int) -> void:
-	var count := mini(mini(amount, player.inventory.get_amount(wood_item)), input_capacity - wood)
-	if count <= 0:
-		if player.inventory.get_amount(wood_item) > 0:
-			_reply(sender, "NOTICE_SAWMILL_FULL")
-		return
-	var cost: Dictionary[ItemData, int] = {wood_item: count}
-	if player.inventory.spend(cost):
-		wood += count
-		_refresh()
+func get_output_title() -> String:
+	return tr("SAWMILL_OUTPUT_TITLE").format({"current": planks, "max": output_capacity})
 
 
-func _take_wood(player: Player, amount: int) -> void:
-	var count := mini(amount, wood)
-	if count <= 0:
-		return
-	# Inventário cheio: só sai o que cabe, o resto fica na entrada.
-	wood -= player.inventory.add_item(wood_item, count)
+func get_input_stacks() -> Array:
+	return [[wood_item, wood]] if wood > 0 else []
+
+
+func get_output_stacks() -> Array:
+	return [[plank_item, planks]] if planks > 0 else []
+
+
+func get_bars() -> Array:
+	return [["", progress, seconds_per_plank]]
+
+
+func get_state_text() -> String:
+	if is_output_full():
+		return tr("SAWMILL_STATE_FULL")
+	if is_working():
+		return tr("SAWMILL_STATE_WORKING").format({"seconds": "%.0f" % ceilf(seconds_per_plank - progress)})
+	return tr("SAWMILL_STATE_IDLE").format({"wood": wood_per_plank})
+
+
+## Madeira entra e sai; tábua só sai. Inventário cheio: só sai o que cabe.
+func apply_move(player: Player, item: ItemData, amount: int, into: bool) -> String:
+	if into:
+		if item != wood_item:
+			return ""
+		var count := mini(mini(amount, player.inventory.get_amount(item)), input_capacity - wood)
+		if count <= 0:
+			return "NOTICE_SAWMILL_FULL" if player.inventory.get_amount(item) > 0 else ""
+		var cost: Dictionary[ItemData, int] = {item: count}
+		if player.inventory.spend(cost):
+			wood += count
+	elif item == wood_item and wood > 0:
+		wood -= player.inventory.add_item(item, mini(amount, wood))
+	elif item == plank_item and planks > 0:
+		planks -= player.inventory.add_item(item, mini(amount, planks))
 	_refresh()
-
-
-func _take_planks(player: Player, amount: int) -> void:
-	var count := mini(amount, planks)
-	if count <= 0:
-		return
-	planks -= player.inventory.add_item(plank_item, count)
-	_refresh()
-
-
-func _get_sender() -> int:
-	var sender := multiplayer.get_remote_sender_id()
-	return multiplayer.get_unique_id() if sender == 0 else sender
-
-
-func _find_player(peer_id: int) -> Player:
-	for player: Player in get_tree().get_nodes_in_group(Player.PLAYERS_GROUP):
-		if player.get_multiplayer_authority() == peer_id:
-			return player
-	return null
-
-
-## Avisa quem mexe: no próprio host é direto, nos outros vai pela rede.
-func _reply(peer_id: int, text_key: String) -> void:
-	if peer_id == multiplayer.get_unique_id():
-		notice.emit(text_key)
-	elif peer_id in multiplayer.get_peers():
-		_receive_notice.rpc_id(peer_id, text_key)
-
-
-@rpc("authority", "call_remote", "reliable")
-func _receive_notice(text_key: String) -> void:
-	if multiplayer.get_remote_sender_id() == 1 and text_key.begins_with("NOTICE_SAWMILL_"):
-		notice.emit(text_key)
+	return ""
 
 
 ## O que está guardado, como {id: quantidade}, para cair no chão se a serraria quebrar.

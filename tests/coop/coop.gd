@@ -306,6 +306,63 @@ func c_bag(a: Array) -> Variant:
 	screen.close()
 	return {"rows": rows}
 
+func c_machine(_a: Array) -> Variant:
+	var panel := get_first_node_in_group(Machine.PANEL_GROUP) as MachinePanel
+	return {"open": panel.visible, "input": panel.get_rows("input"), "output": panel.get_rows("output")}
+
+func c_machine_move(a: Array) -> Variant:
+	var machine := (get_first_node_in_group(Machine.PANEL_GROUP) as MachinePanel).get_machine()
+	machine.request_move.rpc_id(1, a[0], a[1], a[2])
+	await secs(0.8)
+	return true
+
+func c_machine_start(a: Array) -> Variant:
+	var machine := (get_first_node_in_group(Machine.PANEL_GROUP) as MachinePanel).get_machine() as RecipeMachine
+	machine.request_start.rpc_id(1, a[0], a[1])
+	await secs(0.8)
+	return true
+
+func c_machine_close(_a: Array) -> Variant:
+	var panel := get_first_node_in_group(Machine.PANEL_GROUP) as MachinePanel
+	var machine := panel.get_machine()
+	panel.close()
+	await secs(0.3)
+	machine.request_move.rpc_id(1, "stone", 1, true)
+	await secs(0.5)
+	return true
+
+## Pilão no co-op: o cliente abre pelo host, põe material, escolhe a mistura e recolhe.
+func t_machines() -> void:
+	var at := Vector3(-30, 0, -30)
+	await heal()
+	var kit := Catalog.get_item(&"kit_pestle")
+	cp().place_at(at + Vector3(0, 0.1, 1.8))
+	await H.ask("place", [at + Vector3(0, 0.1, 1.8)])
+	var host_player := world().get_node("Players/1") as Player
+	world().call("_on_structure_built", kit.placed_scene, at, 0.0, 0.0, {}, host_player)
+	await secs(1.0)
+	var mortar := get_nodes_in_group(Durability.GROUP).filter(
+		func(d: Node) -> bool: return d.get_parent() is Mortar)[0].get_parent() as Mortar
+	cp().inventory.load_save_data({})
+	give(&"stone", 4)
+	give(&"flint", 4)
+	await secs(0.5)
+	mortar.interact(cp())
+	await secs(0.8)
+	await H.ask("machine_move", ["stone", 3, true])
+	var seen: Dictionary = await H.ask("machine")
+	check(seen.open and mortar.input == {"stone": 3} and seen.input == PackedStringArray(["%s x3" % tr("ITEM_STONE")]), "cliente abre o pilao e poe: host=%s cliente=%s" % [mortar.input, seen.input])
+	await H.ask("machine_start", ["match", 2])
+	check(mortar.cooking == "match" and mortar.lots == 2 and mortar.input == {"stone": 1}, "cliente escolhe a mistura: %s %d %s" % [mortar.cooking, mortar.lots, mortar.input])
+	mortar.tick(100.0)
+	await secs(1.2)
+	seen = await H.ask("machine")
+	check(seen.output.size() == 1, "o lote pronto chega ao cliente: %s" % [seen.output])
+	await H.ask("machine_move", ["match", 4, false])
+	check(cp().inventory.get_amount(Catalog.get_item(&"match")) == 4 and not mortar.has_ready_batch(), "cliente recolhe o lote")
+	await H.ask("machine_close")
+	check(mortar.input == {"stone": 1}, "fechado o pilao, o pedido do cliente e recusado: %s" % [mortar.input])
+
 # ------------------------------------------------------------ host
 func host_run() -> void:
 	net.player_name = "Hugo"
@@ -322,7 +379,7 @@ func host_run() -> void:
 		quit(2); return
 	await secs(1.0)
 	var only := OS.get_environment("COOP_ONLY")
-	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair", "storage"]:
+	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair", "storage", "machines"]:
 		if only.is_empty() or name in only.split(","):
 			print("=== ", name)
 			await call("t_" + name)

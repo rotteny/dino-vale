@@ -1,9 +1,9 @@
 class_name Composter
-extends Interactable
+extends Machine
 ## Composteira (spec docs/specs/horta.md, 3.4): 2 esterco viram 1 adubo em 5 min. Comida estragada
 ## (fruta e legume) entra no lugar do esterco, 1 por 1. É uma máquina:
-## só transforma o que o jogador leva. [E] recolhe o adubo pronto e põe o esterco da mochila na
-## fila. Só quem hospeda altera o estado; os outros recebem pela rede. O relógio anda só com o
+## só transforma o que o jogador leva. [E] abre a tela (MachinePanel), com "Pegar tudo" e
+## "Depositar tudo". Só quem hospeda altera o estado; os outros recebem pela rede. O relógio anda só com o
 ## mundo aberto.
 
 const DUNG_ID: StringName = &"dung"
@@ -30,6 +30,7 @@ var _shown_text: String = ""
 
 
 func _ready() -> void:
+	super()
 	$StateSync.delta_synchronized.connect(_refresh)
 	set_physics_process(multiplayer.is_server())
 	_refresh()
@@ -78,25 +79,69 @@ func get_prompt() -> String:
 	})
 
 
-## Só quem hospeda (o Interactor confere quem pede e a distância).
-func interact(player: Player) -> void:
-	if not multiplayer.is_server():
-		return
-	if ready_amount > 0:
-		ready_amount -= player.inventory.add_item(Catalog.get_item(FERTILIZER_ID), ready_amount)
-	dung += _feed(player, DUNG_ID)
-	scraps += _feed(player, SCRAPS_ID)
+func get_title_key() -> String:
+	return "RECIPE_COMPOSTER"
+
+
+func can_store(item: ItemData) -> bool:
+	return item.id == DUNG_ID or item.id == SCRAPS_ID
+
+
+func get_input_title() -> String:
+	return "%s %d/%d" % [tr("COMPOSTER_INPUT"), get_input_total(), input_capacity]
+
+
+func get_output_title() -> String:
+	return "%s %d/%d" % [tr("ITEM_FERTILIZER"), ready_amount, output_capacity]
+
+
+func get_input_stacks() -> Array:
+	return stacks_of({String(DUNG_ID): dung, String(SCRAPS_ID): scraps})
+
+
+func get_output_stacks() -> Array:
+	return stacks_of({String(FERTILIZER_ID): ready_amount})
+
+
+func has_put_all() -> bool:
+	return true
+
+
+func get_put_all_items() -> Array[ItemData]:
+	return [Catalog.get_item(DUNG_ID), Catalog.get_item(SCRAPS_ID)]
+
+
+func get_bars() -> Array:
+	return [["", progress, seconds_per_fertilizer]]
+
+
+func get_state_text() -> String:
+	return tr("MACHINE_NEXT_IN").format({"seconds": ceili(seconds_per_fertilizer - progress)}) if is_working() else ""
+
+
+## Esterco e restos entram (e podem sair de volta); o adubo só sai.
+func apply_move(player: Player, item: ItemData, amount: int, into: bool) -> String:
+	var id := item.id
+	if into:
+		if not can_store(item) or player.inventory.get_amount(item) < 1:
+			return ""
+		var count := mini(mini(amount, player.inventory.get_amount(item)), input_capacity - get_input_total())
+		if count <= 0:
+			return "NOTICE_MACHINE_FULL"
+		var cost: Dictionary[ItemData, int] = {item: count}
+		if player.inventory.spend(cost):
+			if id == DUNG_ID:
+				dung += count
+			else:
+				scraps += count
+	elif id == FERTILIZER_ID and ready_amount > 0:
+		ready_amount -= player.inventory.add_item(item, mini(amount, ready_amount))
+	elif id == DUNG_ID and dung > 0:
+		dung -= player.inventory.add_item(item, mini(amount, dung))
+	elif id == SCRAPS_ID and scraps > 0:
+		scraps -= player.inventory.add_item(item, mini(amount, scraps))
 	_refresh()
-
-
-## Tira da mochila o que couber na fila e devolve quantas unidades saíram.
-func _feed(player: Player, id: StringName) -> int:
-	var item := Catalog.get_item(id)
-	var count := mini(player.inventory.get_amount(item), input_capacity - get_input_total())
-	if count <= 0:
-		return 0
-	var cost: Dictionary[ItemData, int] = {item: count}
-	return count if player.inventory.spend(cost) else 0
+	return ""
 
 
 ## O que está guardado, para cair no chão se a fundação debaixo dela quebrar.
@@ -137,4 +182,5 @@ func _refresh() -> void:
 		return
 	_shown_text = text
 	_status_label.text = text
+	changed.emit()
 	prompt_changed.emit()

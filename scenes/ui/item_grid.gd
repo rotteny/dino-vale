@@ -16,6 +16,7 @@ const COLUMNS: int = 4
 const VISIBLE_ROWS: int = 3
 const SEPARATION: int = 4
 
+var _rows: int = VISIBLE_ROWS
 var _grid: GridContainer
 var _slots: Array[InventorySlot] = []
 var _group: ButtonGroup
@@ -40,7 +41,13 @@ func setup(group: ButtonGroup, can_drop: Callable, drop: Callable) -> void:
 	_group = group
 	_can_drop = can_drop
 	_drop = drop
-	_resize(COLUMNS * VISIBLE_ROWS)
+	_resize(COLUMNS * _rows)
+
+
+## Linhas à vista (as máquinas usam menos, para a tela caber).
+func set_visible_rows(rows: int) -> void:
+	_rows = maxi(rows, 1)
+	custom_minimum_size.y = _rows * InventorySlot.SLOT_SIZE.y + (_rows - 1) * SEPARATION
 
 
 ## Mostra os itens na ordem do dicionário; o resto da grade fica vazio.
@@ -55,7 +62,7 @@ func set_items(amounts: Dictionary[ItemData, int]) -> void:
 ## pelo menos `min_slots` slots, para um baú mostrar todos os lugares que tem.
 func set_stacks(stacks: Array, min_slots: int = 0) -> void:
 	var used := maxi(stacks.size(), min_slots)
-	_resize(maxi(VISIBLE_ROWS, ceili(used / float(COLUMNS))) * COLUMNS)
+	_resize(maxi(_rows, ceili(used / float(COLUMNS))) * COLUMNS)
 	for i in _slots.size():
 		if i < stacks.size():
 			_slots[i].set_content(stacks[i][0], stacks[i][1])

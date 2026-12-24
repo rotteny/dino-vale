@@ -61,17 +61,15 @@ ITEM_THATCH,Palha,Thatch
 ITEM_FLINT,Sílex,Flint
 PROMPT_PICK_GRASS,[E] Colher palha,[E] Gather thatch
 RECIPE_SAWMILL,Serraria,Sawmill
-PROMPT_TAKE_PRODUCT,[E] {station}: pegar {item} ({count}/{capacity}),[E] {station}: take {item} ({count}/{capacity})
+PROMPT_TAKE_PRODUCT,[E] {station}: abrir ({item} {count}/{capacity}),[E] {station}: open ({item} {count}/{capacity})
 ITEM_EGG_DODO,Ovo de dodô,Dodo egg
 RECIPE_HENHOUSE,Galinheiro,Coop
 SPECIES_COMPSOGNATHUS,Comp,Comp
 ITEM_RATION_HERBIVORE,Ração herbívora,Herbivore ration
 ITEM_RATION_CARNIVORE,Ração carnívora,Carnivore ration
 RECIPE_COOKING_POT,Panela,Cooking pot
-PROMPT_POT_COOK,[E] Panela: cozinhar {item},[E] Cooking pot: cook {item}
 PROMPT_POT_COOKING,Panela: cozinhando {item} ({seconds} s),Cooking pot: cooking {item} ({seconds} s)
 PROMPT_POT_TAKE,[E] Panela: pegar {item} (x{count}),[E] Cooking pot: take {item} (x{count})
-PROMPT_POT_MISSING,Panela: faltam ingredientes (e 1 madeira de lenha),Cooking pot: missing ingredients (and 1 wood as firewood)
 BUILD_MENU_TITLE,Construir,Build
 CRAFT_MENU_TITLE,Criar,Craft
 BUILD_HINT,Clique: colocar · Q/E: girar · Direito: cancelar,Click: place · Q/E: rotate · Right click: cancel
@@ -512,10 +510,8 @@ NOTICE_CAMPFIRE_NOT_NOW,A fogueira não pode ser usada agora,The campfire can't 
 BTN_TAKE_ALL,Pegar tudo,Take all
 INV_AGING,"Frescas {fresh}, velhas {old} (apodrecem em até {min} min)","Fresh {fresh}, old {old} (rot within {min} min)"
 LOG_ROTTED,{n} {item} apodreceram,{n} {item} rotted
-PROMPT_MORTAR_GRIND,[E] Pilão: moer {item} (até {n} lotes),[E] Mortar: grind {item} (up to {n} batches)
 PROMPT_MORTAR_BUSY,Pilão: moendo {item} ({seconds} s),Mortar: grinding {item} ({seconds} s)
 PROMPT_MORTAR_TAKE,[E] Pilão: pegar {item} (x{count}),[E] Mortar: take {item} (x{count})
-PROMPT_MORTAR_MISSING,Pilão: faltam ingredientes para moer,Mortar: missing ingredients to grind
 NOTICE_NARCOTIC_APPLIED,Narcótico aplicado,Narcotic applied
 NOTICE_NOT_ASLEEP,Só em dino selvagem dormindo,Only on a sleeping wild dino
 NOTICE_NARCOTIC_TOO_FAR,Chegue mais perto de um dino dormindo,Get closer to a sleeping dino
@@ -579,8 +575,6 @@ GARDEN_STAGE_SPROUT,broto,sprout
 GARDEN_STAGE_PLANT,crescendo,growing
 GARDEN_WET,regado,watered
 GARDEN_DRY,sem água,dry
-GARDEN_PICK_SEED,O que plantar?,What to plant?
-GARDEN_CANCEL,Cancelar,Cancel
 NOTICE_GARDEN_NO_SEED,Você não tem semente para plantar,You have no seed to plant
 NOTICE_GARDEN_SOIL,O canteiro só vai na terra,The garden bed only goes on soil
 NOTICE_GARDEN_SLOPE,O chão é inclinado demais para o canteiro,The ground is too steep for a garden bed
@@ -773,3 +767,13 @@ WARDROBE_HINT,"Guarda tudo, menos ovo.",Holds anything but eggs.
 NOTICE_WARDROBE_FULL,O armário está cheio,The wardrobe is full
 NOTICE_WARDROBE_NOT_NOW,O armário não pode ser usado agora,The wardrobe can't be used right now
 NOTICE_WARDROBE_SPOILED,Um pouco da comida estragou na troca,Some food spoiled while moving it
+PROMPT_POT_OPEN,[E] Panela: abrir,[E] Cooking pot: open
+PROMPT_MORTAR_OPEN,[E] Pilão: abrir,[E] Mortar: open
+MACHINE_INPUT,Entrada {current}/{max},Input {current}/{max}
+MACHINE_OUTPUT,Saída,Output
+MACHINE_NEXT_IN,Trabalhando: próximo em {seconds} s,Working: next in {seconds} s
+BTN_PUT_ALL_MACHINE,Depositar tudo,Deposit all
+NOTICE_MACHINE_NOT_NOW,Isto não pode ser usado agora,This can't be used right now
+NOTICE_MACHINE_FULL,Não cabe mais nada na entrada,The input is full
+NOTICE_MACHINE_BUSY,"Ocupada: espere terminar e recolha o que está pronto","Busy: wait until it finishes and take what is ready"
+GARDEN_SEED_SLOT,Cova: leve a semente para cá,Bed: move a seed here
