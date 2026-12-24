@@ -797,3 +797,16 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Regra:** quem está sobre relevo natural (terreno ou pedregulho) sempre pode descer. A beirada continua recusada só para quem está sobre uma construção. Lugar inacessível é barrado na subida (limite de 45 graus da física), nunca na descida.
 - **Efeito colateral aceito:** selvagens e dinos seguindo também descem encostas, e a montaria desce de um pedregulho alto (o jogo não tem dano de queda). O mapa não mudou.
 - **Teste:** `tests/volcano_descent_test.gd` (39 falhas antes, 0 depois).
+
+## 2026-12-23: dano de queda (bloco 171)
+
+- **Pedido do autor:** quedas muito altas machucam.
+- **Quem sofre:** só o jogador e o dino **enquanto está montado**. Dino sem cavaleiro, selvagem ou domado, nunca leva dano de queda (decisão do autor).
+- **Medida:** velocidade vertical no pouso, convertida em altura de queda livre (h = v²/2g), com a gravidade que de fato puxa o corpo (9,8 m/s²; o jogador cai com 2,6x, senão 4 m viraria 10). Descer andando não conta: só vale a queda livre, e encostar numa encosta recomeça a conta (`scripts/fall_tracker.gd`), e num pouso em ladeira desconta-se o quanto o chão desce sob quem vem correndo (senão descer o vulcão a galope virava saltos de 10 m). A conta recomeça porque a engine deixa o `velocity.y` crescer enquanto o corpo desliza numa face íngreme.
+- **Galope em face íngreme:** a passo, descer o vulcão não machuca. A galope, nas faces com mais de 45 graus, a montaria sai mesmo do chão (quedas de 5 a 6 m) e o cavaleiro pode perder de 1 a 21% da Vida; o dino não se machuca. A confirmar jogando.
+- **Jogador:** seguro até 4 m; 10% da Vida **máxima** por metro acima (8 m = 40%, morte a partir de 14 m). Vida atual menor que o dano: morre.
+- **Dino montado:** seguro até 2,5 x `body_height`, entre 3 e 10 m; 8% da Vida máxima por metro acima.
+- **Cavaleiro:** metade do que levaria a pé na mesma altura (a sela amortece), mesmo que o dino não se machuque. É a única redução: roupa, nível de sela, casal, vínculo e teto por golpe não valem para queda.
+- **Sem dano:** 1,5 s depois de nascer, carregar, renascer, teleportar ou desmontar; e durante a proteção ao nascer (só o jogador). O jogo ainda não tem água.
+- **Rede:** o corpo do jogador a pé é movido pelo dono, que avisa a velocidade do pouso; quem hospeda valida e decide o dano. O do dino montado é calculado direto em quem hospeda.
+- **Números:** constantes em `scripts/fall_rules.gd`. **Teste:** `tests/fall_damage_test.gd`.

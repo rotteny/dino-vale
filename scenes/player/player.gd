@@ -76,6 +76,10 @@ var net_aiming: bool = false
 var _teleports: int = 0
 ## Quanto falta da proteção ao nascer (só conta em quem hospeda).
 var _protection_left: float = 0.0
+## Quanto falta sem dano de queda (só conta em quem hospeda).
+var _fall_grace_left: float = 0.0
+## Queda livre do corpo (só no dono, que é quem o move).
+var _fall := FallTracker.new()
 ## Depois de um tiro montado: por quanto tempo e para que lado o boneco ainda aponta.
 var _shot_left: float = 0.0
 var _shot_yaw: float = 0.0
@@ -138,6 +142,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	if multiplayer.is_server():
 		start_spawn_protection()
+		_fall_grace_left = FallRules.GRACE_SECONDS
 	add_to_group(Dino.BEINGS_GROUP)
 	add_to_group(PLAYERS_GROUP)
 	health.caps_dino_hits = true
@@ -171,6 +176,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	tick_spawn_protection(delta)
+	_fall_grace_left -= delta
 	_simulate(delta)
 	_avatar.tick(delta)
 
@@ -247,6 +253,28 @@ func _process_on_foot(direction: Vector3, delta: float) -> void:
 	# Com o escudo erguido (ou mirando) o corpo olha para onde a câmera olha.
 	_face_direction(_get_view_direction() if is_guarding or is_aiming() else direction, delta)
 	move_and_slide()
+	# O corpo é movido pelo dono, então só ele sente o pouso; quem hospeda decide o dano.
+	var impact := _fall.step(self, get_gravity().length() * fall_gravity_scale, delta)
+	if FallRules.get_player_fraction(_get_fall_height(impact)) > 0.0:
+		_report_fall.rpc_id(1, impact)
+
+
+func _get_fall_height(impact_speed: float) -> float:
+	return FallRules.get_height(impact_speed, get_gravity().length() * fall_gravity_scale)
+
+
+## No host: o dono pousou com esta velocidade vertical. Dado de cliente: valor inválido não faz
+## nada e o teto está em FallRules. Montado, quem conta é o pouso do dino.
+@rpc("authority", "call_local", "reliable")
+func _report_fall(impact_speed: float) -> void:
+	if not multiplayer.is_server() or rider.is_mounted() or not can_take_fall_damage():
+		return
+	FallRules.apply(self, FallRules.get_player_fraction(_get_fall_height(impact_speed)))
+
+
+## Só no host: fora da carência de teleporte e da proteção ao nascer.
+func can_take_fall_damage() -> bool:
+	return _fall_grace_left <= 0.0 and not is_spawn_protected()
 
 
 ## Na sela o boneco olha para a frente do dino; mirando ou logo depois de um tiro, para o
@@ -303,6 +331,7 @@ func is_aiming() -> bool:
 ## Coloca o jogador num lugar, sem deslizar até lá.
 func place_at(to: Vector3) -> void:
 	velocity = Vector3.ZERO
+	_fall.reset()
 	global_position = to
 	net_position = to
 
@@ -368,6 +397,7 @@ func is_near(node: Node3D) -> bool:
 ## Só em quem hospeda: leva o jogador a um lugar em todos os computadores.
 func move_to(to: Vector3) -> void:
 	_teleports += 1
+	_fall_grace_left = FallRules.GRACE_SECONDS
 	_teleport.rpc(to, _teleports)
 
 

@@ -331,6 +331,9 @@ var _provoker: Node3D
 var _provoked_reach: float = 0.0
 ## Segundos desde o último golpe recebido (de alguém, não de fome).
 var _since_hit: float = 1000000.0
+## Quanto falta sem dano de queda (só conta em quem hospeda).
+var _fall_grace_left: float = 0.0
+var _fall := FallTracker.new()
 ## Relógio do dino em segundos (para o prazo de quem o atacou).
 var _age: float = 0.0
 ## Quem atacou este caçador oportunista (id de instância -> até quando lembra). Só quem tem
@@ -438,6 +441,8 @@ var _far_slide_skip: bool = false
 
 func _ready() -> void:
 	_home = global_position
+	# Nasceu ou voltou de um save: a primeira acomodação no chão não machuca.
+	_fall_grace_left = FallRules.GRACE_SECONDS
 	add_to_group(BEINGS_GROUP)
 	# Cada dino começa num ponto do ciclo, para os parados não conferirem o chão no mesmo quadro.
 	_rest_ticks = get_instance_id() % (REST_SKIP_TICKS + 1)
@@ -531,6 +536,7 @@ func _physics_process(delta: float) -> void:
 		NetMotion.follow_position(self, net_position, delta)
 		NetMotion.follow_yaw(self, net_yaw, delta)
 		return
+	_fall_grace_left -= delta
 	if _update_ai_lod(delta):
 		return
 	delta = _take_ai_delta(delta)
@@ -583,8 +589,25 @@ func _physics_process(delta: float) -> void:
 	if _can_skip_slide():
 		return
 	move_and_slide()
+	var impact := _fall.step(self, get_gravity().length(), delta)
+	if impact > 0.0:
+		_land(impact)
 	_publish_motion()
 	defender.update_cell()
+
+
+## Pousou (só em quem hospeda). Só montado há dano de queda. O cavaleiro apanha antes: se o
+## dino morrer, ele já desce.
+func _land(impact_speed: float) -> void:
+	if _state != State.MOUNTED or health.is_dead():
+		return
+	var height := FallRules.get_height(impact_speed, get_gravity().length())
+	var share := FallRules.get_player_fraction(height) * FallRules.RIDER_SHARE
+	for player: Player in get_tree().get_nodes_in_group(Player.PLAYERS_GROUP):
+		if player.rider.get_mount() == self and player.can_take_fall_damage():
+			FallRules.apply(player, share)
+	if _fall_grace_left <= 0.0:
+		FallRules.apply(self, FallRules.get_dino_fraction(height, species))
 
 
 ## Longe de todo jogador (DinoLod.AI_FAR_RANGE) e fazendo algo calmo, o dino só pensa a cada

@@ -92,6 +92,18 @@ static func report(amount: float, source: Node3D, point: Vector3, victim: Node3D
 	_send(victim.get_tree(), at, amount, kind, victim.get_instance_id(), [source, victim], sound)
 
 
+## Queda (FallRules): só jogador e dino montado sofrem, então o número é sempre o vermelho de
+## quem apanha. Só quem hospeda avisa.
+static func report_fall(amount: float, victim: Node3D) -> void:
+	if not victim.is_inside_tree() or not victim.multiplayer.is_server():
+		return
+	var dino := victim as Dino
+	var size := HitSounds.size_for_species(dino.species.id) if dino != null else HitSounds.MEDIUM
+	var sound := HitSounds.KINDS.find(HitSounds.HIT) * HitSounds.SIZES.size() + HitSounds.SIZES.find(size)
+	_send(victim.get_tree(), DamageRules.get_impact_point(victim, victim), amount,
+			DamageRules.Kind.TAKEN, victim.get_instance_id(), [victim], sound)
+
+
 ## Um dino golpeou uma construção: lascas e o som do material, sem sangue nem número. Só quem
 ## hospeda avisa.
 static func report_chips(dino: Dino, point: Vector3, amount: float, tier: int) -> void:

@@ -72,6 +72,9 @@ func _run() -> void:
 			spawned.saddle_level = 1
 			mounts[id] = spawned
 	_check(mounts.size() == MOUNTS.size(), "montarias prontas (%d)" % mounts.size())
+	# Sem fome durante o passeio: a vida só muda se houver dano de queda.
+	for dino: Dino in mounts.values():
+		dino.food = dino.species.max_food
 	# Primeiro com os pedregulhos no lugar, no Parasaurolophus: desce de verdade, até longe.
 	var rider_mount := mounts[&"parasaurolophus"] as Dino
 	for dino: Dino in mounts.values():
@@ -97,13 +100,16 @@ func _run() -> void:
 	for id: StringName in MOUNTS:
 		var mount := mounts[id] as Dino
 		mount.set_physics_process(true)
-		mount.start_ride()
+		# Montado de verdade, sem proteção: o cavaleiro apanharia se o passeio virasse queda.
+		player.end_spawn_protection()
+		player.rider.mount(mount)
 		await _test_walker(String(id), mount, mount)
 		if id == &"parasaurolophus":
 			_run_mount = true
 			await _test_walker("parasaurolophus correndo", mount, mount)
 			_run_mount = false
-		mount.end_ride()
+		player.rider.dismount()
+		player.global_position = _layout.ground_point(-40.0, -40.0)
 		mount.set_physics_process(false)
 		mount.global_position = _layout.ground_point(150.0, 30.0)
 	_check(_errors.count == 0, "sem erros em runtime (%d)" % _errors.count)
@@ -127,6 +133,8 @@ func _drive(body: CharacterBody3D, mount: Dino, towards: Vector2, seconds: float
 	var direction := Vector3(towards.x, 0.0, towards.y).normalized()
 	var start := body.global_position
 	var player := body as Player
+	var healths := _healths()
+	var before := healths.map(func(h: Health) -> float: return h.get_health())
 	if mount == null:
 		player._camera_rig.global_rotation.y = atan2(-direction.x, -direction.z)
 		Input.action_press("move_forward")
@@ -142,7 +150,24 @@ func _drive(body: CharacterBody3D, mount: Dino, towards: Vector2, seconds: float
 		Input.action_release("move_forward")
 	else:
 		mount.set_ride_command(Vector3.ZERO, false)
+	# Descer (e subir) andando nunca é queda (bloco 171), nem para o cavaleiro. A galope, as
+	# faces com mais de 45 graus lançam a montaria no ar: aí a queda é de verdade para o
+	# cavaleiro (só se anota), mas o dino continua sem se machucar.
+	for i in healths.size():
+		if _run_mount and healths[i].get_parent() is Player:
+			if healths[i].get_health() < before[i]:
+				print("info: a galope o cavaleiro perdeu %.1f (vida %.1f)" % [before[i] - healths[i].get_health(), healths[i].get_health()])
+		elif healths[i].get_health() < before[i] - 0.001:
+			_check(false, "%s: %s levou dano andando: %.1f -> %.1f" % [body.name, healths[i].get_parent().name, before[i], healths[i].get_health()])
 	return (body.global_position - start).dot(direction)
+
+
+## Vida do jogador e das montarias, para flagrar dano de queda.
+func _healths() -> Array[Health]:
+	var healths: Array[Health] = []
+	for being: Node in get_nodes_in_group(&"players") + current_scene.get_node("Dinos").get_children():
+		healths.append(Health.of(being as Node3D))
+	return healths
 
 
 func _test_walker(label: String, body: CharacterBody3D, mount: Dino) -> void:
