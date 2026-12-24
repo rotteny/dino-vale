@@ -50,16 +50,6 @@ size = Vector3(80, 1, 80)
 [sub_resource type="BoxShape3D" id="GroundShape"]
 size = Vector3(80, 1, 80)
 
-[sub_resource type="StandardMaterial3D" id="BlockMaterial"]
-albedo_color = Color(0.6, 0.6, 0.6, 1)
-
-[sub_resource type="BoxMesh" id="BlockMesh"]
-material = SubResource("BlockMaterial")
-size = Vector3(4, 1, 8)
-
-[sub_resource type="BoxShape3D" id="BlockShape"]
-size = Vector3(4, 1, 8)
-
 [node name="TestWorld" type="Node3D" unique_id=391860236]
 script = ExtResource("1")
 
@@ -80,33 +70,6 @@ mesh = SubResource("GroundMesh")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Ground" unique_id=2093674481]
 shape = SubResource("GroundShape")
-
-[node name="Ramp" type="StaticBody3D" parent="." unique_id=1594308118]
-transform = Transform3D(1, 0, 0, 0, 0.9393727, -0.3428978, 0, 0.3428978, 0.9393727, 12, 0.9, -6)
-
-[node name="Mesh" type="MeshInstance3D" parent="Ramp" unique_id=281958680]
-mesh = SubResource("BlockMesh")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Ramp" unique_id=520264719]
-shape = SubResource("BlockShape")
-
-[node name="Platform" type="StaticBody3D" parent="." unique_id=421754614]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 1.75, -13.5)
-
-[node name="Mesh" type="MeshInstance3D" parent="Platform" unique_id=1140400650]
-mesh = SubResource("BlockMesh")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Platform" unique_id=251699640]
-shape = SubResource("BlockShape")
-
-[node name="JumpBlock" type="StaticBody3D" parent="." unique_id=371333564]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0.5, -8)
-
-[node name="Mesh" type="MeshInstance3D" parent="JumpBlock" unique_id=185305655]
-mesh = SubResource("BlockMesh")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="JumpBlock" unique_id=1606835679]
-shape = SubResource("BlockShape")
 
 [node name="Trees" type="Node3D" parent="." unique_id=7036355]
 
