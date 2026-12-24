@@ -43,7 +43,7 @@ const MOUNTED_REPEAT: float = 0.1
 ## Golpe sem ferramenta (o soco). Com ferramenta valem os números dela.
 @export var damage: float = 10.0
 ## Vigor gasto por golpe.
-@export var stamina_cost: float = 8.0
+@export var stamina_cost: float = 4.0
 @export var cooldown: float = 0.5
 ## Distância do jogador ao centro do golpe e raio dele, em metros.
 @export var reach: float = 1.2

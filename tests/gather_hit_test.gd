@@ -254,7 +254,7 @@ func _test_vigor() -> void:
 	_player.hotbar.unequip_tool()
 	await _frames(60)
 	var bare := _spent_by_swing()
-	_check(is_equal_approx(bare, 8.0), "soco continua em 8 (%.1f)" % bare)
+	_check(is_equal_approx(bare, 4.0), "soco gasta 4, como o machado comum (%.1f)" % bare)
 	for entry: Array in [[&"axe", 4.0, "4"], [&"pickaxe", 4.0, "4"], [&"axe_hardened", 3.0, "3"],
 			[&"pickaxe_hardened", 3.0, "3"], [&"axe_iron", 2.5, "2.5"], [&"pickaxe_iron", 2.5, "2.5"]]:
 		await _frames(60)

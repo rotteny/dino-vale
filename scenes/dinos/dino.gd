@@ -43,6 +43,11 @@ const JUVENILE_DAMAGE_MULT: float = 0.5
 ## reta com a idade até 1 no adulto.
 const BABY_FOOD_CAPACITY_FRACTION: float = 0.2
 const BABY_HUNGER_MULT: float = 3.0
+## Fração da vida máxima que o recém-nascido perde por minuto de barriga vazia (bloco 234): morre
+## em cerca de 20 min. Cai com a idade até species.starve_per_minute no adulto. A curva (idade
+## elevada a esta potência) segura a taxa alta no começo; em linha reta ele chegaria a adulto vivo.
+const BABY_STARVE_PER_MINUTE: float = 0.05
+const BABY_STARVE_CURVE: float = 4.0
 ## Fração da comida máxima do adulto que cada item dado na mão enche.
 const HAND_FEED_FRACTION: float = 0.25
 ## A rede envia a idade em degraus de 10 s: sem tráfego por quadro, e a
@@ -3500,6 +3505,11 @@ func get_hunger_mult() -> float:
 	return lerpf(BABY_HUNGER_MULT, 1.0, _get_age_fraction())
 
 
+## Fração da vida máxima perdida por minuto sem comida nesta idade.
+func get_starve_per_minute() -> float:
+	return lerpf(BABY_STARVE_PER_MINUTE, species.starve_per_minute, pow(_get_age_fraction(), BABY_STARVE_CURVE))
+
+
 ## Quão cheia está a barriga em relação ao que cabe agora (0 a 1). É o que as regras usam
 ## (cura, cria, carcaça); a tela mostra em relação ao adulto.
 func get_food_fraction() -> float:
@@ -3525,7 +3535,7 @@ func _process_hunger(delta: float) -> void:
 			_eat_from_feeders()
 		BagMeal.eat(self)
 	if food <= 0.0:
-		health.take_damage(health.max_health * species.starve_per_minute / 60.0 * delta, null)
+		health.take_damage(health.max_health * get_starve_per_minute() / 60.0 * delta, null)
 
 
 ## Este dino come de comedouro? Só o domado vivo, e o filhote não (come da bolsa ou na mão). Vale

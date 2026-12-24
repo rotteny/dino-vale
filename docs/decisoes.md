@@ -1320,3 +1320,13 @@ Pedido do autor: "todas as bancadas devem ter um inventário próprio".
 - **Menu do Tab:** continua usando só a mochila, inclusive nas receitas de estação. Motivo: o que se faz na mochila não deve sumir para dentro de uma bancada.
 - **Instalar:** como o kit feito na bancada fica nela, o botão "Instalar (N)" da tela conta os dois lados e passa um para a mochila antes de instalar.
 - **Quebra:** o conteúdo vai para uma sacolinha, como no baú. Save antigo: bancada vazia.
+
+## 2026-12-24: Bloco 234, filhote morre de fome e soco custa 4
+
+Pedido do autor: "o filhote sem comida morre. O filhote precisa ser alimentado ou ter um parasauro cuidando dele." e "baixa o vigor para 4".
+
+- **Morte por fome:** de barriga vazia, o recém-nascido perde 5% da vida máxima por minuto (`BABY_STARVE_PER_MINUTE`). A taxa cai com a idade até a da espécie (1%) no adulto, pela curva idade⁴ (`BABY_STARVE_CURVE`): 4,9% aos 10 min de vida, 4,2% aos 20, 3,1% aos 25. Em linha reta ele chegaria a adulto vivo. Com os valores atuais, a barriga zera em cerca de 2 min 40 s e o recém-nascido morre uns 21 min depois. A morte é permanente.
+- **Como salvar:** comida na bolsa do filhote, na mão do dono ou na bolsa de um Parasauro cuidador, que agora alimenta também o jovem (antes só o filhote; sem isso o jovem longe do cocho morria ao lado de um cuidador com comida).
+- **Limite conhecido:** sob cuidado do Parasauro o crescimento é 1,5x e a taxa cai mais cedo; um filhote cuidado, mas sem comida em lugar nenhum, chega a adulto ferido e segue perdendo 1% por minuto.
+- **Adulto:** inalterado.
+- **Soco:** Vigor por golpe 8 → 4, igual ao machado comum (revê o bloco 231). O arco continua em 6.

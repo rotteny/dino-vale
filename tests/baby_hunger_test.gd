@@ -1,8 +1,9 @@
 extends SceneTree
 ## Fome do filhote (bloco 232): o teto da barriga cresce com a idade (20% ao nascer, 100% no
-## adulto) e o gasto é maior (3x ao nascer, 1x no adulto); sem comida ele perde vida em poucos
-## minutos, com comida na bolsa (mesmo só carne ou só ração) sobrevive, o adulto não muda, e o
-## teto vale na mão, no save, no cliente e na tela.
+## adulto) e o gasto é maior (3x ao nascer, 1x no adulto); sem comida o recém-nascido morre em
+## ~20 min (bloco 234), com comida na bolsa (mesmo só carne ou só ração) ou com um Parasauro
+## cuidador com comida sobrevive, o adulto não muda, e o teto vale na mão, no save, no cliente e
+## na tela.
 ## godot --headless --fixed-fps 60 --path <worktree> -s tests/baby_hunger_test.gd
 ## (use APPDATA, DINO_VALE_SAVE e DINO_VALE_SETTINGS isolados.)
 
@@ -31,8 +32,9 @@ func _initialize() -> void:
 func _run() -> void:
 	await _open_world()
 	await _capacity_by_age()
-	await _newborn_without_food()
+	await _newborn_dies_without_food()
 	await _newborn_with_one_food()
+	await _newborn_with_carer()
 	await _adult_unchanged()
 	await _hand()
 	await _save_and_net()
@@ -132,22 +134,44 @@ func _capacity_by_age() -> void:
 	_check(is_equal_approx(born.food, born.species.max_food * 0.2), "nasce com a barriga no teto: %.0f" % born.food)
 
 
-## Segundos até perder vida pela primeira vez.
-func _seconds_until_damage(dino: Dino) -> int:
-	var health := dino.health.get_health()
-	for i in 1800:
-		_live(dino, 1)
-		if dino.health.get_health() < health:
-			return i + 1
-	return -1
-
-
-func _newborn_without_food() -> void:
+func _newborn_dies_without_food() -> void:
 	_clear()
 	var dino: Dino = await _make(&"dodo", true)
 	dino.food = dino.get_food_capacity()
-	var seconds := _seconds_until_damage(dino)
-	_check(seconds > 60 and seconds < 300, "de barriga no teto e sem comida, perde vida aos %d s" % seconds)
+	_check(is_equal_approx(dino.get_starve_per_minute(), 0.05), "recém-nascido perde 5% por minuto de barriga vazia")
+	var empty_at := -1
+	var died_at := -1
+	for i in int(Dino.ADULT_SECONDS):
+		_live(dino, 1)
+		if empty_at < 0 and dino.food <= 0.0:
+			empty_at = i + 1
+		if dino.health.is_dead():
+			died_at = i + 1
+			break
+	var starving := (died_at - empty_at) / 60.0
+	_check(died_at > 0 and starving > 18.0 and starving < 23.0 and not dino.is_adult(),
+			"sem comida morre: barriga vazia aos %d s, morre aos %d s (%.1f min de fome)" % [empty_at, died_at, starving])
+
+
+## Sem comida na própria bolsa, o Parasauro ao lado (com comida na dele) mantém o filhote.
+func _newborn_with_carer() -> void:
+	_clear()
+	var baby: Dino = await _make(&"triceratops", true)
+	var carer_dino: Dino = await _make(&"parasaurolophus", false, -2.5)
+	carer_dino.global_position = baby.global_position + Vector3(3.0, 0.0, 0.0)
+	var carer := carer_dino.find_children("*", "Caretaker", true, false)[0] as Caretaker
+	carer.set_physics_process(false)
+	var food: ItemData = baby.species.diet_foods[0]
+	var stored := carer_dino.bag.add(food, 1000)
+	baby.food = baby.get_food_capacity()
+	var health := baby.health.get_health()
+	var lowest := health
+	for i in 1500:
+		carer._physics_process(1.0)
+		carer_dino.bag.tick(1.0)
+		lowest = minf(lowest, _live(baby, 1))
+	_check(stored > 0 and not baby.health.is_dead() and lowest >= health and carer_dino.bag.get_amount(food) < stored,
+			"com o Parasauro e comida: 25 min sem perder vida (deu %d %s)" % [stored - carer_dino.bag.get_amount(food), food.id])
 
 
 ## Só um tipo de comida na bolsa, do nascimento ao adulto, sem perder vida.
@@ -182,6 +206,14 @@ func _adult_unchanged() -> void:
 	var refused := not BagMeal.fits(dino, meat)
 	dino.food = full - meat.food_value
 	_check(refused and BagMeal.fits(dino, meat), "adulto só come o que cabe inteiro")
+	dino.food = 0.0
+	var health := dino.health.get_health()
+	for i in 60:
+		dino._process_hunger(1.0)
+		dino.food = 0.0
+	var lost := (health - dino.health.get_health()) / dino.health.max_health
+	_check(is_equal_approx(dino.get_starve_per_minute(), dino.species.starve_per_minute) and absf(lost - 0.01) < 0.0005,
+			"adulto faminto perde %.1f%% por minuto, como antes" % (lost * 100.0))
 
 
 func _hand() -> void:

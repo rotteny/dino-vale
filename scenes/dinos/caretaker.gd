@@ -104,8 +104,8 @@ func _can_take(young: Dino) -> bool:
 	return other == null or other == self or not is_instance_valid(other) or not other.holds(young)
 
 
-## Alimenta com a comida da bolsa os filhotes (só o estágio BABY, que não come do
-## cocho) do mesmo dono dentro do raio de cuidado. Só dá quando falta pelo menos o
+## Alimenta com a comida da bolsa os filhotes e jovens (todo não adulto, que morre rápido de
+## fome) do mesmo dono dentro do raio de cuidado. Só dá quando falta pelo menos o
 ## ganho de um item, então nada é desperdiçado. Público para os testes.
 func feed_tick() -> void:
 	if not is_active() or dino.bag == null:
@@ -134,7 +134,7 @@ func feed_tick() -> void:
 
 func _can_feed(baby: Dino) -> bool:
 	return (
-		baby != dino and baby.get_growth_stage() == Dino.GrowthStage.BABY
+		baby != dino and not baby.is_adult()
 		and not baby.health.is_dead() and baby.taming.is_tamed()
 		and baby.taming.get_owner_name() == dino.taming.get_owner_name()
 		and baby.global_position.distance_to(dino.global_position) <= dino.species.care_radius
