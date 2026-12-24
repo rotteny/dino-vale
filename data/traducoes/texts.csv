@@ -844,3 +844,7 @@ DINO_SADDLE_CURRENT,"Sela: {saddle} ({percent}% de proteção, {slots} espaços)
 DINO_SADDLE_NONE,nenhuma,none
 DINO_SADDLE_OFF,Tirar sela,Remove saddle
 DINO_SADDLE_USE,Usar {saddle},Use {saddle}
+ORGANIZE_BUTTON,Organizar,Sort
+ORGANIZE_NAME,Nome,Name
+ORGANIZE_WEIGHT,Peso,Weight
+ORGANIZE_KIND,Tipo,Type

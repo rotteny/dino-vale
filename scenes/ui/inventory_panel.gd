@@ -84,6 +84,7 @@ var _pad_hint: Label
 var _pad_seen: bool = false
 var _equipment: Equipment
 var _strip: EquipmentStrip
+var _organize_bar: OrganizeBar
 var _drop_button: Button
 var _drop_one_button: Button
 var _player_stats: PlayerStatsColumn
@@ -140,6 +141,17 @@ func _ready() -> void:
 	_strip.slot_pressed.connect(unequip_requested.emit)
 	_slot_grid.get_parent().add_child(_strip)
 	_slot_grid.get_parent().move_child(_strip, _slot_grid.get_index())
+	# Na linha do título da mochila, para o painel não crescer.
+	var bag_title := _slot_grid.get_parent().get_node("BagTitle") as Label
+	var bag_head := HBoxContainer.new()
+	bag_title.add_sibling(bag_head)
+	bag_title.reparent(bag_head)
+	bag_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_organize_bar = OrganizeBar.new()
+	_organize_bar.organize_requested.connect(func(mode: ItemSort.Mode) -> void:
+		if _inventory != null:
+			_inventory.request_organize(mode))
+	bag_head.add_child(_organize_bar)
 	# Coluna de atributos do jogador, à direita das receitas.
 	var stats_separator := VSeparator.new()
 	_player_stats = PlayerStatsColumn.new()
@@ -197,6 +209,10 @@ func bind_inventory(inventory: Inventory) -> void:
 		_inventory.changed.connect(_refresh)
 	_set_tab(_tab)
 	_refresh()
+
+
+func get_organize_bar() -> OrganizeBar:
+	return _organize_bar
 
 
 func get_slots() -> Array[InventorySlot]:

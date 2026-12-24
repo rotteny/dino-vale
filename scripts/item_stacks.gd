@@ -216,6 +216,21 @@ func arrange(from: int, to: int, amount: int) -> bool:
 	return true
 
 
+## Organizar (ItemSort): junta as incompletas, ordena e encosta tudo no começo; o que passar dos
+## lugares continua excedente, no fim. Falso se já estava assim.
+func organize(mode: ItemSort.Mode, locale: String) -> bool:
+	var ordered := ItemSort.arranged(_slots, mode, locale)
+	var same := ordered.size() == _slots.size()
+	for index in ordered.size():
+		if not same:
+			break
+		same = is_same(ordered[index], _slots[index])
+	if same:
+		return false
+	_slots = ordered
+	return true
+
+
 ## Anda o estrago: cada pilha vencida perde 1 unidade e volta ao tempo cheio. O que sai vira o
 ## item podre; sem lugar (ou se o podre também estragou), some. Devolve {item: quantas saíram}.
 func tick(delta: float, factor: float = 1.0) -> Dictionary:

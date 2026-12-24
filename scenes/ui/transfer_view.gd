@@ -18,6 +18,9 @@ signal arrange_requested(from: int, to: int, amount: int)
 ## Pedido de tirar da grade de saída para o jogador.
 signal output_move_requested(item: ItemData, amount: int)
 
+## Pedido de organizar o lado do alvo (só nas caixas).
+signal organize_other_requested(mode: ItemSort.Mode)
+
 ## As três grades.
 enum Column { YOU, OTHER, OUTPUT }
 
@@ -42,7 +45,12 @@ var _extra: VBoxContainer
 ## Os itens se movem? (A bancada só mostra a mochila.)
 var _is_movable: bool = true
 ## O alvo deixa arrumar as pilhas entre os lugares dele (as caixas de guardar).
-var arrangeable: bool = false
+var arrangeable: bool = false:
+	set(value):
+		arrangeable = value
+		_other_bar.visible = value
+var _you_bar: OrganizeBar
+var _other_bar: OrganizeBar
 ## O alvo aceita uma unidade só (a semente do canteiro).
 var _is_single_unit: bool = false
 ## O item escolhido, de que lado e em que slot (o baú repete o item em várias pilhas).
@@ -77,14 +85,27 @@ func _init() -> void:
 	columns.add_theme_constant_override("separation", 14)
 	add_child(columns)
 	_you_column = _make_column(columns)
-	var you_title := _make_label(_you_column, 18)
+	var you_head := HBoxContainer.new()
+	_you_column.add_child(you_head)
+	var you_title := _make_label(you_head, 18)
+	you_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_you_bar = OrganizeBar.new()
+	_you_bar.organize_requested.connect(_organize_bag)
+	you_head.add_child(_you_bar)
 	you_title.text = "BAG_YOU_TITLE"
 	_you_grid = ItemGrid.new()
 	_you_column.add_child(_you_grid)
 	_weight_label = _make_label(_you_column, 12)
 	columns.add_child(VSeparator.new())
 	_other_column = _make_column(columns)
-	_other_title = _make_label(_other_column, 18)
+	var other_head := HBoxContainer.new()
+	_other_column.add_child(other_head)
+	_other_title = _make_label(other_head, 18)
+	_other_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_other_bar = OrganizeBar.new()
+	_other_bar.visible = false
+	_other_bar.organize_requested.connect(organize_other_requested.emit)
+	other_head.add_child(_other_bar)
 	_other_grid = ItemGrid.new()
 	_other_column.add_child(_other_grid)
 	_extra = VBoxContainer.new()
@@ -204,6 +225,10 @@ func get_grid(other_side: bool) -> ItemGrid:
 	return _other_grid if other_side else _you_grid
 
 
+func get_organize_bar(other_side: bool) -> OrganizeBar:
+	return _other_bar if other_side else _you_bar
+
+
 func get_selected() -> ItemData:
 	return _selected
 
@@ -271,6 +296,11 @@ func handle_input(event: InputEvent) -> bool:
 				_request(slot.item, 1, side, slot.stack_index)
 			return true
 	return false
+
+
+func _organize_bag(mode: ItemSort.Mode) -> void:
+	if _inventory != null:
+		_inventory.request_organize(mode)
 
 
 func _grid_of(side: Column) -> ItemGrid:

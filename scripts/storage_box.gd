@@ -196,6 +196,18 @@ func request_arrange(from: int, to: int, amount: int) -> void:
 		_sync()
 
 
+## Pedido de organizar a caixa; só de quem está com ela aberta.
+@rpc("any_peer", "call_local", "reliable")
+func request_organize(mode: int, locale: String) -> void:
+	if not multiplayer.is_server() or _check_viewer(_get_sender()) == null:
+		return
+	if not ItemSort.is_valid_request(mode, locale):
+		print("[storage] pedido de organizar fora da faixa descartado")
+		return
+	if _get_stacks().organize(mode as ItemSort.Mode, locale):
+		_sync()
+
+
 func _check_viewer(sender: int) -> Player:
 	var player := _check_user(sender)
 	if player != null and not _viewers.has(sender):

@@ -1265,3 +1265,19 @@ Decisões do autor (2026-12-24), sobre as pendências do bloco 222.
 - **Peso:** capacidade do adulto x escala do corpo (0,35 ao nascer até 1,0), com mínimo de 3 kg (`DinoBag.MIN_YOUNG_CAPACITY`), nunca acima da do adulto. Só Compsognathus (6 kg) e dodô (8 kg) ficam no mínimo ao nascer. **Provisório para a `SHIRO`.**
 - **Tela do dino:** filhote e jovem abrem a bolsa pelo [E], e o dono põe e tira (antes, "Só o adulto carrega"). Coleta, colheita e sela continuam só no adulto.
 - **A rever:** o recém-nascido nasce com a barriga cheia e a fome padrão (100 em 2400 s, dobrada no estágio filhote) gasta exatamente 100 até virar adulto. Sem nenhuma comida, ele só começa a perder vida por volta da idade adulta.
+## 2026-12-24: Bloco 225, grade nas bancadas de criação
+
+Relato do autor: "a bancada rústica não tem um inventário de grid, só a lista de produtos craftados".
+
+- **Não reproduzido:** nesta versão, o [E] na rústica, na do carpinteiro e na do ferreiro abre o `BenchPanel` com a grade do jogador à esquerda e as receitas à direita. São as três estações que existem. Em headless, a grade aparece dentro do painel; o visual em janela não foi conferido.
+- **Sem mudança no jogo:** o bloco 199 decidiu que a bancada não tem estoque próprio, e essa escolha foi mantida. A leitura provável do relato é a falta de uma grade **da bancada** à direita, como nas máquinas. Isso fica para o autor decidir (se sim: estoque salvo e replicado, criação consumindo dele e conteúdo devolvido ao quebrar).
+- **Teste:** `machines_test` agora confere que a grade é desenhada ao lado das receitas, que criar tira os ingredientes dela e que o que falta trava o botão.
+
+## 2026-12-24: Bloco 225b, organizar o inventário
+
+Pedido do autor: "um botão para organizar o inventário conforme eu escolher: alfabético, peso, tipo".
+
+- **Botão** (`OrganizeBar`) em cima da grade do jogador em todas as telas (Tab, bancadas, máquinas, canteiro, caixas e bolsa do dino) e do lado direito no baú, armário, geladeira e comedouro. Escolher o critério já organiza; o botão repete. A escolha fica em `settings.cfg` (`inventory/sort`), pelo nome.
+- **Regra** (`ItemSort`): nome traduzido no idioma de quem pediu (sem acento); peso da pilha, maior primeiro; tipo na ordem recurso, comida, ração, ferramenta/arma, roupa, sela, construção, ovo (`ItemData.get_kind`).
+- **Pilhas:** só as incompletas do mesmo item se juntam, até `max_stack`, e o que se juntou fica com o menor relógio (bloco 211). Pilha cheia guarda o relógio dela. Ovos não se juntam. O vestido e o que está na mão não se mexem; o excedente fica no fim.
+- **Rede:** o cliente pede (modo e idioma, ambos com faixa conferida) e só o host reordena. Na caixa, só quem está com ela aberta.
