@@ -12,6 +12,11 @@ extends Node
 signal changed
 ## Subiu de nível (só em quem hospeda).
 signal leveled_up(level: int)
+## Só no host: os fatos de jogo, antes de qualquer conta de XP (cota ou nível máximo não os
+## escondem). Os primeiros passos ouvem.
+signal recipe_crafted(recipe: RecipeData)
+signal scene_built(scene_path: String)
+signal dino_tamed(dino: Dino)
 ## No dono: usou o Chá da memória e há pontos gastos; a tela pede a confirmação.
 signal reset_asked(item: ItemData)
 ## No dono: resultado do pedido de restituição ("" = pontos devolvidos, ou a chave do motivo).
@@ -158,6 +163,7 @@ func award_gather(_item: ItemData, amount: int, by_tool: bool) -> int:
 func award_craft(recipe: RecipeData) -> int:
 	if recipe == null or recipe.result_item == null:
 		return 0
+	recipe_crafted.emit(recipe)
 	var config := get_config()
 	var id := String(recipe.result_item.id)
 	var count: int = _craft_counts.get(id, 0)
@@ -185,6 +191,7 @@ func get_recipe_tier(recipe: RecipeData) -> int:
 
 ## Peça posta: o XP vem do material (prefixo do nome da cena), com a cota de construção.
 func award_build(scene_path: String) -> int:
+	scene_built.emit(scene_path)
 	var config := get_config()
 	var material := scene_path.get_file().get_basename().get_slice("_", 0)
 	var raw := float(config.build_xp.get(material, 0))
@@ -195,6 +202,7 @@ func award_build(scene_path: String) -> int:
 func award_tame(dino: Dino) -> int:
 	if dino == null:
 		return 0
+	dino_tamed.emit(dino)
 	var key := String(dino.name)
 	if _tamed_ids.has(key) or _tamed_ids.size() >= MAX_TRACKED_IDS:
 		return 0
@@ -287,6 +295,11 @@ static func on_dino_gathered(dino: Dino, gained: Dictionary) -> void:
 	var owner_player := dino.taming.get_tamer()
 	if owner_player != null:
 		owner_player.progress.award_dino_gather(dino, gained)
+
+
+## Receitas (ids de item) que o personagem já fabricou.
+func get_crafted_ids() -> Array:
+	return _crafted.keys()
 
 
 # --- Gastar pontos ----------------------------------------------------------------------------

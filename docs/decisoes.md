@@ -818,3 +818,10 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Estado:** por jogador, decidido por quem hospeda e salvo no save do jogador; save antigo não vê o que já fez.
 - **Spec:** `docs/specs/primeiros-passos.md`. Nada implementado.
 - **A decidir:** galho, pedra e erva soltos no chão não renascem (36 madeiras, 18 pedras e 16 ervas por mundo).
+
+## 2026-12-23: primeiros passos implementados (bloco 173)
+
+- **Passo 8 (decisão do autor):** sugere o Parasaurolophus ("Domar um Parasauro (qualquer montaria vale)."); qualquer montável continua concluindo. A sugestão é o campo `suggested_mount` de `data/progressao/primeiros_passos.tres`.
+- **Onde mora:** nó `FirstSteps` no Player (autoridade do host), que ouve os fatos pelo `PlayerProgress` (antes das cotas e do teto de XP) e a montaria pelo `Rider`. O cliente só recebe a lista de ids.
+- **Save:** chave `first_steps` no save do jogador; save antigo marca sem XP o que consegue provar.
+- **Lista de criação:** a receita do passo atual vai para o topo, fora da ordenação por disponibilidade.

@@ -108,6 +108,7 @@ var _effects_sent: int = 0
 @onready var dismantler: Dismantler = $Dismantler
 @onready var progress: PlayerProgress = $Progress
 @onready var needs: PlayerNeeds = $Needs
+@onready var first_steps: FirstSteps = $FirstSteps
 @onready var narcotic_applier: NarcoticApplier = $NarcoticApplier
 @onready var _camera_rig: CameraRig = $CameraRig
 @onready var _visual: Node3D = $Visual
@@ -135,7 +136,7 @@ static func find_by_name(tree: SceneTree, wanted: String) -> Player:
 ## Antes do _ready dos filhos, que já perguntam quem manda neste personagem.
 func _enter_tree() -> void:
 	set_multiplayer_authority(maxi(String(name).to_int(), 1))
-	for node: Node in [$Health, $Inventory, $StateSync, $Progress, $Needs]:
+	for node: Node in [$Health, $Inventory, $StateSync, $Progress, $Needs, $FirstSteps]:
 		node.set_multiplayer_authority(1)
 
 
@@ -638,6 +639,7 @@ func get_save_data() -> Dictionary:
 		"equipment": equipment.get_save_data(),
 		"progress": progress.get_save_data(),
 		"needs": needs.get_save_data(),
+		"first_steps": first_steps.get_save_data(),
 	}
 
 

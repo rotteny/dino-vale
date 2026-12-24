@@ -49,6 +49,14 @@ static func mark_intro_seen() -> void:
 	set_value("intro", "seen", true)
 
 
+static func is_first_steps_enabled() -> bool:
+	return bool(load_file().get_value("display", "first_steps", true))
+
+
+static func set_first_steps_enabled(on: bool) -> void:
+	set_value("display", "first_steps", on)
+
+
 static func get_music_volume() -> float:
 	return clampf(float(load_file().get_value("audio", "music", DEFAULT_MUSIC_VOLUME)), 0.0, 1.0)
 

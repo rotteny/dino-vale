@@ -1,6 +1,6 @@
 # Primeiros passos (objetivos iniciais)
 
-Estado: proposta, nada implementado. Custos lidos de `data/receitas/` em 2026-12-23.
+Estado: implementado (bloco 173). Custos lidos de `data/receitas/` em 2026-12-23.
 
 ## 1. O problema
 
@@ -19,14 +19,14 @@ Aparece só um passo por vez: o primeiro ainda não concluído. `{e}`, `{bolsa}`
 | 5 | `bed` | instalou saco de dormir ou cama | Faça um saco de dormir para renascer na base. | Craft a sleeping bag to respawn at your base. | palha 10, fibra 6 |
 | 6 | `tame_dodo` | domou um dino (qualquer) | Dome um dodô: 3 vermelhonas, {e} nele. | Tame a dodo: 3 red berries, {e} on it. | vermelhona 3 |
 | 7 | `sleep_arrow` | fabricou flecha de sono | Faça um arco e flechas de sono (pilão: erva + carne podre). | Craft a bow and sleep arrows (mortar: herb + rotten meat). | arco, narcótico, flecha |
-| 8 | `tame_mount` | domou um dino montável | Faça um Nychus dormir e dê 4 carnes. Ele vive longe, na campina. | Put a Nychus to sleep and give it 4 meat. It lives far out, in the meadow. | carne 4 |
-| 9 | `ride` | montou num dino | Faça a sela na bancada e monte ({montar}). | Craft the saddle at the workbench and ride ({montar}). | madeira 4, fibra 8, couro 2 |
+| 8 | `tame_mount` | domou um dino montável | Domar um Parasauro (qualquer montaria vale). | Tame a Parasaur (any mount counts). | comida de doma do Parasauro |
+| 9 | `ride` | montou num dino | Faça a sela na bancada e monte ({montar}). | Craft the saddle at the workbench and ride ({montar}). | sela da montaria domada (senão a do Parasauro) |
 
 Notas:
 
 - **A picareta não dá palha.** A palha do jogador vem só da grama alta, com {e}, sem ferramenta (1 a cada 1,5 s); em escala, o Triceratops golpeando árvore. A ordem "picareta, depois palha" é didática, não dependência.
 - O contador mostra o que há na mochila ("Palha 3/8"). No passo 7 ele mostra o ingrediente do elo que falta (arco, pilão, narcótico, flecha), um elo por vez. No passo 9, o couro vem de esfolar um corpo com o machado.
-- O passo 6 aceita qualquer doma e o 8 qualquer montável (o Parasauro vale). O texto sugere o caminho, não obriga.
+- O passo 6 aceita qualquer doma e o 8 qualquer montável. O texto sugere o caminho (espécie sugerida em `suggested_mount`, no Resource), não obriga.
 - **Ordem livre:** fazer o passo 6 antes do 3 marca o 6. A linha continua no primeiro pendente.
 - **Co-op com base pronta:** fabricar qualquer item em uma bancada conclui `floor` e `workbench` (o jogador não precisa construir a sua).
 
@@ -71,7 +71,7 @@ A receita do piso rende 2 pisos; 1 basta para a bancada. Tempo de palha = 24 x 1
 Save de jogador sem a chave `first_steps`:
 
 - Tem dino domado próprio ou nível 3 ou mais: marca tudo, sem XP, nada aparece.
-- Senão: marca pelo que o save prova (receitas em `progress.crafted`; kit não prova instalação, mas fabricar na bancada prova) e marca também os anteriores ao mais avançado. Sem XP.
+- Senão: marca pelo que o save prova (receitas em `progress.crafted`, ferramentas e flechas na mochila, peça da grade no mundo com o nome dele; bancada, saco e cama não anotam dono, então contam se há um no mundo e o kit foi fabricado por ele) e marca também os anteriores ao mais avançado. Fabricar na bancada prova piso e bancada. Sem XP.
 
 Personagem novo em mundo antigo (nome sem save) começa do passo 1.
 
@@ -79,4 +79,4 @@ Personagem novo em mundo antigo (nome sem save) começa do passo 1.
 
 - Se o texto pequeno no canto é notado por quem nunca jogou.
 - Se o passo 7 (arco, pilão, carne podre, erva) é um salto grande demais depois do dodô. É o maior da sequência; se travar, dividir em dois passos.
-- Se o Nychus longe e de perigo 3 como primeira montaria frustra; o Parasauro (perigo 1) é a alternativa para o texto.
+- Se o Parasauro (perigo 1, decidido pelo autor como sugestão) funciona como primeira montaria.

@@ -731,3 +731,13 @@ LOG_COMP_FREED,Comp liberado do galinheiro: agora quem põe ovos é o dodô,Comp
 RECIPE_PLACE_FOUNDATION,Instalar sobre um piso,Place on a floor
 RECIPE_PLACE_STONE,Instalar sobre fundação de pedra,Place on a stone foundation
 RECIPE_PLACE_BY_FLOOR,Instalar junto a um piso,Place next to a floor
+STEP_PICKAXE,"Faça uma picareta na mochila ({bolsa}). Galho e pedra no chão, fibra nos arbustos.","Craft a pickaxe in your bag ({bolsa}). Branches and stones on the ground, fiber from bushes."
+STEP_FLOOR,Faça e instale um piso de palha. Palha: {e} na grama alta.,Craft and place a thatch floor. Thatch: {e} on tall grass.
+STEP_WORKBENCH,Instale uma bancada rústica em cima do piso.,Place a rustic workbench on the floor.
+STEP_AXE,Faça um machado na bancada: árvores dão madeira.,Craft an axe at the workbench: trees give wood.
+STEP_BED,Faça um saco de dormir para renascer na base.,Craft a sleeping bag to respawn at your base.
+STEP_TAME_DODO,"Dome um dodô: 3 vermelhonas, {e} nele.","Tame a dodo: 3 red berries, {e} on it."
+STEP_SLEEP_ARROW,Faça um arco e flechas de sono (pilão: erva + carne podre).,Craft a bow and sleep arrows (mortar: herb + rotten meat).
+STEP_TAME_MOUNT,Domar um Parasauro (qualquer montaria vale).,Tame a Parasaur (any mount counts).
+STEP_RIDE,Faça a sela na bancada e monte ({montar}).,Craft the saddle at the workbench and ride ({montar}).
+OPT_FIRST_STEPS,Primeiros passos,First steps

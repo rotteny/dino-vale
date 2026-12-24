@@ -14,6 +14,8 @@ const COLOR_ENOUGH: Color = Color("d6d6d6")
 const COLOR_MISSING: Color = Color("ff6b5e")
 ## Cor do aviso de onde o kit se instala.
 const COLOR_PLACE: Color = Color("c8b992")
+## Marca antes do nome da receita do passo atual.
+const MARK: String = "» "
 ## Tom que acinzenta a linha da receita cuja estação está longe.
 const COLOR_FAR: Color = Color(0.55, 0.55, 0.58, 1.0)
 
@@ -24,6 +26,7 @@ var install_button: Button
 ## Um rótulo "Madeira 3/5" por ingrediente.
 var _chips: Dictionary[ItemData, Label] = {}
 var _name_label: Label
+var _marked: bool = false
 var _station_label: Label
 var _level_label: Label
 ## Onde o kit pode ser instalado (piso, fundação de pedra); vazio se vale em qualquer chão.
@@ -134,6 +137,18 @@ func refresh(inventory: Inventory, station_in_reach: bool = true, player_level: 
 	var kits := inventory.get_amount(recipe.result_item) if recipe.result_item.is_kit() else 0
 	install_button.visible = kits > 0
 	install_button.text = tr("INV_INSTALL_COUNT").format({"amount": kits})
+
+
+## A marca da receita do passo atual (primeiros passos).
+func set_marked(on: bool) -> void:
+	if on == _marked:
+		return
+	_marked = on
+	_name_label.text = MARK + _name_label.text if on else _name_label.text.trim_prefix(MARK)
+
+
+func is_marked() -> bool:
+	return _marked
 
 
 ## A chave do requisito de instalação do kit, ou "" se ele vai em qualquer chão.

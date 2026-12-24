@@ -128,11 +128,13 @@ func _check_recipes() -> void:
 		await process_frame
 	var ranks: Array = []
 	for row: RecipeRow in list.get_children():
-		ranks.append(row.get_rank())
+		# A receita do passo atual (primeiros passos) fica no topo, fora da ordem.
+		if not row.is_marked():
+			ranks.append(row.get_rank())
 	var sorted := ranks.duplicate()
 	sorted.sort()
 	_check(ranks == sorted, "lista na ordem: dá para fazer, falta, nível %s" % [ranks])
-	_check(last_craftable.get_rank() == 0 and last_craftable.get_index() < ranks.count(0), "receita com material sobe para o começo")
+	_check(last_craftable.get_rank() == 0 and last_craftable.get_index() <= ranks.count(0), "receita com material sobe para o começo")
 
 	var bar := hud._center.hotbar_bar
 	var panel_bottom := (panel.get_global_transform() * Rect2(Vector2.ZERO, panel.size)).end.y
