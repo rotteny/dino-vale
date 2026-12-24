@@ -127,6 +127,8 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/saddle_ankylosaurus_3.tres",
 	"res://data/itens/egg_citipati.tres",
 	"res://data/itens/egg_dodo_fertile.tres",
+	"res://data/itens/kit_storage_chest.tres",
+	"res://data/itens/kit_wardrobe.tres",
 ]
 ## Receitas feitas à mão. A posição na lista é o número que viaja pela rede no pedido.
 const RECIPE_PATHS: PackedStringArray = [
@@ -198,6 +200,8 @@ const RECIPE_PATHS: PackedStringArray = [
 	"res://data/receitas/saddle_ankylosaurus.tres",
 	"res://data/receitas/saddle_ankylosaurus_2.tres",
 	"res://data/receitas/saddle_ankylosaurus_3.tres",
+	"res://data/receitas/storage_chest.tres",
+	"res://data/receitas/wardrobe.tres",
 ]
 ## Receitas de mistura do pilão (e da futura bancada química). Não são feitas na mochila; a ordem é a do pilão.
 ## `gunpowder` e `mortar` ficam desligadas (enabled = false) até o autor liberar.

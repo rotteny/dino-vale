@@ -342,6 +342,10 @@ func request_move(item_id: String, amount: int, into_bag: bool) -> void:
 	if not reason.is_empty():
 		_reply(sender, reason)
 		return
+	# Só mexe quem está com a bolsa aberta.
+	if not _viewers.has(sender):
+		_reply(sender, "NOTICE_BAG_NOT_NOW")
+		return
 	if amount < 1 or amount > MAX_REQUEST_AMOUNT or item_id.length() > 64:
 		print("[bag] pedido descartado de %d: fora da faixa (quantidade %d, id com %d letras)" % [sender, amount, item_id.length()])
 		return

@@ -11,8 +11,7 @@ const RESET_CONFIRM_SCENE: PackedScene = preload("res://scenes/ui/reset_confirm_
 const DINO_SCREEN_SCENE: PackedScene = preload("res://scenes/ui/dino_screen.tscn")
 const SAWMILL_PANEL_SCENE: PackedScene = preload("res://scenes/ui/sawmill_panel.tscn")
 const FORGE_PANEL_SCENE: PackedScene = preload("res://scenes/ui/forge_panel.tscn")
-const FRIDGE_PANEL_SCENE: PackedScene = preload("res://scenes/ui/fridge_panel.tscn")
-const FEEDER_PANEL_SCENE: PackedScene = preload("res://scenes/ui/feeder_panel.tscn")
+const STORAGE_PANEL_SCENE: PackedScene = preload("res://scenes/ui/storage_panel.tscn")
 const CAMPFIRE_PANEL_SCENE: PackedScene = preload("res://scenes/ui/campfire_panel.tscn")
 ## Altura de uma linha do texto de interação, em pixels.
 const PROMPT_LINE_HEIGHT: float = 34.0
@@ -203,8 +202,7 @@ func bind_player(player: Player) -> void:
 	_bind_dino_screen(player)
 	_bind_sawmill_panel(player)
 	_bind_forge_panel(player)
-	_bind_storage_panel(FRIDGE_PANEL_SCENE, player)
-	_bind_storage_panel(FEEDER_PANEL_SCENE, player)
+	_bind_storage_panel(player)
 	_bind_campfire_panel(player)
 	_bind_reset_confirm(player)
 	_taming_panel.bind_inventory(player.inventory)
@@ -725,9 +723,9 @@ func _bind_forge_panel(player: Player) -> void:
 		_set_prompt_visible(not forge_panel.visible))
 
 
-## Painel da geladeira: mesmo molde do da forja.
-func _bind_storage_panel(scene: PackedScene, player: Player) -> void:
-	var panel := scene.instantiate() as StoragePanel
+## Painel das caixas (geladeira, comedouro, baú e armário): um só, no molde do da forja.
+func _bind_storage_panel(player: Player) -> void:
+	var panel := STORAGE_PANEL_SCENE.instantiate() as StoragePanel
 	add_child(panel)
 	panel.bind_player(player)
 	panel.notice.connect(_show_notice)

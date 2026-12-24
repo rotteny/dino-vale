@@ -916,3 +916,21 @@ Verificação (`tests/comp_jump_test.gd`, jogador nível 1, bandos de 2 a 4):
 - **Decisão do autor:** o dinossauro não tem sede, só fome. O jogador tem fome e sede.
 - **Dois passos novos** (proposta da seção 2, opção A): `eat` (depois da picareta; qualquer alimento, beber do cantil não conta) e `feeder` (depois do dodô; instalar o comedouro). 20 XP cada, 11 passos e 220 XP no total. Sem passo do poço.
 - **Save:** chave `first_steps_version` no jogador (2). Em save anterior, o passo novo só é marcado (sem XP) se algum passo depois dele já está feito.
+
+## 2026-12-24 — Bloco 195, tela de dois lados (parte 1)
+
+Regra do autor: todo inventário é uma grade, o jogador à esquerda e o alvo (dino, bancada, baú, armário) à direita; a pilha se arrasta inteira ou dividida.
+
+- **Um componente:** `TransferView` (duas `ItemGrid`, detalhe, peso do jogador). A bolsa do dino (`DinoBagPanel`) e o `StoragePanel` usam o mesmo. Geladeira e comedouro perderam os painéis próprios: um `StoragePanel` atende todas as `StorageBox`.
+- **Gestos:** arrastar move a pilha; **Shift**+arrastar, a metade (para cima); **Ctrl**+arrastar ou **botão direito** abre a escolha da quantidade (barra, na própria tela). Duplo clique ou Y movem a pilha; X do controle move 1; botões "1", "metade", "tudo" e "Quantidade…" com foco. O modificador vale na hora de soltar. O botão direito deixou de mover 1 direto.
+- **O que aparece à esquerda:** só o que o alvo aceita (como antes).
+- **Rede:** o host move. Agora ele também exige o alvo aberto (a bolsa e a caixa guardam quem abriu), além de dono/distância, quantidade e espaço.
+- **Baú e armário (`StorageChest`), números provisórios para a `SHIRO`:** baú 16 lugares de 50, armário 32 de 50; qualquer item menos ovo; comida estraga como na mochila; baú 5 kg, 150 de vida, receita 10 madeira + 4 fibra na bancada rústica; armário 10 kg, 200 de vida, 10 tábuas + 6 madeira + 4 fibra na bancada de carpinteiro; os dois exigem piso. O estragado que passar dos lugares não se perde ao carregar o save.
+- **Ids:** `kit_storage_chest` (`chest_iron` já é o peitoral).
+
+**Fica para o próximo bloco:** fogueira, forja, serraria, composteira, galinheiro, panela, pilão e bancadas. Proposta de layout:
+
+- **Máquinas (fogueira, forja, serraria, composteira, galinheiro):** o `TransferView` com o alvo em duas grades empilhadas, "Entrada" e "Saída" (a saída só devolve), e acima delas o que é próprio da máquina (barra de progresso, modo, fogo). Os `request_move` que elas já têm servem para dividir.
+- **Panela e pilão:** hoje gastam direto da mochila e só guardam o lote pronto. Ganham grade própria (entrada e saída), para o material ficar na máquina e o lote não depender de o jogador ter tudo na hora; a lista de receitas fica abaixo do detalhe.
+- **Bancadas de criação (rústica, carpinteiro, ferreiro):** continuam criando direto da mochila, sem grade própria: não guardam nada, e uma grade obrigaria a transferir material antes de cada criação. A tela mostra a mochila à esquerda e a lista de receitas da bancada à direita.
+- **Canteiro e poço:** não são inventário; ficam como estão.

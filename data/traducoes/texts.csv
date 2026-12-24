@@ -751,3 +751,25 @@ Carne crua na mochila apodrece em uns 10 min.","Sleep arrows (3 of 4): in the Mo
 Raw meat rots in your bag in about 10 min."
 STEP_ARROW_CRAFT,Flechas de sono (4 de 4): faça as flechas na bancada.,Sleep arrows (4 of 4): craft the arrows at the workbench.
 LOG_SPAWN_AUTO,Você vai renascer aqui.,You will respawn here.
+TRANSFER_HINT,"Arrastar: tudo · Shift: metade · Ctrl ou botão direito: escolher","Drag: all · Shift: half · Ctrl or right click: choose"
+BAG_PUT_HALF,Pôr metade,Put half
+BAG_TAKE_HALF,Tirar metade,Take half
+BAG_CHOOSE,Quantidade…,Amount…
+ITEM_KIT_STORAGE_CHEST,Baú,Chest
+RECIPE_STORAGE_CHEST,Baú,Chest
+PROMPT_CHEST,[E] Baú ({count}/{capacity}),[E] Chest ({count}/{capacity})
+CHEST_TITLE,Baú,Chest
+CHEST_INSIDE_TITLE,No baú {current}/{max},In the chest {current}/{max}
+CHEST_HINT,"Guarda tudo, menos ovo.",Holds anything but eggs.
+NOTICE_CHEST_FULL,O baú está cheio,The chest is full
+NOTICE_CHEST_NOT_NOW,O baú não pode ser usado agora,The chest can't be used right now
+NOTICE_CHEST_SPOILED,Um pouco da comida estragou na troca,Some food spoiled while moving it
+ITEM_KIT_WARDROBE,Armário,Wardrobe
+RECIPE_WARDROBE,Armário,Wardrobe
+PROMPT_WARDROBE,[E] Armário ({count}/{capacity}),[E] Wardrobe ({count}/{capacity})
+WARDROBE_TITLE,Armário,Wardrobe
+WARDROBE_INSIDE_TITLE,No armário {current}/{max},In the wardrobe {current}/{max}
+WARDROBE_HINT,"Guarda tudo, menos ovo.",Holds anything but eggs.
+NOTICE_WARDROBE_FULL,O armário está cheio,The wardrobe is full
+NOTICE_WARDROBE_NOT_NOW,O armário não pode ser usado agora,The wardrobe can't be used right now
+NOTICE_WARDROBE_SPOILED,Um pouco da comida estragou na troca,Some food spoiled while moving it

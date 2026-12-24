@@ -1,6 +1,6 @@
 class_name StorageBox
 extends Interactable
-## Caixa de guardar comida no mundo (geladeira e comedouro): estoque, estrago mais lento
+## Caixa de guardar no mundo (geladeira, comedouro, baú e armário): estoque, estrago
 ## (SpoilStore), pedidos de pôr e tirar pelo painel (StoragePanel) e save.
 ##
 ## Só quem hospeda decide. Os outros recebem só o estoque.
@@ -13,6 +13,10 @@ signal changed
 ## Maior quantidade aceita em um pedido. Acima disso o pedido é descartado.
 const MAX_REQUEST_AMOUNT: int = 1000
 const MAX_ID_LENGTH: int = 32
+## Os painéis deste computador ouvem este grupo (`open_for`): um só para todas as caixas.
+const PANEL_GROUP: StringName = &"storage_panels"
+## Quantos computadores podem estar com a mesma caixa aberta.
+const MAX_VIEWERS: int = 16
 
 ## Unidades que cabem (de todos os itens juntos).
 @export var capacity: int = 60
@@ -27,6 +31,8 @@ var stock_old: Dictionary = {}
 
 ## Só no host: o relógio de dentro.
 var _spoil := SpoilStore.new()
+## Só no host: quem está com a caixa aberta (ids de par). Só esses movem item.
+var _viewers: Array[int] = []
 
 @onready var _count_label: Label3D = $CountLabel
 
@@ -34,6 +40,8 @@ var _spoil := SpoilStore.new()
 func _ready() -> void:
 	$StateSync.delta_synchronized.connect(_refresh)
 	set_physics_process(multiplayer.is_server())
+	if multiplayer.is_server():
+		multiplayer.peer_disconnected.connect(_on_peer_left)
 	_refresh()
 
 
@@ -60,9 +68,32 @@ func can_store(_item: ItemData) -> bool:
 	return false
 
 
-## Grupo dos painéis desta caixa (`open_for`).
-func get_panel_group() -> StringName:
-	return &""
+## Lugares fixos na grade (0 = sem limite de pilhas, só o de unidades).
+func get_slot_count() -> int:
+	return 0
+
+
+## As pilhas mostradas na grade: [item, quantidade], na ordem do Catalog.
+func get_stacks() -> Array:
+	var stacks: Array = []
+	for item in Catalog.get_items():
+		var amount := get_amount(item)
+		if amount > 0:
+			stacks.append([item, amount])
+	return stacks
+
+
+## Título do lado da caixa no painel.
+func get_inside_title() -> String:
+	return tr(get_text_prefix() + "_INSIDE_TITLE").format({"current": get_total(), "max": capacity})
+
+
+## Quantas unidades de `item` ainda cabem, dado o conteúdo `amounts` ({id: quantidade}).
+func get_room_in(amounts: Dictionary, _item: ItemData) -> int:
+	var total := 0
+	for id: String in amounts:
+		total += int(amounts[id])
+	return maxi(0, capacity - total)
 
 
 ## Começo das chaves de aviso e de texto desta caixa em texts.csv ("FRIDGE", "FEEDER").
@@ -84,12 +115,20 @@ func get_amount(item: ItemData) -> int:
 ## Só quem hospeda (o Interactor confere a distância): manda abrir o painel no computador
 ## de quem apertou E.
 func interact(player: Player) -> void:
-	if player == null or player.health.is_dead():
+	if player == null or player.health.is_dead() or not multiplayer.is_server():
 		return
 	var peer := player.get_multiplayer_authority()
-	if peer == multiplayer.get_unique_id():
+	var is_local := peer == multiplayer.get_unique_id()
+	if not is_local and not peer in multiplayer.get_peers():
+		return
+	if not _viewers.has(peer):
+		if _viewers.size() >= MAX_VIEWERS:
+			_reply(peer, "NOT_NOW")
+			return
+		_viewers.append(peer)
+	if is_local:
 		open_here()
-	elif peer in multiplayer.get_peers():
+	else:
 		_receive_open.rpc_id(peer)
 
 
@@ -100,7 +139,14 @@ func _receive_open() -> void:
 
 
 func open_here() -> void:
-	get_tree().call_group(get_panel_group(), "open_for", self)
+	get_tree().call_group(PANEL_GROUP, "open_for", self)
+
+
+## O painel fechou (ou nem abriu): este computador deixa de poder mover.
+@rpc("any_peer", "call_local", "reliable")
+func request_close() -> void:
+	if multiplayer.is_server():
+		_viewers.erase(_get_sender())
 
 
 ## Pedido do jogador para guardar ou tirar. O pedido é dado de fora: tudo é conferido aqui
@@ -113,11 +159,14 @@ func request_move(id: String, amount: int, into_box: bool) -> void:
 	var player := _check_user(sender)
 	if player == null:
 		return
+	if not _viewers.has(sender):
+		_reply(sender, "NOT_NOW")
+		return
 	if amount < 1 or amount > MAX_REQUEST_AMOUNT or id.length() > MAX_ID_LENGTH:
 		print("[storage] pedido descartado de %d: fora da faixa (quantidade %d)" % [sender, amount])
 		return
 	var item := Catalog.find_item(StringName(id))
-	# Para dentro, só perecível. Para fora, o que estiver guardado (inclusive o que apodreceu).
+	# Para dentro, só o que a caixa aceita. Para fora, o que estiver guardado (inclusive o que apodreceu).
 	if item == null or (into_box and not can_store(item)):
 		print("[storage] pedido descartado de %d: item não aceito" % sender)
 		return
@@ -130,7 +179,7 @@ func request_move(id: String, amount: int, into_box: bool) -> void:
 
 func _put(player: Player, item: ItemData, amount: int, sender: int) -> void:
 	var have := player.inventory.get_amount(item)
-	var count := mini(mini(amount, have), capacity - get_total())
+	var count := mini(mini(amount, have), get_room_in(stock, item))
 	if count <= 0:
 		if have > 0:
 			_reply(sender, "FULL")
@@ -181,6 +230,10 @@ func _take(player: Player, item: ItemData, amount: int) -> void:
 			_reply(player.get_multiplayer_authority(), "SPOILED")
 	stock = new_stock
 	stock_old = new_old
+
+
+func _on_peer_left(peer_id: int) -> void:
+	_viewers.erase(peer_id)
 
 
 func _turn(item: ItemData) -> void:
@@ -241,22 +294,26 @@ func get_save_data() -> Dictionary:
 ## capacidade. Não dispara aviso nenhum.
 func load_save_data(data: Dictionary) -> void:
 	var loaded := {}
-	var room := capacity
 	var saved_stock := _read_dictionary(data.get("stock"))
 	for id: String in saved_stock:
 		var item := Catalog.find_item(StringName(id))
 		if item == null or not (can_store(item) or SpoilStore.is_rotten_form(item)):
 			continue
-		var count := clampi(DinoGenes.to_int(saved_stock[id], 0), 0, room)
+		var count := clampi(DinoGenes.to_int(saved_stock[id], 0), 0, _get_load_room(loaded, item))
 		if count > 0:
 			# Chave pelo id atual: um item antigo (ovo de Comp) soma no que o substituiu.
 			var key := String(item.id)
 			loaded[key] = int(loaded.get(key, 0)) + count
-			room -= count
 	stock = loaded
 	stock_old = SpoilRules.sanitize(loaded, _read_dictionary(data.get("stock_old")))
 	_spoil.load_data(data.get("left"), data.get("debt"))
 	_refresh()
+
+
+## Quanto do save ainda entra. O estrago pode abrir uma pilha a mais do que os lugares, por isso
+## cada caixa pode ser mais folgada ao carregar.
+func _get_load_room(loaded: Dictionary, item: ItemData) -> int:
+	return get_room_in(loaded, item)
 
 
 func _read_dictionary(value: Variant) -> Dictionary:

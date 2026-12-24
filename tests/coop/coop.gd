@@ -3,7 +3,7 @@ extends SceneTree
 ## Blocos: spawn, steps (primeiros passos e reconexão), pickups, dodo, squeeze (cliente empurra
 ## dino pequeno), protection, fall (queda a
 ## pé, inclusive de um cliente que nunca manda o RPC), slopes (vulcão a passo e correndo, sem
-## falso positivo) e mounted (queda montado e desmontando no ar).
+## falso positivo), storage (baú e bolsa do dino abertos pelos dois) e mounted (queda montado e desmontando no ar).
 ## godot --headless --path <worktree> -s tests/coop/coop.gd -- --role=host|client --port=N
 ## O host pede e o cliente executa (funções c_*) pela ponte de h.gd.
 
@@ -274,6 +274,38 @@ func _do_reconnect() -> void:
 	await secs(3.0)
 	await client_join()
 
+func c_box(_a: Array) -> Variant:
+	var panel := get_first_node_in_group(StorageBox.PANEL_GROUP) as StoragePanel
+	return {"open": panel.visible, "you": panel.get_rows("you"), "inside": panel.get_rows("inside")}
+
+func c_box_move(a: Array) -> Variant:
+	var box := get_first_node_in_group(StorageBox.PANEL_GROUP).get_box() as StorageBox
+	box.request_move.rpc_id(1, a[0], a[1], a[2])
+	await secs(0.8)
+	return true
+
+func c_box_close(_a: Array) -> Variant:
+	var panel := get_first_node_in_group(StorageBox.PANEL_GROUP) as StoragePanel
+	var box := panel.get_box()
+	panel.close()
+	await secs(0.3)
+	# Fechada: o host tem de recusar.
+	box.request_move.rpc_id(1, "wood", 1, false)
+	await secs(0.5)
+	return true
+
+func c_bag(a: Array) -> Variant:
+	var screen := root.find_children("*", "DinoScreen", true, false)[0] as DinoScreen
+	var dino := world().get_node("Dinos/" + str(a[0])) as Dino
+	screen.open_for(dino)
+	await secs(1.0)
+	var item := Catalog.get_item(StringName(a[1]))
+	screen.get_bag_panel().get_view().move_requested.emit(item, a[2], false)
+	await secs(0.8)
+	var rows := screen.get_bag_panel().get_rows(true)
+	screen.close()
+	return {"rows": rows}
+
 # ------------------------------------------------------------ host
 func host_run() -> void:
 	net.player_name = "Hugo"
@@ -290,7 +322,7 @@ func host_run() -> void:
 		quit(2); return
 	await secs(1.0)
 	var only := OS.get_environment("COOP_ONLY")
-	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair"]:
+	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair", "storage"]:
 		if only.is_empty() or name in only.split(","):
 			print("=== ", name)
 			await call("t_" + name)
@@ -666,3 +698,56 @@ func _throw_later(dino: Dino, height: float) -> void:
 	await secs(0.5)
 	dino.velocity = Vector3.ZERO
 	dino.global_position = spot + Vector3(2, height, 0)
+
+## Baú e bolsa no co-op: o cliente abre pelo host, move e divide; os dois veem o mesmo.
+func t_storage() -> void:
+	var at := Vector3(-30, 0, 30)
+	await heal()
+	var kit := Catalog.get_item(&"kit_storage_chest")
+	cp().place_at(at + Vector3(0, 0.1, 1.8))
+	await H.ask("place", [at + Vector3(0, 0.1, 1.8)])
+	var host_player := world().get_node("Players/1") as Player
+	world().call("_on_structure_built", kit.placed_scene, at, 0.0, 0.0, {}, host_player)
+	await secs(1.0)
+	var chest := get_nodes_in_group(Durability.GROUP).filter(
+		func(d: Node) -> bool: return d.get_parent() is StorageChest)[0].get_parent() as StorageChest
+	cp().inventory.load_save_data({})
+	give(&"wood", 30)
+	await secs(0.5)
+	chest.interact(cp())
+	await secs(0.8)
+	var seen: Dictionary = await H.ask("box")
+	check(seen.open and seen.you.size() == 1 and seen.inside.is_empty(), "cliente abre o bau pelo host: %s" % [seen])
+	await H.ask("box_move", ["wood", 15, true])
+	seen = await H.ask("box")
+	check(chest.stock == {"wood": 15} and seen.inside == PackedStringArray(["%s x15" % tr("ITEM_WOOD")]), "cliente poe metade: host=%s cliente=%s" % [chest.stock, seen.inside])
+	# O host abre o mesmo baú e mexe: o cliente vê.
+	host_player.place_at(at + Vector3(1.8, 0.1, 0))
+	await secs(0.3)
+	chest.interact(host_player)
+	await secs(0.3)
+	var mine := get_first_node_in_group(StorageBox.PANEL_GROUP) as StoragePanel
+	check(mine.visible and mine.get_rows("inside") == seen.inside, "host ve o mesmo bau: %s" % [mine.get_rows("inside")])
+	chest.request_move.rpc_id(1, "wood", 5, false)
+	await secs(0.8)
+	seen = await H.ask("box")
+	check(seen.inside == mine.get_rows("inside") and chest.stock == {"wood": 10}, "a retirada do host aparece no cliente: %s" % [seen.inside])
+	mine.close()
+	await H.ask("box_close")
+	check(chest.stock == {"wood": 10}, "fechado o bau, o pedido do cliente e recusado")
+	var spot_at := at + Vector3(10, 0.1, 0)
+	var dino := world().call("spawn_dino_by_id", &"triceratops", 1, Transform3D(Basis.IDENTITY, spot_at)) as Dino
+	await secs(1.0)
+	check(dino != null and dino.bag != null and dino.is_adult(), "ha um dino com bolsa")
+	if dino == null:
+		return
+	dino.set_physics_process(false)
+	dino.taming.set("_owner_name", "Ana")
+	cp().place_at(dino.global_position + Vector3(0, 0.1, 2.0))
+	await H.ask("place", [dino.global_position + Vector3(0, 0.1, 2.0)])
+	var cargo: ItemData = dino.species.get_carry_items()[0]
+	cp().inventory.load_save_data({})
+	cp().inventory.add_item(cargo, 8)
+	await secs(1.0)
+	var bag: Dictionary = await H.ask("bag", [String(dino.name), String(cargo.id), 4])
+	check(dino.bag.get_amount(cargo) == 4 and bag.rows == PackedStringArray(["%s x4" % tr(cargo.name_key)]), "cliente divide a pilha com o dino: host=%d cliente=%s" % [dino.bag.get_amount(cargo), bag.rows])
