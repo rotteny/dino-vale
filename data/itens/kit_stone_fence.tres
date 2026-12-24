@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/item_data.gd" id="1_kit"]
+[ext_resource type="PackedScene" path="res://scenes/mundo/stone_fence.tscn" id="2_kit"]
+
+[sub_resource type="StandardMaterial3D" id="Material_kit"]
+albedo_color = Color(0.55, 0.54, 0.5, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_kit"]
+material = SubResource("Material_kit")
+size = Vector3(0.8, 0.45, 0.14)
+
+[resource]
+script = ExtResource("1_kit")
+id = &"kit_stone_fence"
+name_key = "ITEM_KIT_STONE_FENCE"
+weight = 4.6
+world_mesh = SubResource("BoxMesh_kit")
+placed_scene = ExtResource("2_kit")
+grid_piece = &"fence"
+grid_tier = 2

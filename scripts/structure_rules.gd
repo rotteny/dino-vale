@@ -27,8 +27,7 @@ const COLUMN: StringName = &"column"
 const STAIRS: StringName = &"stairs"
 const STAIRS_WIDE: StringName = &"stairs_wide"
 const KINDS: Array[StringName] = [&"floor", &"wall", &"door", &"roof", &"fence", &"gate", &"gate_giant", &"column", &"stairs", &"stairs_wide"]
-## Material da peça (`Structure.tier`). Só se sobe de material: palha, madeira, pedra (a pedra
-## só existe como fundação).
+## Material da peça (`Structure.tier`). Só se sobe de material: palha, madeira, pedra.
 const TIER_THATCH: int = 0
 const TIER_WOOD: int = 1
 const TIER_STONE: int = 2

@@ -1,0 +1,83 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/mundo/thatch_door.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/stone_piece_mesh.gd" id="2"]
+[ext_resource type="Script" path="res://scenes/mundo/door_interaction.gd" id="3"]
+
+[sub_resource type="ArrayMesh" id="FrameMesh"]
+script = ExtResource("2")
+part = 2
+
+[sub_resource type="ArrayMesh" id="LeafMesh"]
+script = ExtResource("2")
+part = 3
+
+[sub_resource type="BoxShape3D" id="PostShape"]
+size = Vector3(0.4, 2.4, 0.2)
+
+[sub_resource type="BoxShape3D" id="LintelShape"]
+size = Vector3(1.2, 0.4, 0.2)
+
+[sub_resource type="BoxShape3D" id="LeafShape"]
+size = Vector3(1.2, 2, 0.1)
+
+[sub_resource type="BoxShape3D" id="UseShape"]
+size = Vector3(1.8, 2, 1.6)
+
+[sub_resource type="SceneReplicationConfig" id="StateConfig"]
+properties/0/path = NodePath(".:health")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+properties/1/path = NodePath(".:built_by")
+properties/1/spawn = true
+properties/1/replication_mode = 2
+properties/2/path = NodePath(".:open")
+properties/2/spawn = true
+properties/2/replication_mode = 2
+
+[node name="StoneDoor" type="StaticBody3D"]
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("1")
+kind = &"door"
+kit_id = &"kit_stone_door"
+max_health = 500.0
+tier = 2
+ramp_color = Color(0.27, 0.26, 0.24, 1)
+
+[node name="Frame" type="MeshInstance3D" parent="."]
+mesh = SubResource("FrameMesh")
+
+[node name="Leaf" type="MeshInstance3D" parent="."]
+position = Vector3(-0.6, 0, 0)
+mesh = SubResource("LeafMesh")
+
+[node name="PostLeft" type="CollisionShape3D" parent="."]
+position = Vector3(-0.8, 1.2, 0)
+shape = SubResource("PostShape")
+
+[node name="PostRight" type="CollisionShape3D" parent="."]
+position = Vector3(0.8, 1.2, 0)
+shape = SubResource("PostShape")
+
+[node name="Lintel" type="CollisionShape3D" parent="."]
+position = Vector3(0, 2.2, 0)
+shape = SubResource("LintelShape")
+
+[node name="LeafShape" type="CollisionShape3D" parent="."]
+position = Vector3(0, 1, 0)
+shape = SubResource("LeafShape")
+
+[node name="Interaction" type="Area3D" parent="." node_paths=PackedStringArray("door")]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3")
+door = NodePath("..")
+
+[node name="UseShape" type="CollisionShape3D" parent="Interaction"]
+position = Vector3(0, 1, 0)
+shape = SubResource("UseShape")
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("StateConfig")

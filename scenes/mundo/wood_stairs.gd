@@ -1,6 +1,6 @@
 class_name WoodStairs
 extends Structure
-## Escada (1 célula de largura) e escadaria (2 de largura) de madeira: uma rampa lisa na colisão,
+## Escada (1 célula de largura) e escadaria (2 de largura) de madeira ou pedra: uma rampa lisa na colisão,
 ## com degraus só no desenho. A origem é o centro da célula do pé, na altura do pé; ela sobe no
 ## sentido -Z local, `run` células, até `rise` metros.
 ##
@@ -18,7 +18,7 @@ var run: int = 1
 var rise: float = StructureRules.STAIR_SHORT_MAX
 var landing_level: int = 0
 
-## Malhas já montadas, por largura, percurso e altura (recursos que ninguém altera).
+## Malhas já montadas, por material, largura, percurso e altura (recursos que ninguém altera).
 static var _meshes: Dictionary[String, ArrayMesh] = {}
 const MAX_CACHED: int = 128
 
@@ -49,12 +49,12 @@ func get_save_data() -> Dictionary:
 	return data
 
 
-static func make_mesh(width: int, run_cells: int, height: float) -> ArrayMesh:
-	var key := "%d_%d_%.2f" % [width, run_cells, height]
+static func make_mesh(width: int, run_cells: int, height: float, material_tier: int) -> ArrayMesh:
+	var key := "%d_%d_%d_%.2f" % [material_tier, width, run_cells, height]
 	if not _meshes.has(key):
 		if _meshes.size() >= MAX_CACHED:
 			_meshes.clear()
-		var mesh := WoodPieceMesh.new()
+		var mesh := StonePieceMesh.create(material_tier)
 		mesh.width_cells = width
 		mesh.run_cells = run_cells
 		mesh.rise = height
@@ -81,5 +81,5 @@ func make_shape() -> ConvexPolygonShape3D:
 
 
 func _refresh_body() -> void:
-	set_piece_mesh(make_mesh(width_cells, run, rise))
+	set_piece_mesh(make_mesh(width_cells, run, rise, tier))
 	($CollisionShape3D as CollisionShape3D).shape = make_shape()

@@ -1,0 +1,95 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/mundo/wood_gate.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/stone_piece_mesh.gd" id="2"]
+[ext_resource type="Script" path="res://scenes/mundo/gate_interaction.gd" id="3"]
+
+[sub_resource type="ArrayMesh" id="FrameMesh"]
+script = ExtResource("2")
+part = 7
+depth = 0.3
+
+[sub_resource type="ArrayMesh" id="LeafMesh"]
+script = ExtResource("2")
+part = 8
+depth = 0.3
+
+[sub_resource type="BoxShape3D" id="PostShape"]
+size = Vector3(0.2, 4.7, 0.24)
+
+[sub_resource type="BoxShape3D" id="LintelShape"]
+size = Vector3(3.6, 0.2, 0.24)
+
+[sub_resource type="BoxShape3D" id="LeafShape"]
+size = Vector3(1.8, 2.7, 0.12)
+
+[sub_resource type="BoxShape3D" id="UseShape"]
+size = Vector3(4.4, 2.4, 2)
+
+[sub_resource type="SceneReplicationConfig" id="StateConfig"]
+properties/0/path = NodePath(".:health")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+properties/1/path = NodePath(".:built_by")
+properties/1/spawn = true
+properties/1/replication_mode = 2
+properties/2/path = NodePath(".:depth")
+properties/2/spawn = true
+properties/2/replication_mode = 0
+properties/3/path = NodePath(".:open")
+properties/3/spawn = true
+properties/3/replication_mode = 2
+
+[node name="StoneGate" type="StaticBody3D"]
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("1")
+kind = &"gate"
+kit_id = &"kit_stone_gate"
+max_health = 600.0
+tier = 2
+
+[node name="Frame" type="MeshInstance3D" parent="."]
+mesh = SubResource("FrameMesh")
+
+[node name="LeafLeft" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 0, 0)
+mesh = SubResource("LeafMesh")
+
+[node name="LeafRight" type="MeshInstance3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.8, 0, 0)
+mesh = SubResource("LeafMesh")
+
+[node name="PostLeft" type="CollisionShape3D" parent="."]
+position = Vector3(-1.9, 2.1, 0)
+shape = SubResource("PostShape")
+
+[node name="PostRight" type="CollisionShape3D" parent="."]
+position = Vector3(1.9, 2.1, 0)
+shape = SubResource("PostShape")
+
+[node name="Lintel" type="CollisionShape3D" parent="."]
+position = Vector3(0, 4.3, 0)
+shape = SubResource("LintelShape")
+
+[node name="LeafShapeLeft" type="CollisionShape3D" parent="."]
+position = Vector3(-0.9, 1.05, 0)
+shape = SubResource("LeafShape")
+
+[node name="LeafShapeRight" type="CollisionShape3D" parent="."]
+position = Vector3(0.9, 1.05, 0)
+shape = SubResource("LeafShape")
+
+[node name="Interaction" type="Area3D" parent="." node_paths=PackedStringArray("gate")]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3")
+gate = NodePath("..")
+
+[node name="UseShape" type="CollisionShape3D" parent="Interaction"]
+position = Vector3(0, 1.2, 0)
+shape = SubResource("UseShape")
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("StateConfig")
