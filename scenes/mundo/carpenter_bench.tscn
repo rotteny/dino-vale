@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scenes/mundo/crafting_station.gd" id="1"]
 [ext_resource type="Script" path="res://scenes/mundo/station_interaction.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/mundo/bench_storage.tscn" id="3"]
 
 [sub_resource type="BoxShape3D" id="UseShape"]
 size = Vector3(2.2, 1.3, 1.3)
@@ -68,6 +69,8 @@ size = Vector3(0.24, 0.13, 0.13)
 script = ExtResource("1")
 station_id = &"carpenter_bench"
 name_key = "ITEM_KIT_CARPENTER_BENCH"
+
+[node name="Storage" parent="." instance=ExtResource("3")]
 
 [node name="Interaction" type="Area3D" parent="." node_paths=PackedStringArray("station")]
 collision_layer = 4

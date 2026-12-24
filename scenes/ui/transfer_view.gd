@@ -3,8 +3,7 @@ extends VBoxContainer
 ## A troca de itens em dois lados: a grade do jogador à esquerda e a do alvo (dino, cocho,
 ## geladeira, baú) à direita, as duas iguais à da mochila (ItemGrid). Só mostra e pede: quem
 ## move é o host. O dono do painel entrega as pilhas (`set_content`) e escuta `move_requested`.
-## As máquinas usam ainda a grade de saída (`set_output`), que só devolve; as bancadas trocam o
-## lado do alvo pela lista de receitas (`set_other_control`).
+## As máquinas usam ainda a grade de saída (`set_output`), que só devolve.
 ##
 ## Gestos (bloco 195): arrastar move a pilha toda; Shift+arrastar, a metade; Ctrl+arrastar ou
 ## botão direito abre a escolha da quantidade. Duplo clique ou Y do controle movem a pilha; X do
@@ -42,8 +41,6 @@ var _output_title: Label
 var _output_grid: ItemGrid
 ## O que a máquina mostra entre a entrada e a saída (barras, estado, botões).
 var _extra: VBoxContainer
-## Os itens se movem? (A bancada só mostra a mochila.)
-var _is_movable: bool = true
 ## O alvo deixa arrumar as pilhas entre os lugares dele (as caixas de guardar).
 var arrangeable: bool = false:
 	set(value):
@@ -185,16 +182,6 @@ func get_extra() -> VBoxContainer:
 	return _extra
 
 
-## Troca o lado do alvo por outra coisa (as receitas da bancada). Os itens deixam de se mover.
-func set_other_control(control: Control) -> void:
-	set_input_visible(false)
-	hide_output()
-	_is_movable = false
-	_other_column.add_child(control)
-	_mouse_hint.visible = false
-	_update_detail()
-
-
 ## O alvo aceita uma unidade por vez: só o botão "Pôr 1".
 func set_single_unit(on: bool) -> void:
 	_is_single_unit = on
@@ -267,7 +254,7 @@ func get_detail_texts() -> Dictionary[String, String]:
 
 ## Foco no primeiro item (do jogador; sem nada, o do alvo), para o teclado e o controle.
 func focus_start() -> void:
-	_pad_hint.visible = _is_movable and (_pad_seen or not Input.get_connected_joypads().is_empty())
+	_pad_hint.visible = _pad_seen or not Input.get_connected_joypads().is_empty()
 	for grid: ItemGrid in [_you_grid, _other_grid, _output_grid]:
 		if grid.is_visible_in_tree() and grid.get_slots()[0].item != null:
 			grid.get_slots()[0].grab_focus()
@@ -284,7 +271,7 @@ func handle_input(event: InputEvent) -> bool:
 	if not event is InputEventJoypadButton or not event.is_pressed():
 		return false
 	_pad_seen = true
-	_pad_hint.visible = _is_movable
+	_pad_hint.visible = true
 	if not event.is_action_pressed(&"interact"):
 		return false
 	var slot := get_viewport().gui_get_focus_owner() as InventorySlot
@@ -319,7 +306,7 @@ func _side_of(slot: InventorySlot) -> Column:
 
 
 func _request(item: ItemData, amount: int, side: Column, slot: int = -1) -> void:
-	if item == null or amount <= 0 or not _is_movable:
+	if item == null or amount <= 0:
 		return
 	var count := mini(amount, StorageBox.MAX_REQUEST_AMOUNT)
 	if side == Column.OUTPUT:
@@ -385,7 +372,7 @@ func _refresh_selection() -> void:
 func _update_detail() -> void:
 	var amount := _selected_amount()
 	var from_target := _selected_side != Column.YOU
-	_buttons.visible = _selected != null and not _chooser.visible and _is_movable
+	_buttons.visible = _selected != null and not _chooser.visible
 	_detail_icon.set_item(_selected)
 	_egg_info.show_item(_selected if not from_target else null, _inventory if _selected != null else null)
 	if _selected == null:
@@ -431,7 +418,7 @@ func _refresh_weight() -> void:
 
 func _open_chooser() -> void:
 	var amount := _selected_amount()
-	if amount <= 0 or not _is_movable or _is_single_unit:
+	if amount <= 0 or _is_single_unit:
 		return
 	_chooser.visible = true
 	_slider.max_value = amount
@@ -479,7 +466,7 @@ func _move_selected(portion: StringName) -> void:
 ## Arrasto aceito de um slot do outro lado (da mochila para a entrada, da entrada ou da saída
 ## para a mochila; a saída não recebe) e, nas caixas, de um lugar para outro delas.
 func _can_drop(data: Variant, grid: ItemGrid) -> bool:
-	if not _is_movable or not data is Dictionary or not (data as Dictionary).get("source") is InventorySlot:
+	if not data is Dictionary or not (data as Dictionary).get("source") is InventorySlot:
 		return false
 	var source: InventorySlot = (data as Dictionary)["source"]
 	if grid == _you_grid:

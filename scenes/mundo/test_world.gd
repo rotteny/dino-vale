@@ -444,6 +444,8 @@ func _create_structure(data: Dictionary) -> Node:
 			(structure as Sawmill).overflowed.connect(_drop_beside.bind(structure))
 		if structure.has_method("load_save_data"):
 			structure.ready.connect(structure.load_save_data.bind(data["save"]), CONNECT_ONE_SHOT)
+	if structure is CraftingStation and multiplayer.is_server():
+		(structure as CraftingStation).overflowed.connect(_drop_beside.bind(structure))
 	# A construção ocupa o lugar: os arbustos ali somem e não renascem.
 	if multiplayer.is_server():
 		# Cerca, portão e coluna ficam no terreno: não apagam arbusto (só a fundação o impede de renascer).

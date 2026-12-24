@@ -246,10 +246,11 @@ func _screens() -> void:
 	_player.place_at(at + Vector3(0.0, 0.1, 1.8))
 	await _frames(3)
 	var bench := hud.find_children("*", "BenchPanel", true, false)[0] as BenchPanel
-	bench.open_for_station(&"rustic_workbench")
+	var station := _world.get_node("Structures").get_child(-1) as CraftingStation
+	station.storage.interact(_player)
 	await _frames(3)
 	_check(bench.visible and bench.get_view().get_organize_bar(false).is_visible_in_tree()
-			and not bench.get_view().get_organize_bar(true).is_visible_in_tree(), "bancada: botão só na mochila")
+			and bench.get_view().get_organize_bar(true).is_visible_in_tree(), "bancada: botão na mochila e na bancada")
 	rect = bench.get_global_transform() * Rect2(Vector2.ZERO, bench.size)
 	_check(rect.position.y >= 0.0 and rect.end.y <= 648.0 - 90.0, "bancada: cabe na janela %s" % [rect])
 	bench.close()

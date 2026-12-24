@@ -849,3 +849,7 @@ ORGANIZE_BUTTON,Organizar,Sort
 ORGANIZE_NAME,Nome,Name
 ORGANIZE_WEIGHT,Peso,Weight
 ORGANIZE_KIND,Tipo,Type
+BENCH_INSIDE_TITLE,Na bancada {current}/{max},On the bench {current}/{max}
+BENCH_HINT,Fabricar usa primeiro o que está na bancada.,Crafting uses what is on the bench first.
+NOTICE_BENCH_FULL,A bancada está cheia,The bench is full
+NOTICE_BENCH_NOT_NOW,A bancada não pode ser usada agora,The bench can't be used right now

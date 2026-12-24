@@ -1310,3 +1310,13 @@ Pedido do autor: "ele deve sentir fome mais cedo, senão não tem desafio [...] 
 - **Item maior que a barriga:** come quando falta 75% do que cabe (`BagMeal.OVERSIZE_ROOM_FRACTION`) e o resto se perde. Recém-nascido desperdiça parte da carne e, principalmente, da ração. O adulto não muda.
 - **Regras e tela:** cura, devorar carcaça e cria usam a fração do teto atual. O cartão e o aviso mostram em relação ao adulto, com o teto de quem cresce ("15/20").
 - **Save e rede:** o teto sai da idade, que já é salva e replicada; comida salva acima do teto é cortada ao carregar.
+## 2026-12-24 — Bloco 230: inventário próprio nas bancadas
+
+Pedido do autor: "todas as bancadas devem ter um inventário próprio".
+
+- **O que tem:** bancada rústica, de carpinteiro e de ferreiro ganham 16 lugares (os mesmos do baú), com pilhas, divisão, Organizar, estrago da comida no ritmo da mochila e a mesma regra do baú (tudo menos ovo). A tela mostra mochila, bancada e receitas lado a lado. As máquinas que já guardavam coisas não mudaram.
+- **Reaproveitamento:** `BenchStorage` é um `StorageBox` filho da bancada (`bench_storage.tscn`), então pedidos, conferência no host, save e réplica são os do baú. A réplica sai do nó da bancada (`Storage:layout`), para ir junto no nascimento.
+- **Fabricar na tela da bancada:** os ingredientes saem primeiro dela e o resto da mochila; o produto vai para ela, o que não couber para a mochila e o resto cai ao lado (mesmo caminho do excedente da serraria). Aí não há mais recusa por peso.
+- **Menu do Tab:** continua usando só a mochila, inclusive nas receitas de estação. Motivo: o que se faz na mochila não deve sumir para dentro de uma bancada.
+- **Instalar:** como o kit feito na bancada fica nela, o botão "Instalar (N)" da tela conta os dois lados e passa um para a mochila antes de instalar.
+- **Quebra:** o conteúdo vai para uma sacolinha, como no baú. Save antigo: bancada vazia.

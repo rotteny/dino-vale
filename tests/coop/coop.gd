@@ -343,6 +343,33 @@ func c_box_close(_a: Array) -> Variant:
 	await secs(0.5)
 	return true
 
+func c_bench(_a: Array) -> Variant:
+	var panel := root.find_children("*", "BenchPanel", true, false)[0] as BenchPanel
+	return {"open": panel.visible, "inside": panel.get_rows("input") if panel.visible else PackedStringArray()}
+
+func c_bench_move(a: Array) -> Variant:
+	var panel := root.find_children("*", "BenchPanel", true, false)[0] as BenchPanel
+	panel.get_station().storage.request_move.rpc_id(1, a[0], a[1], a[2])
+	await secs(0.8)
+	return true
+
+func c_bench_craft(a: Array) -> Variant:
+	var panel := root.find_children("*", "BenchPanel", true, false)[0] as BenchPanel
+	for row in panel.get_recipe_rows():
+		if row.recipe.result_item.id == StringName(a[0]):
+			row.craft_button.pressed.emit()
+	await secs(0.8)
+	return true
+
+func c_bench_close(a: Array) -> Variant:
+	var panel := root.find_children("*", "BenchPanel", true, false)[0] as BenchPanel
+	var box := panel.get_station().storage
+	panel.close()
+	await secs(0.3)
+	box.request_move.rpc_id(1, a[0], 1, false)
+	await secs(0.5)
+	return true
+
 func c_bag(a: Array) -> Variant:
 	var screen := root.find_children("*", "DinoScreen", true, false)[0] as DinoScreen
 	var dino := world().get_node("Dinos/" + str(a[0])) as Dino
@@ -576,7 +603,7 @@ func host_run() -> void:
 		quit(2); return
 	await secs(1.0)
 	var only := OS.get_environment("COOP_ONLY")
-	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair", "storage", "machines", "overrun", "release", "egg_bars", "saddle", "arrows", "hold"]:
+	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair", "storage", "bench", "machines", "overrun", "release", "egg_bars", "saddle", "arrows", "hold"]:
 		if only.is_empty() or name in only.split(","):
 			print("=== ", name)
 			await call("t_" + name)
@@ -1067,6 +1094,45 @@ func t_storage() -> void:
 	await secs(1.0)
 	var bag: Dictionary = await H.ask("bag", [String(dino.name), String(cargo.id), 4])
 	check(dino.bag.get_amount(cargo) == 4 and bag.rows == PackedStringArray(["%s x4" % tr(cargo.name_key)]), "cliente divide a pilha com o dino: host=%d cliente=%s" % [dino.bag.get_amount(cargo), bag.rows])
+
+
+## Bloco 230: o convidado abre a bancada, guarda, fabrica com o que está nela e os dois veem igual.
+func t_bench() -> void:
+	var at := Vector3(-30, 0, -30)
+	await heal()
+	var kit := Catalog.get_item(&"kit_rustic_workbench")
+	cp().place_at(at + Vector3(0, 0.1, 1.8))
+	await H.ask("place", [at + Vector3(0, 0.1, 1.8)])
+	world().call("_on_structure_built", kit.placed_scene, at, 0.0, 0.0, {}, world().get_node("Players/1"))
+	var bench := world().get_node("Structures").get_child(-1) as CraftingStation
+	var recipe: RecipeData = Catalog.get_recipes().filter(
+			func(r: RecipeData) -> bool: return r.requires_station == &"rustic_workbench")[0]
+	var first: ItemData = recipe.ingredients.keys()[0]
+	# Guardado antes de o cliente abrir: vai no nascimento ou na primeira sincronia.
+	for item: ItemData in recipe.ingredients:
+		bench.storage.deposit(item, recipe.ingredients[item])
+	cp().inventory.load_save_data({})
+	cp().inventory.add_item(first, 3)
+	cp().progress.add_xp(1000000)
+	await secs(1.0)
+	bench.storage.interact(cp())
+	await secs(0.8)
+	var seen: Dictionary = await H.ask("bench")
+	check(seen.open and seen.inside.size() == recipe.ingredients.size(), "cliente abre a bancada e ve o conteudo: %s" % [seen])
+	await H.ask("bench_move", [String(first.id), 3, true])
+	seen = await H.ask("bench")
+	check(bench.storage.get_amount(first) == recipe.ingredients[first] + 3 and cp().inventory.get_amount(first) == 0,
+			"cliente guarda na bancada: %d" % bench.storage.get_amount(first))
+	await H.ask("bench_craft", [String(recipe.result_item.id)])
+	seen = await H.ask("bench")
+	check(bench.storage.get_amount(recipe.result_item) == recipe.result_amount and bench.storage.get_amount(first) == 3
+			and cp().inventory.get_amount(recipe.result_item) == 0, "cliente fabrica com o que esta na bancada: %s" % [bench.storage.stock])
+	check("%s x%d" % [tr(recipe.result_item.name_key), recipe.result_amount] in seen.inside, "cliente ve o produto na bancada: %s" % [seen.inside])
+	await H.ask("bench_close", [String(first.id)])
+	check(bench.storage.get_amount(first) == 3, "fechada a bancada, o pedido do cliente e recusado")
+	bench.get_parent().remove_child(bench)
+	bench.queue_free()
+	await secs(0.8)
 
 
 ## Bloco 218: o convidado troca a sela pela tela do dino; o host decide e os dois veem os mesmos
