@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://data/receitas/thatch_floor.tres" id="thatch_floor"]
 [ext_resource type="Resource" path="res://data/receitas/rustic_workbench.tres" id="rustic_workbench"]
 [ext_resource type="Resource" path="res://data/receitas/axe.tres" id="axe"]
+[ext_resource type="Resource" path="res://data/receitas/feeder.tres" id="feeder"]
 [ext_resource type="Resource" path="res://data/receitas/sleeping_bag.tres" id="sleeping_bag"]
 [ext_resource type="Resource" path="res://data/receitas/bow.tres" id="bow"]
 [ext_resource type="Resource" path="res://data/receitas/pestle.tres" id="pestle"]
@@ -21,6 +22,16 @@ id = &"pickaxe"
 text_key = "STEP_PICKAXE"
 crafts = Array[StringName]([&"pickaxe", &"pickaxe_hardened", &"pickaxe_iron"])
 chain = Array[ExtResource("recipe")]([ExtResource("pickaxe")])
+
+[sub_resource type="Resource" id="eat"]
+script = ExtResource("step")
+id = &"eat"
+text_key = "STEP_EAT"
+eats = true
+since = 2
+items = Dictionary[ExtResource("item"), int]({
+ExtResource("red_berry"): 1
+})
 
 [sub_resource type="Resource" id="floor"]
 script = ExtResource("step")
@@ -59,6 +70,14 @@ items = Dictionary[ExtResource("item"), int]({
 ExtResource("red_berry"): 3
 })
 
+[sub_resource type="Resource" id="feeder"]
+script = ExtResource("step")
+id = &"feeder"
+text_key = "STEP_FEEDER"
+since = 2
+builds = Array[String](["feeder"])
+chain = Array[ExtResource("recipe")]([ExtResource("feeder")])
+
 [sub_resource type="Resource" id="sleep_arrow"]
 script = ExtResource("step")
 id = &"sleep_arrow"
@@ -81,7 +100,7 @@ mount = true
 
 [resource]
 script = ExtResource("config")
-steps = Array[ExtResource("step")]([SubResource("pickaxe"), SubResource("floor"), SubResource("workbench"), SubResource("axe"), SubResource("bed"), SubResource("tame_dodo"), SubResource("sleep_arrow"), SubResource("tame_mount"), SubResource("ride")])
+steps = Array[ExtResource("step")]([SubResource("pickaxe"), SubResource("eat"), SubResource("floor"), SubResource("workbench"), SubResource("axe"), SubResource("bed"), SubResource("tame_dodo"), SubResource("feeder"), SubResource("sleep_arrow"), SubResource("tame_mount"), SubResource("ride")])
 bench_stations = Array[StringName]([&"rustic_workbench", &"carpenter_bench", &"smith_table"])
 bench_proves = Array[StringName]([&"floor", &"workbench"])
 suggested_mount = &"parasaurolophus"

@@ -12,6 +12,8 @@ extends Node
 signal changed
 ## Aviso para o dono (chave de texts.csv): "Com fome", "Sem fome"...
 signal notice(text_key: String)
+## Comeu um alimento (só no host; beber do cantil não conta).
+signal ate(item: ItemData)
 
 ## Maior tamanho de id de item aceito num pedido.
 const MAX_ID_LENGTH: int = 64
@@ -140,6 +142,8 @@ func use_item(item: ItemData) -> String:
 	_use_left = get_config().use_cooldown
 	_check_warnings()
 	_publish()
+	if not item.is_canteen():
+		ate.emit(item)
 	return ""
 
 

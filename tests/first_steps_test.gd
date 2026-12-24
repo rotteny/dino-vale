@@ -140,7 +140,7 @@ func _run() -> void:
 	var hint := _hud().get_first_steps_hint()
 	var panel := _hud().get_inventory_panel()
 
-	_check(config.steps.size() == 9, "9 passos nos dados")
+	_check(config.steps.size() == 11, "11 passos nos dados")
 	_check_texts(config)
 	_check(_current(player) == "pickaxe", "mundo novo: passo 1")
 	hint.tick(0.3)
@@ -159,7 +159,7 @@ func _run() -> void:
 
 	# 1: picareta. O XP do passo é a diferença em relação a fabricar de novo.
 	await _craft(player, &"pickaxe")
-	_check(player.first_steps.is_done(&"pickaxe") and _current(player) == "floor", "passo 1 pela fabricação")
+	_check(player.first_steps.is_done(&"pickaxe") and _current(player) == "eat", "passo 1 pela fabricação")
 	var recipe_first := player.progress.get_config()
 	var tier := player.progress.get_recipe_tier(_recipe(&"pickaxe"))
 	var craft_xp := recipe_first.craft_base_xp + recipe_first.craft_tier_xp * tier
@@ -174,25 +174,55 @@ func _run() -> void:
 	_check(not hint.visible, "some depois de 2 s")
 	hint.tick(FirstStepsHint.NEXT_SECONDS)
 	hint.tick(0.3)
-	_check(hint.get_text().contains("piso") or hint.get_text().contains("floor"), "próximo passo entra: %s" % hint.get_text())
+	_check(hint.get_text().contains("vermelhona") or hint.get_text().contains("red berry"), "próximo passo entra: %s" % hint.get_text())
+	_check(hint.get_counter_text().contains("0/1"), "contador da fruta: %s" % hint.get_counter_text())
 
-	# Fora de ordem: o dodô antes do piso marca o 6 e a linha segue no primeiro pendente.
+	# 2: comer. Beber do cantil e comida recusada não contam.
+	player.inventory.add_item(_item(&"canteen"), 1)
+	player.needs.canteen_sips = 1
+	player.needs.thirst = 50.0
+	_check(player.needs.use_item(_item(&"canteen")) == "" and not player.first_steps.is_done(&"eat"), "beber não é comer")
+	player.needs._use_left = 0.0
+	player.needs.hunger = 100.0
+	player.needs.thirst = 100.0
+	player.inventory.add_item(_item(&"red_berry"), 1)
+	_check(player.needs.use_item(_item(&"red_berry")) != "" and not player.first_steps.is_done(&"eat"), "recusado não conta")
+	player.needs.hunger = 80.0
+	before = _total_xp(player)
+	player.needs.request_use(_item(&"red_berry"))
+	await _frames(3)
+	_check(player.first_steps.is_done(&"eat") and _current(player) == "floor", "passo 2 ao comer")
+	_check(_total_xp(player) - before == config.xp_per_step, "XP de comer: %d" % (_total_xp(player) - before))
+
+	# Fora de ordem: o dodô antes do piso marca o passo dele e a linha segue no primeiro pendente.
 	await _tame(player, _spawn(&"dodo", Vector3(8, 0, 8)))
-	_check(player.first_steps.is_done(&"tame_dodo") and _current(player) == "floor", "passo 6 pela doma, fora de ordem")
+	_check(player.first_steps.is_done(&"tame_dodo") and _current(player) == "floor", "passo do dodô pela doma, fora de ordem")
 	_check(not player.first_steps.is_done(&"tame_mount"), "dodô não é montaria")
 
-	# 2, 3 e 5: instalar.
+	# Instalar: piso, bancada e saco.
 	await _build(player, &"kit_thatch_floor", Vector3(0, 0, -3))
-	_check(player.first_steps.is_done(&"floor") and _current(player) == "workbench", "passo 2 pelo piso instalado")
+	_check(player.first_steps.is_done(&"floor") and _current(player) == "workbench", "passo 3 pelo piso instalado")
 	await _build(player, &"kit_rustic_workbench", Vector3(0, 0, -3))
-	_check(player.first_steps.is_done(&"workbench") and _current(player) == "axe", "passo 3 pela bancada instalada")
-	# 4: machado na bancada.
+	_check(player.first_steps.is_done(&"workbench") and _current(player) == "axe", "passo 4 pela bancada instalada")
+	# Machado na bancada.
 	await _craft(player, &"axe")
-	_check(player.first_steps.is_done(&"axe") and _current(player) == "bed", "passo 4 pelo machado")
+	_check(player.first_steps.is_done(&"axe") and _current(player) == "bed", "passo 5 pelo machado")
 	await _build(player, &"kit_sleeping_bag", Vector3(3, 0, 1))
-	_check(player.first_steps.is_done(&"bed") and _current(player) == "sleep_arrow", "passo 5 pelo saco de dormir")
+	_check(player.first_steps.is_done(&"bed") and _current(player) == "feeder", "passo 6 pelo saco de dormir")
 
-	# 7: o contador anda um elo por vez.
+	# 8: comedouro, depois do dodô.
+	for i in 3:
+		hint.tick(6.0)
+	_check(hint.get_text().contains("comedouro") or hint.get_text().contains("feeder"), "passo do comedouro: %s" % hint.get_text())
+	_check(not hint.get_text().contains("sede") and not hint.get_text().contains("água"), "comedouro não fala de sede")
+	_check(hint.get_pinned_recipe() == _recipe(&"kit_feeder"), "receita do comedouro marcada")
+	_check(hint.get_counter_text().contains("/8") and hint.get_counter_text().contains("/6"), "contador do comedouro: %s" % hint.get_counter_text())
+	before = _total_xp(player)
+	await _build(player, &"kit_feeder", Vector3(-3, 0, 2))
+	_check(player.first_steps.is_done(&"feeder") and _current(player) == "sleep_arrow", "passo 8 pelo comedouro")
+	_check(_total_xp(player) - before >= config.xp_per_step, "XP do comedouro")
+
+	# 9: o contador anda um elo por vez.
 	hint.set_enabled(true)
 	for i in 3:
 		hint.tick(6.0)
@@ -202,26 +232,26 @@ func _run() -> void:
 	player.inventory.add_item(_item(&"narcotic"), 1)
 	_check(hint.get_pinned_recipe() == _recipe(&"arrow_sleep"), "elo 4: flecha de sono")
 	await _craft(player, &"arrow_sleep")
-	_check(player.first_steps.is_done(&"sleep_arrow") and _current(player) == "tame_mount", "passo 7 pela flecha")
+	_check(player.first_steps.is_done(&"sleep_arrow") and _current(player) == "tame_mount", "passo 9 pela flecha")
 
-	# 8 e 9.
+	# 10 e 11.
 	for i in 3:
 		hint.tick(6.0)
-	_check(hint.get_text().contains("Parasaur"), "passo 8 sugere o Parasauro: %s" % hint.get_text())
+	_check(hint.get_text().contains("Parasaur"), "passo 10 sugere o Parasauro: %s" % hint.get_text())
 	var para := Catalog.get_species(&"parasaurolophus")
 	_check(hint.get_counter_text().contains("0/%d" % para.taming_food_amount), "contador da sugestão: %s" % hint.get_counter_text())
 	var nychus := _spawn(&"deinonychus", Vector3(-4, 0, 0))
 	await _tame(player, nychus)
-	_check(player.first_steps.is_done(&"tame_mount") and _current(player) == "ride", "passo 8 pela doma da montaria")
+	_check(player.first_steps.is_done(&"tame_mount") and _current(player) == "ride", "passo 10 pela doma da montaria")
 	_check(hint.get_pinned_recipe() == _recipe(&"saddle_deinonychus"), "sela da montaria domada")
 	nychus.saddle_level = 1
 	nychus.global_position = player.global_position + Vector3(1.5, 0, 0)
 	player.rider._request_mount.rpc_id(1, nychus.get_path())
 	await _frames(5)
-	_check(player.first_steps.is_done(&"ride") and _current(player) == "", "passo 9 ao montar")
+	_check(player.first_steps.is_done(&"ride") and _current(player) == "", "passo 11 ao montar")
 	for i in 3:
 		hint.tick(6.0)
-	_check(not hint.visible, "depois do 9, nada")
+	_check(not hint.visible, "depois do 11, nada")
 
 	# Segundo jogador na mesma partida: progresso separado.
 	player.rider.dismount()
@@ -260,7 +290,8 @@ func _run() -> void:
 	await _leave(player)
 	var save := SaveGame.read()
 	var mine: Dictionary = save["players"][_name]
-	_check((mine["first_steps"] as Array).size() == 8, "save guarda os ids")
+	_check((mine["first_steps"] as Array).size() == 10, "save guarda os ids")
+	_check(int(mine["first_steps_version"]) == 2, "save guarda a versão")
 	player = await _open_world()
 	_check(_current(player) == "bed" and player.first_steps.is_done(&"ride"), "carregado igual")
 	_check(_total_xp(player) == xp_saved, "carregar não paga XP")
@@ -268,8 +299,20 @@ func _run() -> void:
 
 	# Id estranho no save é ignorado.
 	await _test_save(func(data: Dictionary, _save: Dictionary) -> void: data["first_steps"] = ["axe", "nada", 7], ["axe"], "ids desconhecidos ignorados")
-	# Save antigo com dino domado: tudo feito.
+	# Save de antes dos passos novos (sem versão): só quem já passou deles os recebe.
+	await _test_save(_before_block_190.bind(["pickaxe"]), ["pickaxe"], "v1 na picareta: comer segue pendente")
+	await _test_save(_before_block_190.bind(["pickaxe", "floor", "workbench"]),
+			["pickaxe", "eat", "floor", "workbench"], "v1 já no machado: comer marcado")
+	await _test_save(_before_block_190.bind(["pickaxe", "tame_dodo"]),
+			["pickaxe", "eat", "tame_dodo"], "v1 com dodô recém-domado: comedouro pendente")
+	await _test_save(_before_block_190.bind(["tame_dodo", "sleep_arrow"]),
+			["eat", "tame_dodo", "feeder", "sleep_arrow"], "v1 depois do comedouro: marcado")
+	var old_all: Array = ["pickaxe", "floor", "workbench", "axe", "bed", "tame_dodo", "sleep_arrow", "tame_mount", "ride"]
 	var all: Array = config.steps.map(func(step: FirstStep) -> String: return String(step.id))
+	await _test_save(_before_block_190.bind(old_all), all, "v1 terminado: nada reaparece")
+	await _test_save(func(data: Dictionary, _save: Dictionary) -> void: data["first_steps"] = ["tame_dodo"],
+			["tame_dodo"], "save novo fora de ordem não marca comer")
+	# Save antigo com dino domado: tudo feito.
 	await _test_save(func(data: Dictionary, _save: Dictionary) -> void: data.erase("first_steps"), all, "antigo com dino domado: tudo")
 	# Sem dino e nível baixo: pelo que o save prova.
 	var clean := SaveGame.read()
@@ -277,13 +320,13 @@ func _run() -> void:
 	clean["structures"] = []
 	SaveGame.write(clean)
 	await _test_save(_old.bind(1, ["pickaxe"]), ["pickaxe"], "antigo com picareta fabricada")
-	await _test_save(_old.bind(1, ["axe"]), ["pickaxe", "floor", "workbench", "axe"], "antigo com machado (bancada prova)")
+	await _test_save(_old.bind(1, ["axe"]), ["pickaxe", "eat", "floor", "workbench", "axe"], "antigo com machado (bancada prova)")
 	await _test_save(_old.bind(1, []), [], "antigo sem prova: nada")
 	await _test_save(_old.bind(3, []), all, "antigo nível 3: tudo")
 	# Peças no mundo: o piso tem dono; a bancada só conta se ele fabricou o kit dela.
-	await _test_save(_with_piece.bind(&"kit_thatch_floor", []), ["pickaxe", "floor"], "antigo com piso dele")
+	await _test_save(_with_piece.bind(&"kit_thatch_floor", []), ["pickaxe", "eat", "floor"], "antigo com piso dele")
 	await _test_save(_with_piece.bind(&"kit_rustic_workbench", ["kit_rustic_workbench"]),
-			["pickaxe", "floor", "workbench"], "antigo com bancada dele")
+			["pickaxe", "eat", "floor", "workbench"], "antigo com bancada dele")
 	await _test_save(_with_piece.bind(&"kit_rustic_workbench", []), [], "bancada de outro não conta")
 
 	_check(_errors.count == 0, "sem erro no log (%d)" % _errors.count)
@@ -301,6 +344,12 @@ func _with_piece(data: Dictionary, save: Dictionary, kit: StringName, crafted: A
 	}]
 	if _item(kit).grid_piece == &"":
 		(save["structures"][0] as Dictionary).erase("state")
+
+
+## Save com os primeiros passos de antes do bloco 190 (sem a chave de versão).
+func _before_block_190(data: Dictionary, _save: Dictionary, ids: Array) -> void:
+	data.erase("first_steps_version")
+	data["first_steps"] = ids
 
 
 ## Vira o save do jogador num de antes dos primeiros passos.

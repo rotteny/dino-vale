@@ -911,3 +911,8 @@ Verificação (`tests/comp_jump_test.gd`, jogador nível 1, bandos de 2 a 4):
 - **Depois de sair:** os Comps perseguem em linha reta, todos atrás do jogador; nenhum contorna para fechar o caminho. Correndo (7 m/s contra 5,5) eles ficam para trás; andando (4 m/s) alcançam e mordem de onde chegaram.
 - **Cerco no código:** não há flanco nem vaga em volta do alvo na perseguição e no ataque. Há um porém: **antes** de atacar, o Comp curioso ronda o jogador de lado a 3,5 m (`_process_curious`, `curious_ring`), metade para cada lado. Ficou como está, à espera do autor.
 - **Carnotauro:** sem mudança de código neste bloco.
+## 2026-12-24 — Bloco 190, passos de comer e do comedouro
+
+- **Decisão do autor:** o dinossauro não tem sede, só fome. O jogador tem fome e sede.
+- **Dois passos novos** (proposta da seção 2, opção A): `eat` (depois da picareta; qualquer alimento, beber do cantil não conta) e `feeder` (depois do dodô; instalar o comedouro). 20 XP cada, 11 passos e 220 XP no total. Sem passo do poço.
+- **Save:** chave `first_steps_version` no jogador (2). Em save anterior, o passo novo só é marcado (sem XP) se algum passo depois dele já está feito.
