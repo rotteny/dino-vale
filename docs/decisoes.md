@@ -834,3 +834,11 @@ Pedido: "as estrelas devem representar aonde cada espécie de dino é mais forte
 - **Onde mora:** nó `FirstSteps` no Player (autoridade do host), que ouve os fatos pelo `PlayerProgress` (antes das cotas e do teto de XP) e a montaria pelo `Rider`. O cliente só recebe a lista de ids.
 - **Save:** chave `first_steps` no save do jogador; save antigo marca sem XP o que consegue provar.
 - **Lista de criação:** a receita do passo atual vai para o topo, fora da ordenação por disponibilidade.
+
+## 2026-12-24: voz do dodô (bloco 176)
+
+- **Problema:** o dodô era a única espécie muda.
+- **Voz:** sintetizada em `scripts/dino_voices.gd`, como as outras (original, sem arquivo de terceiros): arrulho grave de pombo grande no passeio, grasnado curto no alerta, guincho na dor. Volume e alcance das espécies pequenas.
+- **Morte:** tipo novo de som (`DEATH`), opcional por espécie; por ora só o dodô tem.
+- **Fuga:** quem foge solta o alerta 0,35 s depois do grito de dor; antes o alerta cortava a dor no mesmo quadro (vale também para o Parasauro).
+- **Teste:** `tests/dodo_voice_test.gd` e a conferência de voz em `tests/species_check.gd`.

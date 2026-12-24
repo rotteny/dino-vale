@@ -2,7 +2,8 @@ class_name DinoVoices
 extends RefCounted
 ## Vozes dos dinos geradas por código (sem arquivo de terceiros), no mesmo espírito do
 ## AlertSounds. Cada espécie tem três tipos de som: IDLE (chamado calmo de passeio, com
-## variações), AGGRO (ameaça ou ataque) e HURT (dor). Cada som é montado só quando é
+## variações), AGGRO (ameaça, ataque ou alerta de fuga) e HURT (dor). DEATH (morte) é
+## opcional: por ora só o dodô tem. Cada som é montado só quando é
 ## pedido pela primeira vez e fica guardado.
 ##
 ## Quem toca é o DinoVoice, pelo DinoVoicePool. Uso direto:
@@ -19,6 +20,7 @@ extends RefCounted
 const IDLE: StringName = &"idle"
 const AGGRO: StringName = &"aggro"
 const HURT: StringName = &"hurt"
+const DEATH: StringName = &"death"
 
 const MIX_RATE: int = 22050
 const TABLE_SIZE: int = 1024
@@ -232,6 +234,7 @@ static func _get_recipes() -> Dictionary:
 			&"brontosaurus": _brontosaurus(),
 			&"ankylosaurus": _ankylosaurus(),
 			&"citipati": _citipati(),
+			&"dodo": _dodo(),
 		}
 	return _recipes
 
@@ -262,6 +265,38 @@ static func _citipati() -> Dictionary:
 		]),
 		HURT: _recipe(timbre, {"attack": 0.008, "jitter": 0.03, "peak": 0.65}, [
 			[[0.0, 0.32, 900.0, 1150.0, 480.0, 1.0]],
+		]),
+	}
+
+
+# Dodô: arrulho grave de pombo grande, meio desajeitado, e grasnado curto e anasalado.
+static func _dodo() -> Dictionary:
+	var timbre := {
+		"formants": [Vector3(380.0, 160.0, 2.5), Vector3(900.0, 300.0, 1.0)], "tilt": 1.7,
+		"noise": 0.06, "noise_freq": 700.0, "rough_rate": 17.0, "rough_depth": 0.45, "jitter": 0.012,
+		"vibrato_rate": 7.0, "vibrato_depth": 0.025, "attack": 0.045, "release": 0.12, "peak": 0.45,
+	}
+	var squawk := {
+		"formants": [Vector3(850.0, 250.0, 3.0), Vector3(1800.0, 450.0, 1.6)], "tilt": 1.1,
+		"noise": 0.18, "noise_freq": 1300.0, "rough_rate": 38.0, "attack": 0.012, "release": 0.06,
+		"peak": 0.65,
+	}
+	return {
+		IDLE: _recipe(timbre, {}, [
+			[[0.0, 0.2, 190.0, 250.0, 215.0, 0.8], [0.27, 0.42, 210.0, 265.0, 160.0, 1.0]],
+			[[0.0, 0.13, 230.0, 255.0, 220.0, 0.7], [0.18, 0.13, 225.0, 250.0, 215.0, 0.8],
+				[0.37, 0.36, 200.0, 290.0, 175.0, 1.0]],
+			[[0.0, 0.55, 165.0, 230.0, 150.0, 1.0]],
+		]),
+		AGGRO: _recipe(timbre, squawk, [
+			[[0.0, 0.11, 330.0, 470.0, 380.0, 0.85], [0.16, 0.11, 350.0, 500.0, 400.0, 0.95],
+				[0.33, 0.22, 380.0, 540.0, 290.0, 1.0]],
+		]),
+		HURT: _recipe(timbre, squawk.merged({"jitter": 0.035}), [
+			[[0.0, 0.28, 520.0, 600.0, 270.0, 1.0]],
+		]),
+		DEATH: _recipe(timbre, squawk.merged({"release": 0.3, "jitter": 0.03, "peak": 0.6}, true), [
+			[[0.0, 0.22, 450.0, 520.0, 330.0, 1.0], [0.3, 0.75, 310.0, 230.0, 95.0, 0.9]],
 		]),
 	}
 
