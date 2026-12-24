@@ -1,0 +1,582 @@
+extends SceneTree
+## Co-op de verdade: um host e um cliente headless (rode por tests/coop/run.sh).
+## Blocos: spawn, steps (primeiros passos e reconexão), pickups, dodo, protection, fall (queda a
+## pé, inclusive de um cliente que nunca manda o RPC), slopes (vulcão a passo e correndo, sem
+## falso positivo) e mounted (queda montado e desmontando no ar).
+## godot --headless --path <worktree> -s tests/coop/coop.gd -- --role=host|client --port=N
+## O host pede e o cliente executa (funções c_*) pela ponte de h.gd.
+
+const FLOOR_Y := 200.0
+var H: Node
+var net: Node
+var role := ""
+var port := 24600
+var fails := 0
+var checks := 0
+var spot := Vector3(20, FLOOR_Y, -20)
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok: fails += 1
+	print("ok: " if ok else "FALHA: ", what)
+
+func info(what: String) -> void:
+	print("info: ", what)
+
+func frames(n: int) -> void:
+	for i in n: await physics_frame
+
+func secs(s: float) -> void:
+	await create_timer(s).timeout
+
+func world() -> Node:
+	return current_scene
+
+func ready_world() -> bool:
+	var w := current_scene
+	return w != null and w.has_method("is_play_ready") and w.is_play_ready()
+
+func wait_world() -> bool:
+	var t := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t < 60000:
+		await process_frame
+		if ready_world(): return true
+	return false
+
+func me() -> Player:
+	return world().get_node_or_null("Players/%d" % root.multiplayer.get_unique_id()) as Player
+
+func add_platform() -> void:
+	if world().has_node("TestFloor"): return
+	var body := StaticBody3D.new()
+	body.name = "TestFloor"
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(80, 1, 80)
+	shape.shape = box
+	body.add_child(shape)
+	world().add_child(body)
+	body.global_position = spot + Vector3.DOWN * 0.5
+
+func _run() -> void:
+	net = root.get_node("Network")
+	for a in OS.get_cmdline_user_args():
+		var p := a.trim_prefix("--").split("=", true, 1)
+		if p[0] == "role": role = p[1]
+		if p[0] == "port": port = int(p[1])
+	H = (load(get_script().resource_path.get_base_dir() + "/h.gd") as GDScript).new()
+	H.name = "H"
+	H.runner = self
+	root.add_child(H)
+	if role == "host":
+		await host_run()
+	else:
+		await client_run()
+
+# ------------------------------------------------------------ cliente
+func client_join() -> bool:
+	net.player_name = "Ana"
+	net.join("127.0.0.1", port)
+	if not await wait_world():
+		print("NOWORLD"); return false
+	await secs(1.0)
+	H.hello.rpc_id(1)
+	return true
+
+func client_run() -> void:
+	await process_frame
+	if not await client_join():
+		quit(2); return
+	await secs(600.0)
+	quit(0)
+
+func c_platform(_a: Array) -> Variant:
+	add_platform()
+	return true
+
+func c_view(_a: Array) -> Variant:
+	var p := me()
+	return {"hp": p.health.get_health(), "max": p.health.max_health, "dead": p.is_dead(),
+		"pos": p.global_position, "mounted": p.rider.is_mounted(), "floor": p.is_on_floor()}
+
+func c_drop(a: Array) -> Variant:
+	var height: float = a[0]
+	var p := me()
+	p.place_at(spot + Vector3.UP * height)
+	var landed := false
+	var t := Time.get_ticks_msec()
+	await frames(3)
+	while Time.get_ticks_msec() - t < 8000:
+		await physics_frame
+		if p.is_on_floor() and p.global_position.y < FLOOR_Y + 1.5:
+			landed = true
+			break
+	await secs(0.6)
+	return {"landed": landed, "hp": p.health.get_health(), "dead": p.is_dead()}
+
+func c_place(a: Array) -> Variant:
+	me().place_at(a[0])
+	await secs(0.5)
+	return true
+
+## Cliente trapaceiro: move o corpo em queda livre pelas posições enviadas e nunca chama o RPC.
+func c_silent_fall(a: Array) -> Variant:
+	var p := me()
+	p.set_physics_process(false)
+	var from := spot + Vector3.UP * float(a[0])
+	p.global_position = spot + Vector3.UP * 0.05
+	p.net_position = p.global_position
+	await frames(10)
+	p.net_position = from
+	p.global_position = from
+	await frames(10)
+	var gravity := p.get_gravity().length() * p.fall_gravity_scale
+	var seconds := 0.0
+	while p.net_position.y > FLOOR_Y:
+		await physics_frame
+		seconds += 1.0 / Engine.physics_ticks_per_second
+		p.net_position.y = maxf(from.y - 0.5 * gravity * seconds * seconds, FLOOR_Y)
+		p.global_position = p.net_position
+	await secs(1.2)
+	p.set_physics_process(true)
+	return p.health.get_health()
+
+## Anda (ou corre) encosta abaixo com os comandos de verdade, pulando de vez em quando.
+func c_walk(a: Array) -> Variant:
+	var p := me()
+	p.place_at(a[0])
+	await secs(1.5)
+	var towards: Vector3 = a[1]
+	var from := p.global_position
+	p._camera_rig.global_rotation.y = atan2(-towards.x, -towards.z)
+	Input.action_press("move_forward")
+	if a[2]:
+		Input.action_press("sprint")
+	for i in int(float(a[3]) * Engine.physics_ticks_per_second):
+		if a[4] and i % 90 == 45:
+			Input.action_press("jump")
+		elif i % 90 == 50:
+			Input.action_release("jump")
+		await physics_frame
+	for action in ["move_forward", "sprint", "jump"]:
+		Input.action_release(action)
+	await secs(1.5)
+	return {"down": from.y - p.global_position.y, "hp": p.health.get_health()}
+
+func c_report(a: Array) -> Variant:
+	me()._report_fall.rpc_id(1, a[0])
+	await secs(0.4)
+	return me().health.get_health()
+
+func c_report_other(a: Array) -> Variant:
+	world().get_node("Players/1")._report_fall.rpc_id(1, a[0])
+	await secs(0.4)
+	return true
+
+func c_respawn(_a: Array) -> Variant:
+	me().request_respawn(&"random")
+	await secs(0.6)
+	var p := me()
+	return {"dead": p.is_dead(), "pos": p.global_position, "hp": p.health.get_health()}
+
+func c_hit(_a: Array) -> Variant:
+	me().melee_attack._request_hit.rpc_id(1, Vector3.FORWARD)
+	await secs(0.4)
+	return true
+
+func c_dismount(a: Array) -> Variant:
+	var p := me()
+	var t := Time.get_ticks_msec()
+	while p.global_position.y < float(a[0]) + 2.0 and Time.get_ticks_msec() - t < 8000:
+		await physics_frame
+	info("cliente ve a queda a %.1f m" % (p.global_position.y - FLOOR_Y))
+	while p.rider.is_mounted() and p.global_position.y > float(a[0]) and Time.get_ticks_msec() - t < 8000:
+		await physics_frame
+	var at := p.global_position.y - FLOOR_Y
+	p.rider._request_dismount.rpc_id(1)
+	await secs(3.5)
+	return {"at": at, "hp": p.health.get_health(), "mounted": p.rider.is_mounted(), "y": p.global_position.y - FLOOR_Y}
+
+func c_interact(a: Array) -> Variant:
+	var path := NodePath(a[0])
+	me().interactor._request_interact.rpc_id(1, path)
+	await secs(0.6)
+	return true
+
+func c_craft(a: Array) -> Variant:
+	var recipes := Catalog.get_recipes()
+	for i in recipes.size():
+		if recipes[i].result_item.id == StringName(a[0]):
+			me().get_node("Crafter")._request_craft.rpc_id(1, i)
+			await secs(0.6)
+			return true
+	return false
+
+func c_steps(_a: Array) -> Variant:
+	var p := me()
+	var cur := p.first_steps.get_current()
+	return {"done": p.first_steps.get_save_data(), "synced": p.first_steps.is_synced(),
+		"current": "" if cur == null else String(cur.id), "inv_red": p.inventory.get_amount(Catalog.get_item(&"red_berry")),
+		"xp": p.progress.get_save_data()}
+
+func c_inv(a: Array) -> Variant:
+	return me().inventory.get_amount(Catalog.get_item(StringName(a[0])))
+
+func c_pickups(_a: Array) -> Variant:
+	var out := {}
+	for p: Node3D in world().get_node("Pickups").get_children():
+		if not p.is_queued_for_deletion():
+			out[String(p.name)] = [p.item.id, p.amount, p.global_position]
+	return out
+
+func c_dinos(_a: Array) -> Variant:
+	var out := {}
+	for d: Dino in world().get_node("Dinos").get_children():
+		out[String(d.name)] = [String(d.species.id), d.global_position, d.taming.is_tamed()]
+	return out
+
+func c_dino(a: Array) -> Variant:
+	var d := world().get_node_or_null("Dinos/" + str(a[0])) as Dino
+	if d == null: return null
+	var t := d.taming.get_tamer()
+	return {"tamed": d.taming.is_tamed(), "mine": d.taming.is_owned_by(me()), "owner": "" if t == null else t.player_name, "pos": d.global_position, "model": d.species.id}
+
+func c_reconnect(_a: Array) -> Variant:
+	_do_reconnect.call_deferred()
+	return true
+
+func _do_reconnect() -> void:
+	await secs(0.5)
+	net.leave()
+	await secs(3.0)
+	await client_join()
+
+# ------------------------------------------------------------ host
+func host_run() -> void:
+	net.player_name = "Hugo"
+	await process_frame
+	net.host(port, 8)
+	if not await wait_world():
+		print("NOWORLD"); quit(2); return
+	print("HOST-READY")
+	var t := Time.get_ticks_msec()
+	while H.client_id == 0 and Time.get_ticks_msec() - t < 90000:
+		await process_frame
+	check(H.client_id != 0, "cliente conectou")
+	if H.client_id == 0:
+		quit(2); return
+	await secs(1.0)
+	var only := OS.get_environment("COOP_ONLY")
+	for name in ["spawn", "steps", "pickups", "dodo", "protection", "fall", "slopes", "mounted"]:
+		if only.is_empty() or name in only.split(","):
+			print("=== ", name)
+			await call("t_" + name)
+	print("RESULT checks=%d fails=%d" % [checks, fails])
+	quit(0)
+
+func cp() -> Player:
+	return world().get_node("Players/%d" % H.client_id) as Player
+
+func hp() -> float:
+	return cp().health.get_health()
+
+func give(item: StringName, n: int) -> void:
+	cp().inventory.add_item(Catalog.get_item(item), n)
+
+func t_spawn() -> void:
+	var cv: Dictionary = await H.ask("view")
+	var host_view := cp().global_position
+	var hostp := (world().get_node("Players/1") as Player).global_position
+	info("spawn host=%s cliente(no host)=%s cliente=%s" % [hostp, host_view, cv.pos])
+	check(cv.pos.distance_to(host_view) < 0.3, "cliente nasce no mesmo lugar nos dois")
+	var mine: Dictionary = await H.ask("dinos")
+	var diff := 0.0
+	var missing := 0
+	for d: Dino in world().get_node("Dinos").get_children():
+		if not mine.has(String(d.name)): missing += 1
+		else: diff = maxf(diff, (mine[String(d.name)][1] as Vector3).distance_to(d.global_position))
+	check(missing == 0 and mine.size() == world().get_node("Dinos").get_child_count(), "mesmos dinos nos dois: host=%d cliente=%d faltando=%d" % [world().get_node("Dinos").get_child_count(), mine.size(), missing])
+	check(diff < 3.0, "posicoes dos dinos batem (maior diferenca %.2f m)" % diff)
+	var pk: Dictionary = await H.ask("pickups")
+	check(pk.size() == world().get_node("Pickups").get_child_count(), "mesmos itens soltos (%d)" % pk.size())
+
+func t_steps() -> void:
+	var s: Dictionary = await H.ask("steps")
+	var hp1 := world().get_node("Players/1") as Player
+	check(s.synced and s.done == [] and s.current == "pickaxe", "cliente comeca no passo 1: %s" % [s.done])
+	# craft recusado sem ingredientes nao conclui
+	await H.ask("craft", ["pickaxe"])
+	check(cp().first_steps.get_save_data() == [], "craft sem material nao conclui")
+	for r in Catalog.get_recipes():
+		if r.result_item.id == &"pickaxe":
+			for item in r.ingredients: cp().inventory.add_item(item, r.ingredients[item])
+	await H.ask("craft", ["pickaxe"])
+	await secs(0.5)
+	s = await H.ask("steps")
+	check(s.done == ["pickaxe"] and s.current == "floor", "cliente fabricou picareta: feito=%s atual=%s" % [s.done, s.current])
+	check(cp().first_steps.get_save_data() == ["pickaxe"], "host tem o mesmo")
+	check(hp1.first_steps.get_save_data() == [], "progresso do host separado: %s" % [hp1.first_steps.get_save_data()])
+	world().save_world()
+	var saved := SaveGame.read()
+	var entry: Dictionary = saved.get("players", {}).get("Ana", {})
+	check(entry.get("first_steps") == ["pickaxe"], "save do host guarda Ana: %s" % [entry.get("first_steps")])
+	var old: int = H.client_id
+	H.client_id = 0
+	H.client_id = old
+	await H.ask("reconnect")
+	H.client_id = 0
+	var t := Time.get_ticks_msec()
+	while H.client_id == 0 and Time.get_ticks_msec() - t < 60000:
+		await process_frame
+	check(H.client_id != 0 and H.client_id != old, "cliente reconectou")
+	await secs(1.5)
+	s = await H.ask("steps")
+	check(s.synced and s.done == ["pickaxe"] and s.current == "floor", "progresso volta ao reconectar: %s synced=%s" % [s.done, s.synced])
+	info("xp apos reconectar: %s" % [s.xp])
+
+func t_pickups() -> void:
+	var w := world()
+	var returns: PickupReturns = w.pickup_returns
+	var target: Pickup = null
+	for p: Pickup in w.get_node("Pickups").get_children():
+		if p.slot != &"": target = p; break
+	var pname := String(target.name)
+	var item: StringName = target.item.id
+	var slot := target.slot
+	var origin: Vector3 = returns.get_slots()[slot]["position"]
+	var before: Vector3 = target.global_position
+	var had: int = await H.ask("inv", [String(item)])
+	await H.ask("place", [before + Vector3(0, 0.2, 0.8)])
+	await H.ask("interact", [String(target.get_path())])
+	await secs(0.5)
+	var pk: Dictionary = await H.ask("pickups")
+	check(not w.get_node("Pickups").has_node(pname) and not pk.has(pname), "item %s (%s) some nos dois" % [pname, item])
+	var has_now: int = await H.ask("inv", [String(item)])
+	check(has_now > had, "cliente ganhou o item: %d -> %d" % [had, has_now])
+	check(returns.get_pending().has(slot), "vaga ficou pendente")
+	await H.ask("place", [before + Vector3(40, 1, 40)])
+	await secs(0.5)
+	returns.tick(PickupReturns.MAX_WAIT_SECONDS + 1.0)
+	for i in 5:
+		if not returns.get_pending().has(slot): break
+		returns.tick(PickupReturns.RETRY_SECONDS + 1.0)
+	await secs(1.0)
+	var back: Pickup = null
+	for p: Pickup in w.get_node("Pickups").get_children():
+		if p.slot == slot: back = p
+	check(back != null, "item voltou no host")
+	if back == null: return
+	pk = await H.ask("pickups")
+	var cl: Array = pk.get(String(back.name), [])
+	check(not cl.is_empty() and cl[0] == item and cl[1] == back.amount and (cl[2] as Vector3).distance_to(back.global_position) < 0.05,
+		"voltou igual nos dois: host %s %s cliente %s" % [back.name, back.global_position, cl])
+	check(back.global_position.distance_to(before) >= 2.9, "lugar novo (%.1f m do anterior, %.1f m da origem)" % [back.global_position.distance_to(before), back.global_position.distance_to(origin)])
+
+func t_dodo() -> void:
+	var w := world()
+	var at := cp().global_position
+	var layout := MapLayout.load_default()
+	at = layout.ground_point(12.0, 12.0)
+	await H.ask("place", [at + Vector3.UP * 0.2])
+	var dodo: Dino = w.spawn_dino_by_id(&"dodo", 1, Transform3D(Basis.IDENTITY, at + Vector3(1.2, 0.2, 0)))
+	await secs(1.0)
+	var cd: Variant = await H.ask("dino", [String(dodo.name)])
+	check(cd != null and String(cd.model) == "dodo" and not cd.tamed, "cliente ve o dodo selvagem: %s" % [cd])
+	give(&"red_berry", 12)
+	var path := String(dodo.get_node("Interaction").get_path()) if dodo.has_node("Interaction") else String(dodo._interaction.get_path())
+	for i in 10:
+		if dodo.taming.is_tamed(): break
+		await H.ask("place", [dodo.global_position + Vector3(0.9, 0.2, 0)])
+		await H.ask("interact", [path])
+		info("comida %d tamed=%s frutas=%d pode=%s" % [i, dodo.taming.is_tamed(), cp().inventory.get_amount(Catalog.get_item(&"red_berry")), dodo.taming.can_take_food()])
+		if not dodo.taming.is_tamed(): await secs(dodo.species.digestion_seconds + 0.5)
+	await secs(1.0)
+	cd = await H.ask("dino", [String(dodo.name)])
+	check(dodo.taming.is_tamed() and cd != null and cd.tamed and cd.mine and cd.owner == "Ana", "cliente domou o dodo (visto nos dois): %s" % [cd])
+	var s: Dictionary = await H.ask("steps")
+	check("tame_dodo" in s.done, "passo tame_dodo pelo evento real: %s" % [s.done])
+	# ovo no chao de femea selvagem
+	var wild: Dino = w.spawn_dino_by_id(&"dodo", 1, Transform3D(Basis.IDENTITY, at + Vector3(-3, 0.2, 0)))
+	await secs(0.5)
+	wild.herd = w.population.create_loose_herd(&"dodo")
+	wild.herd.zone_id = &"teste"
+	var names: Dictionary = await H.ask("pickups")
+	w._on_ground_egg(wild)
+	await secs(1.0)
+	var egg: Pickup = null
+	for p: Pickup in w.get_node("Pickups").get_children():
+		if p.zone_id == &"teste": egg = p
+	var after: Dictionary = await H.ask("pickups")
+	check(egg != null and after.has(String(egg.name)) and after[String(egg.name)][0] == &"egg_dodo", "cliente ve o ovo de dodo")
+	if egg != null:
+		var had: int = await H.ask("inv", ["egg_dodo"])
+		await H.ask("place", [egg.global_position + Vector3(0, 0.2, 0.8)])
+		await H.ask("interact", [String(egg.get_path())])
+		var now: int = await H.ask("inv", ["egg_dodo"])
+		check(now == had + 1, "cliente coletou o ovo: %d -> %d" % [had, now])
+
+func t_protection() -> void:
+	add_platform()
+	await H.ask("platform")
+	await H.ask("place", [spot + Vector3.UP * 0.3])
+	await secs(1.0)
+	cp().health.take_damage(10000.0, null)
+	await secs(0.8)
+	var v: Dictionary = await H.ask("view")
+	check(v.dead, "cliente morto visto no cliente")
+	var r: Dictionary = await H.ask("respawn")
+	check(not r.dead and cp().is_spawn_protected(), "renasceu protegido (restam %.1f s)" % cp()._protection_left)
+	info("renasceu em %s (host ve %s)" % [r.pos, cp().global_position])
+	check((r.pos as Vector3).distance_to(cp().global_position) < 0.5, "lugar de renascer igual nos dois")
+	var dino: Dino = world().get_node("Dinos").get_child(0)
+	var full := hp()
+	cp().health.take_damage(10.0, dino)
+	await secs(0.3)
+	v = await H.ask("view")
+	check(is_equal_approx(hp(), full) and is_equal_approx(v.hp, full), "golpe de dino nao vale durante a protecao (%.1f/%.1f)" % [hp(), v.hp])
+	await secs(5.0)
+	check(not cp().is_spawn_protected(), "protecao acaba")
+	cp().health.take_damage(10.0, dino)
+	await secs(0.3)
+	v = await H.ask("view")
+	check(hp() < full - 1.0 and is_equal_approx(v.hp, hp()), "golpe vale depois: host %.1f cliente %.1f" % [hp(), v.hp])
+	cp().start_spawn_protection()
+	await H.ask("hit")
+	check(not cp().is_spawn_protected(), "ataque do cliente encerra a protecao")
+	cp().health.reset(cp().health.max_health)
+	cp().start_spawn_protection()
+	await H.ask("platform")
+	await H.ask("place", [spot + Vector3.UP * 0.3])
+	await secs(0.5)
+	var d: Dictionary = await H.ask("drop", [20.0])
+	check(d.landed and is_equal_approx(hp(), cp().health.max_health), "queda de 20 m durante protecao nao fere (%.1f)" % hp())
+	cp().end_spawn_protection()
+
+func heal() -> void:
+	if cp().is_dead():
+		await H.ask("respawn")
+	cp().health.reset(cp().health.max_health)
+	cp().end_spawn_protection()
+
+func t_fall() -> void:
+	add_platform()
+	await H.ask("platform")
+	await heal()
+	await H.ask("place", [spot + Vector3.UP * 0.3])
+	await secs(2.0)
+	var mx := cp().health.max_health
+	var d: Dictionary = await H.ask("drop", [3.0])
+	check(d.landed and is_equal_approx(hp(), mx), "3 m nao fere: host %.1f cliente %.1f" % [hp(), d.hp])
+	d = await H.ask("drop", [8.0])
+	var frac := (mx - hp()) / mx
+	check(d.landed and absf(frac - 0.4) < 0.06 and is_equal_approx(hp(), d.hp), "8 m: perdeu %.0f%% (esperado 40) host %.1f cliente %.1f" % [frac * 100, hp(), d.hp])
+	await heal()
+	d = await H.ask("drop", [20.0])
+	check(cp().is_dead() and d.dead and is_equal_approx(hp(), d.hp), "20 m mata: host %.1f cliente %.1f" % [hp(), d.hp])
+	await heal()
+	await H.ask("place", [spot + Vector3.UP * 0.3])
+	await secs(2.0)
+	for value in [INF, NAN, -50.0, 0.0]:
+		var got: float = await H.ask("report", [value])
+		check(is_equal_approx(hp(), mx), "velocidade invalida %s ignorada (%.1f)" % [value, hp()])
+	var hostp := world().get_node("Players/1") as Player
+	hostp.end_spawn_protection()
+	var before := hostp.health.get_health()
+	await H.ask("report_other", [50.0])
+	check(is_equal_approx(hostp.health.get_health(), before), "cliente nao fere o jogador do host")
+	# confianca no cliente: parado no chao, manda velocidade falsa
+	await H.ask("report", [1.0e9])
+	check(not cp().is_dead() and is_equal_approx(hp(), mx), "velocidade falsa 1e9 com o corpo parado nao fere (%.1f)" % hp())
+	await heal()
+	# cliente que nunca chama o RPC
+	for case in [[3.0, 0.0, 0.0], [8.0, 0.3, 0.46], [20.0, 1.0, 1.0]]:
+		await heal()
+		await H.ask("place", [spot + Vector3.UP * 0.3])
+		await secs(2.0)
+		var got: float = await H.ask("silent_fall", [case[0]])
+		await secs(0.3)
+		var lost := (mx - hp()) / mx
+		check(lost >= case[1] - 0.001 and lost <= case[2] + 0.001, "cliente sem RPC cai %.0f m: perdeu %.0f%% (entre %.0f e %.0f)" % [case[0], lost * 100, case[1] * 100, case[2] * 100])
+
+func t_slopes() -> void:
+	await heal()
+	for d: Dino in world().get_node("Dinos").get_children():
+		d.free()
+	var layout := MapLayout.load_default()
+	var center: Vector2 = layout.relief.volcano_center
+	var up: Vector2 = layout.relief.volcano_ramp_direction.normalized()
+	var mx := cp().health.max_health
+	for degrees: float in [0.0, 90.0, 180.0, 270.0]:
+		var out := up.rotated(deg_to_rad(degrees))
+		for run_it: bool in [false, true]:
+			await heal()
+			var at := center + out * (layout.relief.crater_radius + 2.0)
+			var from := layout.ground_point(at.x, at.y) + Vector3.UP * 0.3
+			var r: Dictionary = await H.ask("walk", [from, Vector3(out.x, 0.0, out.y), run_it, 6.0, false])
+			check(is_equal_approx(hp(), mx), "vulcao a %d graus %s: desceu %.1f m sem dano (%.1f)" % [int(degrees), "correndo" if run_it else "andando", r.down, hp()])
+	await heal()
+	add_platform()
+	await H.ask("platform")
+	var r: Dictionary = await H.ask("walk", [spot + Vector3(-30, 0.3, 0), Vector3.RIGHT, true, 6.0, true])
+	check(is_equal_approx(hp(), mx), "correndo e pulando no plano sem dano (%.1f)" % hp())
+
+func t_mounted() -> void:
+	add_platform()
+	await H.ask("platform")
+	await heal()
+	await H.ask("place", [spot + Vector3.UP * 0.3])
+	await secs(1.0)
+	var mx := cp().health.max_health
+	# nome, altura, altura em que o cliente desmonta (-1: fica montado).
+	for case in [["8m", 8.0, -1.0], ["20m", 20.0, -1.0], ["parado", 0.0, 0.0], ["10m_desmonta_a_5m", 10.0, 5.0], ["20m_desmonta_a_5m", 20.0, 5.0], ["20m_desmonta_a_12m", 20.0, 12.0]]:
+		await heal()
+		await H.ask("place", [spot + Vector3.UP * 0.3])
+		await secs(0.5)
+		var dino: Dino = world().spawn_dino_by_id(&"parasaurolophus", 1, Transform3D(Basis.IDENTITY, spot + Vector3(2, 0.5, 0)))
+		dino.taming.adopt(cp().player_name)
+		dino.saddle_level = 1
+		await secs(1.0)
+		cp().rider.mount(dino)
+		await secs(2.0)
+		var v: Dictionary = await H.ask("view")
+		check(cp().rider.is_mounted() and v.mounted, "[%s] montado nos dois" % case[0])
+		var dmax := dino.health.max_health
+		var seat := dino.get_seat_position().y - dino.global_position.y
+		var res: Variant = null
+		if case[0] == "parado":
+			res = await H.ask("dismount", [-1000.0])
+		elif case[2] > 0:
+			_throw_later.call_deferred(dino, case[1])
+			res = await H.ask("dismount", [FLOOR_Y + case[2]])
+		else:
+			_throw_later(dino, case[1])
+			await secs(4.5)
+		await secs(1.0)
+		v = await H.ask("view")
+		var dfrac := (dmax - dino.health.get_health()) / dmax
+		var pfrac := (mx - hp()) / mx
+		info("[%s] dino perdeu %.0f%% cavaleiro -%.0f%% (host %.1f cliente %.1f) assento %.1f res=%s" % [case[0], dfrac * 100, pfrac * 100, hp(), v.hp, seat, res])
+		check(is_equal_approx(hp(), v.hp), "[%s] vida igual nos dois" % case[0])
+		var dexpected := minf(FallRules.get_dino_fraction(case[1], dino.species), 1.0)
+		check(absf(dfrac - dexpected) < 0.06, "[%s] dino perde %.0f%% (esperado %.0f)" % [case[0], dfrac * 100, dexpected * 100])
+		if case[0] == "parado":
+			check(pfrac < 0.001 and not v.mounted, "[parado] desmontar no chao nao fere")
+		elif case[2] < 0:
+			var expected: float = FallRules.get_player_fraction(case[1]) * 0.5
+			check(absf(pfrac - expected) < 0.06, "[%s] cavaleiro perde %.0f%% (esperado %.0f)" % [case[0], pfrac * 100, expected * 100])
+		else:
+			# A pé, inteiro: a queda do dino mais a altura do assento.
+			var low: float = minf(FallRules.get_player_fraction(case[1]), 1.0)
+			var high: float = minf(FallRules.get_player_fraction(case[1] + seat + 0.7), 1.0)
+			check(not v.mounted and pfrac >= low - 0.06 and pfrac <= high + 0.001, "[%s] desmontar no ar: perde %.0f%% (entre %.0f e %.0f)" % [case[0], pfrac * 100, low * 100, high * 100])
+		if cp().rider.is_mounted(): cp().rider.dismount()
+		dino.queue_free()
+		await secs(2.0)
+
+func _throw_later(dino: Dino, height: float) -> void:
+	await secs(0.5)
+	dino.velocity = Vector3.ZERO
+	dino.global_position = spot + Vector3(2, height, 0)

@@ -140,7 +140,22 @@ func _drive(body: CharacterBody3D, mount: Dino, towards: Vector2, seconds: float
 		Input.action_press("move_forward")
 	else:
 		mount.rotation.y = atan2(-direction.x, -direction.z)
+	# O que o host mediria se este jogador fosse de um cliente: a cada quadro e com pacotes
+	# atrasados (uma posição a cada meio segundo). Descendo a pé, nunca pode virar queda.
+	var every := RemoteFallEstimator.new()
+	var late := RemoteFallEstimator.new()
+	var seen := 0.0
 	for i in int(seconds * 60.0):
+		if player != null:
+			var gravity := player.get_gravity().length() * player.fall_gravity_scale
+			# Só conta o que o host daria por visto sem o aviso do dono.
+			var height := every.step(player, player.global_position, gravity)
+			if every.is_certain():
+				seen = maxf(seen, height)
+			if i % 30 == 0:
+				height = late.step(player, player.global_position, gravity)
+				if late.is_certain():
+					seen = maxf(seen, height)
 		if mount != null:
 			mount.set_ride_command(direction, _run_mount)
 		await physics_frame
@@ -150,6 +165,8 @@ func _drive(body: CharacterBody3D, mount: Dino, towards: Vector2, seconds: float
 		Input.action_release("move_forward")
 	else:
 		mount.set_ride_command(Vector3.ZERO, false)
+	if FallRules.get_player_fraction(seen) > 0.0:
+		_check(false, "estimativa do host viu queda de %.1f m andando" % seen)
 	# Descer (e subir) andando nunca é queda (bloco 171), nem para o cavaleiro. A galope, as
 	# faces com mais de 45 graus lançam a montaria no ar: aí a queda é de verdade para o
 	# cavaleiro (só se anota), mas o dino continua sem se machucar.

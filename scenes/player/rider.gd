@@ -28,6 +28,8 @@ const MAX_TWIST: float = deg_to_rad(80.0)
 var mount_path: String = ""
 
 var _mount: Dino
+## Dino de que se saltou no ar: sem colisão com o jogador até ele pousar.
+var _air_dino: Dino
 var _foot_layer: int = 0
 var _foot_mask: int = 0
 ## Velocidade da montaria medida pelo deslocamento: nos clientes o dino só segue a rede.
@@ -99,10 +101,33 @@ func dismount() -> void:
 		return
 	var dino := _mount
 	dino.health.died.disconnect(dismount)
+	if dino.is_airborne():
+		_dismount_in_air(dino)
+		return
 	dino.end_ride()
 	var spot := _find_dismount_spot(dino)
 	_detach.rpc()
 	player.move_to(spot)
+
+
+## Desce no meio da queda: nada de teleporte nem carência. O corpo segue com a velocidade do
+## dino, e a queda de cada um continua contando até o pouso.
+func _dismount_in_air(dino: Dino) -> void:
+	var peak_y := player.global_position.y + dino.get_fall_height()
+	var fall_velocity := dino.velocity
+	var aside := dino.global_basis.x * (dino.species.body_radius + 0.7)
+	dino.keep_rider_fall()
+	dino.end_ride()
+	_detach_in_air.rpc(dino.get_path(), fall_velocity, peak_y, aside)
+	if not player.is_multiplayer_authority():
+		player.watch_fall_from(peak_y, dino)
+
+
+## O jogador pousou (ou subiu em outra sela): volta a colidir com o dino de que saltou.
+func end_air_fall() -> void:
+	if is_instance_valid(_air_dino):
+		player.remove_collision_exception_with(_air_dino)
+	_air_dino = null
 
 
 ## Nos outros computadores: monta quando o dino informado já existe aqui.
@@ -130,6 +155,8 @@ func drive(direction: Vector3, wants_run: bool) -> void:
 
 
 func _attach(dino: Dino) -> void:
+	end_air_fall()
+	player.clear_fall()
 	_mount = dino
 	_mount_speed = 0.0
 	_mount_last = dino.global_position
@@ -144,8 +171,23 @@ func _attach(dino: Dino) -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func _detach() -> void:
+	if multiplayer.get_remote_sender_id() == 1:
+		_leave_saddle()
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _detach_in_air(dino_path: NodePath, fall_velocity: Vector3, peak_y: float, aside: Vector3) -> void:
 	if multiplayer.get_remote_sender_id() != 1:
 		return
+	_leave_saddle()
+	_air_dino = get_node_or_null(dino_path) as Dino
+	if _air_dino:
+		player.add_collision_exception_with(_air_dino)
+	if is_multiplayer_authority():
+		player.fall_from_saddle(fall_velocity, peak_y, aside)
+
+
+func _leave_saddle() -> void:
 	mount_path = ""
 	_mount = null
 	player.collision_layer = _foot_layer

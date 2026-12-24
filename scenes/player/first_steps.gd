@@ -170,7 +170,8 @@ func _clean(value: Variant) -> Dictionary[StringName, bool]:
 func _publish() -> void:
 	changed.emit()
 	var owner_id := player.get_multiplayer_authority()
-	if owner_id != multiplayer.get_unique_id() and owner_id in multiplayer.get_peers():
+	# Quem está entrando ainda não tem este nó; ele pede o estado quando nascer (ver ReadyPeers).
+	if owner_id != multiplayer.get_unique_id() and ReadyPeers.can_receive(self, owner_id):
 		_receive_state.rpc_id(owner_id, get_save_data())
 
 

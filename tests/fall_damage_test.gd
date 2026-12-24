@@ -8,7 +8,7 @@ class ErrorCounter extends Logger:
 	var count: int = 0
 	func _log_error(_f: String, _fn: String, _l: int, _c: String, rationale: String, _e: bool, _t: int, _s: Array) -> void:
 		count += 1
-		print("  ERRO CAPTURADO: ", rationale)
+		print("  ERRO CAPTURADO: ", rationale, " | ", _c, " ", _f, ":", _l, " ", _fn, " ", _s)
 
 ## Topo da plataforma de teste, bem acima do relevo, para a altura da queda ser exata.
 const FLOOR_Y: float = 200.0
@@ -120,6 +120,7 @@ func _run() -> void:
 	await _test_player(player)
 	await _test_loose_dinos(player)
 	await _test_mounted(player)
+	await _test_air_dismount(player)
 	# Carregando o mundo: a proteção ao nascer é tirada para medir só a carência.
 	root.get_node("Network").leave()
 	for i in 20:
@@ -194,6 +195,35 @@ func _test_player(player: Player) -> void:
 	for bad: float in [NAN, INF, -50.0, 0.0]:
 		player._report_fall(bad)
 	_expect(health, before, 0.0, "velocidade inválida do cliente")
+
+
+## Quem desmonta no ar não escapa: o dino pousa como montado e o jogador, a pé.
+func _test_air_dismount(player: Player) -> void:
+	for height: float in [9.0, 10.0]:
+		await _ready_player(player)
+		var dino := _spawn(&"deinonychus", player.player_name)
+		await _frames(120)
+		player.rider.mount(dino)
+		await _frames(10)
+		var seat := dino.get_seat_position().y - dino.global_position.y
+		var before := player.health.get_health()
+		var dino_before := dino.health.get_health()
+		dino.global_position = _spot + AWAY + Vector3.UP * height
+		dino.velocity = Vector3.ZERO
+		for i in 300:
+			await physics_frame
+			if dino.global_position.y < FLOOR_Y + 3.0:
+				break
+		player.rider.dismount()
+		_check(not player.rider.is_mounted() and player.global_position.y > FLOOR_Y + 2.0, "desmontou no ar, sem teleporte")
+		await _frames(150)
+		var what := "desmonta no ar numa queda de %.0f m" % height
+		_expect(dino.health, dino_before, FallRules.get_dino_fraction(height, dino.species), what + ", dino")
+		var lost := (before - player.health.get_health()) / player.health.max_health
+		var low := FallRules.get_player_fraction(height)
+		var high := FallRules.get_player_fraction(height + seat + 0.5)
+		_check(lost >= low - TOLERANCE and lost <= high + 0.001, "%s, jogador a pé: perdeu %.0f%% (entre %.0f e %.0f)" % [what, lost * 100.0, low * 100.0, high * 100.0])
+		dino.free()
 
 
 func _test_loose_dinos(player: Player) -> void:
