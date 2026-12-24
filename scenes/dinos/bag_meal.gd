@@ -5,6 +5,11 @@ extends RefCounted
 ## Só quem hospeda chama (Dino._process_hunger, no mesmo ritmo do cocho). A bolsa e a comida
 ## do dino já vão pela rede, então os clientes veem sem nada novo.
 
+## Item maior que a barriga do filhote: basta faltar esta fração do que cabe nela (o resto do
+## item se perde). Sem isto ele só comeria já vazio, perdendo vida. Adulto não é afetado: nenhum
+## item chega a esta fração da barriga dele.
+const OVERSIZE_ROOM_FRACTION: float = 0.75
+
 
 ## Come no máximo um item: da dieta, o que está mais perto de estragar, e a ração só quando
 ## nada da dieta cabe (a mesma ordem do cocho). Devolve o item comido, ou nada. O ganho é o
@@ -31,7 +36,7 @@ static func eat(dino: Dino) -> ItemData:
 		return null
 	if dino.bag.remove(best, 1) != 1:
 		return null
-	dino.food = minf(dino.food + best.food_value, dino.species.max_food)
+	dino.food = minf(dino.food + best.food_value, dino.get_food_capacity())
 	return best
 
 
@@ -43,12 +48,17 @@ static func _find_ration(dino: Dino) -> ItemData:
 	return null
 
 
-## O dino come este item agora, do cocho ou da bolsa? Só se o ganho couber inteiro na barriga,
-## para não desperdiçar. Com a barriga a zero (já perdendo vida) come sempre. Item maior que a
-## barriga toda espera ela esvaziar.
+## O dino come este item agora, do cocho ou da bolsa? Só se o ganho couber na barriga, para
+## não desperdiçar (salvo item grande demais para a idade). Com a barriga a zero come sempre.
 static func fits(dino: Dino, item: ItemData) -> bool:
-	var missing := dino.species.max_food - dino.food
-	return dino.food <= 0.0 or missing >= minf(item.food_value, dino.species.max_food)
+	return has_room_for(dino, item.food_value)
+
+
+## Há espaço na barriga para um ganho deste tamanho? Vale também para a comida na mão.
+static func has_room_for(dino: Dino, gain: float) -> bool:
+	var capacity := dino.get_food_capacity()
+	var needed := minf(gain, capacity * OVERSIZE_ROOM_FRACTION)
+	return dino.food <= 0.0 or capacity - dino.food >= needed - 0.001
 
 
 ## Há algum cocho ao alcance com comida que este dino come (dieta ou ração)?

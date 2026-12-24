@@ -137,8 +137,8 @@ func _ration(id: StringName, own_id: StringName, other_id: StringName) -> void:
 	_check(dino.bag.get_amount(own) == 2, "%s: sem fome não gasta ração" % id)
 
 
-## Recém-nascido, com um tipo de comida na bolsa e ninguém alimentando, até adulto. Começa com a
-## barriga quase vazia: cheia, ela sozinha dura o crescimento todo e o teste não provaria nada.
+## Recém-nascido, com um tipo de comida na bolsa, até adulto; o dono só repõe quando ela acaba
+## (desde o bloco 232 quem cresce gasta mais, e a bolsinha do Comp não leva tudo de uma vez).
 func _grows(id: StringName) -> void:
 	_clear()
 	var dino: Dino = await _make(id, true)
@@ -147,10 +147,16 @@ func _grows(id: StringName) -> void:
 	var capacity := dino.bag.get_capacity()
 	dino.food = 5.0
 	var health := dino.health.get_health()
-	var lowest := _live(dino, int(Dino.ADULT_SECONDS) + 60)
+	var lowest := health
+	var refills := 0
+	for i in int(Dino.ADULT_SECONDS) + 60:
+		if dino.bag.get_amount(food) == 0 and not dino.is_adult():
+			dino.bag.add(food, 1000)
+			refills += 1
+		lowest = minf(lowest, _live(dino, 1))
 	_check(dino.bag.get_total_slots() == 4 and dino.is_adult() and lowest >= health and dino.food > 0.0,
-			"%s: nasce com %d espaços e %.1f kg, leva %d x %s e vira adulto sem perder vida (%.0f de %.0f, sobra %d)"
-			% [id, dino.bag.get_total_slots(), capacity, stored, food.id, lowest, health, dino.bag.get_amount(food)])
+			"%s: nasce com %d espaços e %.1f kg, leva %d x %s e vira adulto sem perder vida (%.0f de %.0f, %d reposições)"
+			% [id, dino.bag.get_total_slots(), capacity, stored, food.id, lowest, health, refills])
 
 
 func _starves() -> void:
@@ -169,10 +175,11 @@ func _real_physics() -> void:
 	var dino: Dino = await _make(&"triceratops", true)
 	var food := Catalog.get_item(&"red_berry")
 	dino.bag.add(food, 3)
-	dino.food = 10.0
+	dino.food = 2.0
 	dino.set_physics_process(true)
 	await _frames(150)
-	_check(dino.bag.get_amount(food) == 0 and dino.food > 30.0,
+	# Cabem 20 no recém-nascido: come duas frutas (2 + 8 + 8) e guarda a terceira.
+	_check(dino.bag.get_amount(food) == 1 and dino.food > 15.0,
 			"filhote com a própria física come da bolsa sozinho (comida %.0f, sobram %d)" % [dino.food, dino.bag.get_amount(food)])
 
 
@@ -207,10 +214,10 @@ func _hand_and_para() -> void:
 	var carer := para.find_children("*", "Caretaker", true, false)[0] as Caretaker
 	carer.set_physics_process(false)
 	para.bag.add(food, 1)
-	baby.food = 10.0
+	baby.food = 4.0
 	var xp := para.genes.xp
 	carer.feed_tick()
-	_check(para.bag.get_amount(food) == 0 and baby.food > 10.0 and para.genes.xp > xp,
+	_check(para.bag.get_amount(food) == 0 and baby.food > 4.0 and para.genes.xp > xp,
 			"o Parasauro ainda alimenta e ganha XP (xp %d -> %d)" % [xp, para.genes.xp])
 
 

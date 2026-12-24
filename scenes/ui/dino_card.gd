@@ -140,9 +140,20 @@ func refresh() -> void:
 	_level_label.text = tr("HUD_DINO_LEVEL").format({"level": dino.genes.get_level()})
 	_life_bar.set_amount(dino.health.get_health(), dino.health.max_health)
 	_stamina_bar.set_amount(dino.stamina.get_stamina(), dino.stamina.max_stamina)
-	_food_bar.set_amount(dino.food, dino.species.max_food, str(roundi(dino.get_food_fraction() * 100.0)))
+	_refresh_food(dino)
 	_refresh_carry(dino)
 	_refresh_states(dino)
+
+
+## A barra é sempre em relação à barriga do adulto, então a de quem cresce não passa do teto
+## da idade; o número mostra "comida/teto".
+func _refresh_food(dino: Dino) -> void:
+	var capacity := dino.get_food_capacity()
+	var amount := minf(dino.food, capacity)
+	var text := str(roundi(amount / dino.species.max_food * 100.0))
+	if not dino.is_adult():
+		text += "/%d" % roundi(capacity / dino.species.max_food * 100.0)
+	_food_bar.set_amount(amount, dino.species.max_food, text)
 
 
 func get_life_bar() -> HudBar:
