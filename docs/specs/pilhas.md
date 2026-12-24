@@ -157,16 +157,17 @@ Um slot guarda uma pilha: um tipo, até `max_stack`, e o relógio de estrago se 
 |---|---|---|---|
 | Jogador | **30** | 60 a 135 kg (mole, como hoje) | roupa e escudo **vestidos** não ocupam slot (o peso continua) |
 | Barra rápida | não muda | - | aponta para o tipo, não para o slot |
-| Compsognathus | 4 | 6 kg | |
-| Citipati | 8 | 30 kg | |
-| Deinonychus | 8 | 35 kg | |
-| Parasaurolophus | 20 | 300 kg | |
-| Carnotaurus | 20 | 320 kg | |
-| Tyrannosaurus | 24 | 450 kg | |
-| Stegosaurus | 30 | 500 kg | |
-| Triceratops | 30 | 550 kg | |
-| Ankylosaurus | 30 | 600 kg | |
-| Brontosaurus | 48 | 1200 kg | |
+| Dino sem sela de carga | **4** | o da espécie | vale sem sela ou com a de combate (`selas-combate-e-carga.md`) |
+| Compsognathus | 4 | 6 kg | não tem sela |
+| Citipati | 4 | 30 kg | não tem sela |
+| Deinonychus com sela de carga | 8 | 43.75 kg | |
+| Parasaurolophus com sela de carga | 20 | 375 kg | |
+| Carnotaurus com sela de carga | 20 | 400 kg | |
+| Tyrannosaurus com sela de carga | 24 | 562.5 kg | quando domável |
+| Stegosaurus com sela de carga | 30 | 625 kg | |
+| Triceratops com sela de carga | 30 | 687.5 kg | |
+| Ankylosaurus com sela de carga | 30 | 750 kg | |
+| Brontosaurus com sela de carga | 48 | 1500 kg | quando domável |
 | Dodo | 0 | sem bolsa | |
 | Baú | 16 | sem | igual a hoje |
 | Armário | 32 | sem | igual a hoje |
@@ -174,11 +175,13 @@ Um slot guarda uma pilha: um tipo, até `max_stack`, e o relógio de estrago se 
 | Geladeira | **12** | sem | hoje 60 unidades (pergunta 5) |
 | Cocho | **8** | sem | hoje 60 unidades; o aviso de "quase vazio" vira: menos de 25% dos slots cheios de uma pilha |
 
-Slots do dino são um campo novo da espécie (`bag_slots`), fixos: os pontos de Carga aumentam o peso, não os slots.
+Decisão do autor (2026-12-24): 4 espaços sem sela de carga; com ela, a tabela acima. `bag_slots` (espécie) é o número com a sela de carga e `base_bag_slots` = 4. Os pontos de Carga aumentam o peso, não os slots; a sela de carga multiplica o peso por 1,25 (proposta). Receitas, troca e migração em `selas-combate-e-carga.md`.
 
 **Máquinas** (fogueira, forja, serraria, compostor, panela, pilão, postos, galinheiro): não mudam. Cada compartimento já é de um tipo só, com limite próprio (forja 40/40/20/20, serraria 40/20, compostor 20/10, fogueira fila 6 e saída 12, posto 100, galinheiro 30), quase sempre menor que a pilha. Entrada e saída não são slots arrastáveis. Exceção: a fila e a saída da fogueira guardam perecíveis e passam a usar o relógio da seção 4.
 
 ### Qual limite pega primeiro
+
+A tabela abaixo supõe os dinos **com** sela de carga e sem o x1,25; a comparação com 4 slots está em `selas-combate-e-carga.md`.
 
 Unidades que cabem = o menor entre `kg / peso unitário` (peso) e `slots x pilha` (tudo num item só).
 
@@ -205,6 +208,7 @@ Peso continua mole (entra e deixa o jogador pesado; 100% parado). **Slot é duro
 | Desmontar peça (devolução) | recusa a desmontagem, como o `NOTICE_STRUCT_FULL` de hoje |
 | Semente de brinde ao colher | perde-se (já é sorte; sem aviso extra) |
 | Tirar sela ou carga do dino | recusa |
+| Trocar sela de carga com mais de 4 pilhas na bolsa | recusa a troca |
 | Golpe de dino no recurso | cada item que não cabe fica no recurso; os outros entram. `notify_full`, como hoje |
 | Colhedor de frutas | volta ao posto quando nenhuma fruta cabe |
 | Therizino coletor (futuro) | **para onde está** (decisão do autor) quando o peso chega a 100% **ou** nada do que ele coleta cabe em slot |
@@ -212,6 +216,8 @@ Peso continua mole (entra e deixa o jogador pesado; 100% parado). **Slot é duro
 O peso da bolsa mantém o arredondamento de hoje (`ceili`: a última unidade pode passar um pouco).
 
 ## 4. Estrago: 1 item por vez
+
+> **Resposta do autor (2026-12-24):** 1 item por vez e o relógio da pilha **reinicia inteiro** a cada perda; a carne podre também estraga e some. Isso substitui o passo curto (`spoil_step_seconds` = época/6), as contas de tempo abaixo, o critério 6 e a pergunta 1. Refazer esta seção antes do bloco (b).
 
 ### Hoje
 
@@ -275,18 +281,18 @@ Nada é apagado nem jogado no chão.
 
 ## 6. Perguntas ao autor
 
-1. **Ritmo do estrago:** 1ª perda na época de hoje e depois 1 a cada época/6? Recomendo sim. Alternativa mais dura: época/12 (100 carnes em 55 min).
+1. **Ritmo do estrago:** respondido: 1 por vez, com o relógio reiniciando inteiro (seção 4).
 2. **Carne podre sem espaço:** descartar ou cair no chão? Recomendo descartar (sem lixo de itens pelo mapa).
-3. **Roupa vestida ocupa slot?** Recomendo não.
+3. **Roupa vestida ocupa slot?** Respondido: não; roupa e equipamento vestidos liberam espaço.
 4. **Peças de construção em 50, portão 5, canteiro 10, móveis 1?** Recomendo sim.
 5. **Geladeira 12 slots e cocho 8, no lugar de 60 unidades?** É um aumento grande (até 1200 e 800 unidades). Recomendo sim, pelas bases com centenas de dinos; se quiser a geladeira apertada, 6 e 4.
-6. **Slots por dino** da tabela da seção 2? Recomendo sim.
+6. **Slots por dino:** respondido: 4 sem sela de carga; a tabela da seção 2 com ela. O que falta está em `selas-combate-e-carga.md`, seção 7.
 7. **Jogador com 30 slots fixos?** Recomendo sim; Carga já cresce em peso.
 8. **Semente sem espaço se perde?** Recomendo sim.
 
 ## 7. Critérios de aceite (`SORA`)
 
-1. `ItemData.max_stack` e `spoil_step_seconds` nos `.tres`, com os valores das tabelas; `DinoSpecies.bag_slots` nas espécies.
+1. `ItemData.max_stack` e `spoil_step_seconds` nos `.tres`, com os valores das tabelas; `DinoSpecies.bag_slots` nas espécies (com sela de carga; 4 sem ela).
 2. Um mesmo modelo de pilhas (slot: id, quantidade, `left`, estado do ovo) para jogador, bolsa e caixas; só o host altera; pedidos por **índice de slot**, validados (dono, distância, faixa, quantidade).
 3. Nenhuma operação deixa pilha acima de `max_stack` nem cria ou apaga unidade (teste: somas antes e depois de mover, dividir, juntar, morrer e recolher).
 4. 101 carnes em inventário vazio viram 100 + 1; 2 machados ocupam 2 slots; 2 ovos da mesma espécie ocupam 2 slots com estados diferentes.
