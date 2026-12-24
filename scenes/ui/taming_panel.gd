@@ -29,9 +29,11 @@ func bind_inventory(inventory: Inventory) -> void:
 func bind_taming(taming: Taming) -> void:
 	if is_instance_valid(_taming):
 		_taming.changed.disconnect(_refresh)
+		_taming.tree_exiting.disconnect(bind_taming)
 	_taming = taming
 	if _taming:
 		_taming.changed.connect(_refresh)
+		_taming.tree_exiting.connect(bind_taming.bind(null))
 	_refresh()
 
 

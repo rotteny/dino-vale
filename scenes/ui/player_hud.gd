@@ -292,12 +292,15 @@ func _on_target_changed(target: Interactable) -> void:
 	_refresh_prompt()
 	var dino_target := target as DinoInteraction
 	_aimed_dino = dino_target.dino if dino_target != null and _player != null and dino_target.dino.taming.is_owned_by(_player) else null
+	_watch_dino(_aimed_dino)
 	_refresh_dino_card()
 	_taming_panel.bind_taming(dino_target.dino.taming if dino_target else null)
 
 
 func _refresh_prompt() -> void:
-	var full := _target.get_prompt() if is_instance_valid(_target) and not _is_dead() else ""
+	# O alvo despawnado continua válido até o fim do quadro, já fora da árvore.
+	var has_target := is_instance_valid(_target) and _target.is_inside_tree()
+	var full := _target.get_prompt() if has_target and not _is_dead() else ""
 	set_prompt_text(full)
 	# O texto da interação cresce para cima; o aviso passageiro fica sempre acima dele.
 	_notice_label.offset_bottom = _prompt_label.offset_bottom - PROMPT_LINE_HEIGHT - 10.0
@@ -331,9 +334,23 @@ func _set_prompt_visible(shown: bool) -> void:
 
 func _on_mounted(dino: Dino) -> void:
 	_mounted_dino = dino
+	_watch_dino(dino)
 	_refresh_dino_card()
 	_refresh_gather_aim()
 	_show_notice("NOTICE_MOUNTED_TAIL" if dino.species.strikes_behind else "NOTICE_MOUNTED")
+
+
+## Esquece o dino quando ele sai da árvore (o cartão e os contornos se soltam sozinhos).
+func _watch_dino(dino: Dino) -> void:
+	if dino != null and not dino.tree_exiting.is_connected(_forget_dino.bind(dino)):
+		dino.tree_exiting.connect(_forget_dino.bind(dino))
+
+
+func _forget_dino(dino: Dino) -> void:
+	if _aimed_dino == dino:
+		_aimed_dino = null
+	if _mounted_dino == dino:
+		_mounted_dino = null
 
 
 ## Os contornos de coleta só fazem sentido quando o botão é do golpe do dino, não do arco.

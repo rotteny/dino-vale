@@ -1069,3 +1069,13 @@ Tabela da `SHIRO` aprovada pelo autor para ajustar jogando.
 - **Choco:** o bônus vai para o último chocador quando a soma chocada passa da metade (não separa dois chocadores).
 - **Save:** campo `training` do dino, só com o que difere do zero (reserva, fração, cotas, zonas e quadrados como lista corrida `[quadrado, idade, ...]`). Descanso por alvo, animal e filhote não vai ao save. Versão do save não muda.
 - **Teste:** `tests/dino_xp_activities_test.gd`.
+
+## 2026-12-24: Dino que some enquanto a tela o mostra (bloco 214)
+
+Erros intermitentes no cliente do co-op: `!is_inside_tree()` no cartão do HUD e `is_server on a null value` em `DinoBag.get_capacity`.
+
+- **Causa:** no cliente, o despawn do `MultiplayerSpawner` faz `remove_child` + `queue_free` quando o pacote chega, antes dos `_process` do quadro. Até o fim do quadro o dino continua válido (`is_instance_valid`), mas fora da árvore, sem posição global e sem `multiplayer`.
+- **Regra:** quem guarda referência a um dino (ou a um nó dele) se solta em `tree_exiting`. `is_instance_valid` sozinho não basta. Vale para o cartão, o HUD, os contornos de coleta, o painel de doma, a tela do dino e os dois painéis dela.
+- **Saída da árvore:** os filhos saem antes do pai. No `tree_exiting` do dino a bolsa já está fora, por isso o painel não manda RPC por ela.
+- **Sair do jogo:** o jogador deixa a árvore antes dos dinos, e a tela do dino ainda fecha nessa hora; `Player._update_cursor` confere `is_inside_tree()`.
+- **Teste:** `tests/dino_release_test.gd` e o bloco `release` do co-op (que falha sem a correção).

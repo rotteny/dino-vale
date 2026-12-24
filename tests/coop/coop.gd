@@ -403,7 +403,7 @@ func host_run() -> void:
 		quit(2); return
 	await secs(1.0)
 	var only := OS.get_environment("COOP_ONLY")
-	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair", "storage", "machines", "overrun", "egg_bars"]:
+	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair", "storage", "machines", "overrun", "release", "egg_bars"]:
 		if only.is_empty() or name in only.split(","):
 			print("=== ", name)
 			await call("t_" + name)
@@ -871,6 +871,58 @@ func t_storage() -> void:
 	await secs(1.0)
 	var bag: Dictionary = await H.ask("bag", [String(dino.name), String(cargo.id), 4])
 	check(dino.bag.get_amount(cargo) == 4 and bag.rows == PackedStringArray(["%s x4" % tr(cargo.name_key)]), "cliente divide a pilha com o dino: host=%d cliente=%s" % [dino.bag.get_amount(cargo), bag.rows])
+
+
+## Bloco 214: o host tira um dino que o cliente está vendo no cartão e na tela do dino. O despawn
+## chega no meio do quadro do cliente; qualquer consulta ao dino fora da árvore vira ERROR no log.
+func t_release() -> void:
+	add_platform()
+	await H.ask("platform")
+	await heal()
+	for with_screen: bool in [false, true]:
+		var at := spot + Vector3(0.0, 0.1, -3.0)
+		var dino: Dino = world().spawn_dino_by_id(&"triceratops", 1, Transform3D(Basis.IDENTITY, at))
+		dino.set_physics_process(false)
+		dino.taming.set("_owner_name", cp().player_name)
+		dino.taming.set("_is_tamed", true)
+		cp().place_at(at + Vector3(0.0, 0.1, 2.0))
+		await H.ask("place", [at + Vector3(0.0, 0.1, 2.0)])
+		await secs(1.0)
+		var shown: Variant = await H.ask("show_dino", [String(dino.name), with_screen])
+		check(shown == [true, with_screen], "cliente mostra o dino (cartao, tela): %s" % [shown])
+		free_later(dino, 0.5)
+		var after: Variant = await H.ask("watch_release", [String(dino.name)])
+		check(after == [true, false, false], "despawn: cliente solta o dino (sumiu, cartao, tela): %s" % [after])
+	await secs(0.5)
+
+func free_later(node: Node, seconds: float) -> void:
+	create_timer(seconds).timeout.connect(node.queue_free)
+
+func _hud() -> Node:
+	return root.find_children("*", "PlayerHud", true, false)[0]
+
+func c_show_dino(a: Array) -> Variant:
+	var dino := world().get_node("Dinos/" + str(a[0])) as Dino
+	_hud().call("_on_target_changed", dino.find_children("*", "DinoInteraction", true, false)[0])
+	var screen := root.find_children("*", "DinoScreen", true, false)[0] as DinoScreen
+	if a[1]:
+		screen.open_for(dino)
+		await secs(1.0)
+	return [(_hud().call("get_dino_card") as DinoCard).get_dino() == dino, screen.visible]
+
+func c_watch_release(a: Array) -> Variant:
+	var card := _hud().call("get_dino_card") as DinoCard
+	var screen := root.find_children("*", "DinoScreen", true, false)[0] as DinoScreen
+	var start := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - start < 10000:
+		await process_frame
+		# Depois da rede e antes do _process: no quadro do despawn o HUD e o cartão relêem o dino.
+		_hud().set("_card_clock", 1.0)
+		card.set("_clock", 1.0)
+		if world().get_node_or_null("Dinos/" + str(a[0])) == null:
+			break
+	await secs(0.3)
+	return [world().get_node_or_null("Dinos/" + str(a[0])) == null, card.get_dino() != null, screen.visible]
 
 
 ## Bloco 203: o cliente vê nas barrinhas os mesmos valores do host.

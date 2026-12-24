@@ -117,6 +117,7 @@ func open_for(dino: Dino) -> void:
 	_is_waiting = true
 	_wait_left = WAIT_SECONDS
 	_notice_label.text = ""
+	dino.tree_exiting.connect(close)
 	dino.bag.opened.connect(_on_opened, CONNECT_ONE_SHOT)
 	dino.bag.changed.connect(_refresh)
 	dino.bag.notice.connect(_on_notice)
@@ -136,14 +137,18 @@ func close() -> void:
 
 ## Solta o dino: desliga os sinais, avisa o host que fechou e esquece o conteúdo.
 func _release() -> void:
+	if is_instance_valid(_dino) and _dino.tree_exiting.is_connected(close):
+		_dino.tree_exiting.disconnect(close)
 	if _dino != null and is_instance_valid(_dino) and _dino.bag != null:
 		var bag := _dino.bag
 		if bag.opened.is_connected(_on_opened):
 			bag.opened.disconnect(_on_opened)
 		bag.changed.disconnect(_refresh)
 		bag.notice.disconnect(_on_notice)
-		bag.request_close.rpc_id(1)
-		bag.forget_contents()
+		# Dino saindo da árvore: a bolsa já saiu e não há a quem avisar.
+		if bag.is_inside_tree():
+			bag.request_close.rpc_id(1)
+			bag.forget_contents()
 	_dino = null
 	_is_waiting = false
 	_view.clear_selection()
