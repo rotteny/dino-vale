@@ -46,7 +46,8 @@ var _stacks := ItemStacks.new()
 ## Só no host: quem está com a caixa aberta (ids de par). Só esses movem item.
 var _viewers: Array[int] = []
 
-@onready var _count_label: Label3D = $CountLabel
+## Contagem acima da caixa; o inventário de bancada não tem.
+@onready var _count_label: Label3D = get_node_or_null("CountLabel")
 
 
 func _ready() -> void:
@@ -331,4 +332,5 @@ func _refresh() -> void:
 
 
 func _update_visual() -> void:
-	_count_label.text = "%d/%d" % [get_used_slots(), slots]
+	if _count_label != null:
+		_count_label.text = "%d/%d" % [get_used_slots(), slots]

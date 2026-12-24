@@ -120,11 +120,15 @@ func setup(new_recipe: RecipeData) -> void:
 ## Atualiza "tem/precisa" de cada ingrediente e liga ou desliga o botão.
 ## Receita de estação fora do alcance (station_in_reach falso) fica cinza, com o
 ## aviso "Precisa de ...", e o botão Criar desabilitado. Receita acima do nível do jogador
-## mostra "Nível N" e também não cria.
-func refresh(inventory: Inventory, station_in_reach: bool = true, player_level: int = 1) -> void:
+## mostra "Nível N" e também não cria. `bench`: o inventário da bancada aberta, que conta junto
+## com a mochila.
+func refresh(inventory: Inventory, station_in_reach: bool = true, player_level: int = 1,
+		bench: BenchStorage = null) -> void:
+	var has_all := true
 	for item in _chips:
 		var needed := recipe.ingredients[item]
-		var owned := inventory.get_amount(item)
+		var owned := inventory.get_amount(item) + (bench.get_amount(item) if bench != null else 0)
+		has_all = has_all and owned >= needed
 		var label := _chips[item]
 		label.text = "%s %d/%d" % [tr(item.name_key), owned, needed]
 		label.add_theme_color_override("font_color", COLOR_ENOUGH if owned >= needed else COLOR_MISSING)
@@ -133,8 +137,10 @@ func refresh(inventory: Inventory, station_in_reach: bool = true, player_level: 
 	modulate = COLOR_FAR if station_missing else Color.WHITE
 	var locked := not recipe.is_unlocked(player_level)
 	_level_label.visible = locked
-	craft_button.disabled = locked or station_missing or not inventory.has_items(recipe.ingredients)
-	var kits := inventory.get_amount(recipe.result_item) if recipe.result_item.is_kit() else 0
+	craft_button.disabled = locked or station_missing or not has_all
+	var kits := 0
+	if recipe.result_item.is_kit():
+		kits = inventory.get_amount(recipe.result_item) + (bench.get_amount(recipe.result_item) if bench != null else 0)
 	install_button.visible = kits > 0
 	install_button.text = tr("INV_INSTALL_COUNT").format({"amount": kits})
 

@@ -13,4 +13,4 @@ func get_prompt() -> String:
 
 
 func interact(player: Player) -> void:
-	player.send_station_opened(station.station_id)
+	station.storage.interact(player)

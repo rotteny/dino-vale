@@ -1291,3 +1291,14 @@ Relato do autor: a flecha sonífera "atravessa o dino". Regra dele: ela para no 
 - **Mira do arco:** a cruz também para na área de flecha, não só no corpo sólido.
 - **Servidor dedicado:** a animação não mexe os ossos, então a área fica na pose de descanso (a cabeça baixada ou deitada pode não contar; o corpo conta).
 - **Teste:** `tests/arrow_test.gd` (121 verificações; no código anterior, 88 falhavam) e o bloco `arrows` do co-op.
+
+## 2026-12-24 — Bloco 230: inventário próprio nas bancadas
+
+Pedido do autor: "todas as bancadas devem ter um inventário próprio".
+
+- **O que tem:** bancada rústica, de carpinteiro e de ferreiro ganham 16 lugares (os mesmos do baú), com pilhas, divisão, Organizar, estrago da comida no ritmo da mochila e a mesma regra do baú (tudo menos ovo). A tela mostra mochila, bancada e receitas lado a lado. As máquinas que já guardavam coisas não mudaram.
+- **Reaproveitamento:** `BenchStorage` é um `StorageBox` filho da bancada (`bench_storage.tscn`), então pedidos, conferência no host, save e réplica são os do baú. A réplica sai do nó da bancada (`Storage:layout`), para ir junto no nascimento.
+- **Fabricar na tela da bancada:** os ingredientes saem primeiro dela e o resto da mochila; o produto vai para ela, o que não couber para a mochila e o resto cai ao lado (mesmo caminho do excedente da serraria). Aí não há mais recusa por peso.
+- **Menu do Tab:** continua usando só a mochila, inclusive nas receitas de estação. Motivo: o que se faz na mochila não deve sumir para dentro de uma bancada.
+- **Instalar:** como o kit feito na bancada fica nela, o botão "Instalar (N)" da tela conta os dois lados e passa um para a mochila antes de instalar.
+- **Quebra:** o conteúdo vai para uma sacolinha, como no baú. Save antigo: bancada vazia.

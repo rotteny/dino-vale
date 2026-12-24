@@ -16,8 +16,6 @@ signal respawn_requested(kind: StringName)
 signal respawn_refused(reason_key: String)
 ## Emitido no computador do dono quando o host manda um aviso para o log de atividades.
 signal activity(kind: StringName, text_key: String, arg: String)
-## Emitido no computador do dono quando ele usa uma estação de trabalho (E).
-signal station_opened(station_id: StringName)
 ## O vigia (Parasauro) avisou de um selvagem: classe, ângulo e distância arredondada.
 signal alerted(kind: int, bearing: int, distance: int)
 ## Um dino do jogador subiu de nível pelo treino (só no computador do dono).
@@ -590,13 +588,6 @@ func send_activity(kind: StringName, text_key: String, arg: String = "") -> void
 		log_activity.rpc_id(owner_id, kind, text_key, arg)
 
 
-## Só em quem hospeda: manda abrir o painel da estação no computador do dono.
-func send_station_opened(station_id: StringName) -> void:
-	var owner_id := get_multiplayer_authority()
-	if owner_id == multiplayer.get_unique_id() or owner_id in multiplayer.get_peers():
-		open_station.rpc_id(owner_id, station_id)
-
-
 @rpc("any_peer", "call_local", "reliable")
 func log_activity(kind: StringName, text_key: String, arg: String) -> void:
 	if multiplayer.get_remote_sender_id() in [0, 1] and text_key.begins_with("LOG_"):
@@ -660,12 +651,6 @@ func receive_dino_level_up(species_key: String, level: int, count: int) -> void:
 	if level < 1 or level > DinoGenes.MAX_LEVEL or count < 1 or count >= DinoGenes.MAX_LEVEL:
 		return
 	dino_leveled_up.emit(species_key, level, count)
-
-
-@rpc("any_peer", "call_local", "reliable")
-func open_station(station_id: StringName) -> void:
-	if multiplayer.get_remote_sender_id() in [0, 1]:
-		station_opened.emit(station_id)
 
 
 ## Há uma estação de trabalho deste tipo (bancada...) ao alcance do jogador?

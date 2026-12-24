@@ -424,7 +424,6 @@ func _bind_activity_log(player: Player) -> void:
 	player.activity.connect(_on_activity)
 	player.alerted.connect(_on_alerted)
 	player.dino_leveled_up.connect(_on_dino_leveled_up)
-	player.station_opened.connect(func(station_id: StringName) -> void: _bench_panel.open_for_station(station_id))
 
 
 func _log_warning(text_key: String) -> void:

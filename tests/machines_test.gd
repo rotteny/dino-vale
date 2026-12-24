@@ -608,11 +608,17 @@ func _benches() -> void:
 				and panel.get_global_rect().encloses(slot.get_global_rect()), "%s: grade desenhada dentro da tela" % entry[1])
 		_check(row.is_visible_in_tree() and grid.get_global_rect().end.x < row.get_global_rect().position.x,
 				"%s: receitas visíveis à direita da grade" % entry[1])
+		var other := panel.get_view().get_grid(true)
+		_check(other.is_visible_in_tree() and other.get_slots().size() == 16
+				and grid.get_global_rect().end.x < other.get_global_rect().position.x
+				and other.get_global_rect().end.x < row.get_global_rect().position.x,
+				"%s: inventário da bancada entre a mochila e as receitas" % entry[1])
 		var rect := panel.get_global_transform() * Rect2(Vector2.ZERO, panel.size)
 		_check(rect.position.y >= 0.0 and rect.end.y <= 648.0 - 90.0, "%s: cabe na janela %s" % [entry[1], rect])
 		panel.get_row(recipe).craft_button.pressed.emit()
 		await _frames(3)
-		_check(_player.inventory.get_amount(recipe.result_item) >= 1, "%s: cria da mochila" % entry[1])
+		_check((bench as CraftingStation).storage.get_amount(recipe.result_item) >= 1
+				and _player.inventory.get_amount(recipe.result_item) == 0, "%s: cria da mochila, produto na bancada" % entry[1])
 		var consumed := true
 		for item: ItemData in recipe.ingredients:
 			consumed = consumed and grid.get_slot_for(item) == null and _player.inventory.get_amount(item) == 0
