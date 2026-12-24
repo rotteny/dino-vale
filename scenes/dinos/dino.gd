@@ -94,6 +94,8 @@ const SLOPE_PROBE_HEIGHT: float = 12.0
 const SLOPE_PROBE_DEPTH: float = 60.0
 ## Altura máxima da colisão do corpo caído: baixa o bastante para subir pulando.
 const CORPSE_MAX_HEIGHT: float = 0.9
+## Quanto o lugar de um seguidor pode se afastar antes de ele voltar a andar, em metros.
+const FOLLOW_SLACK: float = 2.0
 ## Desvios testados, em graus, quando o caminho está bloqueado.
 const DETOURS: Array[float] = [0.0, 35.0, -35.0, 70.0, -70.0, 110.0, -110.0, 180.0]
 ## Grupo com todos os seres vivos que podem virar presa.
@@ -318,6 +320,8 @@ var nest_spot: Vector3 = Vector3.INF
 var nest_radius: float = 0.0
 
 var _state: State = State.IDLE
+## Espaço pessoal no grupo (só no host), criado no primeiro uso.
+var _spacing: HerdSpacing
 ## Última ordem do dono, para voltar a ela depois de uma luta.
 var _order: State = State.FOLLOW
 var _state_time: float = 0.0
@@ -830,6 +834,16 @@ func get_carry_band() -> CarryRules.Band:
 
 func is_following() -> bool:
 	return _order == State.FOLLOW
+
+
+func get_spacing() -> HerdSpacing:
+	if _spacing == null:
+		_spacing = HerdSpacing.new(self)
+	return _spacing
+
+
+func is_ridden() -> bool:
+	return _state == State.MOUNTED
 
 
 ## A última ordem do dono (seguir, ficar ou trabalhar).
@@ -1657,13 +1671,30 @@ func _retarget_mounted_player() -> void:
 		_target = rider.get_mount()
 
 
+## Dá uns passos para longe dos vizinhos; primeiro vira, para não andar contra eles.
+func _walk_apart(direction: Vector3, delta: float) -> void:
+	_play("Walk")
+	if (-global_basis.z).dot(direction.normalized()) < 0.5:
+		_stop()
+		_turn_to(direction, delta)
+		return
+	_move_towards(direction, species.walk_speed, delta)
+
+
 func _process_idle(delta: float) -> void:
-	_stop()
-	_look_around(delta)
+	var spacing := get_spacing()
+	spacing.refresh(delta)
+	# A mãe no ninho não sai dele para dar espaço.
+	if spacing.is_stepping and not nest_spot.is_finite() and not spacing.push.is_zero_approx():
+		_walk_apart(spacing.push, delta)
+	else:
+		_stop()
+		_play("Idle")
+		_look_around(delta)
 	var leader := _get_herd_leader()
 	# Quem ficou para trás não espera o fim do descanso para ir atrás do bando.
 	var is_left_behind := leader != null and _state_time > 0.5 \
-			and _flat(leader.global_position - global_position).length() > _get_herd_spread()
+			and _flat(leader.global_position - global_position).length() > species.herd_radius
 	# Fora do território ou perto demais de uma base: não espera o fim do descanso.
 	if _state_time > 0.5 and (_is_out_of_territory() or _is_crowding_base(delta)):
 		is_left_behind = true
@@ -1705,11 +1736,6 @@ func _get_herd_leader() -> Dino:
 	return null if leader == self else leader
 
 
-## Distância que o bando tolera entre o líder e os outros.
-func _get_herd_spread() -> float:
-	return maxf(5.0, species.body_length * 2.0)
-
-
 ## O líder (e o sozinho) escolhe em volta de casa; os outros, perto de para onde o líder vai.
 func _next_wander_point(leader: Dino) -> Vector3:
 	var nearest := 3.0
@@ -1718,8 +1744,6 @@ func _next_wander_point(leader: Dino) -> Vector3:
 	if leader != null:
 		_home = leader._home
 		anchor = leader._destination if leader.get_state() == State.WANDER else leader.global_position
-		nearest = species.body_length * 0.9
-		farthest = _get_herd_spread()
 	if not taming.is_tamed():
 		if nest_spot.is_finite():
 			anchor = nest_spot
@@ -1727,6 +1751,10 @@ func _next_wander_point(leader: Dino) -> Vector3:
 			farthest = nest_radius
 		elif leader == null and herd != null and herd.nest_spot.is_finite():
 			anchor = herd.nest_spot
+	# O seguidor vai para o lugar dele em volta do líder, não para o mesmo ponto que os outros.
+	if leader != null:
+		var others := herd.get_members().filter(func(d: Dino) -> bool: return d != leader)
+		return _limit_wander_point(anchor + get_spacing().get_slot_offset(others.find(self) + 1, herd.id * 1.7))
 	var offset := Vector2.from_angle(randf() * TAU) * randf_range(nearest, farthest)
 	return _limit_wander_point(anchor + Vector3(offset.x, 0.0, offset.y))
 
@@ -1821,18 +1849,22 @@ func _process_wander(delta: float) -> void:
 		_enter(State.IDLE)
 		return
 	var to_destination := _flat(_destination - global_position)
-	if to_destination.length() < 1.5 or (_state_time > WANDER_TIMEOUT and not _is_out_of_territory()):
+	var spacing := get_spacing()
+	spacing.refresh(delta)
+	# Espécie miúda para mais perto do ponto, senão a folga de chegada a junta aos outros.
+	var arrival := clampf(species.herd_spacing * 0.3, 0.5, 1.5)
+	if to_destination.length() < arrival or (_state_time > WANDER_TIMEOUT and not _is_out_of_territory()):
 		_enter(State.IDLE)
 		return
 	var speed := species.walk_speed
 	var leader := _get_herd_leader()
 	# Muito longe do líder, corre para alcançar.
-	if leader != null and _flat(leader.global_position - global_position).length() > _get_herd_spread() * 2.0:
+	if leader != null and _flat(leader.global_position - global_position).length() > species.herd_radius * 2.0:
 		speed = species.run_speed
 		_play("Run")
 	else:
 		_play("Walk")
-	_move_towards(to_destination, speed, delta)
+	_move_towards(spacing.steer(to_destination), speed, delta)
 
 
 func _process_chase(delta: float) -> void:
@@ -2109,18 +2141,31 @@ func _process_follow(delta: float) -> void:
 		return
 	var to_tamer := _flat(tamer.global_position - global_position)
 	var distance := to_tamer.length()
-	if distance <= species.follow_distance and _is_missing_storey(tamer):
+	var spacing := get_spacing()
+	spacing.refresh(delta)
+	var climbs := distance <= species.follow_distance and _is_missing_storey(tamer)
+	# O destino é o lugar dele em volta do dono; em outro andar, vai direto atrás.
+	var to_goal := to_tamer
+	if not climbs and absf(tamer.global_position.y - global_position.y) <= FOLLOW_STOREY_HEIGHT:
+		to_goal = _flat(tamer.global_position + spacing.get_follow_offset(tamer) - global_position)
+	if climbs:
 		if distance <= FOLLOW_UNDER_DISTANCE:
 			_stop()
 			_play("Idle")
 			return
-	elif distance <= species.follow_distance:
+	elif _is_at_follow_spot(distance, to_goal.length()):
+		spacing.is_arrived = true
 		_is_catching_up = false
+		if spacing.is_stepping and not spacing.push.is_zero_approx():
+			_walk_apart(spacing.push, delta)
+			return
 		_stop()
 		_play("Idle")
 		return
+	spacing.is_arrived = false
 	# Se ficou para trás, corre até alcançar, em vez de alternar toda hora.
-	if distance > species.follow_distance + 3.0:
+	var run_beyond := species.follow_distance + 3.0 if spacing.slot <= 0 else 3.0
+	if to_goal.length() > run_beyond:
 		_is_catching_up = true
 	# Carga cheia: fica parado onde está (ver CarryRules), sem andar no lugar.
 	if not CarryRules.can_walk(get_carry_band()):
@@ -2129,7 +2174,19 @@ func _process_follow(delta: float) -> void:
 		return
 	var runs := _is_catching_up and CarryRules.can_run(get_carry_band())
 	_play("Run" if runs else "Walk")
-	_move_towards(to_tamer, species.run_speed if runs else species.walk_speed, delta)
+	_move_towards(spacing.steer(to_goal), species.run_speed if runs else species.walk_speed, delta)
+
+
+## Já está no lugar de seguidor? O primeiro (e o único) para na distância de seguir, como sempre;
+## os outros, no lugar da espiral, com folga para o dono se mexer sem a fila toda andar.
+func _is_at_follow_spot(to_owner: float, to_spot: float) -> bool:
+	var spacing := get_spacing()
+	if spacing.slot <= 0:
+		return to_owner <= species.follow_distance
+	var margin := clampf(species.herd_spacing * 0.35, 0.5, 2.0)
+	if spacing.is_arrived:
+		margin += FOLLOW_SLACK
+	return to_spot <= margin
 
 
 ## O dono está num andar de cima (teto ou escada) e o dino ainda não chegou lá?
@@ -2441,6 +2498,8 @@ func _calm_down() -> void:
 
 func _enter(state: State) -> void:
 	var previous := _state
+	if state != State.FOLLOW and _spacing != null:
+		_spacing.release_slot()
 	_state = state
 	_state_time = 0.0
 	if state != State.CHASE and state != State.ATTACK:

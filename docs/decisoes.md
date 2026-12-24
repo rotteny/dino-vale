@@ -1201,3 +1201,31 @@ Decisões do autor (2026-12-24). Substituem as diferenças anotadas no bloco 219
 - O modo **carvoejar** saiu da forja. O carvão continua não sendo combustível.
 - **Saves antigos:** forja que carvoejava devolve a madeira da entrada como item na saída (e perde o andamento do lote de carvão). Panela carrega apagada, com os ingredientes e com a lenha que estivesse na entrada (dá para tirar). O fogo que já queimava na fogueira e na forja não dá carvão, e a conta antiga de "3 madeiras = 1 carvão" incompleta (`charcoal_acc`) é descartada.
 - **Rede:** só o host põe e queima; são replicados os segundos de fogo (e o carvão da panela). As marcas de quando cada unidade termina ficam no host e no save (`charcoal_marks`, filtradas ao carregar).
+
+## 2026-12-24 — Bloco 226: espaçamento no bando
+
+**Pedido do autor (jogando):** o bando anda colado (exemplo: Nychus). "Precisam andar mais separados, mesmo que procurem ficar próximos dos membros."
+
+**Causa:** o seguidor do bando sorteava o destino a partir de 0,9 corpo do destino do líder (cerca de 1,8 m no Nychus), sem nenhuma separação entre membros; o bando nascia a 0,9 corpo; e todo domado que seguia parava no mesmo círculo (`follow_distance`) do dono, um em cima do outro.
+
+**Decisão (grupo solto):**
+- Ficha da espécie (`herd_spacing` e `herd_radius`, em metros, provisórios para a `SHIRO`): distância típica entre vizinhos e raio do grupo. Cada indivíduo varia de 0,85 a 1,2 e acompanha o tamanho de filhote.
+
+| Espécie | Entre vizinhos | Raio do grupo |
+| --- | --- | --- |
+| Comp | 1,8 | 7 |
+| Dodô | 2,5 | 9 |
+| Citipati | 4,5 | 12 |
+| Nychus | 5 | 13 |
+| Doedicurus | 8 | 20 |
+| Parasaurolophus, Anky, Carno | 9 | 22 |
+| Stego | 10 | 24 |
+| Trike, Therizino | 11 | 26 |
+| Rex | 14 | 32 |
+| Bronto | 18 | 40 |
+
+- Passeio: cada membro tem um lugar em espiral em volta do destino do líder; a coesão (ir atrás sem esperar) só puxa além de `herd_radius`, e corre além do dobro.
+- Seguidores: cada um ocupa o primeiro lugar livre numa espiral em volta do dono (o primeiro continua parando em `follow_distance`). Sem teto de seguidores: o grupo cresce com a raiz da quantidade. O lugar fica livre quando ele deixa de seguir.
+- Separação suave (`HerdSpacing`), refeita 4 vezes por segundo: vizinhos do próprio bando ou domados das células próximas (grade do `Defender`). Parado, sai andando quem está a menos de 70% do espaço, até 90%.
+- Não vale em combate, fuga, trabalho, colheita nem "ficar"; entre tamanhos em que um passa por cima do outro (`DinoOverrun`); nem para a mãe no ninho. O curioso continua encarando no anel.
+- Custo medido em headless: cerca de 22 ms para refazer a conta de 200 dinos juntos, diluídos em 15 quadros.

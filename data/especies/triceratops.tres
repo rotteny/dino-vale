@@ -77,3 +77,5 @@ respawn_seconds = 1200
 regen_per_second = 0.001
 graze_bonus_per_second = 0.006
 body_mass = 6000.0
+herd_spacing = 11.0
+herd_radius = 26.0

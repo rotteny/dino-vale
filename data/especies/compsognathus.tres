@@ -73,3 +73,5 @@ gather_rules = Array[ExtResource("10_rule")]([ExtResource("11_carcass")])
 regen_per_second = 0.0015
 devour_meat_fraction = 0.25
 body_mass = 3.0
+herd_spacing = 1.8
+herd_radius = 7.0

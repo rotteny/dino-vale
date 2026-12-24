@@ -79,3 +79,5 @@ cargo_weight_reduction = Dictionary[StringName, float]({
 regen_per_second = 0.001
 graze_bonus_per_second = 0.006
 body_mass = 1800.0
+herd_spacing = 8.0
+herd_radius = 20.0

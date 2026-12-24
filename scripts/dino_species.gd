@@ -96,6 +96,11 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 ## é da zona (ZoneSpawn). Bando passeia e reage a ataque junto.
 @export_range(1, 16) var herd_size_min: int = 1
 @export_range(1, 16) var herd_size_max: int = 1
+## Espaço pessoal no grupo: distância típica entre vizinhos (centro a centro, adulto), em metros,
+## no bando e entre seguidores. Cada indivíduo varia um pouco (HerdSpacing).
+@export var herd_spacing: float = 3.0
+## Raio do grupo: o membro só corre atrás do líder quando fica mais longe que isto.
+@export var herd_radius: float = 10.0
 ## Distância em que caça outros seres. Com 0, nunca ataca primeiro.
 @export var sight_range: float = 0.0
 ## Segundos sem caçar depois de matar uma presa.
