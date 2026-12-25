@@ -15,6 +15,7 @@ var _bar: HudBar
 var _level_label: Label
 var _xp_label: Label
 var _percent_label: Label
+var _points_label: Label
 
 
 func _ready() -> void:
@@ -39,6 +40,13 @@ func _ready() -> void:
 	_percent_label.position = Vector2(size.x - HudStyle.px(PERCENT_WIDTH) + 4.0, 0.0)
 	_percent_label.size = Vector2(HudStyle.px(PERCENT_WIDTH) - 4.0, size.y)
 	add_child(_percent_label)
+	# Sinal discreto, depois da barra: só aparece com ponto para gastar.
+	_points_label = HudStyle.make_label(11)
+	_points_label.position = Vector2(size.x + HudStyle.px(6.0), 0.0)
+	_points_label.size = Vector2(HudStyle.px(60.0), size.y)
+	_points_label.add_theme_color_override("font_color", Color("f3d8a5"))
+	_points_label.visible = false
+	add_child(_points_label)
 	refresh()
 
 
@@ -65,6 +73,22 @@ func refresh() -> void:
 	_bar.set_amount(fraction, 1.0)
 	_level_label.text = tr("HUD_XP_LEVEL").format({"level": _progress.level})
 	_percent_label.text = tr("HUD_XP_MAX") if _progress.is_max_level() else "%d%%" % floori(fraction * 100.0)
+	_points_label.visible = _progress.free_points > 0
+	_points_label.text = tr("HUD_FREE_POINTS").format({"n": _progress.free_points, "key": _get_bag_key()})
+
+
+## O texto do aviso de pontos livres, ou "" se escondido.
+func get_points_text() -> String:
+	return _points_label.text if _points_label.visible else ""
+
+
+static func _get_bag_key() -> String:
+	for event in InputMap.action_get_events(&"toggle_inventory"):
+		var key := event as InputEventKey
+		if key != null:
+			var code := key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
+			return OS.get_keycode_string(code)
+	return "Tab"
 
 
 func get_bar() -> HudBar:

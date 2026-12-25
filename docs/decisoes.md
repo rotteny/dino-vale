@@ -1375,3 +1375,15 @@ Pedido do autor: depois de instalar uma peça, continuar com a próxima cópia s
 - **Quem encerra:** a mochila (`inventory.changed`), não o clique. No cliente, o modo só sai quando o host responde; recusa não gasta e não sai. Sem RPC novo: cada peça é o mesmo pedido de antes.
 - **Vale para todo item colocável,** inclusive ovo (cada confirmação põe o próximo ovo da mesma espécie).
 - **Bancada ("Instalar (N)"):** a sequência usa só a mochila, porque a tela da bancada fecha ao instalar. Por isso o botão agora leva para a mochila as cópias que cabem sem chegar a 80% da carga (pelo menos uma, como antes). O que não couber fica na bancada; o que não for instalado fica na mochila.
+
+## 2026-12-25: Bloco 244, textos e interface do playtest de QA
+
+Achados #7 a #9 e #13 a #24 do relatório do QA (25/12). O autor pediu para fazer as sugestões.
+
+- **Textos neutros em vez de gênero por item:** "Criado: X", "Apodreceu: N X", "Equipado: X". Evita um campo de gênero no `ItemData` e vale para os dois idiomas.
+- **Um verbo na instalação:** "Clique: instalar", com Esc listado como cancelar. Avisos de instalação somem quando a instalação começa, termina ou dá certo, e o texto do aviso é apagado depois do fade.
+- **Lista de receitas em ordem fixa:** a receita do passo só ganha a marca (e a lista rola até ela ao abrir). "Posso fazer agora" filtra o que dá para criar ou instalar. Substitui a ordenação por disponibilidade.
+- **Equipado fica no lugar:** a peça vestida ou na mão continua aparecendo no quadrado de onde saiu e volta para ele. Item novo só usa esse lugar se não houver outro. O save ganhou o campo aditivo `at`.
+- **Palha, 1 toque = 1 palha:** a recarga continua em 1,5 s, e o toque dado antes da hora fica na fila (até o que o tufo tem). Encurtar a recarga quebraria a regra "dino coleta 5x o humano" (bloco 110). A fila é abandonada se o jogador se afastar.
+- **Tela do dino:** linha "Função" por espécie, explicação de Aptidão, Vínculo e Treino no mouse ou foco, e "sem efeito" no lugar de "-". O dodô passa a mostrar o bônus de postura que já tinha.
+- **Pilão:** botões "Moer 1" e "Moer N" (o segundo só aparece com material para 2 ou mais).

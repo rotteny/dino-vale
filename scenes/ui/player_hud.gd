@@ -26,6 +26,8 @@ const PROMPT_BOTTOM: float = -150.0
 @export var notice_seconds: float = 2.0
 
 var _notice_tween: Tween
+## A chave do aviso na tela ("" quando é um texto montado): diz o que pode sumir antes da hora.
+var _notice_key: String = ""
 var _target: Interactable
 var _player: Player
 ## Vida na última leitura, para perceber que caiu.
@@ -160,6 +162,8 @@ func bind_player(player: Player) -> void:
 	_bind_dismantler(player.dismantler)
 	player.builder.placement_started.connect(_on_placement_started)
 	player.builder.placement_ended.connect(_build_hint_label.hide)
+	player.builder.placement_started.connect(_clear_stale_notice.unbind(1))
+	player.builder.placement_ended.connect(_clear_stale_notice)
 	player.builder.rise_changed.connect(_on_rise_changed)
 	player.builder.placement_exhausted.connect(_show_notice.bind("NOTICE_KITS_OVER"))
 	# A dica do posicionamento mostra quantas cópias faltam.
@@ -378,6 +382,7 @@ func _on_crafted(item: ItemData, amount: int) -> void:
 		# Kit novo: já fica selecionado no painel, com o botão Instalar à vista.
 		_inventory_panel.select_new_item(item)
 		_show_text(tr("NOTICE_KIT_CRAFTED").format({"item": tr(item.name_key)}))
+		_notice_key = "NOTICE_KIT_CRAFTED"
 		return
 	_show_text(tr("NOTICE_CRAFTED").format({"item": tr(item.name_key), "amount": amount}))
 
@@ -400,16 +405,34 @@ func _on_item_rejected(_item: ItemData) -> void:
 
 func _show_notice(text_key: String) -> void:
 	_show_text(tr(text_key))
+	_notice_key = text_key
+
+
+## A ação deu certo: o convite a instalar e o erro da tentativa anterior não valem mais.
+## Outros avisos (ataque, cópias esgotadas) ficam até o tempo deles.
+func _clear_stale_notice() -> void:
+	var is_stale := _notice_key in ["NOTICE_KIT_CRAFTED", "NOTICE_NO_SPACE", "NOTICE_NO_KIT"] \
+			or _notice_key.begins_with("NOTICE_STRUCT_") or _notice_key.begins_with("NOTICE_GARDEN_") \
+			or _notice_key == "NOTICE_NEEDS_STONE_FLOOR"
+	if not is_stale:
+		return
+	if _notice_tween:
+		_notice_tween.kill()
+	_notice_label.text = ""
+	_notice_key = ""
 
 
 func _show_text(text: String) -> void:
 	if _notice_tween:
 		_notice_tween.kill()
+	_notice_key = ""
 	_notice_label.text = text
 	_notice_label.modulate.a = 1.0
 	_notice_tween = create_tween()
 	_notice_tween.tween_interval(notice_seconds)
 	_notice_tween.tween_property(_notice_label, "modulate:a", 0.0, 0.5)
+	# Apaga de verdade: quem lê a tela (leitor, ponte de teste) não vê aviso velho.
+	_notice_tween.tween_callback(_notice_label.set_text.bind(""))
 
 
 ## O painel abriu ou fechou: avisa o jogador (mouse livre, comandos do mundo parados).
@@ -445,6 +468,8 @@ func _on_activity(kind: StringName, text_key: String, arg: String) -> void:
 	if text_key == BASE_LOG_KEY:
 		_push_base_attacked(kind, arg)
 		return
+	if text_key == "LOG_INSTALLED":
+		_clear_stale_notice()
 	var shown := tr(arg) if arg.begins_with("SPECIES_") or arg.begins_with("ITEM_") else arg
 	_activity_log.push(tr(text_key).format({"name": shown, "item": shown}), kind)
 

@@ -58,6 +58,10 @@ const STATION_CHECK_SECONDS: float = 0.3
 var _inventory: Inventory
 var _slots: Array[InventorySlot] = []
 var _rows: Array[RecipeRow] = []
+var _can_craft_filter: CheckBox
+## Pilha (lugar e quantidade) de onde saiu o último "Comer"/"Beber"; -1 sem pedido pendente.
+var _use_from: int = -1
+var _use_amount: int = 0
 ## De onde vem a receita que sobe para o topo (primeiros passos); pode devolver null.
 var _pinned_source: Callable = func() -> RecipeData: return null
 ## O quadrado escolhido (`stack_index`), quando o item ocupa vários.
@@ -158,6 +162,7 @@ func _ready() -> void:
 	$Rows/Columns.add_child(stats_separator)
 	$Rows/Columns.add_child(_player_stats)
 	_style_install_button()
+	_build_craft_filter()
 	_build_drop_buttons()
 	_build_pad_hint()
 	_popup = PopupMenu.new()
@@ -182,6 +187,7 @@ func _input(event: InputEvent) -> void:
 func set_open(open: bool) -> void:
 	visible = open
 	_hovered_slot = null
+	_use_from = -1
 	if open:
 		_station_timer = STATION_CHECK_SECONDS
 		var pinned: RecipeData = _pinned_source.call()
@@ -190,6 +196,8 @@ func set_open(open: bool) -> void:
 		_refresh()
 		_refresh_pad_hint()
 		_focus_start()
+		if pinned != null:
+			_scroll_to(get_row(pinned))
 
 
 ## Liga o painel ao inventário do jogador e cria as linhas de receita.
@@ -241,6 +249,7 @@ func get_slot_for(item: ItemData) -> InventorySlot:
 ## Seleciona o item (null limpa a seleção) e atualiza o detalhe. `index` escolhe o quadrado, quando
 ## o item ocupa vários.
 func select_item(item: ItemData, index: int = -1) -> void:
+	_use_from = -1
 	_selected = item
 	_selected_index = index
 	_refresh_selection()
@@ -288,8 +297,7 @@ func _set_tab(tab: Tab) -> void:
 	_buildings_tab.set_pressed_no_signal(tab == Tab.BUILDINGS)
 	_tools_tab.set_pressed_no_signal(tab == Tab.TOOLS)
 	_items_tab.set_pressed_no_signal(tab == Tab.ITEMS)
-	for row in _rows:
-		row.visible = _get_recipe_tab(row.recipe) == tab
+	_mark_and_filter_rows()
 
 
 ## Ferramenta, sela, roupa e escudo ficam na aba Ferramentas.
@@ -324,6 +332,7 @@ func _refresh() -> void:
 	_refresh_rows()
 	_refresh_hotbar_tags()
 	_refresh_equipped_tags()
+	_drop_selection_if_used_up()
 	# O item selecionado pode ter acabado.
 	if _selected != null and _inventory.get_amount(_selected) > 0:
 		_pending_select = null
@@ -340,24 +349,61 @@ func _refresh_rows() -> void:
 	for row in _rows:
 		var in_reach: bool = row.recipe.requires_station == &"" or _station_check.call(row.recipe.requires_station)
 		row.refresh(_inventory, in_reach, _level_source.call())
-	_sort_rows()
+	_mark_and_filter_rows()
 
 
-## O que dá para fazer agora vem primeiro e o bloqueado por nível por último; dentro de cada
-## grupo vale a ordem do Catalog. Só muda a ordem na tela (`get_rows` segue a do Catalog).
-func _sort_rows() -> void:
-	var index := 0
+## A ordem é sempre a do Catalog: a receita do passo atual só ganha a marca, e "Posso fazer
+## agora" esconde as outras sem mexer na ordem.
+func _mark_and_filter_rows() -> void:
 	var pinned: RecipeData = _pinned_source.call()
 	for row in _rows:
 		row.set_marked(row.recipe == pinned)
-		if row.recipe == pinned:
-			_recipe_list.move_child(row, index)
-			index += 1
-	for rank in 3:
-		for row in _rows:
-			if row.get_rank() == rank and row.recipe != pinned:
-				_recipe_list.move_child(row, index)
-				index += 1
+		row.visible = _get_recipe_tab(row.recipe) == _tab \
+				and (not _can_craft_filter.button_pressed or row.get_rank() == 0)
+
+
+func _build_craft_filter() -> void:
+	_can_craft_filter = CheckBox.new()
+	_can_craft_filter.text = "INV_CAN_CRAFT_NOW"
+	_can_craft_filter.add_theme_font_size_override("font_size", 13)
+	_can_craft_filter.modulate.a = 0.85
+	_can_craft_filter.toggled.connect(func(_on: bool) -> void: _mark_and_filter_rows())
+	var scroll := _recipe_list.get_parent()
+	scroll.add_sibling(_can_craft_filter)
+	scroll.get_parent().move_child(_can_craft_filter, scroll.get_index())
+
+
+func get_craft_filter() -> CheckBox:
+	return _can_craft_filter
+
+
+## Rola a lista até a receita, depois de o layout se assentar.
+func _scroll_to(row: RecipeRow) -> void:
+	await get_tree().process_frame
+	if is_instance_valid(row) and row.is_visible_in_tree():
+		(_recipe_list.get_parent() as ScrollContainer).ensure_control_visible(row)
+
+
+## Comeu (ou bebeu) a última unidade da pilha escolhida: nada fica selecionado, para o próximo
+## clique em "Comer" não gastar outra pilha sem querer.
+func _drop_selection_if_used_up() -> void:
+	if _use_from < 0:
+		return
+	var stack := _inventory.get_slot_stack(_use_from)
+	if stack.get("item") != _selected:
+		_selected = null
+		_selected_index = -1
+		_use_from = -1
+	elif int(stack.get("amount", 0)) != _use_amount:
+		_use_from = -1
+
+
+## Pede para usar o item escolhido, lembrando de que pilha se falava.
+func _request_use(item: ItemData) -> void:
+	var slot := _get_selected_slot()
+	_use_from = slot.stack_index if slot != null else -1
+	_use_amount = slot.amount if slot != null else 0
+	use_requested.emit(item)
 
 
 func _refresh_selection() -> void:
@@ -481,7 +527,7 @@ func _on_slot_activated(slot: InventorySlot) -> void:
 	elif item.is_equippable():
 		equip_requested.emit(item)
 	elif _is_consumable(item):
-		use_requested.emit(item)
+		_request_use(item)
 
 
 ## Botões pequenos no pé do detalhe: "Largar" (a pilha toda) e "Largar 1". São botões com foco:
@@ -527,7 +573,7 @@ func _on_install_pressed() -> void:
 	elif _selected and _selected.is_equippable():
 		equip_requested.emit(_selected)
 	elif _selected and _is_consumable(_selected):
-		use_requested.emit(_selected)
+		_request_use(_selected)
 
 
 ## Texto do botão principal de um item que se coloca no mundo.
@@ -600,7 +646,7 @@ func _on_popup_id(id: int) -> void:
 		elif id == POPUP_EQUIP and _popup_item.is_equippable():
 			equip_requested.emit(_popup_item)
 		elif id == POPUP_USE and _is_consumable(_popup_item):
-			use_requested.emit(_popup_item)
+			_request_use(_popup_item)
 		elif id == POPUP_DROP or id == POPUP_DROP_ONE:
 			_drop(_popup_item, id == POPUP_DROP_ONE)
 		elif id == POPUP_SPLIT:

@@ -149,15 +149,15 @@ func _check_recipes() -> void:
 		player.inventory.add_item(item, last_craftable.recipe.ingredients[item])
 	for i in 3:
 		await process_frame
-	var ranks: Array = []
+	var order: Array = []
 	for row: RecipeRow in list.get_children():
-		# A receita do passo atual (primeiros passos) fica no topo, fora da ordem.
-		if not row.is_marked():
-			ranks.append(row.get_rank())
-	var sorted := ranks.duplicate()
-	sorted.sort()
-	_check(ranks == sorted, "lista na ordem: dá para fazer, falta, nível %s" % [ranks])
-	_check(last_craftable.get_rank() == 0 and last_craftable.get_index() <= ranks.count(0), "receita com material sobe para o começo")
+		order.append(row.recipe)
+	_check(order == panel.get_rows().map(func(row: RecipeRow) -> RecipeData: return row.recipe), "lista em ordem fixa")
+	panel.get_craft_filter().button_pressed = true
+	_check(panel.get_rows().any(func(row: RecipeRow) -> bool: return row.visible) == panel.get_rows().any(
+			func(row: RecipeRow) -> bool: return row.get_rank() == 0 and panel._get_recipe_tab(row.recipe) == panel.get_tab()) and panel.get_rows().all(
+			func(row: RecipeRow) -> bool: return not row.visible or row.get_rank() == 0), "filtro: só o que dá para fazer agora")
+	panel.get_craft_filter().button_pressed = false
 
 	var bar := hud._center.hotbar_bar
 	var panel_bottom := (panel.get_global_transform() * Rect2(Vector2.ZERO, panel.size)).end.y

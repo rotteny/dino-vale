@@ -45,6 +45,11 @@ var _highlight_until: Dictionary = {}
 var _mode_button: Button
 ## Nível do vínculo com o dono. Criado em código, como o botão acima.
 var _bond_label: Label
+## Função da espécie e a explicação do que está sob o mouse ou o foco.
+var _function_label: Label
+var _hint_label: Label
+## O que a grade mostra agora: só se refaz quando muda (senão a dica sob o mouse se perde).
+var _grid_state: String = ""
 
 
 func _ready() -> void:
@@ -52,6 +57,16 @@ func _ready() -> void:
 	_bond_label = _make_label("", HIGHLIGHT_COLOR)
 	$Rows.add_child(_bond_label)
 	$Rows.move_child(_bond_label, $Rows/Grid.get_index() + 1)
+	_function_label = _make_label("")
+	$Rows.add_child(_function_label)
+	$Rows.move_child(_function_label, $Rows/Grid.get_index())
+	_hint_label = _make_label("", COLUMN_COLOR)
+	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint_label.add_theme_font_size_override("font_size", 13)
+	_hint_label.custom_minimum_size = Vector2(EMBEDDED_WIDTH - 40.0, 36.0)
+	$Rows.add_child(_hint_label)
+	_explain(_bond_label, "UI_DINO_BOND_HINT")
+	_explain(_training_label, "UI_DINO_TRAINING_HINT")
 	if embedded:
 		set_process_input(false)
 		set_process_unhandled_input(false)
@@ -106,16 +121,47 @@ static func format_value(species: DinoSpecies, genes: DinoGenes, attribute: Dino
 			var capacity := DinoStats.get_bag_capacity(species, genes) * (1.0 + saddle_bonus)
 			return "%.1f kg" % capacity
 		DinoGenes.Attribute.APTITUDE:
+			# Quem trabalha num posto (dodô no galinheiro): a Aptidão apressa a produção.
+			if species.work_bonus_per_point > 0.0:
+				var points := genes.get_effective_points(attribute)
+				return "+%d%%" % roundi(minf(points * species.work_bonus_per_point, species.work_bonus_max) * 100.0)
 			# Quem choca ovos: a Aptidão acelera o choco, na mesma regra da coleta.
 			if species.brood_radius > 0.0:
 				return "+%d%%" % roundi(GatherRule.get_aptitude_bonus(genes.get_effective_points(attribute)) * 100.0)
 			if species.alert_radius <= 0.0:
 				# Quem coleta por Força (madeira, palha): bônus de rendimento do golpe.
 				if not species.gather_rules.any(func(rule: GatherRule) -> bool: return rule != null and rule.per_strength > 0.0):
-					return "-"
+					return TranslationServer.translate("UI_DINO_APTITUDE_NONE")
 				return "+%d%%" % roundi(GatherRule.get_aptitude_bonus(genes.get_effective_points(attribute)) * 100.0)
 			return "+%d%%" % roundi((DinoStats.get_alert_radius(species, genes) / species.alert_radius - 1.0) * 100.0)
 	return "-"
+
+
+## A linha "Função: …" da espécie. Pura, para o painel e para os testes.
+static func build_function_text(species: DinoSpecies) -> String:
+	var function: String = TranslationServer.translate("DINO_FUNCTION_" + String(species.id).to_upper())
+	return TranslationServer.translate("UI_DINO_FUNCTION").format({"function": function})
+
+
+func get_function_text() -> String:
+	return _function_label.text
+
+
+func get_hint_text() -> String:
+	return _hint_label.text
+
+
+## Mouse em cima ou foco (teclado, controle) mostra a explicação embaixo do painel.
+func _explain(control: Control, key: String) -> void:
+	control.mouse_filter = Control.MOUSE_FILTER_STOP
+	control.focus_mode = Control.FOCUS_ALL
+	control.tooltip_text = key
+	var show_hint := func() -> void: _hint_label.text = tr(key)
+	var clear_hint := func() -> void: _hint_label.text = ""
+	control.mouse_entered.connect(show_hint)
+	control.focus_entered.connect(show_hint)
+	control.mouse_exited.connect(clear_hint)
+	control.focus_exited.connect(clear_hint)
 
 
 ## Abre para um dino domado do jogador (conferido de novo aqui, não só na tecla).
@@ -124,6 +170,8 @@ func open_for(dino: Dino) -> void:
 		return
 	_dino = dino
 	dino.tree_exiting.connect(close)
+	_grid_state = ""
+	_hint_label.text = ""
 	_seen_points = dino.genes.points.duplicate()
 	_highlight_until.clear()
 	# O XP e o treino só o host sabe: o dono pede o de agora (e recebe as mudanças depois).
@@ -151,26 +199,40 @@ func refresh() -> void:
 		return
 	_title_label.text = _dino.get_title()
 	_update_highlights()
+	_function_label.text = build_function_text(_dino.species)
+	_refresh_grid()
+	_bond_label.text = build_bond_text(_dino.taming.bond)
+	_refresh_training()
+	if _mode_button != null:
+		_mode_button.text = build_mode_text(_dino.behavior)
+
+
+func _refresh_grid() -> void:
+	var rows := build_rows(_dino.species, _dino.genes, _dino.get_saddle_capacity_bonus())
+	var marks := range(rows.size()).map(_is_highlighted)
+	var state := str(_dino.get_instance_id(), rows, marks)
+	if state == _grid_state:
+		return
+	_grid_state = state
 	for child in _grid.get_children():
 		_grid.remove_child(child)
 		child.queue_free()
 	for key in ["UI_DINO_COL_ATTRIBUTE", "UI_DINO_COL_VALUE", "UI_DINO_POINTS", "UI_DINO_COL_QUALITY"]:
 		_grid.add_child(_make_label(tr(key), COLUMN_COLOR))
 	var index := 0
-	for row in build_rows(_dino.species, _dino.genes, _dino.get_saddle_capacity_bonus()):
+	for row in rows:
 		var stars: int = row["stars"]
 		var is_marked := _is_highlighted(index)
 		var tint: Color = HIGHLIGHT_COLOR if is_marked else Color(1, 1, 1)
-		_grid.add_child(_make_label((HIGHLIGHT_MARK if is_marked else "") + tr(row["name"]), tint))
+		var name_label := _make_label((HIGHLIGHT_MARK if is_marked else "") + tr(row["name"]), tint)
+		if index == DinoGenes.Attribute.APTITUDE:
+			_explain(name_label, "UI_DINO_APTITUDE_HINT")
+		_grid.add_child(name_label)
 		_grid.add_child(_make_label(row["value"], tint))
 		_grid.add_child(_make_label(str(row["points"]), tint))
 		index += 1
 		var quality_text := STAR_FULL.repeat(stars) + STAR_EMPTY.repeat(5 - stars) + "  " + tr(row["quality"])
 		_grid.add_child(_make_label(quality_text, QUALITY_COLORS[stars]))
-	_bond_label.text = build_bond_text(_dino.taming.bond)
-	_refresh_training()
-	if _mode_button != null:
-		_mode_button.text = build_mode_text(_dino.behavior)
 
 
 ## Abre com [I] mirando num dino do jogador, com o mundo livre.

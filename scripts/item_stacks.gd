@@ -20,6 +20,9 @@ const MAX_UNITS: int = 100000
 var slot_count: int = 0
 
 var _slots: Array[Dictionary] = []
+## Lugares vazios guardados para quem saiu e volta (o que está vestido ou na mão): item novo só
+## cai neles quando não há outro lugar.
+var reserved: Array[int] = []
 
 
 func _init(count: int = 0) -> void:
@@ -432,11 +435,39 @@ func _fill(item: ItemData, amount: int, left: float) -> void:
 
 
 func _place(stack: Dictionary) -> void:
+	var fallback := -1
 	for index in _slots.size():
 		if _slots[index].is_empty():
-			_slots[index] = stack
-			return
-	_slots.append(stack)
+			if not reserved.has(index):
+				_slots[index] = stack
+				return
+			if fallback < 0:
+				fallback = index
+	var next := _slots.size()
+	while reserved.has(next):
+		next += 1
+	if fallback >= 0 and slot_count > 0 and next >= slot_count:
+		_slots[fallback] = stack
+		return
+	_grow(next + 1)
+	_slots[next] = stack
+
+
+## O primeiro lugar com o item, ou -1.
+func find(item: ItemData) -> int:
+	for index in _slots.size():
+		if not _slots[index].is_empty() and _slots[index]["item"] == item:
+			return index
+	return -1
+
+
+## Devolve 1 unidade ao lugar de onde saiu; ocupado (ou desconhecido), vai para outro.
+func put_back(item: ItemData, index: int) -> void:
+	if index >= 0 and (slot_count <= 0 or index < slot_count) and stack_at(index).is_empty():
+		_grow(index + 1)
+		_slots[index] = {"item": item, "amount": 1, "left": SpoilRules.clamp_left(item, -1.0)}
+		return
+	append(item, 1)
 
 
 func _grow(length: int) -> void:

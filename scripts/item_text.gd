@@ -92,6 +92,11 @@ static func describe(item: ItemData, inventory: Inventory, equipment: Equipment)
 		return _t("INV_EFFECT_CANTEEN").format({"sips": item.canteen_sips, "value": "%.0f" % NeedsConfig.get_default().sip_value})
 	if item.is_edible_by_player():
 		return _describe_player_food(item)
+	if item.is_seed:
+		return _t("INV_USE_SEED")
+	var use_key := "INV_USE_" + String(item.id).to_upper()
+	if _t(use_key) != use_key:
+		return _t(use_key)
 	if item.resets_points:
 		return _t("INV_EFFECT_MEMORY_TEA")
 	if item.narcotic_torpor > 0.0:
@@ -101,12 +106,15 @@ static func describe(item: ItemData, inventory: Inventory, equipment: Equipment)
 
 ## "Você come: repõe 6 de fome e 8 de sede."
 static func _describe_player_food(item: ItemData) -> String:
-	var parts: PackedStringArray = []
+	if item.player_food > 0.0 and item.player_thirst > 0.0:
+		return _t("INV_EFFECT_PLAYER_BOTH").format(
+			{"food": "%.0f" % item.player_food, "thirst": "%.0f" % item.player_thirst}
+		)
 	if item.player_food > 0.0:
-		parts.append(_t("INV_EFFECT_PLAYER_FOOD").format({"value": "%.0f" % item.player_food}))
+		return _t("INV_EFFECT_PLAYER_FOOD").format({"value": "%.0f" % item.player_food})
 	if item.player_thirst > 0.0:
-		parts.append(_t("INV_EFFECT_PLAYER_THIRST").format({"value": "%.0f" % item.player_thirst}))
-	return "; ".join(parts)
+		return _t("INV_EFFECT_PLAYER_THIRST").format({"value": "%.0f" % item.player_thirst})
+	return ""
 
 
 ## Como o ovo choca. A faixa e o estado de cada um são barrinhas (EggItemInfo).

@@ -554,7 +554,7 @@ func _mortar() -> void:
 	panel.get_view().get_confirm_button().pressed.emit()
 	await _frames(3)
 	_check(int(mortar.input.get("stone", 0)) == 3 and _have(&"stone") == 5, "põe a quantidade escolhida")
-	_check(panel.get_recipe_button("narcotic") != null and panel.get_recipe_button("match", true).text == "x5", "escolha e vários lotes")
+	_check(panel.get_recipe_button("narcotic") != null and panel.get_recipe_button("match", true).text == tr("BTN_GRIND").format({"n": 5}), "escolha e vários lotes")
 	panel.get_recipe_button("narcotic").pressed.emit()
 	await _frames(2)
 	_check(mortar.cooking == "narcotic" and mortar.lots == 1, "mói a mistura escolhida, 1 lote (%s)" % mortar.cooking)
