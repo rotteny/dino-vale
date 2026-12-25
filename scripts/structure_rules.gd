@@ -119,6 +119,8 @@ const DECK_LAYER: int = 128
 const WORLD_MASK: int = 1
 ## Quem não pode estar dentro da peça: world (rochas e corpos), player e dino.
 const BODY_MASK: int = 11
+## Distância, em metros, até onde o corpo achado é o do próprio jogador que pede.
+const SELF_TOLERANCE: float = 0.05
 ## Cerca, portão e coluna ficam no terreno: árvore e pedra (camada "resource") também barram.
 const OPEN_BODY_MASK: int = 27
 ## Folga tirada de cada lado da caixa de teste, em metros.
@@ -623,9 +625,9 @@ static func check(
 					Vector3(box.position.x, bottom, box.position.z),
 					Vector3(box.size.x, maxf(box.end.y - bottom, SHRINK), box.size.z)
 				)
-		result.reason = _find_body_reason(context, kind, result.position, result.yaw, box)
+		result.reason = _find_body_reason(context, kind, result.position, result.yaw, box, from_position)
 		if result.is_ok() and kind == FLOOR:
-			result.reason = _find_buried_reason(context, result.position, result.depth)
+			result.reason = _find_buried_reason(context, result.position, result.depth, from_position)
 	return result
 
 
@@ -1690,7 +1692,7 @@ static func get_stair_box(width: int, run: int, rise: float) -> AABB:
 const BURIED_MASK: int = 26
 
 
-static func _find_buried_reason(context: Node3D, at: Vector3, depth: float) -> String:
+static func _find_buried_reason(context: Node3D, at: Vector3, depth: float, from_position: Vector3) -> String:
 	var bottom := FLOOR_HEIGHT - depth + BURY
 	var height := 0.05 - bottom
 	if height <= 0.05:
@@ -1702,24 +1704,32 @@ static func _find_buried_reason(context: Node3D, at: Vector3, depth: float) -> S
 	query.transform = Transform3D(Basis.IDENTITY, at + Vector3(0.0, bottom + height / 2.0, 0.0))
 	query.collision_mask = BURIED_MASK
 	var hits := context.get_world_3d().direct_space_state.intersect_shape(query, 8)
+	return _reason_for_hits(hits, from_position)
+
+
+## O motivo da recusa pelo que está no lugar: outro ser, só o próprio jogador, ou coisa.
+static func _reason_for_hits(hits: Array[Dictionary], from_position: Vector3) -> String:
+	var is_self := false
 	for hit in hits:
 		var collider: Object = hit.collider
-		if collider is Player or collider is Dino:
+		# Quem pede é o jogador que está em `from_position`.
+		if collider is Player and (collider as Player).global_position.distance_to(from_position) < SELF_TOLERANCE:
+			is_self = true
+		elif collider is Player or collider is Dino:
 			return "NOTICE_STRUCT_BODY"
+	if is_self:
+		return "NOTICE_STRUCT_SELF"
 	return "NOTICE_NO_SPACE" if not hits.is_empty() else ""
 
 
 ## "" se não há ninguém nem nada dentro da caixa da peça; senão o motivo.
-static func _find_body_reason(context: Node3D, kind: StringName, at: Vector3, yaw: float, box: AABB) -> String:
+static func _find_body_reason(
+	context: Node3D, kind: StringName, at: Vector3, yaw: float, box: AABB, from_position: Vector3
+) -> String:
 	var shape := BoxShape3D.new()
 	shape.size = box.size
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = shape
 	query.transform = Transform3D(Basis(Vector3.UP, yaw), at + Basis(Vector3.UP, yaw) * box.get_center())
 	query.collision_mask = OPEN_BODY_MASK if kind in [FENCE, GATE, GATE_GIANT, COLUMN, STAIRS, STAIRS_WIDE] else BODY_MASK
-	var hits := context.get_world_3d().direct_space_state.intersect_shape(query, 8)
-	for hit in hits:
-		var collider: Object = hit.collider
-		if collider is Player or collider is Dino:
-			return "NOTICE_STRUCT_BODY"
-	return "NOTICE_NO_SPACE" if not hits.is_empty() else ""
+	return _reason_for_hits(context.get_world_3d().direct_space_state.intersect_shape(query, 8), from_position)

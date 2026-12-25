@@ -17,9 +17,9 @@ const POINT_KINDS: Array[Dictionary] = [
 	{"kind": &"sleeping_bag", "label": "DEATH_OPT_BAG", "missing": "DEATH_NO_BAG"},
 	{"kind": &"bed", "label": "DEATH_OPT_BED", "missing": "DEATH_NO_BED"},
 ]
-## Tentativas do sorteio antes de voltar ao ponto de início.
-const MAX_ATTEMPTS: int = 40
-## Um caçador selvagem é um dino não domado que enxerga longe.
+## Tentativas do sorteio antes de ficar com o ponto mais longe dos predadores.
+const MAX_ATTEMPTS: int = 80
+## Um predador selvagem é um dino não domado, vivo, carnívoro (Comp incluído) ou que enxerga longe.
 const HUNTER_MIN_SIGHT: float = 0.1
 
 
@@ -67,35 +67,45 @@ static func get_point_position(tree: SceneTree, kind: StringName, owner_name: St
 	return point.call("get_respawn_position")
 
 
-## Algum caçador selvagem a menos de `clearance` metros de `spot`?
+## Algum predador selvagem a menos de `clearance` metros de `spot`?
 static func has_hunter_near(tree: SceneTree, spot: Vector3, clearance: float) -> bool:
-	if clearance <= 0.0:
-		return false
+	return clearance > 0.0 and get_hunter_distance(tree, spot) < clearance
+
+
+## Distância do predador selvagem mais perto de `spot` (INF sem nenhum).
+static func get_hunter_distance(tree: SceneTree, spot: Vector3) -> float:
+	var nearest := INF
 	for being: Node in tree.get_nodes_in_group(Dino.BEINGS_GROUP):
 		var dino := being as Dino
 		if dino == null or dino.health.is_dead() or dino.taming.is_tamed():
 			continue
-		if dino.species.sight_range < HUNTER_MIN_SIGHT:
+		if dino.species.diet != &"carnivore" and dino.species.sight_range < HUNTER_MIN_SIGHT:
 			continue
-		if dino.global_position.distance_to(spot) < clearance:
-			return true
-	return false
+		nearest = minf(nearest, dino.global_position.distance_to(spot))
+	return nearest
 
 
-## Sorteia um lugar livre num círculo ao redor de `center`. Devolve `fallback` se nenhuma das
-## tentativas serviu. O resultado é sempre um ponto finito.
+## Sorteia um lugar livre num círculo ao redor de `center`, longe dos predadores. Sem nenhum
+## longe o bastante, fica com o mais longe deles; sem chão livre nenhum, devolve `fallback`.
 static func pick_random_spot(
 	space: PhysicsDirectSpaceState3D, tree: SceneTree, center: Vector3, radius: float,
 	rng: RandomNumberGenerator, hunter_clearance: float, fallback: Vector3,
 ) -> Vector3:
 	var safe_radius := clampf(radius, 0.0, 200.0) if is_finite(radius) else 0.0
+	var best := fallback
+	var best_distance := -1.0
 	for attempt in MAX_ATTEMPTS:
 		var angle := rng.randf() * TAU
 		# A raiz quadrada espalha os pontos por igual na área, sem juntar no centro.
 		var distance := sqrt(rng.randf()) * safe_radius
 		var guess := center + Vector3(cos(angle) * distance, 0.0, sin(angle) * distance)
 		var spot := GroundProbe.find_free_ground(space, guess)
-		if not spot.is_finite() or has_hunter_near(tree, spot, hunter_clearance):
+		if not spot.is_finite():
 			continue
-		return spot
-	return fallback
+		var hunter := get_hunter_distance(tree, spot)
+		if hunter >= hunter_clearance:
+			return spot
+		if hunter > best_distance:
+			best = spot
+			best_distance = hunter
+	return best

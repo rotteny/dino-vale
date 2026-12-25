@@ -366,7 +366,7 @@ UI_QUALITY_5,Excepcional,Exceptional
 ITEM_HIDE,Couro,Hide
 PROMPT_CARCASS,[E] Pegar da carcaça ({items}),[E] Take from carcass ({items})
 PROMPT_CARCASS_LOOT,[E] Recolher o que sobrou de {dino},[E] Collect what is left of {dino}
-PROMPT_CARCASS_HIDE_AXE,Couro: só com o machado na mão,Hide: only with the axe in hand
+PROMPT_CARCASS_HIDE_AXE,Couro: só com o machado na mão (sem ele sai só a carne),Hide: only with the axe in hand (without it you get only meat)
 CARCASS_SADDLE,sela,saddle
 LOG_CARCASS_ROTTEN,A carcaça apodreceu,The carcass has rotted
 LOG_EGG_LAID_COLD,Seu {name} botou um ovo. Pegue com [E] e ponha perto de uma fogueira.,Your {name} laid an egg. Pick it up with [E] and put it by a campfire.
@@ -893,3 +893,8 @@ ITEM_CLUB,Porrete,Club
 RECIPE_CLUB,Porrete,Club
 INV_EFFECT_CLUB,"Equipe pela barra rápida. Dano: {damage}. Torpor: {torpor} por golpe em dinos pequenos (nos grandes, quase nada). Vigor: {stamina} por golpe.","Equip it from the hotbar. Damage: {damage}. Torpor: {torpor} per hit on small dinos (almost none on big ones). Stamina: {stamina} per hit."
 STEP_TAME_DODO_CLUB,Faça um porrete na mochila ({bolsa}) para desmaiar um dodô.,Craft a club in your bag ({bolsa}) to knock out a dodo.
+PROMPT_CARCASS_TOOLS,"Golpe: picareta tira mais carne, machado mais couro","Strike: pickaxe gets more meat, axe more hide"
+NOTICE_STRUCT_SELF,Você está no lugar: afaste-se um pouco,You are in the way: step back a little
+NOTICE_VERY_THIRSTY,"Muita sede: coma fruta já (arbusto, laranjeira) ou use um poço","Very thirsty: eat fruit now (bush, orange tree) or use a well"
+PLAYER_HEALTH_NOTE,A vida não volta sozinha e nada cura ainda; pontos em Vida somam o ganho.,Health does not regenerate and nothing heals yet; points in Health add their gain.
+LOG_NO_HEAL,A vida não volta sozinha: ainda não há cura,Health does not come back on its own: there is no healing yet

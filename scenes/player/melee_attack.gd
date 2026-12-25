@@ -32,6 +32,9 @@ signal notice(text_key: String)
 const DINO_MASK: int = 8
 ## Camada de física "resource": árvores e rochas (também ficam na "world", para bloquear).
 const RESOURCE_MASK: int = 16
+## Altura de corpo até onde o dino conta como baixo, e o cosseno do arco do golpe nele (60 graus).
+const SMALL_DINO_HEIGHT: float = 0.8
+const SMALL_DINO_ARC: float = 0.5
 const TREES_GROUP: StringName = &"trees"
 const ROCKS_GROUP: StringName = &"rocks"
 const VEINS_GROUP: StringName = &"ore_veins"
@@ -337,7 +340,30 @@ func _find_dino(facing: Vector3) -> Dino:
 		# Quem está atrás de parede, porta ou portão fechado não é alcançado.
 		if hit.collider is Dino and not StructureDamage.is_covered(player, hit.collider as Dino):
 			return hit.collider
-	return null
+	return _find_small_dino(facing)
+
+
+## Bicho baixo (Comp) colado no jogador fica por baixo da esfera do golpe: vale a distância no
+## chão, num arco de 60 graus para cada lado da frente. O mais perto primeiro.
+func _find_small_dino(facing: Vector3) -> Dino:
+	var forward := Vector2(facing.x, facing.z).normalized()
+	var best: Dino = null
+	var best_distance := INF
+	for node: Node in get_tree().get_nodes_in_group(Dino.BEINGS_GROUP):
+		var dino := node as Dino
+		if dino == null or dino.health.is_dead() or dino.species.body_height > SMALL_DINO_HEIGHT \
+				or absf(dino.global_position.y - player.global_position.y) > SMALL_DINO_HEIGHT:
+			continue
+		var offset := Vector2(dino.global_position.x - player.global_position.x, dino.global_position.z - player.global_position.z)
+		var distance := offset.length()
+		if distance > reach + dino.species.body_radius or distance >= best_distance:
+			continue
+		if distance > 0.01 and offset.normalized().dot(forward) < SMALL_DINO_ARC:
+			continue
+		if not StructureDamage.is_covered(player, dino):
+			best = dino
+			best_distance = distance
+	return best
 
 
 ## A árvore ou rocha dentro do alcance do golpe (a primeira achada), ou null.

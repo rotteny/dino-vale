@@ -54,6 +54,8 @@ func _setup(player_at: Vector3) -> void:
 	_player.player_name = "Tester"
 	_player.position = player_at
 	_world.add_child(_player)
+	# Sem a proteção de recém-nascido (bloco 247), que esconde o jogador dos selvagens por 5 s.
+	_player.end_spawn_protection()
 
 
 func _dino(id: String, at: Vector3, owner_name: String = "") -> Dino:

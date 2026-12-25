@@ -1477,7 +1477,8 @@ func _look_for_curiosity(delta: float) -> void:
 	var nearest_distance := species.curious_range
 	for player: Player in get_tree().get_nodes_in_group(Player.PLAYERS_GROUP):
 		var distance := global_position.distance_to(player.global_position)
-		if distance < nearest_distance and not player.is_dead() and not player.rider.is_mounted():
+		if distance < nearest_distance and not player.is_dead() and not player.rider.is_mounted() \
+				and not player.is_spawn_protected():
 			nearest = player
 			nearest_distance = distance
 	if nearest and not _is_given_up_on(nearest):
@@ -1488,7 +1489,8 @@ func _look_for_curiosity(delta: float) -> void:
 ## Chega até o anel, para e só encara o jogador (Comps não cercam). Em grupo, parte para o ataque.
 func _process_curious(delta: float) -> void:
 	var player: Player = _target as Player if is_instance_valid(_target) else null
-	if player == null or player.is_dead() or player.rider.is_mounted() or _is_beyond_leash() or taming.is_tamed() \
+	if player == null or player.is_dead() or player.rider.is_mounted() or player.is_spawn_protected() \
+			or _is_beyond_leash() or taming.is_tamed() \
 			or global_position.distance_to(player.global_position) > species.curious_range * 1.5:
 		# Sem _calm_down: a casa não muda, então ele volta para o bando.
 		_target = null
@@ -1621,8 +1623,8 @@ func _find_prey(ignored: Node3D, max_distance: float) -> Node3D:
 		# Carnívoro só caça carnívoro se a espécie for assim (hunts_carnivores).
 		if being is Dino and not species.hunts_carnivores and (being as Dino).species.diet == &"carnivore":
 			continue
-		# Quem está montado fica fora de alcance; a presa é a montaria.
-		if being is Player and (being as Player).rider.is_mounted():
+		# Quem está montado fica fora de alcance; a presa é a montaria. Recém-nascido não é alvo.
+		if being is Player and ((being as Player).rider.is_mounted() or (being as Player).is_spawn_protected()):
 			continue
 		if not Health.of(being).is_dead() and not _is_given_up_on(being):
 			nearest = being
@@ -1910,6 +1912,14 @@ func _process_chase(delta: float) -> void:
 	if _egg_thief == null and _is_out_of_territory() \
 			and _flat(_target.global_position - global_position).length() > LEASH_GRAPPLE:
 		_return_to_territory()
+		return
+	# O curioso não persegue para longe de casa (senão acampa onde o jogador nasce).
+	if species.curious_range > 0.0 and not taming.is_tamed() and _egg_thief == null and _is_beyond_leash():
+		_wary_left = WARY_SECONDS
+		_target = null
+		_provoker = null
+		_destination = _home
+		_enter(State.WANDER)
 		return
 	# O curioso só ataca jogador e enquanto o grupo se mantém.
 	if species.curious_range > 0.0 and not taming.is_tamed():
@@ -2526,6 +2536,7 @@ func _has_lost_target() -> bool:
 	return (
 		not is_instance_valid(_target)
 		or Health.of(_target).is_dead()
+		or (_target is Player and (_target as Player).is_spawn_protected())
 		or global_position.distance_to(_target.global_position) > _get_forget_distance()
 	)
 
@@ -2548,8 +2559,9 @@ func _calm_down() -> void:
 	_provoker = null
 	_egg_thief = null
 	defender.end_fight()
-	# Passa a morar onde parou, em vez de atravessar o mapa de volta. O territorial não muda.
-	if not _is_leashed():
+	# Passa a morar onde parou, em vez de atravessar o mapa de volta. O territorial não muda,
+	# nem o curioso selvagem (Comp), que volta para o bando.
+	if not _is_leashed() and (taming.is_tamed() or species.curious_range <= 0.0):
 		_home = global_position
 	_enter(_order if taming.is_tamed() else State.IDLE)
 

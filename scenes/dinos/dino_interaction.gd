@@ -144,6 +144,8 @@ func _get_carcass_prompt(dino_name: String) -> String:
 	var prompt := tr("PROMPT_CARCASS").format({"items": items})
 	if dino.carcass.hide_left > 0 and not _local_has_axe():
 		prompt += "\n" + tr("PROMPT_CARCASS_HIDE_AXE")
+	if dino.carcass.has_stock() and dino.species.hide_item != null:
+		prompt += "\n" + tr("PROMPT_CARCASS_TOOLS")
 	return prompt
 
 

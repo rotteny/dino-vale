@@ -19,9 +19,9 @@ const DROP_MERGE_RADIUS: float = 1.0
 const DROP_RAY_HEIGHTS: Array[float] = [0.3, 1.0]
 
 ## Raio do sorteio ao redor do ponto de início, em metros.
-var random_radius: float = 25.0
-## Distância mínima de um caçador selvagem no lugar sorteado, em metros.
-var hunter_clearance: float = 20.0
+var random_radius: float = 100.0
+## Distância mínima de um predador selvagem no lugar sorteado, em metros.
+var hunter_clearance: float = 40.0
 ## Sorteio próprio e semeável (os testes fixam a semente).
 var rng := RandomNumberGenerator.new()
 ## O mundo, para a física e o ponto de início.

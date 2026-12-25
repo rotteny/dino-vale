@@ -1421,3 +1421,17 @@ Achados #1 a #4 do relatório do QA veterano (`docs/qa/relatorio-2026-12-25.md`,
 - **Árvore sem machado:** golpe de mão ou de picareta em árvore avisa que falta o machado (no máximo um aviso a cada 4 s). Madeira de árvore continua vindo só do machado.
 - **Galho e grama fora da clareira:** um monte por célula de 65 m (3 galhos de 4 madeiras e 4 tufos de grama, só em chão de até 12 graus), mais um monte para zona sem galho por perto (serra), com gerador próprio e por último, para não mover nada dos saves antigos. Galho volta como os outros itens soltos; em save antigo os novos já aparecem.
 - **Deinonychus:** ao avistar um jogador, o selvagem encara e rosna 1,75 s antes de partir (`hunt_warn_seconds`); sair da vista nesse tempo encerra. Apanhar durante o aviso começa a luta na hora. O modelo não tem pose de aviso, então usa a de parado. O golpe do selvagem em jogador vale 35% (`player_damage_multiplier`); contra dinos nada muda. Medido com 3 Nychus nível 1 e jogador nível 1 parado: antes, 2,25 a 2,4 s do primeiro golpe à morte; agora, 6,2 a 6,9 s.
+
+## 2026-12-25: Bloco 247, achados de sobrevivência do QA rodada 2
+
+Achados N1, N2, N4, N6 a N10 de `docs/qa/relatorio-2026-12-25-r2.md`. Teste: `tests/qa_r2_test.gd`.
+
+- **Lugar aleatório:** o sorteio passou de 25 m para 100 m ao redor do início e exige 40 m de qualquer carnívoro selvagem (antes 20 m, só de quem tem `sight_range`, o que deixava o Comp de fora). Sem ponto longe o bastante, fica o mais longe dos predadores, em vez do início.
+- **Comps não acampam:** o curioso selvagem larga a perseguição a 40 m de casa (`CURIOUS_LEASH`, a mesma dos olhares), fica 30 s cauteloso e volta. Ao acalmar, ele não muda mais de casa: antes, cada briga levava o território para onde ela acabou, até o campo inicial.
+- **Proteção ao nascer (5 s, já existia contra o dano):** agora os selvagens também não reparam nem escolhem o jogador protegido. Atacar encerra a proteção, como antes.
+- **Soco em bicho baixo:** a esfera do golpe fica a 1 m de altura e passava por cima do Comp colado (1 acerto em 6 posições). Dino com corpo de até 0,8 m conta também pela distância no chão, num arco de 60 graus para cada lado.
+- **Sede:** aviso em 30% e em 10% (`thirst_warn_at`, `thirst_critical_at`), além do de 0, uma vez por cruzamento; os avisos de fome e sede entram no registro, porque o do centro dura 2 s. O ritmo da sede não mudou. A fruta mostra primeiro o efeito no jogador.
+- **Vida:** o jogador não tem regeneração nem item que cure. Só pontos de Vida (ao subir de nível) somam o ganho, e renascer enche. Nenhuma regra nova: o inventário mostra uma nota com a vida incompleta, e o registro avisa uma vez abaixo de 50%. **Pergunta ao autor:** criar cura (devagar com fome e sede altas, comida, cama)?
+- **Fome e sede ao renascer:** continuam voltando a 60 (`respawn_value`). **Pergunta ao autor:** manter? Com sede 0, morrer sai mais barato que procurar fruta.
+- **Dodô que "voltou ao máximo" na morte do jogador:** não reproduzido; a morte não mexe na vida dos dinos. O provável é a regeneração do herbívoro selvagem (pasta a +0,6%/s abaixo de 80% sem jogador por perto), somada ao relógio 4x do teste.
+- **Interface:** o [E] de interação some durante a instalação; peça sobre si mesmo diz "Você está no lugar"; o prompt da carcaça diz o que o golpe de cada ferramenta tira.

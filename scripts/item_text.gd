@@ -91,8 +91,9 @@ static func describe(item: ItemData, inventory: Inventory, equipment: Equipment)
 			})
 		ItemData.Kind.FOOD:
 			var text := _t("INV_EFFECT_FOOD").format({"value": "%.0f" % item.food_value}) if item.food_value > 0.0 else ""
+			# Primeiro o que interessa a quem lê (fome e sede do jogador), depois o dino.
 			if item.is_edible_by_player():
-				text += ("\n" if not text.is_empty() else "") + _describe_player_food(item)
+				text = _describe_player_food(item) + ("\n" + text if not text.is_empty() else "")
 			return text
 	if item.is_canteen():
 		return _t("INV_EFFECT_CANTEEN").format({"sips": item.canteen_sips, "value": "%.0f" % NeedsConfig.get_default().sip_value})

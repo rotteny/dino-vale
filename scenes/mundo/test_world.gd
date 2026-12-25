@@ -30,9 +30,9 @@ const MAX_RESPAWNS: int = 256
 const MAX_RESPAWN_SECONDS: float = 86400.0
 
 ## Raio, em metros, do sorteio de "lugar aleatório" ao renascer, ao redor do ponto de início.
-@export var random_respawn_radius: float = 25.0
-## Distância mínima, em metros, de um caçador selvagem no lugar sorteado.
-@export var respawn_hunter_clearance: float = 20.0
+@export var random_respawn_radius: float = 100.0
+## Distância mínima, em metros, de um predador selvagem no lugar sorteado.
+@export var respawn_hunter_clearance: float = 40.0
 
 ## Dinos e itens colocados no editor, guardados até o mundo ficar pronto.
 var _initial_dinos: Array[Dictionary] = []

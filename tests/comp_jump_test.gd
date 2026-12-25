@@ -60,6 +60,8 @@ func _setup() -> void:
 	_player.set("player_name", "Tester")
 	_player.position = Vector3(0, 0.05, 0)
 	_world.add_child(_player)
+	# Sem a proteção de recém-nascido (bloco 247), que esconde o jogador dos selvagens por 5 s.
+	_player.end_spawn_protection()
 	_health = _player.get_node("Health")
 	await _frames(30)
 

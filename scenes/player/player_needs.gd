@@ -39,7 +39,8 @@ var _damage_left: float = 0.0
 var _damage_cause: StringName = &""
 ## Último valor inteiro enviado ao dono (só manda de novo quando muda).
 var _sent_key: Vector3i = Vector3i(-1, -1, -1)
-## Último aviso de cada barra (0 normal, 1 baixo, 2 zerado), para avisar uma vez por cruzamento.
+## Último aviso de cada barra (0 normal; fome: 1 baixa, 2 zerada; sede: 1 baixa, 2 crítica,
+## 3 zerada), para avisar uma vez por cruzamento.
 var _hunger_level: int = 0
 var _thirst_level: int = 0
 
@@ -239,7 +240,7 @@ func get_save_data() -> Dictionary:
 func load_save_data(data: Variant) -> void:
 	_apply_state(data if data is Dictionary else {}, get_config().max_hunger, get_config().max_thirst, get_sip_capacity())
 	_hunger_level = _level_of(hunger)
-	_thirst_level = _level_of(thirst)
+	_thirst_level = _thirst_level_of(thirst)
 	_sync_water_weight()
 	_sent_key = Vector3i(-1, -1, -1)
 	changed.emit()
@@ -300,10 +301,10 @@ func _check_warnings() -> void:
 		if hunger_level > _hunger_level:
 			_notify("NOTICE_STARVING" if hunger_level == 2 else "NOTICE_HUNGRY")
 		_hunger_level = hunger_level
-	var thirst_level := _level_of(thirst)
+	var thirst_level := _thirst_level_of(thirst)
 	if thirst_level != _thirst_level:
 		if thirst_level > _thirst_level:
-			_notify("NOTICE_DEHYDRATED" if thirst_level == 2 else "NOTICE_THIRSTY")
+			_notify(["NOTICE_THIRSTY", "NOTICE_VERY_THIRSTY", "NOTICE_DEHYDRATED"][thirst_level - 1])
 		_thirst_level = thirst_level
 
 
@@ -312,6 +313,15 @@ func _level_of(value: float) -> int:
 	if value <= 0.0:
 		return 2
 	return 1 if value <= get_config().warn_at else 0
+
+
+## 0 normal, 1 baixa, 2 crítica, 3 zerada.
+func _thirst_level_of(value: float) -> int:
+	if value <= 0.0:
+		return 3
+	if value <= get_config().thirst_critical_at:
+		return 2
+	return 1 if value <= get_config().thirst_warn_at else 0
 
 
 func _notify(text_key: String) -> void:

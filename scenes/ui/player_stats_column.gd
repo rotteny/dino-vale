@@ -14,6 +14,7 @@ const HEAVY_COLOR: Color = Color(1.0, 0.82, 0.25)
 const OVERLOADED_COLOR: Color = Color(1.0, 0.35, 0.3)
 const POINTS_COLOR: Color = Color(0.55, 0.9, 0.5)
 const FONT_SIZE: int = 14
+const NOTE_FONT_SIZE: int = 12
 const COLUMN_WIDTH: float = 200.0
 ## Quantos pontos o Shift + clique gasta de uma vez.
 const SHIFT_SPEND: int = 5
@@ -92,6 +93,9 @@ static func build_rows(
 		rows.append_array(_build_level_rows(progress))
 	if health != null:
 		rows.append(_attribute_row("ATTR_HEALTH", "%d / %d" % [roundi(health.get_health()), roundi(health.max_health)], progress, ProgressionConfig.ATTR_HEALTH))
+		# Não há regeneração nem cura no jogo: a coluna diz o que existe.
+		if health.get_health() < health.max_health:
+			rows.append({"name": "PLAYER_HEALTH_NOTE", "value": "", "note": true})
 	if stamina != null:
 		rows.append(_attribute_row("ATTR_STAMINA", "%d / %d" % [roundi(stamina.get_stamina()), roundi(stamina.max_stamina)], progress, ProgressionConfig.ATTR_STAMINA))
 	if inventory != null:
@@ -100,7 +104,7 @@ static func build_rows(
 		rows.append(carry)
 	if needs != null:
 		rows.append(_need_row("HUD_HUNGER", needs.hunger, needs.get_config().max_hunger, needs.get_config().warn_at))
-		rows.append(_need_row("HUD_THIRST", needs.thirst, needs.get_config().max_thirst, needs.get_config().warn_at))
+		rows.append(_need_row("HUD_THIRST", needs.thirst, needs.get_config().max_thirst, needs.get_config().thirst_warn_at))
 	if equipment != null:
 		rows.append({"name": "PLAYER_STAT_ARMOR", "value": "%d%%" % roundi(equipment.get_armor_reduction() * 100.0)})
 	if progress != null and progress.free_points > 0:
@@ -192,7 +196,13 @@ func _make_view() -> Dictionary:
 
 
 func _update_view(view: Dictionary, row: Dictionary) -> void:
-	(view["name"] as Label).text = tr(row["name"])
+	var name_label := view["name"] as Label
+	name_label.text = tr(row["name"])
+	# Nota: texto pequeno que quebra a linha, na largura da coluna.
+	var is_note: bool = row.get("note", false)
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if is_note else TextServer.AUTOWRAP_OFF
+	name_label.add_theme_font_size_override("font_size", NOTE_FONT_SIZE if is_note else FONT_SIZE)
+	(view["value"] as Label).visible = not is_note
 	var value := view["value"] as Label
 	value.text = str(row["value"])
 	value.add_theme_color_override("font_color", row.get("color", VALUE_COLOR))

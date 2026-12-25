@@ -25,6 +25,13 @@ const PROMPT_BOTTOM: float = -150.0
 ## Segundos que um aviso fica na tela antes de sumir.
 @export var notice_seconds: float = 2.0
 
+## Avisos de fome e sede que também entram no registro.
+const NEED_WARNINGS: Array[String] = [
+	"NOTICE_HUNGRY", "NOTICE_STARVING", "NOTICE_THIRSTY", "NOTICE_VERY_THIRSTY", "NOTICE_DEHYDRATED",
+]
+## Abaixo desta fração da Vida, o registro diz que ela não volta sozinha.
+const NO_HEAL_FRACTION: float = 0.5
+
 var _notice_tween: Tween
 ## A chave do aviso na tela ("" quando é um texto montado): diz o que pode sumir antes da hora.
 var _notice_key: String = ""
@@ -32,6 +39,8 @@ var _target: Interactable
 var _player: Player
 ## Vida na última leitura, para perceber que caiu.
 var _last_health: float = -1.0
+## Já avisou nesta vida que a Vida não volta sozinha (rearma com a Vida cheia).
+var _told_no_heal: bool = false
 var _damage_flash: Panel
 var _flash_tween: Tween
 var _ammo_label: AmmoLabel
@@ -164,6 +173,8 @@ func bind_player(player: Player) -> void:
 	player.builder.placement_ended.connect(_build_hint_label.hide)
 	player.builder.placement_started.connect(_clear_stale_notice.unbind(1))
 	player.builder.placement_ended.connect(_clear_stale_notice)
+	player.builder.placement_started.connect(_refresh_prompt.unbind(1))
+	player.builder.placement_ended.connect(_refresh_prompt)
 	player.builder.rise_changed.connect(_on_rise_changed)
 	player.builder.placement_exhausted.connect(_show_notice.bind("NOTICE_KITS_OVER"))
 	# A dica do posicionamento mostra quantas cópias faltam.
@@ -198,7 +209,7 @@ func bind_player(player: Player) -> void:
 	_inventory_panel.drop_requested.connect(player.inventory.request_drop)
 	_inventory_panel.arrange_requested.connect(player.inventory.request_arrange)
 	player.narcotic_applier.result.connect(_on_narcotic_result)
-	player.needs.notice.connect(_show_notice)
+	player.needs.notice.connect(_on_needs_notice)
 	_inventory_panel.equip_requested.connect(player.equipment.toggle_item)
 	_inventory_panel.unequip_requested.connect(player.equipment.unequip_slot)
 	player.equipment.notice.connect(_on_equipment_notice)
@@ -223,9 +234,21 @@ func bind_player(player: Player) -> void:
 func _on_health_changed(current: float, maximum: float) -> void:
 	var lost := current < _last_health
 	_last_health = current
+	if current >= maximum:
+		_told_no_heal = false
+	elif lost and current > 0.0 and current < maximum * NO_HEAL_FRACTION and not _told_no_heal:
+		_told_no_heal = true
+		_activity_log.push(tr("LOG_NO_HEAL"), &"warn")
 	# Com o inventário aberto o jogador não vê o mundo direito: avisa que está apanhando.
 	if lost and current > 0.0 and _inventory_panel.visible:
 		flash_damage()
+
+
+## Sede e fome: o aviso do centro dura pouco, então os de alerta ficam também no registro.
+func _on_needs_notice(text_key: String) -> void:
+	_show_notice(text_key)
+	if text_key in NEED_WARNINGS:
+		_activity_log.push(tr(text_key), &"warn")
 
 
 ## Pisca a borda da tela e mostra o aviso de dano. Não mexe no painel aberto.
@@ -313,7 +336,9 @@ func _on_target_changed(target: Interactable) -> void:
 func _refresh_prompt() -> void:
 	# O alvo despawnado continua válido até o fim do quadro, já fora da árvore.
 	var has_target := is_instance_valid(_target) and _target.is_inside_tree()
-	var full := _target.get_prompt() if has_target and not _is_dead() else ""
+	# Instalando, Q e E giram a peça: o [E] de interação some.
+	var is_placing := _player != null and _player.builder.is_placing()
+	var full := _target.get_prompt() if has_target and not _is_dead() and not is_placing else ""
 	set_prompt_text(full)
 	# O texto da interação cresce para cima; o aviso passageiro fica sempre acima dele.
 	_notice_label.offset_bottom = _prompt_label.offset_bottom - PROMPT_LINE_HEIGHT - 10.0

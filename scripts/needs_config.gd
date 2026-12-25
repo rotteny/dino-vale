@@ -39,6 +39,9 @@ static var _default: NeedsConfig
 @export var respawn_value: float = 60.0
 ## Aviso "Com fome" / "Com sede" quando o valor cai a este ponto ou menos.
 @export var warn_at: float = 25.0
+## A sede avisa antes: "Com sede" neste ponto e "Muita sede" no crítico (autor, QA rodada 2).
+@export var thirst_warn_at: float = 30.0
+@export var thirst_critical_at: float = 10.0
 ## Comer ou beber com o valor neste ponto ou acima recusa ("Sem fome").
 @export var refuse_at: float = 95.0
 ## Segundos entre um comer/beber e outro.
