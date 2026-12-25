@@ -107,6 +107,8 @@ func _run() -> void:
 		if step.id == &"sleep_arrow":
 			sleep_step = step
 	var berry := _item(&"red_berry")
+	_check(hint._get_target_recipe(tame_step) == Catalog.find_recipe_for(_item(&"club")), "dodô: primeiro o porrete")
+	player.inventory.add_item(_item(&"club"), 1)
 	_check(hint._get_needed(tame_step)[berry] == 0, "sem dodô por perto não promete número")
 	var dodo := current_scene.spawn_dino_by_id(
 			&"dodo", 30, Transform3D(Basis(), _spot + Vector3(5, 0.1, 5))) as Dino
@@ -157,7 +159,7 @@ func _run() -> void:
 			"elo do narcótico usa os nomes dos itens: %s" % hint.get_text())
 	for locale: String in ["pt_BR", "en"]:
 		var translation := load("res://data/traducoes/texts.%s.translation" % locale) as Translation
-		var keys := sleep_step.chain_text_keys + ["STEP_SLEEP_ARROW", "STEP_TAME_DODO", "LOG_SPAWN_AUTO"]
+		var keys := sleep_step.chain_text_keys + ["STEP_SLEEP_ARROW", "STEP_TAME_DODO", "STEP_TAME_DODO_CLUB", "LOG_SPAWN_AUTO"]
 		var missing := keys.filter(func(key: String) -> bool: return String(translation.get_message(key)).is_empty())
 		_check(missing.is_empty(), "traduções %s: %s" % [locale, missing])
 

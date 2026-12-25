@@ -192,6 +192,15 @@ func _orange_shape() -> void:
 
 # --- Matérias-primas ---
 
+func _icon_club() -> void:
+	c.part(c.seg(13, 56, 34, 33, 7.0), WOOD)
+	c.line([16, 52, 22, 46], 2.0, LEATHER)
+	c.part(c.seg(33, 34, 49, 16, 18.0), BARK)
+	c.part(c.oval(49, 16, 9.0, 9.0), BARK)
+	c.flat(c.oval(47, 13, 4.0, 3.0, -45), WOOD_LIGHT)
+	c.part(c.seg(30, 29, 39, 38, 4.0), LEAF)
+
+
 func _icon_wood() -> void:
 	_log(15, 25, 51, 15, 15)
 	_log(13, 43, 52, 36, 16)

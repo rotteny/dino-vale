@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://data/receitas/feeder.tres" id="feeder"]
 [ext_resource type="Resource" path="res://data/receitas/sleeping_bag.tres" id="sleeping_bag"]
 [ext_resource type="Resource" path="res://data/receitas/bow.tres" id="bow"]
+[ext_resource type="Resource" path="res://data/receitas/club.tres" id="club"]
 [ext_resource type="Resource" path="res://data/receitas/pestle.tres" id="pestle"]
 [ext_resource type="Resource" path="res://data/receitas/mistura/narcotic.tres" id="narcotic"]
 [ext_resource type="Resource" path="res://data/receitas/arrow_sleep.tres" id="arrow_sleep"]
@@ -69,6 +70,8 @@ tame = 1
 items = Dictionary[ExtResource("item"), int]({
 ExtResource("red_berry"): 3
 })
+chain = Array[ExtResource("recipe")]([ExtResource("club")])
+chain_text_keys = Array[String](["STEP_TAME_DODO_CLUB"])
 
 [sub_resource type="Resource" id="feeder"]
 script = ExtResource("step")

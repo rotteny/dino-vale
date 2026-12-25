@@ -44,6 +44,12 @@ static func describe(item: ItemData, inventory: Inventory, equipment: Equipment)
 		ItemData.Kind.BUILDING:
 			return _t("INV_EFFECT_KIT")
 		ItemData.Kind.TOOL:
+			if item.tool_torpor > 0.0:
+				return _t("INV_EFFECT_CLUB").format({
+					"damage": "%.0f" % item.tool_damage,
+					"torpor": "%.0f" % item.tool_torpor,
+					"stamina": String.num(item.tool_stamina, 1).trim_suffix(".0"),
+				})
 			var parts: PackedStringArray = []
 			for entry in item.tool_yields:
 				if entry != null and entry.item != null:

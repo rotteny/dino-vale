@@ -157,6 +157,7 @@ const ITEM_PATHS: PackedStringArray = [
 	"res://data/itens/saddle_cargo_deinonychus.tres",
 	"res://data/itens/saddle_cargo_deinonychus_2.tres",
 	"res://data/itens/saddle_cargo_deinonychus_3.tres",
+	"res://data/itens/club.tres",
 ]
 ## Receitas feitas à mão. A posição na lista é o número que viaja pela rede no pedido.
 const RECIPE_PATHS: PackedStringArray = [
@@ -257,6 +258,7 @@ const RECIPE_PATHS: PackedStringArray = [
 	"res://data/receitas/saddle_cargo_deinonychus.tres",
 	"res://data/receitas/saddle_cargo_deinonychus_2.tres",
 	"res://data/receitas/saddle_cargo_deinonychus_3.tres",
+	"res://data/receitas/club.tres",
 ]
 ## Receitas de mistura do pilão (e da futura bancada química). Não são feitas na mochila; a ordem é a do pilão.
 ## `gunpowder` e `mortar` ficam desligadas (enabled = false) até o autor liberar.

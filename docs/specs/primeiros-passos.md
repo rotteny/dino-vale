@@ -18,7 +18,7 @@ Aparece só um passo por vez: o primeiro ainda não concluído. `{e}`, `{bolsa}`
 | 4 | `workbench` | instalou a bancada rústica | Instale uma bancada rústica em cima do piso. | Place a rustic workbench on the floor. | madeira 8, pedra 3, fibra 4, palha 6 |
 | 5 | `axe` | fabricou o machado | Faça um machado na bancada: árvores dão madeira. | Craft an axe at the workbench: trees give wood. | madeira 3, pedra 2, fibra 2 |
 | 6 | `bed` | instalou saco de dormir ou cama | Faça um saco de dormir para renascer na base. | Craft a sleeping bag to respawn at your base. | palha 10, fibra 6 |
-| 7 | `tame_dodo` | domou um dino (qualquer) | Dome um dodô: 3 vermelhonas, {e} nele. | Tame a dodo: 3 red berries, {e} on it. | vermelhona 3 |
+| 7 | `tame_dodo` | domou um dino (qualquer) | Desmaie um dodô com o porrete e dê vermelhonas ({e}). | Knock out a dodo with the club and feed it red berries ({e}). | porrete (receita), depois vermelhona |
 | 8 | `feeder` | instalou um comedouro | Instale um comedouro com frutas: seu dino come dali ({e}). | Place a feeder with fruit: your dino eats from it ({e}). | madeira 8, fibra 4, palha 6 |
 | 9 | `sleep_arrow` | fabricou flecha de sono | Faça um arco e flechas de sono (pilão: erva + carne podre). | Craft a bow and sleep arrows (mortar: herb + rotten meat). | arco, narcótico, flecha |
 | 10 | `tame_mount` | domou um dino montável | Domar um Parasauro (qualquer montaria vale). | Tame a Parasaur (any mount counts). | comida de doma do Parasauro |

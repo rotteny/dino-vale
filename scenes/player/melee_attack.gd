@@ -15,7 +15,9 @@ extends Node3D
 ## A unidade só sai se a fonte (ResourceNode) ainda tem reserva; o custo cai da reserva
 ## depois que o item entrou no inventário, e nunca no golpe.
 ##
-## Segurar o botão repete o golpe (mãos, machado, picareta e dino montado) no mesmo ritmo do
+## O porrete (tool_torpor) dá pouco dano e soma torpor ao dino selvagem; não coleta nada.
+##
+## Segurar o botão repete o golpe (mãos, porrete, machado, picareta e dino montado) no mesmo ritmo do
 ## clique, só no computador do dono: cada repetição é o mesmo pedido de um clique. Para ao
 ## soltar, sem Vigor, com a interface aberta ou ao trocar o item da mão; o arco não repete.
 
@@ -160,7 +162,11 @@ func _request_hit(facing: Vector3) -> void:
 	if dino:
 		# Ninguém machuca dino domado por engano.
 		if not dino.taming.is_tamed():
+			# O dano vem primeiro e é real: dino com pouca vida morre em vez de desmaiar.
 			dino.health.take_damage(tool.tool_damage if tool else damage, player)
+			var torpor := tool.get_tool_torpor(dino.species.body_mass) if tool else 0.0
+			if torpor > 0.0:
+				dino.receive_torpor(torpor, player)
 		else:
 			_report_impact(direction, HitEffects.get_sound_code(player, Vector3.INF, dino))
 		return

@@ -2,9 +2,9 @@ class_name ToolMesh
 extends ArrayMesh
 ## Malha simples de ferramenta, montada no código com caixas: cabo marrom e
 ## cabeça cinza. O cabo fica na vertical, de y = -0,35 a 0,35, e a cabeça no topo.
-## "axe" tem a lâmina de lado; "pickaxe", a ponta atravessada.
+## "axe" tem a lâmina de lado; "pickaxe", a ponta atravessada; "club", a cabeça grossa de madeira.
 
-## "axe", "pickaxe" ou "bow" (arco). Trocar remonta a malha.
+## "axe", "pickaxe", "club" (porrete) ou "bow" (arco). Trocar remonta a malha.
 @export var shape: StringName = &"axe":
 	set(value):
 		shape = value
@@ -25,6 +25,9 @@ func _build() -> void:
 	clear_surfaces()
 	if shape == &"bow":
 		_build_bow()
+		return
+	if shape == &"club":
+		_build_club()
 		return
 	var handle_box := BoxMesh.new()
 	handle_box.size = Vector3(0.06, 0.7, 0.06)
@@ -48,6 +51,19 @@ func _add_part(box: BoxMesh, at: Transform3D, color: Color) -> void:
 	builder.set_material(material)
 	builder.append_from(box, 0, at)
 	builder.commit(self)
+
+
+## Porrete: cabo fino, cabeça grossa de madeira e uma amarra de fibra.
+func _build_club() -> void:
+	var handle := BoxMesh.new()
+	handle.size = Vector3(0.055, 0.5, 0.055)
+	_add_part(handle, Transform3D(Basis.IDENTITY, Vector3(0.0, -0.1, 0.0)), Color(0.45, 0.3, 0.17))
+	var head := BoxMesh.new()
+	head.size = Vector3(0.15, 0.3, 0.15)
+	_add_part(head, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.28, 0.0)), Color(0.38, 0.25, 0.14))
+	var tie := BoxMesh.new()
+	tie.size = Vector3(0.1, 0.06, 0.1)
+	_add_part(tie, Transform3D(Basis.IDENTITY, Vector3(0.0, 0.12, 0.0)), Color(0.55, 0.6, 0.3))
 
 
 ## Arco: três segmentos de madeira que se encontram, curvados para o lado da corda,
