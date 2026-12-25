@@ -230,6 +230,9 @@ func _is_spoiled_input(item: ItemData) -> bool:
 		for ingredient: ItemData in get_cost(recipe):
 			if ingredient.is_perishable() and ingredient.spoils_into == item:
 				return true
+			# Save antigo: a fruta virava comida estragada e ela pode ter ficado na entrada.
+			if ingredient.is_fruit and item.id == &"food_rotten":
+				return true
 	return false
 
 

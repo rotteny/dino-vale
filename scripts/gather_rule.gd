@@ -25,7 +25,7 @@ const APTITUDE_MAX_BONUS: float = 0.20
 ## seguinte (StrikeGatherer). Carcaça e arbusto usam, porque o jogador leva tudo deles com um
 ## [E] e o dino precisa render 5x isso (carcaça do Carnotauro: 6,25 = 25% acima dos outros).
 ## A árvore de madeira também usa: o jogador tira 1 madeira por golpe e o dino precisa render
-## 5x isso por árvore. Sílex, minério e palha ficam em 1. Faixa segura: 1,0 a 10,0.
+## 5x isso por árvore. Sílex e minério ficam em 1; a palha usa 2,1 para dar 5x o golpe na grama. Faixa segura: 1,0 a 10,0.
 @export_range(1.0, 10.0, 0.05) var yield_mult: float = 1.0
 
 

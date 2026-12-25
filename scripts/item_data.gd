@@ -39,7 +39,7 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 ## Perecível: segundos até uma pilha perder 1 unidade (veja SpoilRules); o relógio reinicia a cada
 ## perda. A unidade vira `spoils_into` (vazio: some). Com 0, o item não estraga.
 @export var spoil_epoch_seconds: float = 0.0
-## No que o item se transforma ao estragar (carne crua e assada viram carne podre).
+## No que o item se transforma ao estragar (carne crua e assada viram carne podre; fruta não vira nada).
 @export var spoils_into: ItemData
 ## Torpor somado, direto, a um dino selvagem dormindo ao aplicar uma unidade (narcótico). Com 0, não se aplica.
 @export var narcotic_torpor: float = 0.0

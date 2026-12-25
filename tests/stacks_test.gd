@@ -226,6 +226,21 @@ func _spoiling() -> void:
 	_inventory.tick_spoil(full + 1.0)
 	_check(_inventory.get_amount(meat) == 1 and _inventory.get_amount(rot) == 0 and _inventory.get_used_slots() == 30,
 			"podre sem lugar some")
+	# Fruta não vira nada (autor, 2026-12-25): some 1 por vez, na mochila e na sacolinha.
+	for id: StringName in [&"red_berry", &"lilac_berry", &"yellow_berry", &"orange"]:
+		var fruit := _item(id)
+		_check(fruit.is_fruit and fruit.spoils_into == null, "%s não vira outra coisa" % id)
+		_check(Fridge.accepts(fruit), "%s ainda entra na geladeira" % id)
+		_clear()
+		_inventory.add_item(fruit, 3)
+		_inventory.tick_spoil(fruit.spoil_epoch_seconds + 1.0)
+		_check(_inventory.get_amount(fruit) == 2 and _inventory.get_used_slots() == 1,
+				"%s estraga e some, 1 por vez" % id)
+		_check(_inventory.get_amount(_item(&"food_rotten")) == 0, "%s não deixa comida estragada" % id)
+		var bag := LootRules.sanitize({"items": {String(id): 3}})
+		LootRules.tick_spoil(bag, fruit.spoil_epoch_seconds + 1.0)
+		_check(int(bag["items"].get(String(id), 0)) == 2 and not bag["items"].has("food_rotten"),
+				"%s na sacolinha some sem resto" % id)
 
 
 func _boxes() -> void:

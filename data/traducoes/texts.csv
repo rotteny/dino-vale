@@ -111,7 +111,7 @@ INV_KIND_FOOD,Comida,Food
 INV_KIND_RATION,Ração,Ration
 INV_KIND_BUILDING,Construção,Building
 INV_EFFECT_RESOURCE,Material de criação.,Crafting material.
-INV_USE_FOOD_ROTTEN,Resto de fruta ou legume. Vai na composteira no lugar do esterco e vira adubo. Não é Carne podre: não serve para o narcótico.,Rotten fruit or vegetable. Goes into the composter in place of dung and becomes fertilizer. It is not Rotten meat: it can't make narcotic.
+INV_USE_FOOD_ROTTEN,Resto de legume ou comida. Vai na composteira no lugar do esterco e vira adubo. Não é Carne podre: não serve para o narcótico.,Rotten vegetable or cooked food. Goes into the composter in place of dung and becomes fertilizer. It is not Rotten meat: it can't make narcotic.
 INV_USE_EGG_DODO,Ingrediente das rações (herbívora e carnívora). Não choca.,Ingredient of both rations (herbivore and carnivore). It won't hatch.
 INV_USE_SEED,Plante num canteiro (aperte [E] nele).,Plant it in a garden bed (press [E] on it).
 INV_EFFECT_FOOD,Alimento: repõe {value} de fome de um dino.,Food: restores {value} of a dino's hunger.
