@@ -1496,3 +1496,10 @@ Testes: `tests/qa_r3_test.gd`; `club_test` e `first_steps_test` atualizados para
 - **"Vai acordar!" (N11):** a regra já era de 10 s de tempo de jogo e não mudou; o teste mede 10 s no painel. O relatório estimava o jogo do bot em cerca de 2x o tempo real, o que explica os ~4 s.
 - **Ordem na bancada (N9):** a receita do passo atual só ganha a marca, não sobe mais para o topo.
 - **Para o autor decidir:** apodrecimento da carne (N3) e ritmo da sede ficaram como estavam.
+## 2026-12-25: palha do dino 5x o golpe na grama; fruta estragada some (bloco 256)
+
+Decisões do autor.
+
+- **Palha:** o jogador passou a golpear a grama (1 palha por golpe, cerca de 120/min), e o Trike continuava em 300/min (2,5x). Motivo: o dino precisa colher cerca de 5x o que o jogador colhe à mão. `data/coleta/thatch_tree.tres` ganhou `yield_mult` 2,1: solto 300 > 629/min (5,2x), montado 290 > 609/min (5,1x). A força do golpe no tronco não mudou, então a árvore dura o mesmo e rende mais palha (36 > 75). Só o Triceratops colhe palha; a coleta do jogador não mudou.
+- **Fruta estragada some:** as três bagas e a laranja perderam o `spoils_into`; some 1 por vez na pilha, no mesmo ritmo, sem virar Comida estragada (revoga essa parte do bloco 103 para frutas). Motivo: pedido do autor. Legumes e cozidos continuam virando Comida estragada (composteira), e a carne continua virando Carne podre no mesmo ritmo. Nenhuma receita nem missão usa Comida estragada. Comida estragada de save antigo continua valendo.
+- **Sem mudança:** fome e sede em 80 na primeira entrada no mundo, e o ritmo da sede.

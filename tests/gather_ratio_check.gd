@@ -15,6 +15,7 @@ const FPS: float = 60.0
 ## além do clipe e da recarga em si. Confere com a simulação do bloco 110.
 const RIDE_EXTRA_FRAMES: int = 2
 const GRASS_SCENE: String = "res://scenes/mundo/grass.tscn"
+const PLAYER_SCENE: String = "res://scenes/player/player.tscn"
 ## Fontes com reserva: o grupo do alvo na ferramenta de cada uma.
 const GROUPS: Dictionary = {
 	GatherRule.Source.TREE: &"trees",
@@ -101,13 +102,15 @@ func _best_tool_rate(items: Array[ItemData], group: StringName, item_id: StringN
 	return best
 
 
-## Colheita à mão sem ferramenta (tufo de grama, pelo [E]): item -> unidades por minuto.
-## O golpe na grama (autor, 2026-12-25) é mais rápido que o [E] e não entra na regra do 5x:
-## rever os números da palha dos dinos é decisão pendente.
+## Colheita à mão no tufo de grama: item -> unidades por minuto, pelo mais rápido entre o [E] e
+## o golpe de mão vazia (1 palha por golpe, no ritmo do MeleeAttack; ferramenta é mais lenta).
 func _hand_rates() -> Dictionary:
 	var grass := (load(GRASS_SCENE) as PackedScene).instantiate()
 	var picker := grass.get_node("Picker") as GrassPicker
-	var rates := {picker.item.id: 60.0 / picker.cooldown_seconds}
+	var player := (load(PLAYER_SCENE) as PackedScene).instantiate()
+	var strike_cooldown: float = (player.get_node("MeleeAttack") as MeleeAttack).cooldown
+	player.free()
+	var rates := {picker.item.id: 60.0 / minf(picker.cooldown_seconds, strike_cooldown)}
 	grass.free()
 	return rates
 

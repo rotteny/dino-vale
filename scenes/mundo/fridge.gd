@@ -18,9 +18,9 @@ func _ready() -> void:
 	super()
 
 
-## O que a geladeira aceita: só perecível (ovo não é comida e tem regra própria, a integridade).
+## O que a geladeira aceita: perecível que vira podre e fruta, que só some (ovo não é comida e tem regra própria, a integridade).
 static func accepts(item: ItemData) -> bool:
-	return item != null and item.is_perishable() and item.spoils_into != null and not item.is_egg()
+	return item != null and item.is_perishable() and (item.spoils_into != null or item.is_fruit) and not item.is_egg()
 
 
 func can_store(item: ItemData) -> bool:
