@@ -16,6 +16,8 @@ enum Tame { NONE, ANY, MOUNT }
 @export var crafts: Array[StringName] = []
 ## Nomes de cena (sem .tscn): instalar qualquer um deles conclui.
 @export var builds: Array[String] = []
+## Conclui ao pôr comida num comedouro (`builds` então só serve para provar saves antigos).
+@export var fills_feeder: bool = false
 @export var tame: Tame = Tame.NONE
 @export var mount: bool = false
 ## Conclui ao comer qualquer alimento (beber do cantil não conta).

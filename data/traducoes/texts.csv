@@ -137,7 +137,7 @@ RECIPE_RUSTIC_WORKBENCH,Bancada rústica,Rustic workbench
 STATION_RUSTIC_WORKBENCH,Precisa de bancada rústica,Requires a rustic workbench
 INV_TAB_TOOLS,Ferramentas,Tools
 INV_KIND_TOOL,Ferramenta,Tool
-INV_EFFECT_TOOL,"Equipe pela barra rápida. Rende: {yields}. Dano: {damage}. Vigor: {stamina} por golpe.","Equip it from the hotbar. Yields: {yields}. Damage: {damage}. Stamina: {stamina} per hit."
+INV_EFFECT_TOOL,"Clique em Equipar para pôr na barra rápida. Rende: {yields}. Dano: {damage}. Vigor: {stamina} por golpe.","Click Equip to put it on the hotbar. Yields: {yields}. Damage: {damage}. Stamina: {stamina} per hit."
 INV_TOOL_YIELD,1 {product} a cada {hits} golpes ({target}),1 {product} per {hits} hits ({target})
 INV_TOOL_YIELD_HIT,{amount} {product} por golpe ({target}),{amount} {product} per hit ({target})
 INV_TOOL_YIELD_CARCASS,{amount} {product} e {side} do resto por golpe ({target}),{amount} {product} and {side} of the rest per hit ({target})
@@ -157,7 +157,7 @@ NOTICE_NO_ARROWS,Sem flechas,No arrows
 NOTICE_NO_SHOOT_RUNNING,Não dá para atirar correndo,Can't shoot while running
 NOTICE_NO_BOW,Você precisa de um arco,You need a bow
 HUD_AMMO,Munição: {item} x{amount},Ammo: {item} x{amount}
-INV_EFFECT_BOW,"Equipe pela barra rápida e atire com o botão de ataque (Vigor 6 por disparo; o dano é o da flecha). Usa a flecha escolhida (ponha na barra rápida e aperte o número); sem escolha, a primeira que houver na mochila, a comum antes da de sono.","Equip it from the hotbar and shoot with the attack button (6 Stamina per shot; the arrow sets the damage). Uses the chosen arrow (put it on the hotbar and press its number); with none chosen, the first one in your bag, plain before sleep arrows."
+INV_EFFECT_BOW,"Clique em Equipar para pôr na barra rápida e atire com o botão de ataque (Vigor 6 por disparo; o dano é o da flecha). Usa a flecha escolhida (ponha na barra rápida e aperte o número); sem escolha, a primeira que houver na mochila, a comum antes da de sono.","Click Equip to put it on the hotbar and shoot with the attack button (6 Stamina per shot; the arrow sets the damage). Uses the chosen arrow (put it on the hotbar and press its number); with none chosen, the first one in your bag, plain before sleep arrows."
 INV_EFFECT_AMMO,"Munição. Dano: {damage}. Torpor: {torpor}.","Ammo. Damage: {damage}. Torpor: {torpor}."
 PROMPT_SET_SPAWN,[E] Definir ponto de renascimento,[E] Set respawn point
 PROMPT_SPAWN_MINE,Seu ponto de renascimento,Your respawn point
@@ -477,8 +477,8 @@ HUD_HUNGER,Fome,Hunger
 HUD_THIRST,Sede,Thirst
 NOTICE_HUNGRY,Com fome,Hungry
 NOTICE_STARVING,Faminto: coma algo,Starving: eat something
-NOTICE_THIRSTY,Com sede: coma frutas (laranja mata mais) ou use um poço,Thirsty: eat fruit (oranges are best) or use a well
-NOTICE_DEHYDRATED,Desidratado: coma frutas ou beba num poço,Dehydrated: eat fruit or drink from a well
+NOTICE_THIRSTY,Com sede: coma frutas (laranja mata mais) ou use um poço (feito na bancada rústica),Thirsty: eat fruit (oranges are best) or use a well (built at the rustic workbench)
+NOTICE_DEHYDRATED,Desidratado: coma frutas ou beba num poço (feito na bancada rústica),Dehydrated: eat fruit or drink from a well (built at the rustic workbench)
 NOTICE_NO_WOOD_PICKAXE,A picareta não tira madeira: faça um machado,The pickaxe cannot cut wood: craft an axe
 NOTICE_NO_WOOD_HANDS,Com as mãos não sai madeira: faça um machado,Bare hands cannot cut wood: craft an axe
 NOTICE_NOT_HUNGRY,Sem fome,Not hungry
@@ -764,7 +764,7 @@ STEP_BED,Faça um saco de dormir para renascer na base.,Craft a sleeping bag to 
 STEP_TAME_DODO,"Desmaie um dodô com o porrete. Depois dê vermelhonas a ele. Nível alto pede mais.",Knock out a dodo with the club. Then feed it red berries. Higher levels need more.
 STEP_TAME_DODO_FEED,Dê vermelhonas ao dodô desmaiado ({e}).,Feed red berries to the knocked out dodo ({e}).
 UI_DINO_CLUB_HINT,Desmaie com o porrete para domar,Knock it out with the club to tame
-STEP_FEEDER,Instale um comedouro com frutas: seu dino come dali ({e}).,Place a feeder with fruit: your dino eats from it ({e}).
+STEP_FEEDER,Instale um comedouro e ponha frutas nele ({e}): seu dino come dali.,Place a feeder and put fruit in it ({e}): your dino eats from it.
 STEP_SLEEP_ARROW,Faça um arco e flechas de sono.,Craft a bow and sleep arrows.
 STEP_TAME_MOUNT,Dome um Parasauro (qualquer montaria vale).,Tame a Parasaur (any mount counts).
 STEP_RIDE,Faça a sela na bancada e monte ({montar}).,Craft the saddle at the workbench and ride ({montar}).
@@ -772,8 +772,8 @@ OPT_FIRST_STEPS,Primeiros passos,First steps
 STEP_ARROW_BOW,"Flechas de sono (1 de 4): faça um arco ({bolsa}).","Sleep arrows (1 of 4): craft a bow ({bolsa})."
 STEP_ARROW_PESTLE,"Flechas de sono (2 de 4): faça o Pilão e instale no chão.","Sleep arrows (2 of 4): craft the Mortar and pestle and place it."
 STEP_ARROW_NARCOTIC,"Flechas de sono (3 de 4): no Pilão ({e}), moa Carne podre e Planta venenosa.
-Carne crua na mochila apodrece em uns 10 min.","Sleep arrows (3 of 4): in the Mortar ({e}), grind Rotten meat and Poisonous plant.
-Raw meat rots in your bag in about 10 min."
+Carne crua na mochila estraga 1 a cada 6 min (a primeira pode ser antes).","Sleep arrows (3 of 4): in the Mortar ({e}), grind Rotten meat and Poisonous plant.
+Raw meat in your bag spoils 1 every 6 min (the first may be sooner)."
 STEP_ARROW_CRAFT,Flechas de sono (4 de 4): faça as flechas na bancada.,Sleep arrows (4 of 4): craft the arrows at the workbench.
 LOG_SPAWN_AUTO,Você vai renascer aqui.,You will respawn here.
 TRANSFER_HINT,"Arrastar: tudo · Shift: metade · Ctrl ou botão direito: escolher","Drag: all · Shift: half · Ctrl or right click: choose"
@@ -894,10 +894,20 @@ PROMPT_HUNGRY,Com fome e sem comida na bolsa,Hungry and no food in its bag
 LOG_DINO_HUNGRY,"{name} está com fome e sem comida na bolsa","{name} is hungry and has no food in its bag"
 ITEM_CLUB,Porrete,Club
 RECIPE_CLUB,Porrete,Club
-INV_EFFECT_CLUB,"Equipe pela barra rápida. Dano: {damage}. Torpor: {torpor} por golpe em dinos pequenos (nos grandes, quase nada). Vigor: {stamina} por golpe.","Equip it from the hotbar. Damage: {damage}. Torpor: {torpor} per hit on small dinos (almost none on big ones). Stamina: {stamina} per hit."
+INV_EFFECT_CLUB,"Clique em Equipar para pôr na barra rápida. Dano: {damage}. Torpor: {torpor} por golpe em dinos pequenos (nos grandes, quase nada). Vigor: {stamina} por golpe.","Click Equip to put it on the hotbar. Damage: {damage}. Torpor: {torpor} per hit on small dinos (almost none on big ones). Stamina: {stamina} per hit."
 PROMPT_CARCASS_TOOLS,"Golpe: picareta tira mais carne, machado mais couro","Strike: pickaxe gets more meat, axe more hide"
 NOTICE_STRUCT_SELF,Você está no lugar: afaste-se um pouco,You are in the way: step back a little
-NOTICE_VERY_THIRSTY,"Muita sede: coma fruta já (arbusto, laranjeira) ou use um poço","Very thirsty: eat fruit now (bush, orange tree) or use a well"
+NOTICE_VERY_THIRSTY,"Muita sede: coma fruta já (arbusto, laranjeira) ou use um poço (feito na bancada rústica)","Very thirsty: eat fruit now (bush, orange tree) or use a well (built at the rustic workbench)"
 PLAYER_HEALTH_NOTE,"A vida volta devagar (1 a cada 20 s, não com fome ou sede em 0); carne assada cura mais rápido.","Health returns slowly (1 every 20 s, not while starving or dehydrated); cooked meat heals faster."
 LOG_SLOW_HEAL,A vida volta devagar; carne assada ajuda,Health comes back slowly; cooked meat helps
 STEP_TAME_DODO_CLUB,Faça um porrete na mochila ({bolsa}) e desmaie um dodô.,Craft a club in your bag ({bolsa}) and knock out a dodo.
+TAMING_EFFECTIVENESS_CAUSE,"Cai a cada comida (ração e preferida gastam menos) e a cada golpe.","Drops with each food (rations and favorites cost less) and with each hit."
+TAMING_WAKING,Vai acordar!,About to wake up!
+INV_USED_IN,Usado para fazer: {items}.,Used to make: {items}.
+INV_USED_IN_MORE,Usado para fazer: {items} e mais {n}.,Used to make: {items} and {n} more.
+INV_USE_HERB,"No Pilão, vira Narcótico (com carne podre) ou chá da memória.","In the Mortar, becomes Narcotic (with rotten meat) or memory tea."
+INV_USE_MEAT_ROTTEN,"No Pilão, com planta venenosa, vira Narcótico.","In the Mortar, with poisonous plant, becomes Narcotic."
+INV_USE_MATCH,"Combustível da forja e ingrediente da pólvora.","Forge fuel and gunpowder ingredient."
+INV_USE_DUNG,"Vai na composteira e vira adubo.","Goes into the composter and becomes fertilizer."
+INV_USE_FERTILIZER,"Use num canteiro plantado: a safra rende mais.","Use it on a planted garden bed: bigger harvest."
+INV_USE_ORE,"Vai na forja e vira lingote de ferro.","Goes into the forge and becomes iron ingots."

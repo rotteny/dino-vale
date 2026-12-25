@@ -4,6 +4,8 @@ extends RefCounted
 
 ## Calor de uma fogueira a até 1 m (campfire.tscn).
 const ONE_CAMPFIRE_HEAT: float = 100.0
+## Quantos usos o detalhe de um material lista antes de resumir.
+const MAX_USES_SHOWN: int = 3
 ## Chave do texto de cada tipo de item.
 const KIND_KEYS: Dictionary[ItemData.Kind, String] = {
 	ItemData.Kind.RESOURCE: "INV_KIND_RESOURCE",
@@ -108,7 +110,22 @@ static func describe(item: ItemData, inventory: Inventory, equipment: Equipment)
 		return _t("INV_EFFECT_MEMORY_TEA")
 	if item.narcotic_torpor > 0.0:
 		return _t("INV_EFFECT_NARCOTIC").format({"value": "%.0f" % item.narcotic_torpor})
-	return _t("INV_EFFECT_RESOURCE")
+	return _describe_uses(item)
+
+
+## "Usado para fazer: ...", pelas receitas que gastam o item. Sem nenhuma, o texto genérico.
+static func _describe_uses(item: ItemData) -> String:
+	var names: PackedStringArray = []
+	for recipe: RecipeData in Catalog.get_recipes():
+		if recipe.result_item != null and recipe.ingredients.has(item):
+			var result := _t(recipe.result_item.name_key)
+			if not names.has(result):
+				names.append(result)
+	if names.is_empty():
+		return _t("INV_EFFECT_RESOURCE")
+	var shown := ", ".join(names.slice(0, MAX_USES_SHOWN))
+	var key := "INV_USED_IN_MORE" if names.size() > MAX_USES_SHOWN else "INV_USED_IN"
+	return _t(key).format({"items": shown, "n": names.size() - MAX_USES_SHOWN})
 
 
 ## "Você come: repõe 6 de fome e 8 de sede.", mais a cura, se a comida cura.

@@ -18,6 +18,26 @@ func interact(_player: Player) -> void:
 	pass
 
 
+## Raio aproximado do alvo no chão (m): quanto maior, mais fácil é estar "na mira".
+func get_aim_radius() -> float:
+	return 0.4
+
+
+## Falso se o [E] deste jogador não faria nada: então a mira não o prefere ao que está mais perto.
+func is_useful_to(_player: Player) -> bool:
+	return true
+
+
+## Verdadeiro se é um dino do jogador que o segue ou espera: no [E] ele cede para o resto.
+func is_companion() -> bool:
+	return false
+
+
+## Quanto este alvo cede na disputa do [E], em "graus" de desvio da mira. 0: não cede.
+func get_aim_penalty() -> float:
+	return 0.0
+
+
 ## Verdadeiro se o [E] deste alvo é coleta (recurso, corpo ou item no chão): não se faz através de parede.
 func is_gathering() -> bool:
 	return false

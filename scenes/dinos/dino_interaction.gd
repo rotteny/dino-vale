@@ -87,6 +87,27 @@ func _get_food_line() -> String:
 	return tr("PROMPT_FOOD_YOUNG").format({"percent": percent, "max": roundi(capacity / max_food * 100.0)})
 
 
+func get_aim_radius() -> float:
+	return dino.species.body_length * 0.5 * dino.get_growth_scale()
+
+
+## Selvagem vivo sem a comida dele na mochila: o [E] não faria nada.
+func is_useful_to(player: Player) -> bool:
+	if dino.health.is_dead() or dino.taming.is_tamed():
+		return true
+	var food := dino.taming.get_next_food(player)
+	return food != null and player.inventory.get_amount(food) > 0
+
+
+func is_companion() -> bool:
+	return not dino.health.is_dead() and dino.taming.is_tamed() \
+			and dino.get_state() in [Dino.State.FOLLOW, Dino.State.STAY]
+
+
+func get_aim_penalty() -> float:
+	return 20.0 if is_companion() else 0.0
+
+
 ## Só o corpo é coleta; o dino vivo (alimentar, tela) não passa por esta regra.
 func is_gathering() -> bool:
 	return dino.health.is_dead()

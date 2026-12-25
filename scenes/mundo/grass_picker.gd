@@ -60,6 +60,11 @@ func get_prompt() -> String:
 	return tr("PROMPT_PICK_GRASS")
 
 
+## A grama cobre o chão todo: cede para o que mais estiver na mira.
+func get_aim_penalty() -> float:
+	return 15.0
+
+
 func is_gathering() -> bool:
 	return true
 

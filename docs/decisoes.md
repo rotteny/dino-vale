@@ -1452,3 +1452,14 @@ Pedidos do autor. Testes: `tests/player_regen_test.gd` e a seção de grama do `
 - **Renascer:** fome e sede voltam cheias (`respawn_value` 100, antes 60). Quem entra num mundo novo continua com 80, para o passo de comer dos primeiros passos não ser recusado.
 - **Palha no golpe:** todo golpe (mãos, machado, picareta, porrete) na grama alta dá 1 palha, no ritmo do golpe, quando não pegou antes um dino, uma carcaça ou uma árvore ou rocha que a ferramenta colhe. O [E] segue igual (1 palha, recarga de 1,5 s). Golpe de dino não mudou.
 - **Pendência:** com o golpe, o jogador colhe palha mais depressa que antes (mãos: 120 por minuto, contra 40 do [E]; o Triceratops faz cerca de 300, 2,5x), e a regra "dino colhe 5x o humano" deixa de valer para a palha. Os números dos dinos não mudaram; o `gather_ratio_check` ainda compara com o [E]. Decisão do autor.
+
+## 2026-12-25 — Bloco 253: achados do QA rodada 3
+
+- **Doma do dodô (N1):** golpe de porrete atordoa o dodô por 10 s (foge a 30% da corrida; `club_daze_*` na espécie); o torpor segura 15 s sem golpe e cai 0,5/s (antes 10 s e 1/s); desmaiado, o torpor cai a 30% (`asleep_decay_scale`), no mínimo 50 s de sono; cada fruta garante mais 20 s (`asleep_food_hold_seconds`). Nos últimos 10 s o painel escreve "Vai acordar!" e a barra pisca (painel e placa). Dodô com pouca vida continua morrendo no porrete. Os outros dinos não mudam.
+- **[E] pela mira (N2):** ganha o alvo mais no centro da câmera (cone de 30° além da borda), com desempate por distância; dino seguindo ou parado e grama cedem para o que mais estiver na mira. Companheiro nas costas não abre a tela. Sem nada na mira vale o mais próximo, como antes.
+- **Eficiência (N3):** não era bug: cada comida gasta um pouco (ração e preferida gastam menos) e cada golpe também. A tela de doma agora diz isso.
+- **Textos (N4, N7, N10, #15):** missão da carne usa "1 a cada 6 min"; avisos de sede dizem que o poço se faz na bancada rústica; ferramentas e arco dizem "Clique em Equipar para pôr na barra rápida" (escolhido em vez de equipar sozinho); "Material de criação" virou o uso real (receitas que gastam o item, ou texto próprio).
+- **Comedouro (N8):** a missão só conclui quando o jogador põe comida num comedouro.
+- **Ovo e esterco (N9):** ovo a até 1,2 m do esterco ganha o [E].
+
+Testes: `tests/qa_r3_test.gd`; `club_test` e `first_steps_test` atualizados para as regras novas.
