@@ -106,6 +106,7 @@ func _real_dodo_eats_from_bag() -> void:
 	var berry := Catalog.find_item(&"red_berry")
 	_inventory.add_item(berry, 10)
 	var dino := _spawn(&"dodo", Vector3(1.5, 0.3, 0.0))
+	dino.taming.add_torpor(100000.0)  # bloco 245: dodô só doma desmaiado
 	await _frames(20)
 	for i in 3:
 		_player.global_position = dino.global_position + Vector3(1.2, 0.0, 0.0)
@@ -157,6 +158,7 @@ func _press_feeds() -> void:
 	var berry := Catalog.find_item(&"red_berry")
 	_inventory.add_item(berry, 5)
 	var dino := _spawn(&"dodo", Vector3(1.5, 0.3, 0.0), 6)
+	dino.taming.add_torpor(100000.0)  # bloco 245: dodô só doma desmaiado
 	await _frames(3)
 	dino.set_physics_process(false)
 	_player.global_position = dino.global_position + Vector3(1.0, 0.0, 0.0)
@@ -243,6 +245,7 @@ func _prompt_and_egg() -> void:
 	forward = forward.normalized()
 	var side := forward.cross(Vector3.UP)
 	var dino := _spawn(&"dodo", forward * 1.4, 6)
+	dino.taming.add_torpor(100000.0)  # bloco 245: dodô só doma desmaiado
 	await _frames(3)
 	dino.set_physics_process(false)
 	var interaction := dino.get_node("Interaction") as DinoInteraction
