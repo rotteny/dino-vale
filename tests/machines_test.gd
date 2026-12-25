@@ -592,14 +592,15 @@ func _benches() -> void:
 		var recipe: RecipeData = recipes[0]
 		_player.inventory.load_save_data({})
 		for item: ItemData in recipe.ingredients:
-			_player.inventory.add_item(item, recipe.ingredients[item])
+			(bench as CraftingStation).storage.deposit(item, recipe.ingredients[item])
+		var first: ItemData = recipe.ingredients.keys()[0]
+		_player.inventory.add_item(first, recipe.ingredients[first])
 		await _stand(bench.global_position)
 		var interaction := bench.find_children("*", "StationInteraction", true, false)[0] as StationInteraction
 		interaction.interact(_player)
 		await _frames(3)
 		_check(panel.visible and panel.get_station_id() == entry[1], "%s: [E] abre a tela" % entry[1])
 		_check(panel.get_recipe_rows().size() == recipes.size(), "%s: %d receitas" % [entry[1], recipes.size()])
-		var first: ItemData = recipe.ingredients.keys()[0]
 		_check(panel.get_view().get_grid(false).get_slot_for(first) != null, "%s: mochila à esquerda" % entry[1])
 		var grid := panel.get_view().get_grid(false)
 		var slot := grid.get_slot_for(first)
@@ -617,12 +618,14 @@ func _benches() -> void:
 		_check(rect.position.y >= 0.0 and rect.end.y <= 648.0 - 90.0, "%s: cabe na janela %s" % [entry[1], rect])
 		panel.get_row(recipe).craft_button.pressed.emit()
 		await _frames(3)
-		_check(_player.inventory.get_amount(recipe.result_item) >= 1
-				and (bench as CraftingStation).storage.get_amount(recipe.result_item) == 0, "%s: cria da mochila, produto na mochila" % entry[1])
+		var stock := (bench as CraftingStation).storage
+		_check(_player.inventory.get_amount(recipe.result_item) == 0 and stock.get_amount(recipe.result_item) >= 1,
+				"%s: cria da bancada, produto na bancada" % entry[1])
 		var consumed := true
 		for item: ItemData in recipe.ingredients:
-			consumed = consumed and grid.get_slot_for(item) == null and _player.inventory.get_amount(item) == 0
-		_check(consumed, "%s: criar tira os ingredientes da grade" % entry[1])
+			consumed = consumed and stock.get_amount(item) == 0
+		_check(consumed and _player.inventory.get_amount(first) == recipe.ingredients[first],
+				"%s: criar tira os ingredientes só da bancada" % entry[1])
 		_check(row.is_chip_missing(first) and row.craft_button.disabled, "%s: mostra o que falta e trava o botão" % entry[1])
 		panel.close()
 		_check(not _player.is_ui_busy(), "%s: fecha" % entry[1])

@@ -124,8 +124,6 @@ var _ended_msec: int = -AFTERGLOW_MSEC
 ## Maior número de cópias visto neste modo: só uma sequência avisa que acabou.
 var _most_copies: int = 0
 var _copies: int = 0
-## Bancada de onde o modo começou (null se não foi por uma). Pode ser removida no meio.
-var _source: CraftingStation
 
 
 func _ready() -> void:
@@ -143,8 +141,6 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	_refresh_built_rings()
 	update_placement()
-	# Andar para longe ou para perto da bancada muda a contagem.
-	_update_copies()
 
 
 func _exit_tree() -> void:
@@ -215,24 +211,9 @@ func get_range_marks() -> RangeMarks:
 	return _range_marks
 
 
-## Quantas cópias do item em posicionamento dá para instalar agora (0 fora do modo).
+## Quantas cópias do item em posicionamento há na mochila (0 fora do modo).
 func get_copies() -> int:
-	return _count_copies(_placing, _reachable(_source)) if is_placing() else 0
-
-
-func _count_copies(kit: ItemData, bench: CraftingStation) -> int:
-	return player.inventory.get_amount(kit) + (bench.storage.get_amount(kit) if bench != null else 0)
-
-
-## A bancada, se ainda existe e o jogador está ao alcance dela; senão null.
-func _reachable(bench: Variant) -> CraftingStation:
-	if not is_instance_valid(bench):
-		return null
-	var station := bench as CraftingStation
-	if station == null or not station.is_inside_tree() or station.is_queued_for_deletion() \
-			or station.global_position.distance_to(player.global_position) > CraftingStation.REACH:
-		return null
-	return station
+	return player.inventory.get_amount(_placing) if is_placing() else 0
 
 
 func _update_copies() -> void:
@@ -243,24 +224,20 @@ func _update_copies() -> void:
 		copies_changed.emit()
 
 
-## Entra no modo de posicionamento de um kit que o jogador tem na mochila, ou na bancada
-## `bench` quando o pedido vem da tela dela.
-func start_placement(kit: ItemData, bench: CraftingStation = null) -> void:
+## Entra no modo de posicionamento de um kit que o jogador tem na mochila.
+func start_placement(kit: ItemData) -> void:
 	if kit == null or not kit.is_placeable():
 		return
-	if _count_copies(kit, _reachable(bench)) < 1:
+	if player.inventory.get_amount(kit) < 1:
 		build_failed.emit("NOTICE_NO_KIT")
 		return
 	cancel_placement()
 	# Fecha qualquer menu e prende o mouse de novo: a mira volta a mandar.
 	player.set_menu_open(false)
 	_placing = kit
-	_source = bench
 	_copies = get_copies()
 	_most_copies = _copies
 	player.inventory.changed.connect(_on_stock_changed)
-	if bench != null:
-		bench.storage.changed.connect(_on_stock_changed)
 	_yaw_degrees = 0.0
 	_placement_ok = false
 	_rise = StructureRules.last_rise
@@ -278,9 +255,6 @@ func cancel_placement() -> void:
 		return
 	_placing = null
 	player.inventory.changed.disconnect(_on_stock_changed)
-	if is_instance_valid(_source):
-		_source.storage.changed.disconnect(_on_stock_changed)
-	_source = null
 	_ended_msec = Time.get_ticks_msec()
 	set_physics_process(false)
 	_clear_ghost()
@@ -408,30 +382,23 @@ func confirm_placement() -> void:
 		build_failed.emit(_placement_reason if not _placement_reason.is_empty() else "NOTICE_NO_SPACE")
 		return
 	var yaw := _placement_yaw if _is_grid_kit(kit) else deg_to_rad(_yaw_degrees)
-	var bench := _reachable(_source)
-	_request_build.rpc_id(1, kit.id, _placement_request if _is_grid_kit(kit) else _placement_ground, yaw, _rise, _placement_replaces,
-			String(bench.get_path()) if bench != null else "")
+	_request_build.rpc_id(1, kit.id, _placement_request if _is_grid_kit(kit) else _placement_ground, yaw, _rise, _placement_replaces)
 
 
-## A mochila ou a bancada mudou durante o modo: sem cópia do item, não há o que posicionar.
+## A mochila mudou durante o modo: sem cópia do item, não há o que posicionar.
 func _on_stock_changed() -> void:
 	_update_copies()
 	if _copies > 0:
 		return
-	# Ainda há cópia na bancada, só que longe: o aviso é outro.
-	if is_instance_valid(_source) and _source.storage.get_amount(_placing) > 0:
-		build_failed.emit("NOTICE_BENCH_KITS_FAR")
-	elif _most_copies > 1:
+	if _most_copies > 1:
 		placement_exhausted.emit()
 	cancel_placement()
 
 
 ## Quem hospeda confere tudo de novo: o pedido veio da rede e não é confiável.
-## O kit é identificado pelo id do item (curto e estável), nunca por caminho. `bench_path`: a
-## bancada de origem, conferida aqui (existe e está ao alcance), ou vazio.
+## O kit é identificado pelo id do item (curto e estável), nunca por caminho.
 @rpc("authority", "call_local", "reliable")
-func _request_build(kit_id: StringName, spot: Vector3, yaw: float, rise: float, expects_replace: bool = false,
-		bench_path: String = "") -> void:
+func _request_build(kit_id: StringName, spot: Vector3, yaw: float, rise: float, expects_replace: bool = false) -> void:
 	if not multiplayer.is_server() or player.is_dead() or not spot.is_finite() or not is_finite(yaw):
 		return
 	var kit := Catalog.find_item(kit_id)
@@ -442,15 +409,10 @@ func _request_build(kit_id: StringName, spot: Vector3, yaw: float, rise: float, 
 	offset.y = 0.0
 	if offset.length() > MAX_REQUEST_DISTANCE:
 		return
-	var bench: CraftingStation = null
-	if not bench_path.is_empty() and bench_path.length() <= MAX_PATH_LENGTH:
-		bench = _reachable(get_node_or_null(bench_path))
-	if _count_copies(kit, bench) < 1:
-		if not bench_path.is_empty():
-			_report_build_failed.rpc_id(get_multiplayer_authority(), "NOTICE_BENCH_KITS_FAR")
+	if player.inventory.get_amount(kit) < 1:
 		return
 	if _is_grid_kit(kit):
-		_build_grid_piece(kit, spot, yaw, bench, rise, expects_replace)
+		_build_grid_piece(kit, spot, yaw, rise, expects_replace)
 		return
 	var ground := _check_spot(spot, kit)
 	if GardenRules.is_garden_kit(kit):
@@ -465,16 +427,14 @@ func _request_build(kit_id: StringName, spot: Vector3, yaw: float, rise: float, 
 			egg_placed.emit(egg)
 			_log_installed(kit)
 		return
-	if _spend_kit(kit, bench):
+	if _spend_kit(kit):
 		structure_built.emit(kit.placed_scene, ground.position, wrapf(yaw, -PI, PI), 0.0, {})
 		_log_installed(kit)
 
 
-## Só quem hospeda: gasta 1 cópia, da mochila se houver, senão da bancada.
-func _spend_kit(kit: ItemData, bench: CraftingStation) -> bool:
-	if player.inventory.get_amount(kit) > 0:
-		return player.inventory.spend({kit: 1} as Dictionary[ItemData, int])
-	return bench != null and bench.storage.consume(kit, 1) == 1
+## Só quem hospeda: gasta 1 cópia da mochila.
+func _spend_kit(kit: ItemData) -> bool:
+	return player.inventory.spend({kit: 1} as Dictionary[ItemData, int])
 
 
 ## Peça da grade (piso, parede, porta ou teto)? Encaixa em células e gira de 90 em 90.
@@ -485,7 +445,7 @@ func _is_grid_kit(kit: ItemData) -> bool:
 ## Só quem hospeda: confere a peça da grade com a mesma função da prévia, gasta o kit
 ## e avisa o mundo. Dois pedidos para o mesmo lugar: o primeiro vence (a peça do
 ## primeiro já existe quando o segundo é conferido) e o segundo não perde o kit.
-func _build_grid_piece(kit: ItemData, spot: Vector3, yaw: float, bench: CraftingStation, rise: float, expects_replace: bool = false) -> void:
+func _build_grid_piece(kit: ItemData, spot: Vector3, yaw: float, rise: float, expects_replace: bool = false) -> void:
 	var fit := StructureRules.check(
 		self, kit.grid_piece, spot, yaw, player.global_position, MAX_REQUEST_DISTANCE, rise, kit.grid_tier
 	)
@@ -501,9 +461,9 @@ func _build_grid_piece(kit: ItemData, spot: Vector3, yaw: float, bench: Crafting
 		_report_build_failed.rpc_id(get_multiplayer_authority(), "NOTICE_STRUCT_CHANGED")
 		return
 	if fit.replaces != null:
-		_replace_piece(kit, fit.replaces, bench)
+		_replace_piece(kit, fit.replaces)
 		return
-	if _spend_kit(kit, bench):
+	if _spend_kit(kit):
 		var shape := {}
 		if fit.level > 0:
 			shape["level"] = fit.level
@@ -518,7 +478,7 @@ func _build_grid_piece(kit: ItemData, spot: Vector3, yaw: float, bench: Crafting
 ## cobra o kit, devolve o kit (ou os ingredientes) e avisa o mundo para trocar a peça.
 ## Como tudo roda sem esperar quadro, outro pedido para a mesma peça já a encontra trocada
 ## ("Já é de madeira") e nada é cobrado nem devolvido duas vezes.
-func _replace_piece(kit: ItemData, previous: Structure, bench: CraftingStation) -> void:
+func _replace_piece(kit: ItemData, previous: Structure) -> void:
 	# A peça nova nasce com vida cheia: sob ataque, melhorar contornaria o bloqueio do reparo.
 	if previous.is_under_attack():
 		_report_build_failed.rpc_id(get_multiplayer_authority(), "NOTICE_UPGRADE_COMBAT")
@@ -531,7 +491,7 @@ func _replace_piece(kit: ItemData, previous: Structure, bench: CraftingStation) 
 	if not player.inventory.has_room_after_exchange(from_bag, refund):
 		_report_build_failed.rpc_id(get_multiplayer_authority(), "NOTICE_STRUCT_FULL")
 		return
-	if not _spend_kit(kit, bench):
+	if not _spend_kit(kit):
 		return
 	for item in refund:
 		player.inventory.add_item(item, refund[item])

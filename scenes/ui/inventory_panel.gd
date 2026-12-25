@@ -5,7 +5,7 @@ extends PanelContainer
 ## - Esquerda: a mochila (grade de slots) e a barra de Carga.
 ## - Meio: detalhe do item selecionado, com o botão "Instalar" (em destaque) quando é um kit.
 ## - Direita: "Criar", com abas Construções, Ferramentas e Itens. Receita de estação
-##   (bancada rústica) fica cinza longe da estação. Criar uma construção só
+##   (bancada rústica) é só para consulta: fabrica-se na tela da bancada. Criar uma construção só
 ##   gera o kit; instalar é uma ação separada: botão do detalhe (o único botão "Instalar" da tela),
 ##   duplo clique, Y do controle ou clique direito no kit (menu "Instalar").
 ##
@@ -53,7 +53,6 @@ const POPUP_SPLIT: int = 7
 ## Abas da lista "Criar".
 enum Tab { BUILDINGS, TOOLS, ITEMS }
 ## A cada quantos segundos as receitas reavaliam a bancada enquanto o painel está aberto.
-const STATION_CHECK_SECONDS: float = 0.3
 
 var _inventory: Inventory
 var _slots: Array[InventorySlot] = []
@@ -98,8 +97,6 @@ var _stats_progress: PlayerProgress
 var _stats_inventory: Inventory
 var _stats_needs: PlayerNeeds
 ## Diz se há uma estação deste id ao alcance do jogador. Sem ligação, nunca há.
-var _station_check: Callable = func(_id: StringName) -> bool: return false
-var _station_timer: float = 0.0
 ## Nível do jogador, para as receitas travadas.
 var _level_source: Callable = func() -> int: return 1
 
@@ -189,7 +186,6 @@ func set_open(open: bool) -> void:
 	_hovered_slot = null
 	_use_from = -1
 	if open:
-		_station_timer = STATION_CHECK_SECONDS
 		var pinned: RecipeData = _pinned_source.call()
 		if pinned != null:
 			_set_tab(_get_recipe_tab(pinned))
@@ -209,7 +205,6 @@ func bind_inventory(inventory: Inventory) -> void:
 	for recipe in Catalog.get_recipes():
 		var row := RecipeRow.new()
 		_recipe_list.add_child(row)
-		row.offers_install = false
 		row.setup(recipe)
 		row.craft_pressed.connect(craft_requested.emit)
 		_rows.append(row)
@@ -342,13 +337,12 @@ func _refresh() -> void:
 	_update_detail()
 
 
-## Reavalia as linhas de receita: material e bancada por perto.
+## Reavalia as linhas de receita: material na mochila e nível.
 func _refresh_rows() -> void:
 	if _inventory == null:
 		return
 	for row in _rows:
-		var in_reach: bool = row.recipe.requires_station == &"" or _station_check.call(row.recipe.requires_station)
-		row.refresh(_inventory, in_reach, _level_source.call())
+		row.refresh(_inventory, _level_source.call())
 	_mark_and_filter_rows()
 
 
@@ -682,9 +676,6 @@ func bind_hotbar(hotbar: Hotbar) -> void:
 	_refresh_pad_hint()
 
 
-## Liga a pergunta "há esta estação ao alcance?" (o HUD passa Player.is_near_station).
-func set_station_check(check: Callable) -> void:
-	_station_check = check
 	_refresh_rows()
 
 
@@ -775,16 +766,6 @@ func _refresh_pad_hint() -> void:
 
 func get_pad_hint() -> Label:
 	return _pad_hint
-
-
-## Com o painel aberto, reavalia a bancada de tempos em tempos (o jogador pode ser empurrado).
-func _process(delta: float) -> void:
-	if not visible:
-		return
-	_station_timer -= delta
-	if _station_timer <= 0.0:
-		_station_timer = STATION_CHECK_SECONDS
-		_refresh_rows()
 
 
 ## Liga a coluna de atributos à vida, ao vigor, ao equipamento, à progressão e à carga do jogador (e a refaz quando mudam).

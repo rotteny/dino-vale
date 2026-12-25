@@ -10,7 +10,7 @@ extends Resource
 ## Item fabricado e quantas unidades saem de cada vez.
 @export var result_item: ItemData
 @export var result_amount: int = 1
-## Estação de trabalho que precisa estar por perto (veja CraftingStation).
+## Estação de trabalho em cuja tela a receita é fabricada (veja CraftingStation).
 ## Vazio = dá para fazer na mão, em qualquer lugar.
 @export var requires_station: StringName = &""
 ## Goles de água do cantil que a panela gasta junto dos ingredientes (ensopado).

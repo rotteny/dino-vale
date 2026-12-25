@@ -1,6 +1,7 @@
 extends SceneTree
-## Inventário próprio das bancadas (bloco 230): consumo da bancada antes da mochila, produto na
-## mochila, na bancada ou no chão (bloco 241), save/load, quebra que derruba e o kit instalado.
+## Inventário próprio das bancadas (bloco 230) e uso só pela tela (bloco 251): fabrica só na
+## bancada aberta, gastando só o que está nela; o produto fica nela (ou no chão); o Tab só usa a
+## mochila; save/load, quebra que derruba e o kit levado para a mochila e instalado.
 ## godot --headless --fixed-fps 60 --path <worktree> -s tests/bench_storage_test.gd
 ## (use APPDATA, DINO_VALE_SAVE e DINO_VALE_SETTINGS isolados.)
 
@@ -127,28 +128,52 @@ func _order(bench: CraftingStation) -> void:
 	await _frames(2)
 	_check(not _panel.get_row(recipe).craft_button.disabled, "conta o que está na bancada")
 	await _craft(recipe)
-	_check(_have(item) == 5 and bench.storage.get_amount(item) == 0, "gasta a bancada antes da mochila")
-	_check(_have(recipe.result_item) == recipe.result_amount and bench.storage.get_amount(recipe.result_item) == 0,
-			"produto vai para a mochila")
-	_reset(bench)
-	for ingredient: ItemData in recipe.ingredients:
-		_player.inventory.add_item(ingredient, recipe.ingredients[ingredient])
-	_player.inventory.take_portions(item, 1)
-	bench.storage.deposit(item, 1)
-	await _frames(2)
-	await _craft(recipe)
-	_check(_have(item) == 0 and bench.storage.get_amount(item) == 0
-			and _have(recipe.result_item) == recipe.result_amount, "completa com a mochila")
-	# Menu do Tab (sem bancada aberta) usa só a mochila.
-	_panel.close()
+	_check(_have(item) == 5 and bench.storage.get_amount(item) == 0, "gasta só a bancada")
+	_check(_have(recipe.result_item) == 0 and bench.storage.get_amount(recipe.result_item) == recipe.result_amount,
+			"produto fica na bancada")
+	# A mochila não completa o que falta na bancada.
 	_reset(bench)
 	for ingredient: ItemData in recipe.ingredients:
 		bench.storage.deposit(ingredient, recipe.ingredients[ingredient])
 		_player.inventory.add_item(ingredient, recipe.ingredients[ingredient])
-	_player.crafter.craft(recipe)
+	bench.storage.consume(item, 1)
+	await _frames(2)
+	_check(_panel.get_row(recipe).craft_button.disabled and _panel.get_row(recipe).is_chip_missing(item),
+			"a mochila não conta na bancada")
+	var total := bench.storage.get_total()
+	_player.crafter.craft(recipe, bench)
+	_player.crafter._request_craft.rpc_id(1, Catalog.get_recipes().find(recipe), String(bench.get_path()))
 	await _frames(3)
-	_check(bench.storage.get_amount(item) == cost and _have(recipe.result_item) == recipe.result_amount,
-			"menu do Tab usa só a mochila")
+	_check(bench.storage.get_total() == total and _have(item) == cost, "falta na bancada: nada é gasto")
+	# Menu do Tab (sem a tela da bancada), ao lado dela: receita de bancada só para consulta.
+	_panel.close()
+	await _frames(2)
+	_reset(bench)
+	for ingredient: ItemData in recipe.ingredients:
+		bench.storage.deposit(ingredient, recipe.ingredients[ingredient])
+		_player.inventory.add_item(ingredient, recipe.ingredients[ingredient])
+	var tab := _tab()
+	tab.set_open(true)
+	await _frames(2)
+	var row := tab.get_row(recipe)
+	_check(not row.craft_button.visible and row.is_station_warning_shown()
+			and row.get_station_text() == tr("STATION_RUSTIC_WORKBENCH"), "Tab: sem botão e com o aviso: %s" % row.get_station_text())
+	tab.set_open(false)
+	var refused: Array[String] = []
+	var record := func(key: String) -> void: refused.append(key)
+	_player.crafter.craft_failed.connect(record)
+	_player.crafter.craft(recipe)
+	_player.crafter._request_craft.rpc_id(1, Catalog.get_recipes().find(recipe), "")
+	# Ao lado, com o caminho dela, mas sem a tela aberta.
+	_player.crafter._request_craft.rpc_id(1, Catalog.get_recipes().find(recipe), String(bench.get_path()))
+	await _frames(3)
+	_check(refused == ["STATION_RUSTIC_WORKBENCH"] and bench.storage.get_amount(item) == cost and _have(item) == cost
+			and _have(recipe.result_item) == 0, "perto sem abrir não fabrica: %s" % [refused])
+	_player.crafter.craft_failed.disconnect(record)
+
+
+func _tab() -> InventoryPanel:
+	return current_scene.get_node("PlayerHud").find_children("*", "InventoryPanel", true, false)[0] as InventoryPanel
 
 
 func _outputs(bench: CraftingStation) -> void:
@@ -161,43 +186,28 @@ func _outputs(bench: CraftingStation) -> void:
 	var notices: Array[Vector2i] = []
 	var record := func(_item_out: ItemData, in_bench: int, dropped_out: int) -> void: notices.append(Vector2i(in_bench, dropped_out))
 	_player.crafter.crafted_elsewhere.connect(record)
-	# Mochila sem peso: fica na bancada.
 	_reset(bench)
 	for ingredient: ItemData in recipe.ingredients:
 		bench.storage.deposit(ingredient, recipe.ingredients[ingredient])
-	_player.inventory.add_item(filler, 1)
-	var limit := _player.inventory.max_weight
-	var overweight := _player.inventory.allow_overweight
-	_player.inventory.allow_overweight = false
-	_player.inventory.max_weight = _player.inventory.get_weight()
 	await _craft(recipe)
-	_check(_have(recipe.result_item) == 0 and bench.storage.get_amount(recipe.result_item) == recipe.result_amount,
-			"mochila sem lugar, fica na bancada")
 	_check(notices == [Vector2i(recipe.result_amount, 0)], "avisa que ficou na bancada: %s" % [notices])
 	_check(_panel.get_rows("input").size() > 0, "grade da bancada mostra o produto")
 	_check((current_scene.get_node("PlayerHud").get("_notice_label") as Label).text
 			== tr("NOTICE_CRAFT_IN_BENCH").format({"item": tr(recipe.result_item.name_key)}), "texto do aviso")
-	_player.inventory.max_weight = limit
-	_player.inventory.allow_overweight = overweight
 	notices.clear()
-	# Mochila também sem peso e bancada cheia (sobra 1 de cada ingrediente): cai no chão.
+	# Bancada cheia (sobra 1 de cada ingrediente): o produto cai no chão.
 	_reset(bench)
 	for ingredient: ItemData in recipe.ingredients:
 		bench.storage.deposit(ingredient, recipe.ingredients[ingredient] + 1)
 	bench.storage.deposit(filler, filler.max_stack * 16)
-	_player.inventory.add_item(filler, 100000)
-	var heavy := _player.inventory.max_weight
-	_player.inventory.allow_overweight = false
-	_player.inventory.max_weight = _player.inventory.get_weight()
+	await _frames(2)
 	var before := _on_floor(recipe.result_item)
 	await _craft(recipe)
 	var dropped := _on_floor(recipe.result_item) - before
 	_check(_have(recipe.result_item) == 0 and dropped == recipe.result_amount,
-			"sem lugar nem peso, cai no chão (%d)" % dropped)
+			"bancada cheia, cai no chão (%d)" % dropped)
 	_check(notices == [Vector2i(0, recipe.result_amount)], "avisa que caiu: %s" % [notices])
 	_player.crafter.crafted_elsewhere.disconnect(record)
-	_player.inventory.max_weight = heavy
-	_player.inventory.allow_overweight = overweight
 
 
 func _on_floor(item: ItemData) -> int:
@@ -241,26 +251,29 @@ func _install(bench: CraftingStation) -> void:
 	for ingredient: ItemData in recipe.ingredients:
 		bench.storage.deposit(ingredient, recipe.ingredients[ingredient])
 	await _craft(recipe)
-	var row := _panel.get_row(recipe)
-	_check(_have(recipe.result_item) == 1 and row.install_button.visible and row.install_button.text == "Instalar",
-			"um botão só, Instalar: %s" % row.install_button.text)
-	_player.inventory.load_save_data({})
-	bench.storage.deposit(recipe.result_item, 1)
+	_check(_have(recipe.result_item) == 0 and bench.storage.get_amount(recipe.result_item) == 1, "o kit fica na bancada")
+	_check(_panel.find_children("*", "Button", true, false).filter(func(b: Node) -> bool:
+			return (b as Button).is_visible_in_tree() and tr((b as Button).text).begins_with("Instalar")).is_empty(),
+			"a tela da bancada não instala")
+	_player.builder.start_placement(recipe.result_item)
+	_check(not _player.builder.is_placing(), "kit na bancada não se instala")
+	bench.storage.request_move.rpc_id(1, String(recipe.result_item.id), 1, false)
 	await _frames(2)
-	row.install_button.pressed.emit()
-	await _frames(3)
-	_check(bench.storage.get_amount(recipe.result_item) == 1 and not _panel.visible
-			and _player.builder.get_copies() == 1, "Instalar usa o kit que está na bancada")
-	_player.builder.cancel_placement()
-	var tab := current_scene.get_node("PlayerHud").find_children("*", "InventoryPanel", true, false)[0] as InventoryPanel
-	_player.inventory.add_item(recipe.result_item, 2)
+	_check(_have(recipe.result_item) == 1 and bench.storage.get_amount(recipe.result_item) == 0, "leva o kit para a mochila")
+	_panel.close()
+	await _frames(2)
+	var tab := _tab()
 	tab.set_open(true)
 	tab.select_item(recipe.result_item)
 	await _frames(2)
 	var shown := tab.find_children("*", "Button", true, false).filter(func(b: Node) -> bool:
 			return (b as Button).is_visible_in_tree() and tr((b as Button).text).begins_with("Instalar"))
 	_check(shown.size() == 1 and tr((shown[0] as Button).text) == "Instalar", "no Tab há um só: %d" % shown.size())
-	tab.set_open(false)
+	if shown.size() == 1:
+		(shown[0] as Button).pressed.emit()
+	await _frames(3)
+	_check(_player.builder.get_copies() == 1, "Instalar usa o kit da mochila")
+	_player.builder.cancel_placement()
 
 
 func _save_load() -> void:

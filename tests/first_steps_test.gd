@@ -86,11 +86,30 @@ func _recipe(id: StringName) -> RecipeData:
 	return Catalog.find_recipe_for(_item(id))
 
 
-## Fabrica pelo Crafter, como o botão "Criar".
+## Fabrica pelo Crafter, como o botão "Criar": receita de bancada, só com a bancada aberta e o
+## material dentro dela.
 func _craft(player: Player, id: StringName) -> void:
-	_give(player, _recipe(id))
-	player.crafter.craft(_recipe(id))
+	var recipe := _recipe(id)
+	var bench: CraftingStation = null
+	for node: CraftingStation in get_nodes_in_group(CraftingStation.GROUP):
+		if node.station_id == recipe.requires_station:
+			bench = node
+	if recipe.requires_station == &"":
+		_give(player, recipe)
+	else:
+		_check(bench != null, "há bancada para %s" % id)
+		if bench == null:
+			return
+		for item: ItemData in recipe.ingredients:
+			bench.storage.deposit(item, recipe.ingredients[item])
+		player.place_at(bench.global_position + Vector3(0.0, 0.1, 1.8))
+		await _frames(3)
+		bench.storage.interact(player)
+	player.crafter.craft(recipe, bench)
 	await _frames(3)
+	if bench != null:
+		_hud().find_children("*", "BenchPanel", true, false)[0].call("close")
+		await _frames(3)
 
 
 ## Instala pelo pedido do Builder, como o clique de confirmar.

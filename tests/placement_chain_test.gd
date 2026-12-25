@@ -239,90 +239,37 @@ func _furniture() -> void:
 
 
 func _bench() -> void:
-	print("-- Instalar da bancada")
+	print("-- bancada: a sequência só usa a mochila")
 	_world.call("_on_structure_built", _item("kit_rustic_workbench").placed_scene, Vector3(30.0, 0.0, 30.0), 0.0, 0.0, {}, _player)
 	var bench := _world.get_node("Structures").get_child(-1) as CraftingStation
-	var panel := current_scene.get_node("PlayerHud").find_children("*", "BenchPanel", true, false)[0] as BenchPanel
 	# Sai do instante "ocupado" depois do último posicionamento (contado em tempo real).
 	OS.delay_msec(Builder.AFTERGLOW_MSEC + 50)
 	var id := "kit_wood_floor"
 	var kit := _item(id)
-
-	# 1 cópia, só na bancada: instala, gasta dela e sai.
 	_exhausted = 0
-	await _open(bench)
-	bench.storage.deposit(kit, 1)
-	panel.call("_on_install_pressed", kit)
-	await _frames(2)
-	_check(_builder.is_placing() and _have(id) == 0 and bench.storage.get_amount(kit) == 1, "nada vai para a mochila antes de instalar")
-	await _place_from(bench, _edge_of(bench, 0))
-	_check(not _builder.is_placing() and bench.storage.get_amount(kit) == 0 and _exhausted == 0, "1 cópia: instala da bancada e sai")
+	_player.place_at(bench.global_position + Vector3(0.0, 0.1, 1.8))
+	await _frames(3)
 
-	# Várias: 1 na mochila e 2 na bancada; a mochila sai primeiro.
-	await _open(bench)
-	_give(id, 1)
+	# Só na bancada: não há o que instalar, mesmo ao lado dela.
 	bench.storage.deposit(kit, 2)
-	panel.call("_on_install_pressed", kit)
+	_builder.start_placement(kit)
+	_check(not _builder.is_placing(), "kit só na bancada: não entra no modo")
+	var spot := _edge_of(bench, 0)
+	_builder.call("_request_build", kit.id, spot, 0.0, StructureRules.RISE_DEFAULT)
+	await _frames(3)
+	_check(bench.storage.get_amount(kit) == 2 and _pieces(id).filter(func(n: Node3D) -> bool:
+			return n.global_position.distance_to(spot) < 0.5).is_empty(), "quem hospeda não gasta a bancada")
+
+	# 2 na mochila: instala as duas, sai e a bancada continua intacta.
+	_give(id, 2)
+	_builder.start_placement(kit)
 	await _frames(2)
-	_check(_hint().begins_with(_count_line(id, 3)), "dica conta mochila e bancada: %s" % _hint().get_slice("\n", 0))
+	_check(_hint().begins_with(_count_line(id, 2)), "dica conta só a mochila: %s" % _hint().get_slice("\n", 0))
 	await _place_from(bench, _edge_of(bench, 1))
-	_check(_have(id) == 0 and bench.storage.get_amount(kit) == 2 and _builder.is_placing(), "gasta a mochila primeiro")
+	_check(_have(id) == 1 and _builder.is_placing(), "continua com 1")
 	await _place_from(bench, _edge_of(bench, 2))
-	_check(bench.storage.get_amount(kit) == 1 and _builder.is_placing(), "depois a bancada")
-	await _place_from(bench, _edge_of(bench, 3))
-	_check(bench.storage.get_amount(kit) == 0 and not _builder.is_placing() and _exhausted == 1, "acaba e sai")
-
-	# Longe da bancada: conta só a mochila.
-	_exhausted = 0
-	await _open(bench)
-	_give(id, 1)
-	bench.storage.deposit(kit, 2)
-	panel.call("_on_install_pressed", kit)
-	_player.place_at(bench.global_position + Vector3(0.0, 0.1, 12.0))
-	await _frames(3)
-	_check(_builder.get_copies() == 1 and _hint().begins_with(_count_line(id, 1)), "longe: só a mochila")
-	_player.place_at(bench.global_position + Vector3(0.0, 0.1, 1.8))
-	await _frames(3)
-	_check(_builder.get_copies() == 3, "de volta, conta a bancada de novo")
-	_builder.cancel_placement()
-	_check(_have(id) == 1 and bench.storage.get_amount(kit) == 2, "Esc não gasta nada")
-
-	# Última da mochila gasta longe da bancada: sai e avisa onde está o resto.
-	var reasons: Array[String] = []
-	var record := func(key: String) -> void: reasons.append(key)
-	_builder.build_failed.connect(record)
-	await _open(bench)
-	panel.call("_on_install_pressed", kit)
-	_player.place_at(bench.global_position + Vector3(0.0, 0.1, 12.0))
-	await _frames(3)
-	_clear(id)
-	await _frames(2)
-	_check(not _builder.is_placing() and reasons == ["NOTICE_BENCH_KITS_FAR"], "longe e sem mochila: sai e avisa %s" % [reasons])
-	# Quem hospeda recusa bancada longe ou inventada.
-	var spot := _player.global_position + Vector3(0.0, 0.0, -3.0)
-	for path: String in [String(bench.get_path()), "/root/nada", "x".repeat(500)]:
-		_builder.call("_request_build", kit.id, spot, 0.0, StructureRules.RISE_DEFAULT, false, path)
-	_check(bench.storage.get_amount(kit) == 2, "pedido longe ou forjado não mexe na bancada")
-	_builder.build_failed.disconnect(record)
-	_give(id, 1)
-
-	# Bancada removida no meio: sobra a mochila.
-	await _open(bench)
-	panel.call("_on_install_pressed", kit)
-	bench.get_parent().remove_child(bench)
-	bench.queue_free()
-	await _frames(3)
-	_check(_builder.is_placing() and _builder.get_copies() == 1, "sem a bancada, conta a mochila")
-	_builder.cancel_placement()
-	_clear(id)
-
-
-func _open(bench: CraftingStation) -> void:
-	OS.delay_msec(Builder.AFTERGLOW_MSEC + 50)
-	_player.place_at(bench.global_position + Vector3(0.0, 0.1, 1.8))
-	await _frames(3)
-	(bench.find_children("*", "StationInteraction", true, false)[0] as StationInteraction).interact(_player)
-	await _frames(3)
+	_check(_have(id) == 0 and bench.storage.get_amount(kit) == 2 and not _builder.is_placing() and _exhausted == 1,
+			"acaba a mochila e sai, sem tocar na bancada")
 
 
 ## O meio de uma célula livre perto da bancada.
@@ -331,7 +278,7 @@ func _edge_of(bench: CraftingStation, index: int) -> Vector3:
 	return StructureRules.cell_center(cell)
 
 
-## Como _place_at, mas sem sair do alcance da bancada.
+## Como _place_at, mas sem sair do lado da bancada.
 func _place_from(bench: CraftingStation, spot: Vector3) -> void:
 	_player.global_position = Vector3(bench.global_position.x, 0.1, bench.global_position.z - 1.8)
 	_player.velocity = Vector3.ZERO

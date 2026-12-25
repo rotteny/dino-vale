@@ -653,11 +653,6 @@ func receive_dino_level_up(species_key: String, level: int, count: int) -> void:
 	dino_leveled_up.emit(species_key, level, count)
 
 
-## Há uma estação de trabalho deste tipo (bancada...) ao alcance do jogador?
-func is_near_station(station_id: StringName) -> bool:
-	return CraftingStation.is_in_reach(get_tree(), station_id, global_position)
-
-
 ## Direção para onde o personagem está olhando.
 func get_facing() -> Vector3:
 	return -_visual.global_basis.z

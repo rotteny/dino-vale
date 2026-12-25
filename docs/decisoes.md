@@ -1452,3 +1452,14 @@ Pedidos do autor. Testes: `tests/player_regen_test.gd` e a seção de grama do `
 - **Renascer:** fome e sede voltam cheias (`respawn_value` 100, antes 60). Quem entra num mundo novo continua com 80, para o passo de comer dos primeiros passos não ser recusado.
 - **Palha no golpe:** todo golpe (mãos, machado, picareta, porrete) na grama alta dá 1 palha, no ritmo do golpe, quando não pegou antes um dino, uma carcaça ou uma árvore ou rocha que a ferramenta colhe. O [E] segue igual (1 palha, recarga de 1,5 s). Golpe de dino não mudou.
 - **Pendência:** com o golpe, o jogador colhe palha mais depressa que antes (mãos: 120 por minuto, contra 40 do [E]; o Triceratops faz cerca de 300, 2,5x), e a regra "dino colhe 5x o humano" deixa de valer para a palha. Os números dos dinos não mudaram; o `gather_ratio_check` ainda compara com o [E]. Decisão do autor.
+## 2026-12-25: Bloco 251, bancada só pelo inventário (decisão do autor, vale para todas as bancadas)
+
+"Só pode utilizar a bancada por meio do acesso ao inventário [E]. Jogador só usa o que tem no seu inventário. Bancada só usa o que está no inventário dela." Substitui o consumo "bancada primeiro, depois mochila" (bloco 230) e a instalação contando a bancada (bloco 241).
+
+- **Onde se fabrica:** receita de bancada (rústica, carpinteiro e ferreiro; são as três estações de receita, todas com inventário próprio) só na tela da bancada. O host confere que o jogador está com aquela bancada aberta; estar perto não vale. A uma distância maior que 4 m a tela fecha, como antes.
+- **Tab:** receita de bancada fica só para consulta (ingredientes "x N", sem botão, "Fabrique na bancada X").
+- **Consumo:** na bancada, só o inventário dela; no Tab, só a mochila.
+- **Produto (confirmado pelo autor):** fica no inventário da bancada; o que não couber cai no chão. O jogador leva para a mochila. Antes (bloco 241) ia primeiro para a mochila.
+- **Instalar:** um botão só, no detalhe do item da mochila (Tab). A tela da bancada não tem "Instalar"; a sequência conta e gasta só a mochila.
+- **Máquinas** (forja, panela, fogueira, pilão, serraria, composteira, comedouro, geladeira) já tinham inventário próprio: processam só o que está dentro, e da mochila só sai o que o jogador move pela tela delas. Nada mudou.
+- **Primeiros passos:** o contador e a marca contam também o que está na bancada da receita (é só dica, não gasta nada). Textos do machado e da sela citam abrir a bancada.

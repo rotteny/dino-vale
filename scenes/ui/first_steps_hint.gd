@@ -166,12 +166,16 @@ func _refresh_text() -> void:
 		return
 	var parts := PackedStringArray()
 	var needed := _get_needed(_shown)
+	var recipe := _get_target_recipe(_shown)
+	var station: StringName = recipe.requires_station if recipe != null else &""
 	for item: ItemData in needed:
 		# Sem número certo (o dodô de cada nível pede um tanto): só o que há na mochila.
 		if needed[item] <= 0:
 			parts.append("%s %d" % [tr(item.name_key), _player.inventory.get_amount(item)])
 			continue
-		parts.append("%s %d/%d" % [tr(item.name_key), mini(_player.inventory.get_amount(item), needed[item]), needed[item]])
+		# Receita de bancada: o material já guardado nela também conta como juntado.
+		var owned := _player.inventory.get_amount(item) + _get_bench_amount(item, station)
+		parts.append("%s %d/%d" % [tr(item.name_key), mini(owned, needed[item]), needed[item]])
 	_counter.text = " · ".join(parts)
 	_counter.visible = not parts.is_empty()
 
@@ -253,10 +257,21 @@ func _has_sleeping_target(step: FirstStep) -> bool:
 	return false
 
 
-## Já tem o resultado na mochila, ou (kit) a peça já está no mundo?
+## Quanto do item há guardado nas bancadas desta estação (0 sem estação).
+func _get_bench_amount(item: ItemData, station_id: StringName) -> int:
+	var total := 0
+	if station_id == &"":
+		return total
+	for bench: CraftingStation in get_tree().get_nodes_in_group(CraftingStation.GROUP):
+		if bench.station_id == station_id:
+			total += bench.storage.get_amount(item)
+	return total
+
+
+## Já tem o resultado na mochila ou na bancada que o fabrica, ou (kit) a peça já está no mundo?
 func _has(recipe: RecipeData) -> bool:
 	var item := recipe.result_item
-	if _player.inventory.get_amount(item) > 0:
+	if _player.inventory.get_amount(item) > 0 or _get_bench_amount(item, recipe.requires_station) > 0:
 		return true
 	if not item.is_kit() or item.placed_scene == null:
 		return false
@@ -283,9 +298,10 @@ func _get_saddle_recipe() -> RecipeData:
 	if species == null or species.saddle == null:
 		return null
 	var saddle := species.saddle.get_item(1)
-	if _player.inventory.get_amount(saddle) > 0:
+	var recipe := Catalog.find_recipe_for(saddle)
+	if _player.inventory.get_amount(saddle) > 0 or (recipe != null and _get_bench_amount(saddle, recipe.requires_station) > 0):
 		return null
-	return Catalog.find_recipe_for(saddle)
+	return recipe
 
 
 func _get_suggested() -> DinoSpecies:

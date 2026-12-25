@@ -1,11 +1,9 @@
 class_name BenchPanel
 extends ScreenPanel
 ## Tela das bancadas (rústica, carpinteiro, ferreiro): a mochila à esquerda, o inventário da
-## bancada no meio (a mesma troca dos baús, StorageBox) e as receitas à direita. Fabricar aqui usa
-## primeiro o que está na bancada (quem confere e cria é o Crafter, no host).
-
-## O jogador quer instalar este kit: a tela fecha e o posicionamento começa.
-signal install_requested(kit: ItemData, bench: CraftingStation)
+## bancada no meio (a mesma troca dos baús, StorageBox) e as receitas à direita. É o único lugar
+## onde receita de bancada se fabrica: usa só o que está na bancada, e o produto fica nela (quem
+## confere e cria é o Crafter, no host). Kit se instala da mochila, pelo menu do Tab.
 
 const LIST_SIZE: Vector2 = Vector2(390, 340)
 const VIEW_WIDTH: float = 580.0
@@ -117,7 +115,7 @@ func _refresh() -> void:
 			storage.get_slot_count())
 	var pinned: RecipeData = _first_steps.get_pinned_recipe() if _first_steps != null else null
 	for row in _recipe_rows:
-		row.refresh(_player.inventory, true, _player.progress.level, storage)
+		row.refresh(_player.inventory, _player.progress.level, storage)
 		row.set_marked(row.recipe == pinned)
 		if row.recipe == pinned:
 			_list.move_child(row, 0)
@@ -150,17 +148,9 @@ func _build_list() -> void:
 		_list.add_child(row)
 		row.setup(recipe)
 		row.craft_pressed.connect(_on_craft_pressed)
-		row.install_pressed.connect(_on_install_pressed)
 		_recipe_rows.append(row)
 
 
 func _on_craft_pressed(recipe: RecipeData) -> void:
 	if is_instance_valid(_station):
 		_player.crafter.craft(recipe, _station)
-
-
-## Instala sem tirar nada antes: o Builder conta a mochila e esta bancada.
-func _on_install_pressed(kit: ItemData) -> void:
-	var station := _station
-	close()
-	install_requested.emit(kit, station)
