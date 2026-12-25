@@ -13,6 +13,8 @@ const DINO_SCENE: PackedScene = preload("res://scenes/dinos/dino.tscn")
 ## Galhos espalhados fora da clareira (WorldScatter.scatter_supplies).
 const SUPPLY_BRANCH_PREFIX: String = "BranchW"
 const SUPPLY_BRANCH_AMOUNT: int = 4
+## Pedras soltas espalhadas fora da clareira (WorldScatter.scatter_stones).
+const SUPPLY_STONE_PREFIX: String = "StoneW"
 const SUPPLY_CLEARANCE: float = 4.0
 const PICKUP_SCENE: PackedScene = preload("res://scenes/mundo/pickup.tscn")
 const EGG_SCENE: PackedScene = preload("res://scenes/mundo/fertile_egg.tscn")
@@ -161,6 +163,18 @@ func _build_map() -> void:
 			"item": &"wood",
 			"amount": SUPPLY_BRANCH_AMOUNT,
 			"transform": Transform3D(Basis(Vector3.UP, float(index)), branches[index]),
+		})
+	var placed_stones: Array[Vector3] = []
+	for data in _initial_pickups:
+		if data["item"] == &"stone":
+			placed_stones.append((data["transform"] as Transform3D).origin)
+	var stones := scatter.scatter_stones(placed_stones, branches, [$Trees, $Rocks, $Bushes, flowers, oranges, ores, $Grass])
+	for index in stones.size():
+		_initial_pickups.append({
+			"name": SUPPLY_STONE_PREFIX + str(index),
+			"item": &"stone",
+			"amount": 1,
+			"transform": Transform3D(Basis(Vector3.UP, float(index)), stones[index]),
 		})
 
 
@@ -1112,13 +1126,14 @@ func _hide_new_veins_under_bases(saved: Variant) -> void:
 			vein.hide_if_built_over()
 
 
-## Save de antes dos galhos espalhados: o galho que ele não conhece (nem no chão nem à espera)
+## Save de antes dos galhos e pedras espalhados: o que ele não conhece (nem no chão nem à espera)
 ## já aparece, para quem estava preso não esperar a reposição. Junto de construção, fica à espera
 ## (as peças do save ainda não estão na cena, então vale a posição salva).
 func _spawn_new_supplies(structures: Array) -> void:
 	for data in _initial_pickups:
 		var slot := StringName(data["name"])
-		if not String(slot).begins_with(SUPPLY_BRANCH_PREFIX) or pickup_returns.is_taken(slot) \
+		if not (String(slot).begins_with(SUPPLY_BRANCH_PREFIX) or String(slot).begins_with(SUPPLY_STONE_PREFIX)) \
+				or pickup_returns.is_taken(slot) \
 				or pickup_returns.get_pending().has(slot):
 			continue
 		var home := (data["transform"] as Transform3D).origin

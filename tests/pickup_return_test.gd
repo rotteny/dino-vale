@@ -119,9 +119,11 @@ func _run() -> void:
 	# As 44 do mapa e os galhos espalhados fora da clareira (bloco 242).
 	var total := _returns.get_slots().size()
 	var supplies := _returns.get_slots().keys().filter(func(slot: StringName) -> bool: return String(slot).begins_with("BranchW")).size()
-	_check(total - supplies == 44 and supplies > 0, "44 vagas do mapa e %d galhos espalhados" % supplies)
+	var stones := _returns.get_slots().keys().filter(func(slot: StringName) -> bool: return String(slot).begins_with("StoneW")).size()
+	_check(total - supplies - stones == 44 and supplies > 0 and stones > 0,
+			"44 vagas do mapa, %d galhos e %d pedras espalhados" % [supplies, stones])
 	_check(_world_pickups().size() == total and _returns.get_pending().is_empty(), "todas no chão no início")
-	_check(original == {&"wood": 36 + supplies * 4, &"stone": 18, &"herb": 16}, "totais originais %s" % original)
+	_check(original == {&"wood": 36 + supplies * 4, &"stone": 18 + stones, &"herb": 16}, "totais originais %s" % original)
 
 	print("-- coletar agenda")
 	var old := {}
@@ -167,6 +169,8 @@ func _run() -> void:
 		for pickup in _world_pickups():
 			if not back.has(pickup.slot):
 				back[pickup.slot] = elapsed
+	for k: StringName in _returns.get_pending():
+		print("  dbg ", k, _returns.get_pending()[k]["position"])
 	_check(back.size() == total, "tudo de volta em até 40 min (%d)" % back.size())
 	var low := INF
 	var high := 0.0
@@ -306,14 +310,15 @@ func _run() -> void:
 	_close_world()
 	data = JSON.parse_string(FileAccess.get_file_as_string(path))
 	data["pickups"] = (data["pickups"] as Array).filter(func(entry: Dictionary) -> bool:
-		return not String(entry.get("slot", "")).begins_with("BranchW"))
+		var name := String(entry.get("slot", ""))
+		return not name.begins_with("BranchW") and not name.begins_with("StoneW"))
 	data["pickup_returns"] = (data["pickup_returns"] as Array).filter(func(entry: Dictionary) -> bool:
-		return not String(entry["slot"]).begins_with("BranchW"))
+		return not String(entry["slot"]).begins_with("BranchW") and not String(entry["slot"]).begins_with("StoneW"))
 	file = FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(data))
 	file.close()
 	await _open_world(false)
-	_check(_totals() == original, "galhos novos já no chão no save antigo %s" % _totals())
+	_check(_totals() == original, "galhos e pedras novos já no chão no save antigo %s" % _totals())
 
 	_close_world()
 	_check(_errors.count == 0, "sem erros de script (%d)" % _errors.count)

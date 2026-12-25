@@ -172,6 +172,7 @@ const RECIPE_PATHS: PackedStringArray = [
 	"res://data/receitas/cooking_pot.tres",
 	"res://data/receitas/axe.tres",
 	"res://data/receitas/pickaxe.tres",
+	"res://data/receitas/club.tres",
 	"res://data/receitas/rustic_workbench.tres",
 	"res://data/receitas/saddle_triceratops.tres",
 	"res://data/receitas/saddle_stegosaurus.tres",
@@ -258,7 +259,6 @@ const RECIPE_PATHS: PackedStringArray = [
 	"res://data/receitas/saddle_cargo_deinonychus.tres",
 	"res://data/receitas/saddle_cargo_deinonychus_2.tres",
 	"res://data/receitas/saddle_cargo_deinonychus_3.tres",
-	"res://data/receitas/club.tres",
 ]
 ## Receitas de mistura do pilão (e da futura bancada química). Não são feitas na mochila; a ordem é a do pilão.
 ## `gunpowder` e `mortar` ficam desligadas (enabled = false) até o autor liberar.

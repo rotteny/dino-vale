@@ -30,5 +30,7 @@ enum Tame { NONE, ANY, MOUNT }
 @export var chain: Array[RecipeData] = []
 ## Texto de cada elo (sub-etapa), na ordem da cadeia. Vazio = usa `text_key` em todos.
 @export var chain_text_keys: Array[String] = []
+## Texto quando há um alvo da doma desmaiado por perto (vazio = não muda).
+@export var asleep_text_key: String = ""
 ## Itens contados direto (frutas para a doma).
 @export var items: Dictionary[ItemData, int] = {}

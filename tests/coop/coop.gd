@@ -482,6 +482,13 @@ func c_hit_facing(a: Array) -> Variant:
 	await secs(0.8)
 	return true
 
+func c_torpor_bar(a: Array) -> Variant:
+	var dino := world().get_node("Dinos").get_node_or_null(a[0]) as Dino
+	if dino == null:
+		return null
+	var plate := dino.get_node("Nameplate") as Nameplate
+	return {"visible": plate.is_torpor_bar_visible(), "shown": plate.get_torpor_shown()}
+
 func c_facing(_a: Array) -> Variant:
 	return me().get_facing()
 
@@ -851,8 +858,14 @@ func t_dodo() -> void:
 	while hits < 12 and not dodo.taming.is_asleep() and not dodo.health.is_dead():
 		var facing: Vector3 = await H.ask("facing")
 		dodo.global_position = cp().global_position + facing * 1.2
+		# Um quadro de física para o corpo andar junto, senão o golpe procura onde ele estava.
+		await secs(0.1)
 		await H.ask("hit_facing", [facing])
 		hits += 1
+		if hits == 1:
+			var bar: Variant = await H.ask("torpor_bar", [String(dodo.name)])
+			check(bar != null and bar.visible and absf(bar.shown - dodo.taming.get_torpor_fraction()) < 0.1,
+					"cliente ve a barra de torpor: %s (host %.2f)" % [bar, dodo.taming.get_torpor_fraction()])
 	check(dodo.taming.is_asleep() and not dodo.health.is_dead() and hits <= 4, "cliente desmaia o dodo com o porrete em %d golpes" % hits)
 	var path := String(dodo.get_node("Interaction").get_path()) if dodo.has_node("Interaction") else String(dodo._interaction.get_path())
 	for i in 10:

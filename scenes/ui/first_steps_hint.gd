@@ -155,6 +155,8 @@ func is_showing_done() -> bool:
 func _refresh_text() -> void:
 	var link := _get_target_link(_shown)
 	var key := _shown.chain_text_keys[link] if link >= 0 and link < _shown.chain_text_keys.size() else _shown.text_key
+	if link < 0 and not _shown.asleep_text_key.is_empty() and _has_sleeping_target(_shown):
+		key = _shown.asleep_text_key
 	_text.text = tr(key).format({
 		"e": _get_key_name(&"interact"),
 		"bolsa": _get_key_name(&"toggle_inventory"),
@@ -238,6 +240,17 @@ func _get_taming_needed(step: FirstStep) -> Dictionary:
 				nearest = distance
 				result[item] = dino.taming.get_food_remaining()
 	return result
+
+
+## Há um selvagem desmaiado por perto que come um dos itens do passo?
+func _has_sleeping_target(step: FirstStep) -> bool:
+	for being: Node in get_tree().get_nodes_in_group(Dino.BEINGS_GROUP):
+		var dino := being as Dino
+		if dino != null and not dino.health.is_dead() and dino.taming.is_asleep() and not dino.taming.is_tamed() \
+				and step.items.has(dino.species.taming_food) \
+				and dino.global_position.distance_to(_player.global_position) <= TAMING_LOOK_RADIUS:
+			return true
+	return false
 
 
 ## Já tem o resultado na mochila, ou (kit) a peça já está no mundo?

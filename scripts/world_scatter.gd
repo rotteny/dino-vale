@@ -58,6 +58,20 @@ const SUPPLY_GAP: float = 2.0
 ## Distância até a qual um monte já serve uma zona.
 const SUPPLY_ZONE_REACH: float = 40.0
 
+## Pedras soltas: onde houver menos de STONE_NEEDED a até STONE_REACH (folga abaixo dos 60 m
+## prometidos) de um ponto da grade, entra um par perto dele.
+const STONE_STEP: float = 20.0
+const STONE_REACH: float = 42.0
+const STONE_NEEDED: int = 2
+## Raios em volta do ponto onde procurar chão: perto primeiro.
+const STONE_SPREADS: Array[float] = [6.0, 14.0, 22.0]
+## A pedra coletada volta num anel em volta (PickupReturns): só vale lugar com chão plano nele.
+const STONE_RETURN_RING: float = 15.0
+const STONE_RETURN_OPEN: int = 3
+## Pedra é pequena: aceita um pouco mais de inclinação (até onde o item ainda volta) e a borda da
+## planície livre, senão o lado oeste dela fica sem.
+const STONE_MAX_SLOPE: float = 13.5
+
 ## Veios de minério: no pé das montanhas. A faixa é a fração do raio da montanha.
 const ORE_SCENE: PackedScene = preload("res://scenes/mundo/ore_deposit.tscn")
 const ORE_VEINS: int = 12
@@ -389,14 +403,15 @@ func _count_near(points: Array[Vector3], here: Vector2, reach: float) -> int:
 	return points.filter(func(point: Vector3) -> bool: return here.distance_to(Vector2(point.x, point.z)) <= reach).size()
 
 
-func _supply_fits(here: Vector2, solids: Array[Vector2]) -> bool:
+func _supply_fits(here: Vector2, solids: Array[Vector2], max_slope: float = SUPPLY_MAX_SLOPE,
+		avoid_clear: bool = true) -> bool:
 	var limit := _layout.half_size - EDGE_MARGIN
 	if absf(here.x) > limit or absf(here.y) > limit:
 		return false
-	if _layout.slope_at(here.x, here.y) > SUPPLY_MAX_SLOPE or not is_good_ground(here.x, here.y, true):
+	if _layout.slope_at(here.x, here.y) > max_slope or not is_good_ground(here.x, here.y, true):
 		return false
 	for zone in _layout.zones:
-		if zone.keep_clear and here.distance_to(zone.center) <= zone.radius:
+		if avoid_clear and zone.keep_clear and here.distance_to(zone.center) <= zone.radius:
 			return false
 	for solid in solids:
 		if here.distance_to(solid) < SUPPLY_GAP:
@@ -405,6 +420,50 @@ func _supply_fits(here: Vector2, solids: Array[Vector2]) -> bool:
 		if here.distance_to(Vector2(boulder.x, boulder.y)) < boulder.z + SUPPLY_GAP:
 			return false
 	return true
+
+
+## Lugares das pedras soltas que faltam para todo canto ter ao menos STONE_NEEDED por perto
+## (`existing` são as que o mapa já tem, na clareira). Gerador próprio e chamado por último: não
+## muda o lugar de nada. `solid_containers` são as fontes e a grama já postas; `taken`, os galhos.
+func scatter_stones(existing: Array[Vector3], taken: Array[Vector3], solid_containers: Array) -> Array[Vector3]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _layout.seed + 7
+	var solids: Array[Vector2] = []
+	for group: Node in solid_containers:
+		for node: Node in group.get_children():
+			var spot := (node as Node3D).position
+			solids.append(Vector2(spot.x, spot.z))
+	for point: Vector3 in taken + existing:
+		solids.append(Vector2(point.x, point.z))
+	var all: Array[Vector3] = existing.duplicate()
+	var made: Array[Vector3] = []
+	var limit := _layout.half_size - EDGE_MARGIN
+	var steps := ceili(limit * 2.0 / STONE_STEP)
+	for row in steps + 1:
+		for column in steps + 1:
+			var here := Vector2(-limit, -limit) + Vector2(column, row) * (limit * 2.0 / steps)
+			var missing := STONE_NEEDED - _count_near(all, here, STONE_REACH)
+			for spread in STONE_SPREADS:
+				for attempt in MAX_TRIES:
+					if missing <= 0:
+						break
+					var spot := here + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * spread
+					if not _supply_fits(spot, solids, STONE_MAX_SLOPE, false) or not _has_return_ground(spot, solids):
+						continue
+					solids.append(spot)
+					var point := _layout.ground_point(spot.x, spot.y)
+					all.append(point)
+					made.append(point)
+					missing -= 1
+	return made
+
+
+func _has_return_ground(spot: Vector2, solids: Array[Vector2]) -> bool:
+	var open := 0
+	for side in 8:
+		open += 1 if _supply_fits(spot + Vector2.from_angle(side * TAU / 8.0) * STONE_RETURN_RING,
+				solids, STONE_MAX_SLOPE, false) else 0
+	return open >= STONE_RETURN_OPEN
 
 
 ## Os veios de minério, no pé das montanhas, um por montanha em rodízio. Gerador próprio e
