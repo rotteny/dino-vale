@@ -184,7 +184,9 @@ static func get_sound_code(source: Node3D, point: Vector3, victim: Node3D) -> in
 			if point.is_finite():
 				kind = HitSounds.ARROW
 			else:
-				kind = HitSounds.TOOL if (source as Player).hotbar.get_equipped_tool() else HitSounds.PUNCH
+				# O porrete bate, não corta: soa como o soco abafado na carne.
+				var tool := (source as Player).hotbar.get_equipped_tool()
+				kind = HitSounds.TOOL if tool != null and tool.tool_torpor <= 0.0 else HitSounds.PUNCH
 		if victim is Dino:
 			size = HitSounds.size_for_species((victim as Dino).species.id)
 	return HitSounds.KINDS.find(kind) * HitSounds.SIZES.size() + HitSounds.SIZES.find(size)

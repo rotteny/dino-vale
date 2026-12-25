@@ -472,6 +472,16 @@ func c_hold(a: Array) -> Variant:
 	p.melee_attack.swung.disconnect(on_swung)
 	return {"held": held, "after": count[0] - held}
 
+func c_equip(a: Array) -> Variant:
+	me().hotbar.equip_tool(Catalog.get_item(StringName(a[0])))
+	await secs(0.5)
+	return true
+
+func c_hit_facing(a: Array) -> Variant:
+	me().melee_attack._request_hit.rpc_id(1, a[0])
+	await secs(0.8)
+	return true
+
 func c_facing(_a: Array) -> Variant:
 	return me().get_facing()
 
@@ -798,6 +808,17 @@ func t_dodo() -> void:
 	var cd: Variant = await H.ask("dino", [String(dodo.name)])
 	check(cd != null and String(cd.model) == "dodo" and not cd.tamed, "cliente ve o dodo selvagem: %s" % [cd])
 	give(&"red_berry", 12)
+	# Acordado não come: o cliente desmaia o dodô com o porrete e o host aplica dano e torpor.
+	give(&"club", 1)
+	await secs(0.5)
+	await H.ask("equip", ["club"])
+	var hits := 0
+	while hits < 12 and not dodo.taming.is_asleep() and not dodo.health.is_dead():
+		var facing: Vector3 = await H.ask("facing")
+		dodo.global_position = cp().global_position + facing * 1.2
+		await H.ask("hit_facing", [facing])
+		hits += 1
+	check(dodo.taming.is_asleep() and not dodo.health.is_dead() and hits <= 4, "cliente desmaia o dodo com o porrete em %d golpes" % hits)
 	var path := String(dodo.get_node("Interaction").get_path()) if dodo.has_node("Interaction") else String(dodo._interaction.get_path())
 	for i in 10:
 		if dodo.taming.is_tamed(): break

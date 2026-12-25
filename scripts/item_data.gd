@@ -126,6 +126,11 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 ## O que a ferramenta rende em cada tipo de alvo (machado na árvore = madeira,
 ## machado na rocha = sílex, picareta na rocha = pedra). Alvo sem entrada não rende nada.
 @export var tool_yields: Array[ToolYield] = []
+## Torpor que cada golpe soma a um dino selvagem (porrete). Vale inteiro até tool_torpor_full_mass
+## e, acima disso, cai na proporção da massa: nos grandes quase nada.
+@export var tool_torpor: float = 0.0
+## Massa do dino (DinoSpecies.body_mass, kg) até a qual o torpor do golpe entra inteiro.
+@export var tool_torpor_full_mass: float = 20.0
 ## Tipo de munição que a arma dispara (o ammo_kind do item). Vazio = não dispara.
 @export var accepts_ammo: StringName = &""
 
@@ -187,6 +192,13 @@ func is_shield() -> bool:
 
 func is_saddle() -> bool:
 	return saddle_species != &"" and saddle_level > 0
+
+
+## Torpor de um golpe desta ferramenta num dino com esta massa.
+func get_tool_torpor(body_mass: float) -> float:
+	if tool_torpor <= 0.0:
+		return 0.0
+	return tool_torpor * minf(tool_torpor_full_mass / maxf(body_mass, 0.001), 1.0)
 
 
 ## O que esta ferramenta rende num alvo do grupo pedido, ou null (não rende nada).

@@ -2,9 +2,9 @@ class_name Taming
 extends Node
 ## Doma de um dino: torpor, alimentação e eficiência.
 ##
-## Flechas de sono enchem o torpor. Cheio, o dino dorme e pode ser alimentado. A cada
+## Flechas de sono e golpes de porrete enchem o torpor. Cheio, o dino dorme e pode ser alimentado. A cada
 ## comida a doma avança; se o torpor acabar antes, ele acorda e ela recomeça.
-## A espécie com passive_taming (dodô) também come acordada, sem nocaute.
+## Uma espécie com passive_taming também comeria acordada, sem nocaute (hoje nenhuma).
 
 ## Emitido quando torpor, doma ou eficiência mudam.
 signal changed

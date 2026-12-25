@@ -1375,3 +1375,15 @@ Pedido do autor: depois de instalar uma peça, continuar com a próxima cópia s
 - **Quem encerra:** a mochila (`inventory.changed`), não o clique. No cliente, o modo só sai quando o host responde; recusa não gasta e não sai. Sem RPC novo: cada peça é o mesmo pedido de antes.
 - **Vale para todo item colocável,** inclusive ovo (cada confirmação põe o próximo ovo da mesma espécie).
 - **Bancada ("Instalar (N)"):** a sequência usa só a mochila, porque a tela da bancada fecha ao instalar. Por isso o botão agora leva para a mochila as cópias que cabem sem chegar a 80% da carga (pelo menos uma, como antes). O que não couber fica na bancada; o que não for instalado fica na mochila.
+
+## 2026-12-25: Bloco 245, porrete e doma do dodô por desmaio
+
+Pedido do autor: "Dodô não deveria domar passiva. Podemos criar um porrete que dá torpor, assim dá para desmaiar pequenos dinos como o dodô para capturar no início." E: "dinos com pouca vida podem morrer pelo dano do porrete."
+
+- **Porrete** (`data/itens/club.tres`): 3 madeira + 2 fibra na mochila, sem bancada, não empilha, 1,5 kg. Dano 5 (metade do soco), Vigor 4, um golpe a cada 0,6 s, não coleta nada, soa como soco.
+- **Torpor:** 8 por golpe até 20 kg de massa (`tool_torpor`, `tool_torpor_full_mass`); acima disso cai na proporção da massa (Nychus 75 kg: 2,1; Parasauro: 0,05). Só o dodô e o Comp desmaiam na prática; nos grandes a flecha de sono continua sendo o caminho.
+- **Dano real:** o porrete mata. Dodô de vida cheia desmaia antes (2 golpes no nível 1, 4 no 15, 6 no 30); ferido, pode morrer.
+- **Dodô:** `passive_taming` desligado; doma por desmaio como as demais. A mastigação caiu de 10 para 4 s, porque o sono é curto (15 s no nível 1) e com 10 s um nocaute não bastava para as 3 frutas. O torpor máximo (15) não mudou.
+- **Outras espécies:** nenhuma outra tinha doma passiva. O código de `passive_taming` ficou, sem espécie usando.
+- **Primeiros passos:** o passo do dodô começa pela receita do porrete e depois pede desmaiar e alimentar.
+- **Ajuste sem teste humano:** dano, torpor e tempos saíram de conta e teste automático; falta o autor jogar.
