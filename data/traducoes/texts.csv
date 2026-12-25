@@ -771,8 +771,8 @@ STEP_RIDE,Faça a sela na bancada ({e}) e monte ({montar}).,Craft the saddle at 
 OPT_FIRST_STEPS,Primeiros passos,First steps
 STEP_ARROW_BOW,"Flechas de sono (1 de 4): faça um arco ({bolsa}).","Sleep arrows (1 of 4): craft a bow ({bolsa})."
 STEP_ARROW_PESTLE,"Flechas de sono (2 de 4): faça o Pilão e instale no chão.","Sleep arrows (2 of 4): craft the Mortar and pestle and place it."
-STEP_ARROW_NARCOTIC,"Flechas de sono (3 de 4): no Pilão ({e}), moa Carne podre e Planta venenosa.
-Carne crua na mochila estraga 1 a cada 6 min (a primeira pode ser antes).","Sleep arrows (3 of 4): in the Mortar ({e}), grind Rotten meat and Poisonous plant.
+STEP_ARROW_NARCOTIC,"Flechas de sono (3 de 4): no Pilão ({e}), ponha na entrada Carne podre e Planta venenosa e moa.
+Carne crua na mochila estraga 1 a cada 6 min (a primeira pode ser antes).","Sleep arrows (3 of 4): in the Mortar ({e}), put Rotten meat and Poisonous plant in the input and grind.
 Raw meat in your bag spoils 1 every 6 min (the first may be sooner)."
 STEP_ARROW_CRAFT,Flechas de sono (4 de 4): faça as flechas na bancada.,Sleep arrows (4 of 4): craft the arrows at the workbench.
 LOG_SPAWN_AUTO,Você vai renascer aqui.,You will respawn here.
@@ -802,6 +802,7 @@ PROMPT_POT_OPEN,[E] Panela: abrir,[E] Cooking pot: open
 PROMPT_MORTAR_OPEN,[E] Pilão: abrir,[E] Mortar: open
 MACHINE_INPUT,Entrada {current}/{max},Input {current}/{max}
 MACHINE_OUTPUT,Saída,Output
+MACHINE_ONLY_INPUT,Usa só o que está na entrada,Uses only what is in the input
 MACHINE_NEXT_IN,Trabalhando: próximo em {seconds} s,Working: next in {seconds} s
 BTN_PUT_ALL_MACHINE,Depositar tudo,Deposit all
 BTN_GRIND,Moer {n},Grind {n}
@@ -891,6 +892,7 @@ PROMPT_DINO_TAG,{dino} {sex} nv {level},{dino} {sex} lv {level}
 PROMPT_FEED_NONE,{dino}: domar pede {item},{dino}: taming needs {item}
 PROMPT_HUNGRY,Com fome e sem comida na bolsa,Hungry and no food in its bag
 LOG_DINO_HUNGRY,"{name} está com fome e sem comida na bolsa","{name} is hungry and has no food in its bag"
+LOG_DINO_STARVING,"{name} está sem comida nenhuma e perdendo vida","{name} has no food left and is losing health"
 ITEM_CLUB,Porrete,Club
 RECIPE_CLUB,Porrete,Club
 INV_EFFECT_CLUB,"Clique em Equipar para pôr na barra rápida. Dano: {damage}. Torpor: {torpor} por golpe em dinos pequenos (nos grandes, quase nada). Vigor: {stamina} por golpe.","Click Equip to put it on the hotbar. Damage: {damage}. Torpor: {torpor} per hit on small dinos (almost none on big ones). Stamina: {stamina} per hit."

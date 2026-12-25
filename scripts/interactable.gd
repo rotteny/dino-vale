@@ -28,7 +28,7 @@ func is_useful_to(_player: Player) -> bool:
 	return true
 
 
-## Verdadeiro se é um dino do jogador que o segue ou espera: no [E] ele cede para o resto.
+## Verdadeiro se é um dino domado: o [E] só vai para ele se a mira estiver nele (ver Interactor).
 func is_companion() -> bool:
 	return false
 

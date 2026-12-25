@@ -392,12 +392,16 @@ func _pot() -> void:
 	_player.needs.canteen_sips = 3
 	var sips := 3
 	await _frames(3)
-	_check(not stew.disabled, "com água o ensopado libera")
+	_check(stew.disabled and pot.start(_player, pot.find_recipe("stew")) == "NOTICE_MISSING_ITEMS" and _have(&"turnip") == 4,
+			"com o nabo só na mochila não cozinha")
+	await _drag(_you(panel, &"turnip"), _input_slot(panel))
+	await _frames(3)
+	_check(not stew.disabled, "com água e ingredientes na entrada o ensopado libera")
 	stew.pressed.emit()
 	await _frames(3)
 	_check(pot.cooking == "stew", "cozinha o prato escolhido (%s)" % pot.cooking)
-	_check(int(pot.input.get("potato", 0)) == 2 and _have(&"turnip") == 2 and _have(&"red_berry") == 2,
-			"gasta primeiro da entrada e completa da mochila %s" % [pot.input])
+	_check(int(pot.input.get("potato", 0)) == 2 and int(pot.input.get("turnip", 0)) == 2 and _have(&"red_berry") == 2,
+			"gasta só o que está na entrada %s" % [pot.input])
 	_check(_player.needs.canteen_sips == sips - 1, "gasta um gole")
 	_check(panel.get_recipe_button("ration_herbivore").disabled, "ocupada não aceita outra")
 	pot.request_start.rpc_id(1, "ration_herbivore", 1)
@@ -493,7 +497,8 @@ func _fuel() -> void:
 		_check(_fire_of(machine) == 270.0 and _have(&"match") == 2 and reason.ends_with("_FULL"), "%s: teto (%s)" % [machine.get_title_key(), reason])
 	# Panela sem fogo não cozinha nem esquenta.
 	pot.load_save_data({})
-	_bag({&"potato": 2, &"turnip": 2})
+	_bag({})
+	pot.input = {"potato": 2, "turnip": 2}
 	_player.needs.canteen_sips = 3
 	_check(pot.start(_player, pot.find_recipe("stew")) == "" and pot.is_cooking(), "apagada aceita o pedido")
 	pot.tick(pot.cook_seconds * 5.0)
@@ -554,6 +559,11 @@ func _mortar() -> void:
 	panel.get_view().get_confirm_button().pressed.emit()
 	await _frames(3)
 	_check(int(mortar.input.get("stone", 0)) == 3 and _have(&"stone") == 5, "põe a quantidade escolhida")
+	await _frames(2)
+	_check(panel.get_recipe_button("narcotic").disabled, "ingrediente só na mochila: não mói")
+	for put: Array in [["stone", 2], ["flint", 5], ["meat_rotten", 1], ["herb", 1]]:
+		mortar.request_move.rpc_id(1, put[0], put[1], true)
+	await _frames(3)
 	_check(panel.get_recipe_button("narcotic") != null and panel.get_recipe_button("match", true).text == tr("BTN_GRIND").format({"n": 5}), "escolha e vários lotes")
 	panel.get_recipe_button("narcotic").pressed.emit()
 	await _frames(2)
@@ -567,7 +577,7 @@ func _mortar() -> void:
 	panel.get_recipe_button("match", true).pressed.emit()
 	await _frames(2)
 	_check(mortar.lots == 5 and mortar.input.is_empty() and _have(&"stone") == 3 and _have(&"flint") == 3,
-			"5 lotes: entrada e mochila (%d, pedra %d)" % [mortar.lots, _have(&"stone")])
+			"5 lotes só da entrada (%d, pedra %d na mochila)" % [mortar.lots, _have(&"stone")])
 	mortar.load_save_data({"cooking": "match", "lots": 2, "time_left": 3.0, "batch": "match", "batch_amount": 2})
 	_check(mortar.lots == 2 and mortar.batch_amount == 2 and mortar.input.is_empty(), "save antigo carrega")
 	panel.close()

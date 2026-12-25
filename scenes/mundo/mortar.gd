@@ -103,7 +103,7 @@ func get_bars() -> Array:
 
 func get_state_text() -> String:
 	if not is_busy():
-		return ""
+		return "" if has_ready_batch() else tr("MACHINE_ONLY_INPUT")
 	return tr("PROMPT_MORTAR_BUSY").format({
 		"item": tr(find_recipe(cooking).result_item.name_key), "seconds": ceili(get_total_seconds_left()),
 	})

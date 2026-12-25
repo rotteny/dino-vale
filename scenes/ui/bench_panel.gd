@@ -116,9 +116,8 @@ func _refresh() -> void:
 	var pinned: RecipeData = _first_steps.get_pinned_recipe() if _first_steps != null else null
 	for row in _recipe_rows:
 		row.refresh(_player.inventory, _player.progress.level, storage)
+		# Só a marca: a ordem da lista é sempre a de progressão (Catalog).
 		row.set_marked(row.recipe == pinned)
-		if row.recipe == pinned:
-			_list.move_child(row, 0)
 
 
 func _on_move_requested(item: ItemData, amount: int, from_bench: bool, slot: int) -> void:

@@ -1485,3 +1485,14 @@ Decisão do autor: "Planície tem árvores, grama e pedra amontoadas em locais e
 - **Ovo e esterco (N9):** ovo a até 1,2 m do esterco ganha o [E].
 
 Testes: `tests/qa_r3_test.gd`; `club_test` e `first_steps_test` atualizados para as regras novas.
+
+## 2026-12-25: Bloco 255, achados do QA rodada 4
+
+- **Parassauro e a flecha de sono (N1):** a causa era o torpor acordado cair 3/s depois de 5 s sem acerto. Ele foge, então entre um acerto e outro passavam 13 s ou mais, o que apagava os 25 da flecha (a regeneração de vida não mexe no torpor). Agora ele segura o torpor 30 s sem acerto e depois cai 0,5/s. O torpor máximo continua 70 (a ordem por porte fica: menor que o do Stego, 80, e o do Trike, 100). Desmaia com 3 acertos no nível 1 e 4 a 5 nos níveis 4 a 6 (acertos espaçados em até 40 s): com a pontaria medida pelo QA (cerca de 40%), 8 a 13 flechas atiradas. Os outros dinos não mudam.
+- **Barra de torpor:** o selvagem com torpor mostra placa e barra a qualquer distância (antes só até 12 m).
+- **[E] e dino domado (N2):** o domado, em qualquer ordem, só ganha o [E] quando a mira está nele (folga de 10 graus além da borda). Outro alvo mirado tão ou mais no centro ganha dele. Vale também para montar (F), apito e tela do dino, que usam o mesmo alvo.
+- **Fome do domado (N5):** aviso ao dono a 25% (sem comida na bolsa nem no comedouro ao alcance) e de novo a 0%, no registro e no centro da tela.
+- **Pilão e panela (N4):** usam só o que está na entrada, como as bancadas. Os goles de água da panela continuam saindo do cantil do jogador, que não se guarda nela. A dica da missão conta também a entrada do pilão e a mistura já guardada numa bancada.
+- **"Vai acordar!" (N11):** a regra já era de 10 s de tempo de jogo e não mudou; o teste mede 10 s no painel. O relatório estimava o jogo do bot em cerca de 2x o tempo real, o que explica os ~4 s.
+- **Ordem na bancada (N9):** a receita do passo atual só ganha a marca, não sobe mais para o topo.
+- **Para o autor decidir:** apodrecimento da carne (N3) e ritmo da sede ficaram como estavam.

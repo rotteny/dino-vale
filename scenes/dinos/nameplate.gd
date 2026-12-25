@@ -32,9 +32,8 @@ const SHIELD_TEXTURE: Texture2D = preload("res://assets/ui/defender_shield.svg")
 ## Aviso pequeno do modo vigilante, abaixo do nome (nada aparece desligado).
 const WATCH_OFFSET: float = -34.0
 const WATCH_FONT_SIZE: int = 20
-## Barra de torpor (só selvagem com torpor): fina, abaixo do nome e visível de mais longe,
-## porque o dino foge do porrete. Medidas em pixels da placa.
-const TORPOR_SHOW_DISTANCE: float = 12.0
+## Barra de torpor (só selvagem com torpor): fina, abaixo do nome. Enquanto houver torpor a placa
+## aparece a qualquer distância, porque o dino atingido foge. Medidas em pixels da placa.
 const TORPOR_SIZE := Vector2i(100, 7)
 const TORPOR_OFFSET: float = -28.0
 const TORPOR_COLOR: Color = Color(0.62, 0.45, 0.9)
@@ -64,7 +63,7 @@ func _process(_delta: float) -> void:
 		return
 	var torpor := get_torpor_shown()
 	_update_torpor_bar(torpor)
-	var reach := TORPOR_SHOW_DISTANCE if torpor > 0.0 else SHOW_DISTANCE
+	var reach := INF if torpor > 0.0 else SHOW_DISTANCE
 	_is_near = _get_player_distance() <= reach + (HIDE_MARGIN if _is_near else 0.0)
 	_update_hint(_is_near and should_hint(Player.get_local(get_tree())))
 	# Encolher a zero esconde sem mexer no visible, que é usado pela montaria.

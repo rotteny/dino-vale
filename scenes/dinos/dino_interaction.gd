@@ -99,13 +99,9 @@ func is_useful_to(player: Player) -> bool:
 	return food != null and player.inventory.get_amount(food) > 0
 
 
+## Todo domado vivo, em qualquer ordem: no [E] ele só vale se for a coisa mirada.
 func is_companion() -> bool:
-	return not dino.health.is_dead() and dino.taming.is_tamed() \
-			and dino.get_state() in [Dino.State.FOLLOW, Dino.State.STAY]
-
-
-func get_aim_penalty() -> float:
-	return 20.0 if is_companion() else 0.0
+	return not dino.health.is_dead() and dino.taming.is_tamed()
 
 
 ## Só o corpo é coleta; o dino vivo (alimentar, tela) não passa por esta regra.

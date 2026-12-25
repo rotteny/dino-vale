@@ -54,7 +54,7 @@ A receita do piso rende 2 pisos; 1 basta para a bancada. Tempo de palha = 24 x 1
 - Ao concluir: a linha fica verde por 2 s, some, e a próxima entra após 3 s. Depois do passo 11, nada mais aparece.
 - Escondida com inventário, painéis, menu ou tela de morte abertos.
 - Opções: caixa "Primeiros passos" (ligada por padrão), guardada em `settings.cfg` (`UiSettings`), por computador. Desligada, o progresso continua sendo contado; religar mostra o passo atual.
-- **Lista de criação:** a receita do passo atual vai para o topo, com uma marca pequena. A ordem das demais não muda (bloco 168).
+- **Lista de criação:** a receita do passo atual ganha uma marca pequena. A ordem não muda, na mochila (bloco 168) nem na bancada (bloco 255).
 
 ## 5. Onde o estado mora
 

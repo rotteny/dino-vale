@@ -226,6 +226,8 @@ var is_hungry: bool = false:
 		is_hungry = value
 		if _interaction != null:
 			_interaction.refresh()
+## Só no host: último nível de fome avisado ao dono (0 nenhum, 1 baixa, 2 zerada).
+var _hunger_warned: int = 0
 ## Segundos de vida. Dinos que já existiam, e saves antigos, contam como adultos.
 var growth_age: float = ADULT_SECONDS:
 	set(value):
@@ -3635,17 +3637,25 @@ func _process_hunger(delta: float) -> void:
 		health.take_damage(health.max_health * get_starve_per_minute() / 60.0 * delta, null)
 
 
-## Só no host: liga ou desliga o aviso de fome e conta ao dono, uma vez, quando ele começa. O
+## Só no host: liga ou desliga o aviso de fome e conta ao dono quando a comida cai a
+## HUNGRY_FRACTION e de novo quando zera, uma vez cada (como a sede do jogador). O
 ## filhote com Parasauro cuidando não avisa: quem o alimenta é o cuidador.
 func _check_hunger_warning() -> void:
 	var hungry := get_food_fraction() <= HUNGRY_FRACTION and not is_cared and not BagMeal.has_bag_food(self) \
 			and not (can_eat_from_feeders() and BagMeal.has_feeder_food(self))
-	if hungry == is_hungry:
-		return
 	is_hungry = hungry
+	var level := 0
+	if hungry:
+		level = 2 if food <= 0.0 else 1
+	if level <= _hunger_warned:
+		_hunger_warned = level
+		return
+	# Sem o dono na partida, o aviso fica para quando ele voltar.
 	var owner_player := taming.get_tamer()
-	if hungry and owner_player != null:
-		owner_player.send_activity(&"warn", "LOG_DINO_HUNGRY", species.name_key)
+	if owner_player == null:
+		return
+	_hunger_warned = level
+	owner_player.send_activity(&"warn", "LOG_DINO_STARVING" if level == 2 else "LOG_DINO_HUNGRY", species.name_key)
 
 
 ## Este dino come de comedouro? Só o domado vivo, e o filhote não (come da bolsa ou na mão). Vale

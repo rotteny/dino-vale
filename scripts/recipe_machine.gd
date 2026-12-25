@@ -1,8 +1,8 @@
 class_name RecipeMachine
 extends Machine
 ## Máquina de receita escolhida (panela e pilão): o material fica na entrada, o jogador escolhe o
-## que fazer e o lote pronto sai na saída. Na hora de começar, o custo sai primeiro da entrada e o
-## que faltar vem da mochila de quem pediu (o atalho de antes: cozinhar com o que se carrega).
+## que fazer e o lote pronto sai na saída. Como toda bancada, usa só o que está na entrada; o que o
+## jogador carrega não conta (os goles de água saem do cantil dele, que não se guarda na máquina).
 ##
 ## O que fica na entrada estraga como na mochila, 1 unidade por vez (SpoilRules), para a
 ## máquina não virar geladeira.
@@ -76,14 +76,14 @@ func get_input_total() -> int:
 	return total
 
 
-## Quantos lotes (até o máximo) a entrada, a mochila e o cantil cobrem.
+## Quantos lotes (até o máximo) a entrada e o cantil cobrem.
 func lots_for(recipe: RecipeData, player: Player) -> int:
 	if recipe == null or player == null or player.needs.canteen_sips < recipe.water_sips:
 		return 0
 	var count := get_max_lots()
 	var cost := get_cost(recipe)
 	for item: ItemData in cost:
-		var have := int(input.get(String(item.id), 0)) + player.inventory.get_amount(item)
+		var have := int(input.get(String(item.id), 0))
 		count = mini(count, have / maxi(cost[item], 1))
 	return maxi(count, 0)
 
@@ -145,17 +145,8 @@ func start(player: Player, recipe: RecipeData, lots: int = 1) -> String:
 	if count <= 0:
 		return "NOTICE_MISSING_ITEMS"
 	var cost := get_cost(recipe)
-	var from_bag: Dictionary[ItemData, int] = {}
 	for item: ItemData in cost:
-		var missing := cost[item] * count - int(input.get(String(item.id), 0))
-		if missing > 0:
-			from_bag[item] = missing
-	if not from_bag.is_empty() and not player.inventory.spend(from_bag):
-		return "NOTICE_MISSING_ITEMS"
-	for item: ItemData in cost:
-		var from_input := cost[item] * count - int(from_bag.get(item, 0))
-		if from_input > 0:
-			_take_input(String(item.id), from_input)
+		_take_input(String(item.id), cost[item] * count)
 	for sip in recipe.water_sips:
 		player.needs.spend_sip()
 	_begin(recipe, count)

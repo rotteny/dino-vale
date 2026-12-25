@@ -25,6 +25,8 @@ const PROMPT_BOTTOM: float = -150.0
 ## Segundos que um aviso fica na tela antes de sumir.
 @export var notice_seconds: float = 2.0
 
+## Registros de fome de um domado, que também aparecem no centro.
+const DINO_HUNGER_KEYS: Array[String] = ["LOG_DINO_HUNGRY", "LOG_DINO_STARVING"]
 ## Avisos de fome e sede que também entram no registro.
 const NEED_WARNINGS: Array[String] = [
 	"NOTICE_HUNGRY", "NOTICE_STARVING", "NOTICE_THIRSTY", "NOTICE_VERY_THIRSTY", "NOTICE_DEHYDRATED",
@@ -511,7 +513,11 @@ func _on_activity(kind: StringName, text_key: String, arg: String) -> void:
 	if text_key == "LOG_INSTALLED":
 		_clear_stale_notice()
 	var shown := tr(arg) if arg.begins_with("SPECIES_") or arg.begins_with("ITEM_") else arg
-	_activity_log.push(tr(text_key).format({"name": shown, "item": shown}), kind)
+	var text := tr(text_key).format({"name": shown, "item": shown})
+	_activity_log.push(text, kind)
+	# Domado passando fome pode morrer: além do registro, um aviso curto no centro, como a sede.
+	if text_key in DINO_HUNGER_KEYS:
+		_show_text(text)
 
 ## Base atacada ("Base atacada: Parede de madeira, 40 m atrás"). `arg` vem do host como
 ## "chave do kit|ângulo|distância"; o rumo é dito pelo olhar da câmera, como no alerta do vigia.

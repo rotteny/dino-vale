@@ -1,7 +1,7 @@
 class_name Interactor
 extends Area3D
 ## Acha o Interactable que o jogador está mirando (ou, sem nada na mira, o mais próximo) e aciona
-## ele. O dino companheiro (seguindo ou parado) cede para o que mais estiver na mira. Entre
+## ele. O dino domado só ganha o [E] quando é a coisa mirada. Entre
 ## alimentar um selvagem e pegar um ovo do chão, alimentar ganha, a não ser que a câmera esteja mais
 ## virada para o ovo. Ovo ganha do esterco que está em cima dele.
 
@@ -20,8 +20,12 @@ signal local_ui_requested(target: Interactable)
 const DUNG_ID: StringName = &"dung"
 ## Quanto o ovo precisa estar mais na mira (cosseno) que o dino para o [E] ficar com ele.
 const EGG_AIM_MARGIN: float = 0.03
+## Quanto o dino domado precisa estar mais no centro (cosseno) que o outro alvo mirado.
+const CENTER_MARGIN: float = 0.01
 ## Folga, em graus além da borda do alvo, em que ele ainda conta como mirado.
 const AIM_CONE_DEGREES: float = 30.0
+## Folga além da borda do dino domado para ele contar como mirado (bem mais justa que a dos outros).
+const COMPANION_AIM_DEGREES: float = 10.0
 ## No desempate entre mirados: graus que vale cada metro de distância.
 const AIM_DEGREES_PER_METER: float = 8.0
 ## Sem nada na mira: metros que vale cada grau de penalidade do alvo na disputa do mais próximo.
@@ -93,37 +97,39 @@ func _update_target() -> void:
 	target_changed.emit(_target)
 
 
-## O mirado com a menor conta (desvio da mira, distância e peso de companheiro). Sem nada na mira,
-## o mais próximo que não é companheiro; o companheiro só se estiver à frente e sozinho.
+## O mirado com a menor conta (desvio da mira, distância e penalidade do alvo); sem nada na
+## mira, o mais próximo. O dino domado fica fora dessas duas contas: só entra se a mira estiver
+## nele, e perde para outro alvo mirado que esteja tão no centro quanto ele ou mais.
 func _find_aimed() -> Interactable:
 	var aimed: Interactable = null
 	var aimed_score := INF
 	var nearest: Interactable = null
 	var nearest_distance := INF
 	var companion: Interactable = null
-	var companion_distance := INF
+	var companion_score := INF
 	for target in _get_candidates():
 		var distance := global_position.distance_to(target.global_position)
 		var miss := _get_aim_miss(target)
-		if miss <= AIM_CONE_DEGREES:
-			var score := miss + distance * AIM_DEGREES_PER_METER + target.get_aim_penalty()
-			if score < aimed_score:
-				aimed = target
-				aimed_score = score
+		var score := miss + distance * AIM_DEGREES_PER_METER + target.get_aim_penalty()
 		if target.is_companion():
-			if distance < companion_distance and _get_aim(target) > 0.0:
+			if miss <= COMPANION_AIM_DEGREES and score < companion_score:
 				companion = target
-				companion_distance = distance
-		elif distance + target.get_aim_penalty() * METERS_PER_PENALTY_DEGREE < nearest_distance:
+				companion_score = score
+			continue
+		if miss <= AIM_CONE_DEGREES and score < aimed_score:
+			aimed = target
+			aimed_score = score
+		if distance + target.get_aim_penalty() * METERS_PER_PENALTY_DEGREE < nearest_distance:
 			nearest = target
 			nearest_distance = distance + target.get_aim_penalty() * METERS_PER_PENALTY_DEGREE
 	# Mirado em que o [E] não faria nada (desmaiado sem comida) cede a algo mais perto que não
-	# seja fundo (grama, companheiro).
-	if aimed != null:
-		var is_beaten := not aimed.is_useful_to(player) and nearest != null and nearest.get_aim_penalty() <= 0.0 \
-				and nearest_distance < global_position.distance_to(aimed.global_position)
-		return nearest if is_beaten else aimed
-	return nearest if nearest != null else companion
+	# seja fundo (grama).
+	if aimed != null and not aimed.is_useful_to(player) and nearest != null and nearest.get_aim_penalty() <= 0.0 \
+			and nearest_distance < global_position.distance_to(aimed.global_position):
+		aimed = nearest
+	if companion != null and (aimed == null or _get_aim(companion) > _get_aim(aimed) + CENTER_MARGIN):
+		return companion
+	return aimed if aimed != null else nearest
 
 
 ## Os alvos ao alcance. Um item recém-coletado ainda existe até o fim do quadro, e a área de uma

@@ -173,8 +173,10 @@ func _refresh_text() -> void:
 		if needed[item] <= 0:
 			parts.append("%s %d" % [tr(item.name_key), _player.inventory.get_amount(item)])
 			continue
-		# Receita de bancada: o material já guardado nela também conta como juntado.
+		# Receita de bancada ou de máquina: o material já guardado nela também conta como juntado.
 		var owned := _player.inventory.get_amount(item) + _get_bench_amount(item, station)
+		if recipe != null and recipe.is_mix():
+			owned += _get_machine_amount(item)
 		parts.append("%s %d/%d" % [tr(item.name_key), mini(owned, needed[item]), needed[item]])
 	_counter.text = " · ".join(parts)
 	_counter.visible = not parts.is_empty()
@@ -268,11 +270,35 @@ func _get_bench_amount(item: ItemData, station_id: StringName) -> int:
 	return total
 
 
-## Já tem o resultado na mochila ou na bancada que o fabrica, ou (kit) a peça já está no mundo?
+## Quanto do item há nas entradas das máquinas de receita (as misturas usam só o que está nelas).
+func _get_machine_amount(item: ItemData) -> int:
+	var total := 0
+	for machine in _get_recipe_machines():
+		total += int(machine.input.get(String(item.id), 0))
+	return total
+
+
+func _get_recipe_machines() -> Array[RecipeMachine]:
+	var result: Array[RecipeMachine] = []
+	for piece: Node in get_tree().get_nodes_in_group(Bush.STRUCTURES_GROUP):
+		if piece is RecipeMachine:
+			result.append(piece)
+	return result
+
+
+## Já tem o resultado na mochila, numa bancada ou pronto numa máquina, ou (kit) a peça já está no mundo?
 func _has(recipe: RecipeData) -> bool:
 	var item := recipe.result_item
 	if _player.inventory.get_amount(item) > 0 or _get_bench_amount(item, recipe.requires_station) > 0:
 		return true
+	# Mistura moída: esperando no pilão ou já guardada numa bancada para o próximo elo.
+	if recipe.is_mix():
+		for bench: CraftingStation in get_tree().get_nodes_in_group(CraftingStation.GROUP):
+			if bench.storage.get_amount(item) > 0:
+				return true
+		for machine in _get_recipe_machines():
+			if machine.batch == String(item.id) and machine.batch_amount > 0:
+				return true
 	if not item.is_kit() or item.placed_scene == null:
 		return false
 	for piece: Node in get_tree().get_nodes_in_group(Bush.STRUCTURES_GROUP):

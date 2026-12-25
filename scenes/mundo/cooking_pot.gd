@@ -150,7 +150,7 @@ func get_state_text() -> String:
 	if not is_lit():
 		return tr("FIRE_NO_FUEL")
 	if not is_cooking():
-		return ""
+		return "" if has_ready_batch() else tr("MACHINE_ONLY_INPUT")
 	return tr("PROMPT_POT_COOKING").format({
 		"item": tr(find_recipe(cooking).result_item.name_key), "seconds": ceili(time_left),
 	})
