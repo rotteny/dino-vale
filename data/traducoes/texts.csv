@@ -856,3 +856,7 @@ NOTICE_CRAFT_ON_GROUND,{item} caiu no chão,{item} fell on the ground
 NOTICE_BENCH_KITS_FAR,O resto ficou na bancada: chegue mais perto dela,The rest is on the bench: get closer to it
 NOTICE_BENCH_NOT_NOW,A bancada não pode ser usada agora,The bench can't be used right now
 NOTICE_KITS_OVER,Acabaram as cópias: instalação encerrada,No copies left: placing ended
+PROMPT_DINO_TAG,{dino} {sex} nv {level},{dino} {sex} lv {level}
+PROMPT_FEED_NONE,{dino}: domar pede {item},{dino}: taming needs {item}
+PROMPT_HUNGRY,Com fome e sem comida na bolsa,Hungry and no food in its bag
+LOG_DINO_HUNGRY,"{name} está com fome e sem comida na bolsa","{name} is hungry and has no food in its bag"

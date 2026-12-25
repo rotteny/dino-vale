@@ -747,6 +747,11 @@ func _refresh_gear() -> void:
 	_avatar.set_shield(equipment.get_shield(), equipment.is_blocking, equipment.is_shield_suspended())
 
 
+## Para onde a câmera olha, no plano do chão (a mira do [E]).
+func get_look_direction() -> Vector3:
+	return _get_view_direction()
+
+
 ## Para onde a câmera olha, no plano do chão.
 func _get_view_direction() -> Vector3:
 	var forward := _camera_rig.get_forward()

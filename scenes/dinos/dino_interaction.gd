@@ -15,6 +15,7 @@ var _last_prompt: String = ""
 ## antes do pai, e o Dino ainda não teria encontrado a Vida e a Doma.
 func setup() -> void:
 	dino.taming.changed.connect(refresh)
+	dino.genes_changed.connect(refresh)
 	refresh()
 
 
@@ -28,7 +29,7 @@ func get_prompt() -> String:
 		# O dono abre a tela do dino com o [E]: carga, atributos e ordens ficam nela.
 		if is_mine:
 			key = "PROMPT_OPEN"
-		var prompt := tr(key).format({"dino": dino_name, "owner": dino.taming.get_owner_name()})
+		var prompt := tr(key).format({"dino": _get_tag(), "owner": dino.taming.get_owner_name()})
 		# Filhote e jovem mostram o estágio para todos.
 		var stage_key := dino.get_growth_stage_key()
 		if not stage_key.is_empty():
@@ -43,6 +44,8 @@ func get_prompt() -> String:
 		# O dono vê quanto o dino ainda tem na barriga.
 		if is_mine:
 			prompt += "\n" + _get_food_line()
+			if dino.is_hungry:
+				prompt += "\n" + tr("PROMPT_HUNGRY")
 			prompt += _get_breeding_line()
 			if dino.get_growth_stage() == Dino.GrowthStage.BABY:
 				prompt += "\n" + tr("PROMPT_FEED_BABY")
@@ -50,10 +53,28 @@ func get_prompt() -> String:
 	if not dino.species.tameable:
 		return tr("NOTICE_TAME_NOT_YET")
 	if dino.taming.is_digesting():
-		return tr("PROMPT_DIGESTING").format({"dino": dino_name})
+		return tr("PROMPT_DIGESTING").format({"dino": _get_tag()})
 	# Com a ração ou a preferida no inventário, o aviso mostra ela no lugar da comida comum.
-	var food := dino.taming.get_next_food(Player.get_local(get_tree()))
-	return tr("PROMPT_FEED").format({"dino": dino_name, "item": tr(food.name_key)})
+	var local := Player.get_local(get_tree())
+	var food := dino.taming.get_next_food(local)
+	# Sem a comida, o [E] não faria nada: o aviso diz o que falta, sem a tecla.
+	var feed_key := "PROMPT_FEED" if local == null or local.inventory.get_amount(food) > 0 else "PROMPT_FEED_NONE"
+	return tr(feed_key).format({"dino": _get_tag(), "item": tr(food.name_key)})
+
+
+## Espécie, sexo e nível de quem está na mira ("Dodô ♀ nv 6"), para não alimentar o dino errado.
+func _get_tag() -> String:
+	var mark := "♀" if dino.genes.sex == DinoGenes.Sex.FEMALE else "♂"
+	return tr("PROMPT_DINO_TAG").format({"dino": tr(dino.species.name_key), "sex": mark, "level": dino.genes.get_level()})
+
+
+## Este jogador pode domar este dino dando agora a comida que carrega?
+func wants_food_from(player: Player) -> bool:
+	if dino.health.is_dead() or not dino.species.tameable or not dino.taming.can_take_food() \
+			or dino.taming.is_digesting():
+		return false
+	var food := dino.taming.get_next_food(player)
+	return food != null and player.inventory.get_amount(food) > 0
 
 
 ## Comida na barriga em % da barriga de adulto; quem cresce mostra também o teto da idade.
