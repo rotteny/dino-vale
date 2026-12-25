@@ -36,7 +36,6 @@ var canteen_sips: int = 0
 var last_damage_cause: StringName = &""
 
 var _config: NeedsConfig
-var _use_left: float = 0.0
 var _well_left: float = 0.0
 var _damage_left: float = 0.0
 var _damage_cause: StringName = &""
@@ -79,7 +78,6 @@ func tick(delta: float) -> void:
 	if not multiplayer.is_server() or player == null or player.is_dead():
 		return
 	var config := get_config()
-	_use_left = maxf(_use_left - delta, 0.0)
 	_well_left = maxf(_well_left - delta, 0.0)
 	hunger = maxf(hunger - delta * config.max_hunger / config.hunger_full_to_empty, 0.0)
 	thirst = maxf(thirst - delta * config.max_thirst / config.thirst_full_to_empty, 0.0)
@@ -144,8 +142,6 @@ func use_item(item: ItemData) -> String:
 		return "NOTICE_NOT_EDIBLE"
 	if player.inventory.get_amount(item) < 1:
 		return "NOTICE_MISSING_ITEMS"
-	if _use_left > 0.0:
-		return "NOTICE_WAIT"
 	var reason := _check_use(item)
 	if not reason.is_empty():
 		_notify(reason)
@@ -158,7 +154,6 @@ func use_item(item: ItemData) -> String:
 		hunger = minf(hunger + item.player_food, get_config().max_hunger)
 		thirst = minf(thirst + item.player_thirst, get_config().max_thirst)
 		_start_food_heal(item)
-	_use_left = get_config().use_cooldown
 	_check_warnings()
 	_publish()
 	if not item.is_canteen():
@@ -232,7 +227,6 @@ func reset_for_respawn() -> void:
 	hunger = get_config().respawn_value
 	thirst = get_config().respawn_value
 	canteen_sips = mini(canteen_sips, get_sip_capacity())
-	_use_left = 0.0
 	_well_left = 0.0
 	_damage_left = 0.0
 	_damage_cause = &""

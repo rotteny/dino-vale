@@ -629,7 +629,7 @@ PROMPT_PICK_NEST_EGG,[E] Pegar {item} do ninho,[E] Take {item} from the nest
 INV_KIND_EGG,Ovo fértil,Fertile egg
 INV_PLACE_BUTTON,Colocar {name},Place {name}
 INV_MENU_PLACE,Colocar,Place
-INV_EFFECT_EGG,Choca dentro da faixa marcada. No inventário não choca.,Hatches inside the marked range. Does not hatch in the inventory.
+INV_EFFECT_EGG,"Choca com calor de {min} a {max} (uma fogueira a 1 m dá {fire}). No inventário não choca.","Hatches with heat from {min} to {max} (one campfire at 1 m gives {fire}). Does not hatch in the inventory."
 INV_EGG_NEEDS_MORE_HEAT,Uma fogueira não basta.,One campfire is not enough.
 LOG_EGG_SPOILED,{item} estragou,{item} spoiled
 ITEM_EGG_TRICERATOPS,Ovo fértil de Trike,Fertile Trike egg
@@ -731,8 +731,8 @@ RECIPE_SADDLE_ANKYLOSAURUS_3,Sela de combate reforçada de Anky,Reinforced Anky 
 BAG_PUT_N,Pôr {n},Put {n}
 BAG_TAKE_N,Tirar {n},Take {n}
 FEEDER_TITLE,Comedouro,Feeder
-FEEDER_INSIDE_TITLE,No cocho {current}/{max},In the feeder {current}/{max}
-FEEDER_HINT,"Só comida. No cocho ela estraga 2x mais devagar.","Food only. In the feeder it spoils 2x slower."
+FEEDER_INSIDE_TITLE,No comedouro {current}/{max},In the feeder {current}/{max}
+FEEDER_HINT,"Só comida. No comedouro ela estraga 2x mais devagar.","Food only. In the feeder it spoils 2x slower."
 NOTICE_FEEDER_FULL,O comedouro está cheio,The feeder is full
 NOTICE_FEEDER_NOT_NOW,O comedouro não pode ser usado agora,The feeder can't be used right now
 NOTICE_FEEDER_SPOILED,Um pouco da comida estragou na troca,Some food spoiled while moving it
@@ -912,3 +912,13 @@ INV_USE_MATCH,"Combustível da forja e ingrediente da pólvora.","Forge fuel and
 INV_USE_DUNG,"Vai na composteira e vira adubo.","Goes into the composter and becomes fertilizer."
 INV_USE_FERTILIZER,"Use num canteiro plantado: a safra rende mais.","Use it on a planted garden bed: bigger harvest."
 INV_USE_ORE,"Vai na forja e vira lingote de ferro.","Goes into the forge and becomes iron ingots."
+HUD_HEAVY,Pesado: sem correr nem pular,Heavy: no running or jumping
+HUD_OVERLOADED,Pesado demais: você não anda,Too heavy: you cannot walk
+FIRST_STEP_IN_BAG,(+{amount} na mochila),(+{amount} in your bag)
+LOG_EGG_WARN_COLD,"Ovo de {name} com frio: vai estragar. Calor ideal: {min} a {max}.","{name} egg is cold: it will spoil. Ideal heat: {min} to {max}."
+LOG_EGG_WARN_HOT,"Ovo de {name} quente demais: vai estragar. Calor ideal: {min} a {max}.","{name} egg is too hot: it will spoil. Ideal heat: {min} to {max}."
+LOG_EGG_WARN_OLD,"Ovo de {name} velho demais: não vai dar tempo de chocar.","{name} egg is too old: it will not hatch in time."
+LOG_EGG_LOST_COLD,"Ovo de {name} estragou de frio (calor ideal: {min} a {max}).","{name} egg spoiled from cold (ideal heat: {min} to {max})."
+LOG_EGG_LOST_HOT,"Ovo de {name} estragou de calor (calor ideal: {min} a {max}).","{name} egg spoiled from heat (ideal heat: {min} to {max})."
+LOG_EGG_LOST_OLD,"Ovo de {name} estragou de velho.","{name} egg spoiled from old age."
+LOG_EGG_HATCHED,"O ovo chocou: nasceu um filhote de {name}.","The egg hatched: a baby {name} was born."

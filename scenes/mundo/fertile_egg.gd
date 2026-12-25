@@ -15,8 +15,10 @@ extends Node3D
 
 ## Emitido ao chocar. Quem escuta (o mundo) cria o filhote com estes dados.
 signal hatched(birth: Dictionary)
-## Emitido quando o ovo estraga. Ele some sem virar item.
+## Emitido quando o ovo estraga. Ele some sem virar item (o motivo está em get_loss_key).
 signal spoiled
+## Só no host: o ovo está a caminho de estragar. `key` é o aviso do registro (LOG_EGG_WARN_*).
+signal warned(key: String)
 
 ## Todos os ovos no mundo, para os chocadores e os ícones.
 const EGGS_GROUP: StringName = &"fertile_eggs"
@@ -28,6 +30,8 @@ const HEAT_INTERVAL: float = 0.5
 const HEAT_STEP: float = 5.0
 ## O tempo até estragar replicado também é arredondado.
 const SPOIL_STEP: float = 5.0
+## Integridade em que o frio ou o calor demais são avisados (uma vez cada).
+const WARN_INTEGRITY: Array[float] = [75.0, 30.0]
 ## Altura das barrinhas sobre o ovo, em metros.
 const BARS_HEIGHT: float = 0.9
 
@@ -71,6 +75,9 @@ var spoil_by_integrity: bool = false
 var is_doomed: bool = false
 
 var _is_finished: bool = false
+## Quantos avisos de temperatura já saíram, e se o de velhice já saiu.
+var _heat_warnings: int = 0
+var _has_warned_age: bool = false
 var _cell: Vector2i
 ## Quanto falta para recalcular o calor (0: já no próximo passo).
 var _heat_wait: float = 0.0
@@ -180,6 +187,32 @@ func tick(delta: float) -> void:
 	elif age >= spoil_seconds or integrity <= 0.0:
 		_finish()
 		spoiled.emit()
+	else:
+		_warn_owner(sitter != null)
+
+
+## Por que este ovo estragou (chave do aviso): velhice, ou o calor fora da faixa.
+func get_loss_key() -> String:
+	if age >= spoil_seconds:
+		return "LOG_EGG_LOST_OLD"
+	return "LOG_EGG_LOST_HOT" if temperature == EggRules.Temperature.HOT else "LOG_EGG_LOST_COLD"
+
+
+## Avisa antes de perder o ovo: fora da faixa, quando a integridade cruza WARN_INTEGRITY;
+## e uma vez quando a idade já não deixa nascer.
+func _warn_owner(is_sat_on: bool) -> void:
+	if not is_sat_on and temperature != EggRules.Temperature.IDEAL:
+		var due := 0
+		for limit: float in WARN_INTEGRITY:
+			if integrity <= limit:
+				due += 1
+		if due > _heat_warnings:
+			_heat_warnings = due
+			var is_hot := temperature == EggRules.Temperature.HOT
+			warned.emit("LOG_EGG_WARN_HOT" if is_hot else "LOG_EGG_WARN_COLD")
+	if is_doomed and not spoil_by_integrity and not _has_warned_age:
+		_has_warned_age = true
+		warned.emit("LOG_EGG_WARN_OLD")
 
 
 ## Quem decide é o RangeMarks do computador local (perto do ovo ou mirando nele).

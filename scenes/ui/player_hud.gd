@@ -46,6 +46,7 @@ var _told_slow_heal: bool = false
 var _damage_flash: Panel
 var _flash_tween: Tween
 var _ammo_label: AmmoLabel
+var _weight_label: WeightLabel
 var _activity_log: ActivityLog
 var _alert_overlay: AlertOverlay
 ## Bloco central (estados, Vida, Vigor, barra rápida, XP) e cartão do dino do canto direito.
@@ -107,6 +108,8 @@ func _ready() -> void:
 	add_child(_first_steps_hint)
 	_ammo_label = AmmoLabel.new()
 	add_child(_ammo_label)
+	_weight_label = WeightLabel.new()
+	add_child(_weight_label)
 	_activity_log = ActivityLog.new()
 	add_child(_activity_log)
 	_alert_overlay = AlertOverlay.new()
@@ -219,6 +222,7 @@ func bind_player(player: Player) -> void:
 	_inventory_panel.hotbar_clear_requested.connect(player.hotbar.clear_slot)
 	_center.bind_player(player)
 	_ammo_label.bind_hotbar(player.hotbar)
+	_weight_label.bind_player(player)
 	_bind_activity_log(player)
 	_center.hotbar_bar.assign_requested.connect(player.hotbar.assign)
 	_center.hotbar_bar.clear_requested.connect(player.hotbar.clear_slot)
@@ -512,12 +516,28 @@ func _on_activity(kind: StringName, text_key: String, arg: String) -> void:
 		return
 	if text_key == "LOG_INSTALLED":
 		_clear_stale_notice()
+	if (text_key.begins_with("LOG_EGG_WARN_") or text_key.begins_with("LOG_EGG_LOST_") \
+			or text_key == "LOG_EGG_HATCHED") and Catalog.has_species(StringName(arg)):
+		_push_egg_news(kind, text_key, Catalog.get_species(StringName(arg)))
+		return
 	var shown := tr(arg) if arg.begins_with("SPECIES_") or arg.begins_with("ITEM_") else arg
 	var text := tr(text_key).format({"name": shown, "item": shown})
 	_activity_log.push(text, kind)
 	# Domado passando fome pode morrer: além do registro, um aviso curto no centro, como a sede.
 	if text_key in DINO_HUNGER_KEYS:
 		_show_text(text)
+
+## Ovo em perigo, perdido ou chocado. `arg` do host é o id da espécie, de onde saem o nome e a
+## faixa de calor. Vai ao registro e ao centro da tela, para não passar batido.
+func _push_egg_news(kind: StringName, text_key: String, species: DinoSpecies) -> void:
+	var text := tr(text_key).format({
+		"name": tr(species.name_key),
+		"min": roundi(species.egg_heat_min),
+		"max": roundi(species.egg_heat_max),
+	})
+	_activity_log.push(text, kind)
+	_show_text(text)
+
 
 ## Base atacada ("Base atacada: Parede de madeira, 40 m atrás"). `arg` vem do host como
 ## "chave do kit|ângulo|distância"; o rumo é dito pelo olhar da câmera, como no alerta do vigia.
@@ -910,6 +930,7 @@ func _process(delta: float) -> void:
 	_card_clock += delta
 	if _card_clock >= 0.25:
 		_card_clock = 0.0
+		_weight_label.refresh()
 		if is_instance_valid(_aimed_dino) and not is_instance_valid(_mounted_dino):
 			_refresh_dino_card()
 

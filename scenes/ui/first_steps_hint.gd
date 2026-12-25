@@ -173,11 +173,19 @@ func _refresh_text() -> void:
 		if needed[item] <= 0:
 			parts.append("%s %d" % [tr(item.name_key), _player.inventory.get_amount(item)])
 			continue
-		# Receita de bancada ou de máquina: o material já guardado nela também conta como juntado.
-		var owned := _player.inventory.get_amount(item) + _get_bench_amount(item, station)
-		if recipe != null and recipe.is_mix():
-			owned += _get_machine_amount(item)
-		parts.append("%s %d/%d" % [tr(item.name_key), mini(owned, needed[item]), needed[item]])
+		# Receita de bancada ou de máquina: ela só usa o que está nela, então é isso que conta.
+		# O que ainda está na mochila sai à parte, para o jogador saber que falta pôr.
+		var carried := _player.inventory.get_amount(item)
+		var is_stored := station != &"" or (recipe != null and recipe.is_mix())
+		var owned := carried
+		if is_stored:
+			owned = _get_bench_amount(item, station)
+			if recipe.is_mix():
+				owned += _get_machine_amount(item)
+		var part := "%s %d/%d" % [tr(item.name_key), mini(owned, needed[item]), needed[item]]
+		if is_stored and carried > 0 and owned < needed[item]:
+			part += " " + tr("FIRST_STEP_IN_BAG").format({"amount": carried})
+		parts.append(part)
 	_counter.text = " · ".join(parts)
 	_counter.visible = not parts.is_empty()
 

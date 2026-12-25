@@ -152,9 +152,13 @@ static func _describe_player_needs(item: ItemData) -> String:
 
 ## Como o ovo choca. A faixa e o estado de cada um são barrinhas (EggItemInfo).
 static func _describe_egg(item: ItemData) -> String:
-	var text := _t("INV_EFFECT_EGG")
+	var species := Catalog.get_species(item.egg_species)
+	var text := _t("INV_EFFECT_EGG").format({
+		"min": roundi(species.egg_heat_min), "max": roundi(species.egg_heat_max),
+		"fire": roundi(ONE_CAMPFIRE_HEAT),
+	})
 	# Uma fogueira dá no máximo 100: acima disso é preciso somar fontes.
-	if Catalog.get_species(item.egg_species).egg_heat_min > ONE_CAMPFIRE_HEAT:
+	if species.egg_heat_min > ONE_CAMPFIRE_HEAT:
 		text += "\n" + _t("INV_EGG_NEEDS_MORE_HEAT")
 	return text
 

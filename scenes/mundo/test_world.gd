@@ -505,6 +505,8 @@ func _create_egg(data: Dictionary) -> Node:
 		egg.ready.connect(egg.queue_free, CONNECT_ONE_SHOT)
 	elif multiplayer.is_server():
 		egg.hatched.connect(_on_egg_hatched.bind(egg))
+		egg.warned.connect(_tell_egg_owner.bind(egg))
+		egg.spoiled.connect(func() -> void: _tell_egg_owner(egg.get_loss_key(), egg))
 	return egg
 
 
@@ -777,8 +779,17 @@ func _on_dino_laid_egg(egg: Dictionary, dino: Dino) -> void:
 	owner_player.send_activity(&"warn", key, dino.species.name_key)
 
 
+## Avisa o dono do ovo (se está na partida): perigo, perda ou nascimento. Sem isto o ovo some
+## do mundo sem explicação.
+func _tell_egg_owner(key: String, egg: FertileEgg) -> void:
+	var owner_player := Player.find_by_name(get_tree(), egg.owner_name)
+	if owner_player != null:
+		owner_player.send_activity(&"gain" if key == "LOG_EGG_HATCHED" else &"warn", key, String(egg.species_id))
+
+
 ## O ovo chocou: o filhote nasce no lugar dele, já domado.
 func _on_egg_hatched(birth: Dictionary, egg: FertileEgg) -> void:
+	_tell_egg_owner("LOG_EGG_HATCHED", egg)
 	_dino_spawner.spawn(_secrets.hide({
 		"species": StringName(birth["species"]),
 		"level": 1,

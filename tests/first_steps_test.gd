@@ -201,7 +201,6 @@ func _run() -> void:
 	player.needs.canteen_sips = 1
 	player.needs.thirst = 50.0
 	_check(player.needs.use_item(_item(&"canteen")) == "" and not player.first_steps.is_done(&"eat"), "beber não é comer")
-	player.needs._use_left = 0.0
 	player.needs.hunger = 100.0
 	player.needs.thirst = 100.0
 	player.inventory.add_item(_item(&"red_berry"), 1)

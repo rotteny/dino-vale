@@ -1,7 +1,7 @@
 class_name Interactor
 extends Area3D
-## Acha o Interactable que o jogador está mirando (ou, sem nada na mira, o mais próximo) e aciona
-## ele. O dino domado só ganha o [E] quando é a coisa mirada. Entre
+## Acha o Interactable que o jogador está mirando (ou, sem nada na mira, o mais próximo à frente)
+## e aciona ele. Nada atrás do jogador ganha o [E]. O dino domado só ganha o [E] quando é a coisa mirada. Entre
 ## alimentar um selvagem e pegar um ovo do chão, alimentar ganha, a não ser que a câmera esteja mais
 ## virada para o ovo. Ovo ganha do esterco que está em cima dele.
 
@@ -32,6 +32,8 @@ const AIM_DEGREES_PER_METER: float = 8.0
 const METERS_PER_PENALTY_DEGREE: float = 0.1
 ## Quanto o raio do alvo pode alargar o cone, no máximo (o que está debaixo do pé não conta como mirado).
 const MAX_RADIUS_RATIO: float = 0.5
+## A até esta distância no chão, o alvo está debaixo do pé e não tem frente nem costas.
+const UNDERFOOT_DISTANCE: float = 0.5
 ## Ovo a até esta distância do esterco ganha o [E].
 const EGG_OVER_DUNG_DISTANCE: float = 1.2
 
@@ -98,7 +100,7 @@ func _update_target() -> void:
 
 
 ## O mirado com a menor conta (desvio da mira, distância e penalidade do alvo); sem nada na
-## mira, o mais próximo. O dino domado fica fora dessas duas contas: só entra se a mira estiver
+## mira, o mais próximo da metade da frente. O dino domado fica fora dessas duas contas: só entra se a mira estiver
 ## nele, e perde para outro alvo mirado que esteja tão no centro quanto ele ou mais.
 func _find_aimed() -> Interactable:
 	var aimed: Interactable = null
@@ -119,7 +121,8 @@ func _find_aimed() -> Interactable:
 		if miss <= AIM_CONE_DEGREES and score < aimed_score:
 			aimed = target
 			aimed_score = score
-		if distance + target.get_aim_penalty() * METERS_PER_PENALTY_DEGREE < nearest_distance:
+		if not _is_behind(target) \
+				and distance + target.get_aim_penalty() * METERS_PER_PENALTY_DEGREE < nearest_distance:
 			nearest = target
 			nearest_distance = distance + target.get_aim_penalty() * METERS_PER_PENALTY_DEGREE
 	# Mirado em que o [E] não faria nada (desmaiado sem comida) cede a algo mais perto que não
@@ -180,15 +183,23 @@ func _prefer_feeding(nearest: Interactable) -> Interactable:
 			continue
 		var target := area as Interactable
 		var aim := _get_aim(target)
-		if _wants_food(target) and aim > dino_aim:
+		if _wants_food(target) and aim > dino_aim and not _is_behind(target):
 			dino = target
 			dino_aim = aim
-		elif _is_ground_egg(target) and aim > egg_aim and not _is_covered(target):
+		elif _is_ground_egg(target) and aim > egg_aim and not _is_behind(target) \
+				and not _is_covered(target):
 			egg = target
 			egg_aim = aim
 	if dino == null:
 		return nearest
 	return egg if egg != null and egg_aim > dino_aim + EGG_AIM_MARGIN else dino
+
+
+## Nas costas do jogador (o que está debaixo do pé não conta).
+func _is_behind(target: Interactable) -> bool:
+	var to := target.global_position - player.global_position
+	to.y = 0.0
+	return to.length() > UNDERFOOT_DISTANCE and _get_aim(target) < 0.0
 
 
 ## Quão virada a câmera está para o alvo, no plano do chão (1: de frente; -1: de costas).

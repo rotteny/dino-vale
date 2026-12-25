@@ -50,8 +50,6 @@ static var _default: NeedsConfig
 @export var thirst_critical_at: float = 10.0
 ## Comer ou beber com o valor neste ponto ou acima recusa ("Sem fome").
 @export var refuse_at: float = 95.0
-## Segundos entre um comer/beber e outro.
-@export var use_cooldown: float = 1.0
 ## O dano da fome e da sede é aplicado a cada tantos segundos (em pedaços, não a cada quadro).
 @export var damage_interval: float = 1.0
 
