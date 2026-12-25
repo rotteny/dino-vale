@@ -73,8 +73,8 @@ PROMPT_POT_COOKING,Panela: cozinhando {item} ({seconds} s),Cooking pot: cooking 
 PROMPT_POT_TAKE,[E] Panela: pegar {item} (x{count}),[E] Cooking pot: take {item} (x{count})
 BUILD_MENU_TITLE,Construir,Build
 CRAFT_MENU_TITLE,Criar,Craft
-BUILD_HINT,Clique: colocar · Q/E: girar · Direito: cancelar,Click: place · Q/E: rotate · Right click: cancel
-BUILD_HINT_PAD,A: colocar · LB/RB: girar · B: cancelar,A: place · LB/RB: rotate · B: cancel
+BUILD_HINT,Clique: instalar · Q/E: girar · Direito ou Esc: cancelar,Click: install · Q/E: rotate · Right click or Esc: cancel
+BUILD_HINT_PAD,A: instalar · LB/RB: girar · B: cancelar,A: install · LB/RB: rotate · B: cancel
 PROMPT_MATE,[C] Acasalar,[C] Mate
 PROMPT_MATING,Acasalando...,Mating...
 PROMPT_PREGNANT,Grávida,Pregnant
@@ -111,7 +111,10 @@ INV_KIND_FOOD,Comida,Food
 INV_KIND_RATION,Ração,Ration
 INV_KIND_BUILDING,Construção,Building
 INV_EFFECT_RESOURCE,Material de criação.,Crafting material.
-INV_EFFECT_FOOD,Alimento: mata {value} de fome de um dino.,Food: restores {value} hunger of a dino.
+INV_USE_FOOD_ROTTEN,Resto de fruta ou legume. Vai na composteira no lugar do esterco e vira adubo. Não é Carne podre: não serve para o narcótico.,Rotten fruit or vegetable. Goes into the composter in place of dung and becomes fertilizer. It is not Rotten meat: it can't make narcotic.
+INV_USE_EGG_DODO,Ingrediente das rações (herbívora e carnívora). Não choca.,Ingredient of both rations (herbivore and carnivore). It won't hatch.
+INV_USE_SEED,Plante num canteiro (aperte [E] nele).,Plant it in a garden bed (press [E] on it).
+INV_EFFECT_FOOD,Alimento: repõe {value} de fome de um dino.,Food: restores {value} of a dino's hunger.
 INV_EFFECT_RATION,"Ração {diet}: doma {speed}x mais rápido que a comida comum e cria vínculo.","Ration for {diet} diet: taming {speed}x faster than plain food, and builds a bond."
 INV_EFFECT_KIT,Kit de construção. Clique em Instalar para colocar no mundo.,Building kit. Click Install to place it in the world.
 DIET_HERBIVORE,herbívora,herbivore
@@ -119,7 +122,7 @@ DIET_CARNIVORE,carnívora,carnivore
 INV_INSTALL_BUTTON,Instalar,Install
 INV_MENU_INSTALL,Instalar,Install
 INV_MENU_CANCEL,Cancelar,Cancel
-NOTICE_KIT_CRAFTED,{item} criado(a): clique em Instalar,{item} created: click Install
+NOTICE_KIT_CRAFTED,Criado: {item}. Clique em Instalar,Crafted: {item}. Click Install
 NOTICE_UNDER_ATTACK,Você está levando dano!,You are taking damage!
 INV_CRAFT_BUTTON,Criar,Craft
 INV_TAB_BUILDINGS,Construções,Buildings
@@ -154,7 +157,7 @@ NOTICE_NO_ARROWS,Sem flechas,No arrows
 NOTICE_NO_SHOOT_RUNNING,Não dá para atirar correndo,Can't shoot while running
 NOTICE_NO_BOW,Você precisa de um arco,You need a bow
 HUD_AMMO,Munição: {item} x{amount},Ammo: {item} x{amount}
-INV_EFFECT_BOW,"Equipe pela barra rápida e atire com o botão de ataque (Vigor 6 por disparo; o dano é o da flecha). Escolha a munição apertando o número da flecha.","Equip it from the hotbar and shoot with the attack button (6 Stamina per shot; damage comes from the arrow). Pick the ammo by pressing the arrow's number."
+INV_EFFECT_BOW,"Equipe pela barra rápida e atire com o botão de ataque (Vigor 6 por disparo; o dano é o da flecha). Usa a flecha escolhida (ponha na barra rápida e aperte o número); sem escolha, a primeira que houver na mochila, a comum antes da de sono.","Equip it from the hotbar and shoot with the attack button (6 Stamina per shot; the arrow sets the damage). Uses the chosen arrow (put it on the hotbar and press its number); with none chosen, the first one in your bag, plain before sleep arrows."
 INV_EFFECT_AMMO,"Munição. Dano: {damage}. Torpor: {torpor}.","Ammo. Damage: {damage}. Torpor: {torpor}."
 PROMPT_SET_SPAWN,[E] Definir ponto de renascimento,[E] Set respawn point
 PROMPT_SPAWN_MINE,Seu ponto de renascimento,Your respawn point
@@ -272,8 +275,8 @@ NOTICE_STRUCT_DISMANTLED,Peça desmontada,Piece dismantled
 PROMPT_DOOR_OPEN,[E] Abrir porta,[E] Open door
 PROMPT_DOOR_CLOSE,[E] Fechar porta,[E] Close door
 LOG_STRUCT_DOOR_BLOCKED,Tem alguém na porta,Someone is in the doorway
-BUILD_HINT_GRID,Clique: instalar · Q/E: girar 90° · Direito: cancelar,Click: install · Q/E: rotate 90° · Right click: cancel
-BUILD_HINT_GRID_PAD,A: colocar · LB/RB: girar 90° · B: cancelar,A: place · LB/RB: rotate 90° · B: cancel
+BUILD_HINT_GRID,Clique: instalar · Q/E: girar 90° · Direito ou Esc: cancelar,Click: install · Q/E: rotate 90° · Right click or Esc: cancel
+BUILD_HINT_GRID_PAD,A: instalar · LB/RB: girar 90° · B: cancelar,A: install · LB/RB: rotate 90° · B: cancel
 DISMANTLE_HINT,Segure [X]: desmontar,Hold [X]: dismantle
 REPAIR_HINT,[Z] Reparar: {cost},[Z] Repair: {cost}
 NOTICE_REPAIR_COMBAT,"Sob ataque: espere 10 s para reparar","Under attack: wait 10 s to repair"
@@ -285,7 +288,7 @@ LOG_BASE_ATTACKED,Sua base está sendo atacada,Your base is under attack
 LOG_BASE_ATTACKED_AT,"Base atacada: {name}, {m} m {dir}","Base under attack: {name}, {m} m {dir}"
 NOTICE_STRUCT_NEEDS_FOUNDATION,Só pode ser instalado sobre uma fundação (piso),Can only be placed on a foundation (floor)
 DISMANTLE_HINT_BREAKS,Segure [X]: desmontar (o que está em cima quebra),Hold [X]: dismantle (what is on top breaks)
-BUILD_HINT_FLOOR,Clique: instalar · Q/E: girar · Roda: altura {height} m · Direito: cancelar,Click: install · Q/E: rotate · Wheel: height {height} m · Right click: cancel
+BUILD_HINT_FLOOR,Clique: instalar · Q/E: girar · Roda: altura {height} m · Direito ou Esc: cancelar,Click: install · Q/E: rotate · Wheel: height {height} m · Right click or Esc: cancel
 NOTICE_STRUCT_HEIGHT,Altura de fundação inválida,Invalid foundation height
 NOTICE_STRUCT_GROUND_HIGH,O chão desta célula é alto demais para o piso vizinho,The ground here is too high for the neighboring floor
 NOTICE_STRUCT_GROUND_LOW,O chão desta célula é baixo demais para o piso vizinho,The ground here is too low for the neighboring floor
@@ -331,8 +334,8 @@ INV_EQUIP_SHIELD_TOTAL,Escudo {percent}% (segurar),Shield {percent}% (hold)
 INV_EQUIP_CHANGE,Proteção {from}% -> {to}%,Protection {from}% -> {to}%
 INV_EQUIP,Equipar,Equip
 INV_UNEQUIP,Tirar,Take off
-NOTICE_EQUIP_ON,{item} equipado,{item} equipped
-NOTICE_EQUIP_OFF,{item} guardado,{item} taken off
+NOTICE_EQUIP_ON,Equipado: {item},Equipped: {item}
+NOTICE_EQUIP_OFF,Guardado: {item},Put away: {item}
 NOTICE_EQUIP_WRONG_SLOT,Isso não se veste aí,That doesn't go there
 NOTICE_EQUIP_TWO_HANDED,Arco usa as duas mãos,The bow needs both hands
 NOTICE_EQUIP_NOT_FOUND,Você não tem esse item,You don't have that item
@@ -375,6 +378,24 @@ INV_TARGET_ORE_VEINS,veio,vein
 UI_DINO_TRAINING,Treino {done}/{max},Training {done}/{max}
 UI_DINO_TRAINING_XP,{xp}/{need} XP,{xp}/{need} XP
 UI_DINO_TRAINING_DONE,Treino completo,Training complete
+UI_DINO_APTITUDE_NONE,sem efeito,no effect
+UI_DINO_APTITUDE_HINT,"Aptidão: melhora o trabalho da espécie (coleta, alerta, choco ou ovos). O valor é o bônus atual.","Aptitude: improves the species' job (gathering, alerts, brooding or eggs). The value is the current bonus."
+UI_DINO_BOND_HINT,"Vínculo: vem da ração usada na doma ou do choco. A partir de Leal (25), o dino causa e coleta mais e sofre menos dano.","Bond: comes from rations used while taming, or from hatching. From Loyal (25) up, the dino deals and gathers more and takes less damage."
+UI_DINO_TRAINING_HINT,Treino: o dino ganha experiência fazendo coisas. Cada nível novo põe um ponto num atributo sorteado.,Training: the dino earns experience by doing things. Each new level puts a point in a random attribute.
+UI_DINO_FUNCTION,Função: {function},Role: {function}
+DINO_FUNCTION_ANKYLOSAURUS,coletar minério e sílex,gathering ore and flint
+DINO_FUNCTION_BRONTOSAURUS,carga pesada (ainda sem uso neste protótipo),heavy hauling (not usable in this prototype yet)
+DINO_FUNCTION_CARNOTAURUS,coletar carne e couro de carcaças,gathering meat and hide from carcasses
+DINO_FUNCTION_CITIPATI,chocar ovos por perto,hatching nearby eggs
+DINO_FUNCTION_COMPSOGNATHUS,coletar carne de carcaças,gathering meat from carcasses
+DINO_FUNCTION_DEINONYCHUS,escolta de combate; também coleta carcaças,combat escort; also gathers from carcasses
+DINO_FUNCTION_DODO,pôr ovos no galinheiro,laying eggs in the henhouse
+DINO_FUNCTION_DOEDICURUS,coletar pedra,gathering stone
+DINO_FUNCTION_PARASAUROLOPHUS,vigiar e avisar de perigo (modo vigilante),keeping watch and warning of danger (watch mode)
+DINO_FUNCTION_STEGOSAURUS,coletar madeira,gathering wood
+DINO_FUNCTION_THERIZINOSAURUS,combate,combat
+DINO_FUNCTION_TRICERATOPS,coletar palha,gathering thatch
+DINO_FUNCTION_TYRANNOSAURUS,combate pesado,heavy combat
 UI_DINO_BOND,Vínculo: {level} ({value}/{max}),Bond: {level} ({value}/{max})
 UI_BOND_0,Arisco,Skittish
 UI_BOND_1,Leal,Loyal
@@ -396,7 +417,7 @@ PROMPT_LOOT_BAG,[E] Pegar pertences de {name},[E] Pick up {name}'s belongings
 LOG_LOOT_ALL,Você pegou os pertences de {name},You picked up {name}'s belongings
 LOG_LOOT_PARTIAL,Parte dos pertences de {name} ficou na sacola (peso),Some of {name}'s belongings stayed in the bag (weight)
 ITEM_PLANK,Tábua,Plank
-PROMPT_SAWMILL,"[E] Serraria ({wood} madeira, {planks} tábuas)","[E] Sawmill ({wood} wood, {planks} planks)"
+PROMPT_SAWMILL,"[E] Serraria (madeira: {wood}, tábuas: {planks})","[E] Sawmill (wood: {wood}, planks: {planks})"
 SAWMILL_TITLE,Serraria,Sawmill
 SAWMILL_CLOSE_HINT,E / Esc / Start: fechar,E / Esc / Start: close
 SAWMILL_INPUT_TITLE,Entrada: madeira {current}/{max},Input: wood {current}/{max}
@@ -432,6 +453,7 @@ HUD_DISMOUNT_HINT,[{key}] Desmontar,[{key}] Dismount
 HUD_XP_LEVEL,NV. {level},LV. {level}
 HUD_XP_LABEL,XP,XP
 HUD_XP_MAX,máx.,max
+HUD_FREE_POINTS,+{n} [{key}],+{n} [{key}]
 LOG_DINO_GATHERED,"{dino}: ","{dino}: "
 PROMPT_OPEN,[E] {dino}: abrir,[E] {dino}: open
 DINO_SCREEN_CLOSE,E / Esc / Start: fechar,E / Esc / Start: close
@@ -468,7 +490,8 @@ PROMPT_WELL,[E] Encher o cantil (poço),[E] Fill the canteen (well)
 BTN_EAT,Comer,Eat
 BTN_DRINK,Beber,Drink
 INV_EFFECT_PLAYER_FOOD,Você come: repõe {value} de fome,You eat it: restores {value} hunger
-INV_EFFECT_PLAYER_THIRST,Repõe {value} de sede,Restores {value} thirst
+INV_EFFECT_PLAYER_THIRST,Você bebe: repõe {value} de sede,You drink: restores {value} thirst
+INV_EFFECT_PLAYER_BOTH,Você come: repõe {food} de fome e {thirst} de sede,You eat: restores {food} hunger and {thirst} thirst
 INV_EFFECT_CANTEEN,Leva {sips} goles de água; cada gole repõe {value} de sede. Encha no poço.,Holds {sips} sips of water; each restores {value} thirst. Fill it at a well.
 ITEM_CANTEEN,Cantil,Canteen
 ITEM_KIT_WELL,Poço rústico,Rustic well
@@ -508,7 +531,7 @@ NOTICE_CAMPFIRE_QUEUE_FULL,Não cabe mais comida para assar,No room for more foo
 NOTICE_CAMPFIRE_NOT_NOW,A fogueira não pode ser usada agora,The campfire can't be used right now
 BTN_TAKE_ALL,Pegar tudo,Take all
 INV_AGING,"Estraga 1 a cada {min} min (a próxima em {next} min)","1 spoils every {min} min (next in {next} min)"
-LOG_ROTTED,{n} {item} apodreceram,{n} {item} rotted
+LOG_ROTTED,Apodreceu: {n} {item},Rotted: {n} {item}
 PROMPT_MORTAR_BUSY,Pilão: moendo {item} ({seconds} s),Mortar: grinding {item} ({seconds} s)
 PROMPT_MORTAR_TAKE,[E] Pilão: pegar {item} (x{count}),[E] Mortar: take {item} (x{count})
 NOTICE_NARCOTIC_APPLIED,Narcótico aplicado,Narcotic applied
@@ -539,7 +562,7 @@ NOTICE_STRUCT_GATE_MIXED,O portão não pode ficar metade sobre a fundação,The
 ITEM_MEMORY_TEA,Chá da memória,Memory tea
 RECIPE_MEMORY_TEA,Chá da memória,Memory tea
 INV_EFFECT_MEMORY_TEA,"Ao beber, devolve todos os pontos gastos; os atributos voltam à base","Drinking it refunds all spent points; attributes return to base"
-RESET_CONFIRM,Devolver os {points} pontos gastos? O chá será consumido.,Refund the {points} spent points? The tea will be consumed.
+RESET_CONFIRM,Devolver os pontos gastos ({points})? O chá será consumido.,Refund the spent points ({points})? The tea will be used up.
 BTN_YES,Sim,Yes
 BTN_NO,Não,No
 NOTICE_RESET_DONE,Pontos devolvidos: distribua de novo,Points refunded: spend them again
@@ -597,7 +620,7 @@ PROMPT_GARDEN_FERTILIZE,[V] Adubar (+50%),[V] Fertilize (+50%)
 GARDEN_FERTILIZE_ON,[V] Adubação automática: ligada,[V] Auto fertilize: on
 GARDEN_FERTILIZE_OFF,[V] Adubação automática: desligada,[V] Auto fertilize: off
 GARDEN_FERTILIZED,adubado,fertilized
-POT_WATER_SIPS,{count} gole de água,{count} sip of water
+POT_WATER_SIPS,água: {count},water: {count}
 PROMPT_PICK_EGG,[E] Pegar {item},[E] Pick up {item}
 PROMPT_PICK_NEST_EGG,[E] Pegar {item} do ninho,[E] Take {item} from the nest
 INV_KIND_EGG,Ovo fértil,Fertile egg
@@ -649,7 +672,7 @@ FIRE_NO_FUEL,Apagada: coloque combustível,Unlit: add fuel
 FORGE_WORKING,Trabalhando: próximo em {seconds} s,Working: next in {seconds} s
 FORGE_INPUT_TITLE,Entrada: {list},Input: {list}
 FORGE_OUTPUT_TITLE,Saída: {item} {current}/{max},Output: {item} {current}/{max}
-PROMPT_FORGE,[E] Forja ({count} lingotes),[E] Forge ({count} ingots)
+PROMPT_FORGE,[E] Forja (lingotes: {count}),[E] Forge (ingots: {count})
 ITEM_KIT_FRIDGE,Geladeira,Icebox
 RECIPE_FRIDGE,Geladeira,Icebox
 PROMPT_FRIDGE,[E] Geladeira ({count}/{capacity}),[E] Icebox ({count}/{capacity})
@@ -726,6 +749,7 @@ LOG_COMP_FREED,Comp liberado do galinheiro: agora quem põe ovos é o dodô,Comp
 RECIPE_PLACE_FOUNDATION,Instalar sobre um piso,Place on a floor
 RECIPE_PLACE_STONE,Instalar sobre fundação de pedra,Place on a stone foundation
 RECIPE_PLACE_BY_FLOOR,Instalar junto a um piso,Place next to a floor
+INV_CAN_CRAFT_NOW,Posso fazer agora,Can make now
 STEP_PICKAXE,"Faça uma picareta na mochila ({bolsa}). Madeira e pedra no chão, fibra nos arbustos.","Craft a pickaxe in your bag ({bolsa}). Wood and stones on the ground, fiber from bushes."
 STEP_EAT,Coma uma vermelhona ({bolsa}): mata um pouco a fome e a sede.,Eat a red berry ({bolsa}): it eases hunger and thirst a bit.
 STEP_FLOOR,Faça e instale um piso de palha. Palha: {e} na grama alta.,Craft and place a thatch floor. Thatch: {e} on tall grass.
@@ -735,7 +759,7 @@ STEP_BED,Faça um saco de dormir para renascer na base.,Craft a sleeping bag to 
 STEP_TAME_DODO,"Desmaie um dodô com o porrete e dê vermelhonas a ele ({e}). Nível alto pede mais.","Knock out a dodo with the club and feed it red berries ({e}). Higher levels need more."
 STEP_FEEDER,Instale um comedouro com frutas: seu dino come dali ({e}).,Place a feeder with fruit: your dino eats from it ({e}).
 STEP_SLEEP_ARROW,Faça um arco e flechas de sono.,Craft a bow and sleep arrows.
-STEP_TAME_MOUNT,Domar um Parasauro (qualquer montaria vale).,Tame a Parasaur (any mount counts).
+STEP_TAME_MOUNT,Dome um Parasauro (qualquer montaria vale).,Tame a Parasaur (any mount counts).
 STEP_RIDE,Faça a sela na bancada e monte ({montar}).,Craft the saddle at the workbench and ride ({montar}).
 OPT_FIRST_STEPS,Primeiros passos,First steps
 STEP_ARROW_BOW,"Flechas de sono (1 de 4): faça um arco ({bolsa}).","Sleep arrows (1 of 4): craft a bow ({bolsa})."
@@ -773,6 +797,7 @@ MACHINE_INPUT,Entrada {current}/{max},Input {current}/{max}
 MACHINE_OUTPUT,Saída,Output
 MACHINE_NEXT_IN,Trabalhando: próximo em {seconds} s,Working: next in {seconds} s
 BTN_PUT_ALL_MACHINE,Depositar tudo,Deposit all
+BTN_GRIND,Moer {n},Grind {n}
 NOTICE_MACHINE_NOT_NOW,Isto não pode ser usado agora,This can't be used right now
 NOTICE_MACHINE_FULL,Não cabe mais nada na entrada,The input is full
 NOTICE_MACHINE_BUSY,"Ocupada: espere terminar e recolha o que está pronto","Busy: wait until it finishes and take what is ready"

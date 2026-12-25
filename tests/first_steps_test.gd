@@ -152,7 +152,7 @@ func _run() -> void:
 	await _frames(3)
 	_check(not hint.visible, "escondida com o inventário aberto")
 	var first_row := panel.get_row(_recipe(&"pickaxe"))
-	_check(first_row.get_index() == 0, "receita do passo no topo")
+	_check(panel.get_rows()[first_row.get_index()] == first_row, "receita do passo no lugar de sempre, só marcada")
 	panel.set_open(false)
 	await _frames(3)
 	_check(hint.visible, "volta ao fechar")

@@ -1402,3 +1402,14 @@ Pedido do autor: "Dodô não deveria domar passiva. Podemos criar um porrete que
 - **Outras espécies:** nenhuma outra tinha doma passiva. O código de `passive_taming` ficou, sem espécie usando.
 - **Primeiros passos:** o passo do dodô começa pela receita do porrete e depois pede desmaiar e alimentar.
 - **Ajuste sem teste humano:** dano, torpor e tempos saíram de conta e teste automático; falta o autor jogar.
+## 2026-12-25: Bloco 244, textos e interface do playtest de QA
+
+Achados #7 a #9 e #13 a #24 do relatório do QA (25/12). O autor pediu para fazer as sugestões.
+
+- **Textos neutros em vez de gênero por item:** "Criado: X", "Apodreceu: N X", "Equipado: X". Evita um campo de gênero no `ItemData` e vale para os dois idiomas.
+- **Um verbo na instalação:** "Clique: instalar", com Esc listado como cancelar. Avisos de instalação somem quando a instalação começa, termina ou dá certo, e o texto do aviso é apagado depois do fade.
+- **Lista de receitas em ordem fixa:** a receita do passo só ganha a marca (e a lista rola até ela ao abrir). "Posso fazer agora" filtra o que dá para criar ou instalar. Substitui a ordenação por disponibilidade.
+- **Equipado fica no lugar:** a peça vestida ou na mão continua aparecendo no quadrado de onde saiu e volta para ele. Item novo só usa esse lugar se não houver outro. O save ganhou o campo aditivo `at`.
+- **Palha, 1 toque = 1 palha:** a recarga continua em 1,5 s, e o toque dado antes da hora fica na fila (até o que o tufo tem). Encurtar a recarga quebraria a regra "dino coleta 5x o humano" (bloco 110). A fila é abandonada se o jogador se afastar.
+- **Tela do dino:** linha "Função" por espécie, explicação de Aptidão, Vínculo e Treino no mouse ou foco, e "sem efeito" no lugar de "-". O dodô passa a mostrar o bônus de postura que já tinha.
+- **Pilão:** botões "Moer 1" e "Moer N" (o segundo só aparece com material para 2 ou mais).

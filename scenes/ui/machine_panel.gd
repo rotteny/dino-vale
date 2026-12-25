@@ -174,12 +174,20 @@ func _build_recipes() -> void:
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.add_theme_constant_override("separation", 0)
 		_recipe_grid.add_child(cell)
+		var title := tr(recipe.result_item.name_key)
+		if recipe.result_amount > 1:
+			title += " x%d" % recipe.result_amount
+		var is_batched := station.get_max_lots() > 1
+		if is_batched:
+			# O nome vai em cima; os botões dizem o que fazem ("Moer 1", "Moer 5").
+			var name_label := Label.new()
+			name_label.text = title
+			name_label.add_theme_font_size_override("font_size", 13)
+			cell.add_child(name_label)
 		var line := HBoxContainer.new()
 		cell.add_child(line)
 		var button := _make_button(line, "")
-		button.text = tr(recipe.result_item.name_key)
-		if recipe.result_amount > 1:
-			button.text += " x%d" % recipe.result_amount
+		button.text = tr("BTN_GRIND").format({"n": 1}) if is_batched else title
 		button.pressed.connect(_request_start.bind(key, 1))
 		_recipe_buttons[key] = button
 		if station.get_max_lots() > 1:
@@ -210,8 +218,10 @@ func _update_recipes() -> void:
 		if _recipe_buttons.has(key):
 			_recipe_buttons[key].disabled = lots < 1
 		if _many_buttons.has(key):
+			# Sem material para 2 ou mais, só sobra o "Moer 1".
+			_many_buttons[key].visible = lots >= 2
 			_many_buttons[key].disabled = lots < 2
-			_many_buttons[key].text = "x%d" % maxi(lots, 1)
+			_many_buttons[key].text = tr("BTN_GRIND").format({"n": lots})
 
 
 func _make_button(parent: Node, text: String) -> Button:

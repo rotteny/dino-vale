@@ -161,25 +161,36 @@ func set_worn(items: Array[ItemData]) -> void:
 		return
 	var wanted := items.duplicate()
 	var kept: Array[Dictionary] = []
-	var removed: Array[ItemData] = []
+	var removed: Array[Dictionary] = []
 	for stack in _worn:
 		var at := wanted.find(stack["item"])
 		if at >= 0:
 			wanted.remove_at(at)
 			kept.append(stack)
 		else:
-			removed.append(stack["item"])
+			removed.append(stack)
 	var added := false
 	for item: ItemData in wanted:
-		if item != null and not _stacks.take(item, 1).is_empty():
-			kept.append({"item": item, "amount": 1, "left": 0.0})
+		var home := _stacks.find(item) if item != null else -1
+		if home >= 0 and not _stacks.take_at(home, 1).is_empty():
+			# `home`: o lugar de onde saiu, onde continua aparecendo e para onde volta.
+			kept.append({"item": item, "amount": 1, "left": 0.0, "home": home})
 			added = true
 	if removed.is_empty() and not added:
 		return
 	_worn = kept
-	for item in removed:
-		_stacks.append(item, 1)
+	_reserve_worn_places()
+	for stack in removed:
+		_stacks.put_back(stack["item"], int(stack.get("home", -1)))
 	_announce_change()
+
+
+func _reserve_worn_places() -> void:
+	_stacks.reserved.clear()
+	for stack in _worn:
+		var home := int(stack.get("home", -1))
+		if home >= 0:
+			_stacks.reserved.append(home)
 
 
 ## Quantos lugares mostrar: os fixos, os excedentes e, depois deles, o que está vestido.
@@ -206,8 +217,8 @@ func is_worn_slot(index: int) -> bool:
 
 
 ## As pilhas como se mostram na grade: por lugar, [item, quantidade, lugar, vestido] ou null. O
-## vestido aparece nas casas vazias do fim (ou em casas a mais), sem ocupar lugar. `accepts`
-## filtra.
+## vestido aparece no lugar de onde saiu; se ele foi ocupado, nas casas vazias do fim (ou em
+## casas a mais). Não ocupa lugar. `accepts` filtra.
 func get_grid_stacks(accepts: Callable = Callable()) -> Array:
 	var shown: Array = []
 	shown.resize(maxi(_stacks.size(), SLOTS))
@@ -217,10 +228,18 @@ func get_grid_stacks(accepts: Callable = Callable()) -> Array:
 			shown[index] = [stack["item"], int(stack["amount"]), index, false]
 	var base := shown.size()
 	var spot := base - 1
+	var homeless: Array[int] = []
 	for i in _worn.size():
 		var item: ItemData = _worn[i]["item"]
 		if accepts.is_valid() and not accepts.call(item):
 			continue
+		var home := int(_worn[i].get("home", -1))
+		if home >= 0 and home < base and shown[home] == null and _stacks.stack_at(home).is_empty():
+			shown[home] = [item, 1, base + i, true]
+		else:
+			homeless.append(i)
+	for i in homeless:
+		var item: ItemData = _worn[i]["item"]
 		while spot >= 0 and (shown[spot] != null or not _stacks.stack_at(spot).is_empty()):
 			spot -= 1
 		var entry := [item, 1, base + i, true]
@@ -451,6 +470,7 @@ func _take(item: ItemData, amount: int, slot: int) -> Array:
 	if slot >= 0 and get_slot_stack(slot).get("item") == item:
 		if is_worn_slot(slot):
 			_worn.remove_at(slot - maxi(_stacks.size(), SLOTS))
+			_reserve_worn_places()
 			portions.append([1, 0.0])
 		else:
 			portions = _stacks.take_at(slot, missing)
@@ -462,6 +482,7 @@ func _take(item: ItemData, amount: int, slot: int) -> Array:
 	for index in range(_worn.size() - 1, -1, -1):
 		if missing > 0 and _worn[index]["item"] == item:
 			_worn.remove_at(index)
+			_reserve_worn_places()
 			portions.append([1, 0.0])
 			missing -= 1
 	return portions
@@ -481,7 +502,7 @@ func _announce_change() -> void:
 		return
 	var worn: Array = []
 	for stack in _worn:
-		worn.append(String((stack["item"] as ItemData).id))
+		worn.append([String((stack["item"] as ItemData).id), int(stack.get("home", -1))])
 	var eggs: Array = []
 	for egg in _stacks.get_eggs():
 		eggs.append({
@@ -495,10 +516,12 @@ func _announce_change() -> void:
 func _receive_items(layout: Array, worn: Array, eggs: Array) -> void:
 	_stacks.set_layout(layout, eggs)
 	_worn.clear()
-	for id: Variant in worn:
-		var item := Catalog.find_item(StringName(str(id)))
+	for entry: Variant in worn:
+		if not entry is Array or (entry as Array).size() < 2:
+			continue
+		var item := Catalog.find_item(StringName(str(entry[0])))
 		if item != null:
-			_worn.append({"item": item, "amount": 1, "left": 0.0})
+			_worn.append({"item": item, "amount": 1, "left": 0.0, "home": DinoGenes.to_int(entry[1], -1)})
 	changed.emit()
 
 
@@ -527,7 +550,7 @@ func get_save_data() -> Dictionary:
 func get_slot_save_data() -> Array:
 	var data := _stacks.to_data()
 	for stack in _worn:
-		data.append({"id": String((stack["item"] as ItemData).id), "n": 1, "worn": true})
+		data.append({"id": String((stack["item"] as ItemData).id), "n": 1, "worn": true, "at": int(stack.get("home", -1))})
 	return data
 
 
@@ -539,6 +562,7 @@ func load_save_data(data: Dictionary, slots: Variant = null, aging: Variant = nu
 	restored.emit()
 	_stacks.clear()
 	_worn.clear()
+	_stacks.reserved.clear()
 	_egg_places.clear()
 	if slots is Array and not (slots as Array).is_empty():
 		var main: Array = []
@@ -546,10 +570,12 @@ func load_save_data(data: Dictionary, slots: Variant = null, aging: Variant = nu
 			if entry is Dictionary and (entry as Dictionary).get("worn", false) == true:
 				var item := Catalog.find_item(StringName(str((entry as Dictionary).get("id", ""))))
 				if item != null and not item.is_egg() and _worn.size() < EquipmentRules.SLOT_KEYS.size():
-					_worn.append({"item": item, "amount": 1, "left": 0.0})
+					var home := clampi(DinoGenes.to_int((entry as Dictionary).get("at"), -1), -1, SLOTS - 1)
+					_worn.append({"item": item, "amount": 1, "left": 0.0, "home": home})
 			else:
 				main.append(entry)
 		_egg_places = _stacks.load_data(main)
+		_reserve_worn_places()
 	else:
 		# Ovos voltam por load_egg_save_data, só no host.
 		_stacks.load_totals(data, aging, SpoilRules.legacy_left)
