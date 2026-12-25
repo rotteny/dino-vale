@@ -1463,3 +1463,14 @@ Pedidos do autor. Testes: `tests/player_regen_test.gd` e a seção de grama do `
 - **Instalar:** um botão só, no detalhe do item da mochila (Tab). A tela da bancada não tem "Instalar"; a sequência conta e gasta só a mochila.
 - **Máquinas** (forja, panela, fogueira, pilão, serraria, composteira, comedouro, geladeira) já tinham inventário próprio: processam só o que está dentro, e da mochila só sai o que o jogador move pela tela delas. Nada mudou.
 - **Primeiros passos:** o contador e a marca contam também o que está na bancada da receita (é só dica, não gasta nada). Textos do machado e da sela citam abrir a bancada.
+## 2026-12-25: Bloco 252, recursos em pequenos montes
+
+Decisão do autor: "Planície tem árvores, grama e pedra amontoadas em locais espalhados, pequenos montes." Vale para as áreas abertas (clareira do início, as duas campinas, a Planície e o resto do mapa). Floresta, mata do carnotauro, vale dos predadores e serra continuam como eram (`ZoneData.clumped` desligado).
+
+- `ResourceClumps` não cria nem apaga nada: depois de tudo posto, muda de lugar árvores, rochas, grama, galhos e pedras soltas. Os nomes são os mesmos, então save e rede continuam achando cada um. Um monte por célula de 36 m, centros a 24 m ou mais, até 8 itens num raio de 5,5 m, 2 pedras soltas em cada. Quatro montes a 19-24 m do início, com o meio livre para construir.
+- Arbustos, flores, veios, pedregulhos e laranjeiras não se movem.
+- A Planície (antes sem nada) passa a ter montes, com árvores e rochas.
+- Mundo novo grava `"scatter": 2`. Save sem o campo fica com a disposição antiga, nada se move. Quem entra no co-op monta o mundo novo e desfaz os montes se o dono avisar que o mundo é antigo (`_set_scatter_version`). O tamanho sorteado vem do lugar original (`RandomSize.SEED_META`), igual nas duas disposições.
+- Item solto coletado volta de preferência num lugar com 2 vizinhos a até 7 m (também em save antigo), no mesmo anel de 8 a 25 m.
+- Mapa visto de cima: `docs/readme/prints/planicie-montes.png` (esquerda antes, direita depois; verde escuro árvore, cinza rocha, verde claro grama, marrom galho, branco pedra, vermelho início; círculo sombreado = zona que não entra).
+- Teste: `tests/plain_clusters_test.gd`.

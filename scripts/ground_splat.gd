@@ -7,6 +7,7 @@ extends MeshInstance3D
 ## abre e entrega ao shader do chão (ground_blend.gdshader) uma textura pequena, com um canal por
 ## material. Colisão e forma do terreno não mudam.
 
+const GROUP: StringName = &"ground_splat"
 ## Metros por pixel do mapa (0,4 dá 1000 x 1000 para um chão de 400 m).
 const METERS_PER_PIXEL: float = 0.4
 const TREE_DIRT_RADIUS: float = 2.2
@@ -20,6 +21,12 @@ const ROCK_TEXTURE: Texture2D = preload("res://assets/models/world/natureza/text
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
+	paint()
+
+
+## Pinta de novo (o mundo chama quando os recursos mudam de lugar).
+func paint() -> void:
 	var material := material_override as ShaderMaterial
 	if material == null and mesh is PrimitiveMesh:
 		material = (mesh as PrimitiveMesh).material as ShaderMaterial
