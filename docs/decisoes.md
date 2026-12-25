@@ -1474,3 +1474,14 @@ Decisão do autor: "Planície tem árvores, grama e pedra amontoadas em locais e
 - Item solto coletado volta de preferência num lugar com 2 vizinhos a até 7 m (também em save antigo), no mesmo anel de 8 a 25 m.
 - Mapa visto de cima: `docs/readme/prints/planicie-montes.png` (esquerda antes, direita depois; verde escuro árvore, cinza rocha, verde claro grama, marrom galho, branco pedra, vermelho início; círculo sombreado = zona que não entra).
 - Teste: `tests/plain_clusters_test.gd`.
+
+## 2026-12-25 — Bloco 253: achados do QA rodada 3
+
+- **Doma do dodô (N1):** golpe de porrete atordoa o dodô por 10 s (foge a 30% da corrida; `club_daze_*` na espécie); o torpor segura 15 s sem golpe e cai 0,5/s (antes 10 s e 1/s); desmaiado, o torpor cai a 30% (`asleep_decay_scale`), no mínimo 50 s de sono; cada fruta garante mais 20 s (`asleep_food_hold_seconds`). Nos últimos 10 s o painel escreve "Vai acordar!" e a barra pisca (painel e placa). Dodô com pouca vida continua morrendo no porrete. Os outros dinos não mudam.
+- **[E] pela mira (N2):** ganha o alvo mais no centro da câmera (cone de 30° além da borda), com desempate por distância; dino seguindo ou parado e grama cedem para o que mais estiver na mira. Companheiro nas costas não abre a tela. Sem nada na mira vale o mais próximo, como antes.
+- **Eficiência (N3):** não era bug: cada comida gasta um pouco (ração e preferida gastam menos) e cada golpe também. A tela de doma agora diz isso.
+- **Textos (N4, N7, N10, #15):** missão da carne usa "1 a cada 6 min"; avisos de sede dizem que o poço se faz na bancada rústica; ferramentas e arco dizem "Clique em Equipar para pôr na barra rápida" (escolhido em vez de equipar sozinho); "Material de criação" virou o uso real (receitas que gastam o item, ou texto próprio).
+- **Comedouro (N8):** a missão só conclui quando o jogador põe comida num comedouro.
+- **Ovo e esterco (N9):** ovo a até 1,2 m do esterco ganha o [E].
+
+Testes: `tests/qa_r3_test.gd`; `club_test` e `first_steps_test` atualizados para as regras novas.

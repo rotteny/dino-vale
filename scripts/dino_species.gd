@@ -169,6 +169,13 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 ## Os pequenos (porrete) seguram mais: quem os persegue golpeia espaçado.
 @export var torpor_hold_seconds: float = 5.0
 @export var torpor_awake_decay: float = 3.0
+## Dormindo: multiplica a queda do torpor (Taming.asleep_decay). Menor que 1, o desmaio dura mais.
+@export var asleep_decay_scale: float = 1.0
+## Dormindo: cada comida garante pelo menos estes segundos de sono a partir dela. 0 = não segura.
+@export var asleep_food_hold_seconds: float = 0.0
+## Golpe de porrete atordoa: por estes segundos a fuga anda a esta fração da corrida. 0 = não atordoa.
+@export var club_daze_seconds: float = 0.0
+@export_range(0.05, 1.0) var club_daze_speed: float = 1.0
 ## Comida aceita durante a doma e quantas são necessárias no nível 1.
 @export var taming_food: ItemData
 ## Dieta da espécie ("herbivore" ou "carnivore"): decide qual ração ela aceita

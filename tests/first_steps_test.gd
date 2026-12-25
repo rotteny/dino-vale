@@ -238,7 +238,16 @@ func _run() -> void:
 	_check(hint.get_counter_text().contains("/8") and hint.get_counter_text().contains("/6"), "contador do comedouro: %s" % hint.get_counter_text())
 	before = _total_xp(player)
 	await _build(player, &"kit_feeder", Vector3(-3, 0, 2))
-	_check(player.first_steps.is_done(&"feeder") and _current(player) == "sleep_arrow", "passo 8 pelo comedouro")
+	_check(not player.first_steps.is_done(&"feeder"), "comedouro vazio não conclui")
+	var feeder := get_first_node_in_group(Feeder.FEEDERS_GROUP) as Feeder
+	player.inventory.add_item(_item(&"red_berry"), 1)
+	feeder.interact(player)
+	feeder.request_move.rpc_id(1, "red_berry", 1, true)
+	await _frames(3)
+	feeder.request_close()
+	call_group(StorageBox.PANEL_GROUP, "close")
+	await _frames(3)
+	_check(player.first_steps.is_done(&"feeder") and _current(player) == "sleep_arrow", "passo 8 com fruta no comedouro")
 	_check(_total_xp(player) - before >= config.xp_per_step, "XP do comedouro")
 
 	# 9: o contador anda um elo por vez.

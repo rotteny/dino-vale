@@ -80,6 +80,7 @@ id = &"feeder"
 text_key = "STEP_FEEDER"
 since = 2
 builds = Array[String](["feeder"])
+fills_feeder = true
 chain = Array[ExtResource("recipe")]([ExtResource("feeder")])
 
 [sub_resource type="Resource" id="sleep_arrow"]

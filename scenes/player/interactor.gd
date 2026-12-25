@@ -1,7 +1,9 @@
 class_name Interactor
 extends Area3D
-## Acha o Interactable mais próximo do jogador e aciona ele. Entre alimentar um selvagem e pegar
-## um ovo do chão, alimentar ganha, a não ser que a câmera esteja mais virada para o ovo.
+## Acha o Interactable que o jogador está mirando (ou, sem nada na mira, o mais próximo) e aciona
+## ele. O dino companheiro (seguindo ou parado) cede para o que mais estiver na mira. Entre
+## alimentar um selvagem e pegar um ovo do chão, alimentar ganha, a não ser que a câmera esteja mais
+## virada para o ovo. Ovo ganha do esterco que está em cima dele.
 
 ## Emitido quando o alvo muda. O alvo é null quando não há nada por perto.
 signal target_changed(target: Interactable)
@@ -14,8 +16,20 @@ signal saddle_notice(notice_key: String)
 ## O [E] foi num alvo que abre uma tela local (a do dino): o HUD abre e nada vai ao host.
 signal local_ui_requested(target: Interactable)
 
+## Item do esterco, que cede para o ovo.
+const DUNG_ID: StringName = &"dung"
 ## Quanto o ovo precisa estar mais na mira (cosseno) que o dino para o [E] ficar com ele.
 const EGG_AIM_MARGIN: float = 0.03
+## Folga, em graus além da borda do alvo, em que ele ainda conta como mirado.
+const AIM_CONE_DEGREES: float = 30.0
+## No desempate entre mirados: graus que vale cada metro de distância.
+const AIM_DEGREES_PER_METER: float = 8.0
+## Sem nada na mira: metros que vale cada grau de penalidade do alvo na disputa do mais próximo.
+const METERS_PER_PENALTY_DEGREE: float = 0.1
+## Quanto o raio do alvo pode alargar o cone, no máximo (o que está debaixo do pé não conta como mirado).
+const MAX_RADIUS_RATIO: float = 0.5
+## Ovo a até esta distância do esterco ganha o [E].
+const EGG_OVER_DUNG_DISTANCE: float = 1.2
 
 @export var player: Player
 
@@ -70,7 +84,7 @@ func set_enabled(enabled: bool) -> void:
 
 
 func _update_target() -> void:
-	var nearest := _prefer_feeding(_find_nearest())
+	var nearest := _prefer_feeding(_prefer_egg_over_dung(_find_aimed()))
 	var has_vanished := _had_target and not is_instance_valid(_target)
 	if not has_vanished and nearest == _target:
 		return
@@ -79,20 +93,70 @@ func _update_target() -> void:
 	target_changed.emit(_target)
 
 
-func _find_nearest() -> Interactable:
+## O mirado com a menor conta (desvio da mira, distância e peso de companheiro). Sem nada na mira,
+## o mais próximo que não é companheiro; o companheiro só se estiver à frente e sozinho.
+func _find_aimed() -> Interactable:
+	var aimed: Interactable = null
+	var aimed_score := INF
 	var nearest: Interactable = null
 	var nearest_distance := INF
+	var companion: Interactable = null
+	var companion_distance := INF
+	for target in _get_candidates():
+		var distance := global_position.distance_to(target.global_position)
+		var miss := _get_aim_miss(target)
+		if miss <= AIM_CONE_DEGREES:
+			var score := miss + distance * AIM_DEGREES_PER_METER + target.get_aim_penalty()
+			if score < aimed_score:
+				aimed = target
+				aimed_score = score
+		if target.is_companion():
+			if distance < companion_distance and _get_aim(target) > 0.0:
+				companion = target
+				companion_distance = distance
+		elif distance + target.get_aim_penalty() * METERS_PER_PENALTY_DEGREE < nearest_distance:
+			nearest = target
+			nearest_distance = distance + target.get_aim_penalty() * METERS_PER_PENALTY_DEGREE
+	# Mirado em que o [E] não faria nada (desmaiado sem comida) cede a algo mais perto que não
+	# seja fundo (grama, companheiro).
+	if aimed != null:
+		var is_beaten := not aimed.is_useful_to(player) and nearest != null and nearest.get_aim_penalty() <= 0.0 \
+				and nearest_distance < global_position.distance_to(aimed.global_position)
+		return nearest if is_beaten else aimed
+	return nearest if nearest != null else companion
+
+
+## Os alvos ao alcance. Um item recém-coletado ainda existe até o fim do quadro, e a área de uma
+## peça desmontada já saiu da árvore. Coleta coberta nem aparece, para não esconder outro alvo.
+func _get_candidates() -> Array[Interactable]:
+	var result: Array[Interactable] = []
 	for area in get_overlapping_areas():
-		# Um item recém-coletado ainda existe até o fim do quadro, e a área de uma peça desmontada
-		# já saiu da árvore (a peça é tirada na hora e liberada depois).
 		if not area is Interactable or area.is_queued_for_deletion() or not area.is_inside_tree():
 			continue
-		var distance := global_position.distance_squared_to(area.global_position)
-		# Coleta coberta nem aparece, para não esconder outro alvo ao alcance.
-		if distance < nearest_distance and not _is_covered(area as Interactable):
-			nearest = area
-			nearest_distance = distance
-	return nearest
+		if not _is_covered(area as Interactable):
+			result.append(area as Interactable)
+	return result
+
+
+## Graus entre a mira e a borda do alvo, no plano do chão (0: a mira passa por ele).
+func _get_aim_miss(target: Interactable) -> float:
+	var to := target.global_position - player.global_position
+	to.y = 0.0
+	var distance := to.length()
+	var angle := acos(clampf(_get_aim(target), -1.0, 1.0))
+	var widening := asin(minf(target.get_aim_radius() / maxf(distance, 0.001), MAX_RADIUS_RATIO))
+	return maxf(rad_to_deg(angle - widening), 0.0)
+
+
+func _prefer_egg_over_dung(chosen: Interactable) -> Interactable:
+	var pickup := chosen as Pickup
+	if pickup == null or pickup.item.id != DUNG_ID:
+		return chosen
+	for target in _get_candidates():
+		if _is_ground_egg(target) \
+				and target.global_position.distance_to(pickup.global_position) <= EGG_OVER_DUNG_DISTANCE:
+			return target
+	return chosen
 
 
 ## Com comida que um selvagem ao alcance aceita, o [E] vai para o que está na mira entre eles,

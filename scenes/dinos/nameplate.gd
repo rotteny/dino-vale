@@ -118,6 +118,9 @@ func _update_torpor_bar(fraction: float) -> void:
 	var shown := fraction > 0.0
 	_torpor_back.visible = shown
 	_torpor_fill.visible = shown
+	# Vai acordar: a barra pisca.
+	var lit := int(Time.get_ticks_msec() * TamingPanel.BLINK_HZ * 2.0 / 1000.0) % 2 == 0
+	_torpor_fill.modulate.a = 0.3 if shown and _dino.taming.is_waking_soon() and not lit else 1.0
 	if shown:
 		var width := get_bar_width(fraction)
 		_torpor_fill.region_rect = Rect2(0, 0, width, TORPOR_SIZE.y)

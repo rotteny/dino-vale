@@ -182,6 +182,7 @@ func _request_hit(facing: Vector3) -> void:
 			var torpor := tool.get_tool_torpor(dino.species.body_mass) if tool else 0.0
 			if torpor > 0.0:
 				dino.receive_torpor(torpor, player)
+				dino.daze()
 		else:
 			_report_impact(direction, HitEffects.get_sound_code(player, Vector3.INF, dino))
 		return

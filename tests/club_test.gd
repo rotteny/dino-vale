@@ -260,11 +260,11 @@ func _test_torpor_plate() -> void:
 	_check(plate.is_torpor_bar_visible() and absf(plate.get_torpor_shown() - dino.taming.get_torpor_fraction()) < 0.02,
 			"barra de torpor: %.0f%%" % (plate.get_torpor_shown() * 100.0))
 	var held := dino.taming.get_torpor_fraction()
-	await _frames(9 * 60)
-	_check(absf(dino.taming.get_torpor_fraction() - held) < 0.001, "torpor do dodô segura 10 s sem golpe")
-	await _frames(4 * 60)
+	await _frames(14 * 60)
+	_check(absf(dino.taming.get_torpor_fraction() - held) < 0.001, "torpor do dodô segura 15 s sem golpe")
+	await _frames(8 * 60)
 	var fallen := held - dino.taming.get_torpor_fraction()
-	_check(fallen > 0.05 and fallen < 0.2, "depois cai devagar: -%.0f%% em 3 s" % (fallen * 100.0))
+	_check(fallen > 0.05 and fallen < 0.2, "depois cai devagar: -%.0f%% em 7 s" % (fallen * 100.0))
 	dino.taming.adopt(_player.player_name)
 	await process_frame
 	await process_frame

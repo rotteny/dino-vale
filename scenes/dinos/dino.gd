@@ -336,6 +336,8 @@ var net_growth: int:
 var herd: Herd
 ## Trajeto de fuga, criado na primeira vez que foge (só em quem hospeda).
 var _flee_route: FleeRoute
+## Só no host: quanto ainda dura o atordoamento do porrete (a fuga anda devagar).
+var _daze_left: float = 0.0
 ## Só no host: o ninho desta fêmea (INF = não tem) e até onde ela se afasta dele.
 var nest_spot: Vector3 = Vector3.INF
 var nest_radius: float = 0.0
@@ -1394,6 +1396,17 @@ func receive_torpor(torpor: float, thrower: Player) -> void:
 		_call_herd(thrower)
 
 
+## Golpe de porrete (só no host): a espécie que atordoa foge devagar por alguns segundos.
+func daze() -> void:
+	if health.is_dead() or taming.is_tamed() or taming.is_asleep():
+		return
+	_daze_left = species.club_daze_seconds
+
+
+func is_dazed() -> bool:
+	return _daze_left > 0.0
+
+
 func _look_for_prey(delta: float) -> void:
 	_hunt_rest_left -= delta
 	_scan_left -= delta
@@ -2122,8 +2135,12 @@ func _process_flee(delta: float) -> void:
 	var spacing := get_spacing()
 	spacing.refresh(delta)
 	var heading := route.steer(_flat(global_position - _target.global_position), spacing.push, delta)
-	_play("Run")
-	_move_towards(heading, species.run_speed * route.speed_factor, delta)
+	var speed := species.run_speed * route.speed_factor
+	if is_dazed():
+		_daze_left -= delta
+		speed *= species.club_daze_speed
+	_play("Walk" if is_dazed() else "Run")
+	_move_towards(heading, speed, delta)
 
 
 func get_flee_route() -> FleeRoute:
@@ -3250,6 +3267,7 @@ func _on_fatal_hit(source: Node3D) -> void:
 
 
 func _on_knocked_out() -> void:
+	_daze_left = 0.0
 	_target = null
 	_enter(State.UNCONSCIOUS)
 

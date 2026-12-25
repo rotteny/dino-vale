@@ -35,6 +35,13 @@ func can_store(item: ItemData) -> bool:
 	return accepts(item)
 
 
+func _put(player: Player, item: ItemData, amount: int, slot: int, sender: int) -> void:
+	var before := get_amount(item)
+	super(player, item, amount, slot, sender)
+	if get_amount(item) > before:
+		player.first_steps.notify_feeder_filled()
+
+
 func get_text_prefix() -> String:
 	return "FEEDER"
 

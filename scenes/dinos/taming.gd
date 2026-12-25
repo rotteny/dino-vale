@@ -19,6 +19,9 @@ signal tamed
 ## Eficiência perdida quando ele acorda no meio da doma.
 @export var wake_penalty: float = 0.3
 
+## A partir deste tanto de sono restante, o aviso "vai acordar" aparece.
+const WAKE_WARN_SECONDS: float = 10.0
+
 ## Vínculo com o dono, de 0 a BonusRules.BOND_MAX (o nível sai de BonusRules.bond_level). Nasce
 ## da doma com ração ou do choco; quem hospeda altera e ele vai pela rede e pelo save.
 var bond: int = 0:
@@ -58,7 +61,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_since_last_torpor += delta
 	if _is_asleep:
-		_torpor = maxf(_torpor - asleep_decay * delta, 0.0)
+		_torpor = maxf(_torpor - get_asleep_decay() * delta, 0.0)
 		if _torpor <= 0.0:
 			_wake_up()
 	elif _since_last_torpor > _species.torpor_hold_seconds:
@@ -110,6 +113,22 @@ func is_owned_by(player: Player) -> bool:
 
 func get_food() -> ItemData:
 	return _species.taming_food
+
+
+## Torpor perdido por segundo dormindo, já com o ritmo da espécie.
+func get_asleep_decay() -> float:
+	return asleep_decay * _species.asleep_decay_scale
+
+
+## Segundos de sono que restam, sem novo torpor (0 acordado). Vale em todos os computadores.
+func get_asleep_seconds_left() -> float:
+	if not _is_asleep or get_asleep_decay() <= 0.0:
+		return 0.0
+	return _torpor / get_asleep_decay()
+
+
+func is_waking_soon() -> bool:
+	return _is_asleep and get_asleep_seconds_left() <= WAKE_WARN_SECONDS
 
 
 func is_digesting() -> bool:
@@ -213,6 +232,9 @@ func feed(player: Player) -> bool:
 		_ration_points += ration.ration_bond * (_progress - before)
 	_lose_effectiveness(loss)
 	_digestion_left = digestion
+	# Comer segura o sono: ele não acorda entre uma fruta e a seguinte.
+	if _is_asleep:
+		_torpor = maxf(_torpor, minf(_species.asleep_food_hold_seconds * get_asleep_decay(), _max_torpor))
 	# A folga evita que 5 x 0,2 pare em 0,9999 por arredondamento.
 	if _progress >= 0.999:
 		_finish(player)

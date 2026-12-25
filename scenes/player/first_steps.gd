@@ -65,7 +65,13 @@ func _on_recipe_crafted(recipe: RecipeData) -> void:
 
 func _on_scene_built(scene_path: String) -> void:
 	var built := scene_path.get_file().get_basename()
-	_complete(_config.steps.filter(func(step: FirstStep) -> bool: return step.builds.has(built)))
+	_complete(_config.steps.filter(func(step: FirstStep) -> bool: return step.builds.has(built) and not step.fills_feeder))
+
+
+## O comedouro avisa: este jogador pôs comida nele (só no host).
+func notify_feeder_filled() -> void:
+	if multiplayer.is_server():
+		_complete(_config.steps.filter(func(step: FirstStep) -> bool: return step.fills_feeder))
 
 
 func _on_dino_tamed(dino: Dino) -> void:
