@@ -854,3 +854,7 @@ BENCH_HINT,Fabricar usa primeiro o que está na bancada.,Crafting uses what is o
 NOTICE_BENCH_FULL,A bancada está cheia,The bench is full
 NOTICE_BENCH_NOT_NOW,A bancada não pode ser usada agora,The bench can't be used right now
 NOTICE_KITS_OVER,Acabaram as cópias: instalação encerrada,No copies left: placing ended
+PROMPT_DINO_TAG,{dino} {sex} nv {level},{dino} {sex} lv {level}
+PROMPT_FEED_NONE,{dino}: domar pede {item},{dino}: taming needs {item}
+PROMPT_HUNGRY,Com fome e sem comida na bolsa,Hungry and no food in its bag
+LOG_DINO_HUNGRY,"{name} está com fome e sem comida na bolsa","{name} is hungry and has no food in its bag"

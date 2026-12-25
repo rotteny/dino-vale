@@ -1375,3 +1375,11 @@ Pedido do autor: depois de instalar uma peça, continuar com a próxima cópia s
 - **Quem encerra:** a mochila (`inventory.changed`), não o clique. No cliente, o modo só sai quando o host responde; recusa não gasta e não sai. Sem RPC novo: cada peça é o mesmo pedido de antes.
 - **Vale para todo item colocável,** inclusive ovo (cada confirmação põe o próximo ovo da mesma espécie).
 - **Bancada ("Instalar (N)"):** a sequência usa só a mochila, porque a tela da bancada fecha ao instalar. Por isso o botão agora leva para a mochila as cópias que cabem sem chegar a 80% da carga (pelo menos uma, como antes). O que não couber fica na bancada; o que não for instalado fica na mochila.
+
+## 2026-12-25: Bloco 243, doma e fome do domado (achados 10, 11, 12 e 22 do QA)
+
+- **Fome com comida na bolsa (12):** não reproduziu. As 13 espécies, seguindo, paradas e defensoras, comem da bolsa em até 1,5 s a 42%, e o dodô domado pelo caminho real também. Não houve correção na regra de comer; a causa do relato segue sem confirmação (provável: a fruta não chegou à bolsa, ou foi comida logo e os 42% já contavam com ela). O teste `tame_feed_qa_test` passa a guardar a regra.
+- **Aviso de fome:** com a barriga em 25% ou menos, sem comida na bolsa e sem cocho com comida, o host liga `Dino.is_hungry` (vai pelo `FoodSync`), avisa o dono uma vez no registro e mostra a linha no prompt e na tela do dino. Filhote cuidado por Parasauro não avisa.
+- **Alimentar selvagem (10):** um aperto de [E] já alimenta; não há ação de segurar, então não entrou o texto "Segure [E]" nem barra nova (o painel de doma já mostra o progresso). Entrou o que faltava: sem a comida na mochila o prompt diz o que a doma pede, sem a tecla.
+- **Quem está na mira (11):** prompts de dino vivo mostram sexo e nível. Com a comida na mochila, alimentar ganha de pegar ovo do chão, e entre dois selvagens ao alcance vale o que a câmera encara. Para pegar o ovo, virar a câmera para ele; sem tecla nova.
+- **Seguidor que bloqueia (22):** não reproduziu; o `DinoSqueeze` já deixa passar (1 e 3 dodôs colados: o dono anda de 5,3 a 5,8 m em 1,5 s, contra 5,9 m sem dino). Ficou o teste.

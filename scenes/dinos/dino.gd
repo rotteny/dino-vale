@@ -79,6 +79,8 @@ const WORK_SPOT_TOLERANCE: float = 0.25
 const FEED_RANGE: float = Feeder.FEED_RANGE
 ## Segundos entre uma ida ao comedouro e outra.
 const FEED_CHECK_SECONDS: float = 1.0
+## Com a barriga nesta fração ou menos, e sem comida na bolsa nem no cocho, o dono é avisado.
+const HUNGRY_FRACTION: float = 0.25
 ## Camada de física "world". O corpo de um dino morto passa a fazer parte dela.
 const WORLD_MASK: int = 1
 ## Dino de corpo até esta altura (m, no tamanho atual) cede passagem: Comp (0,5) e dodô (1,0) adultos
@@ -215,6 +217,15 @@ static var _tinted_materials: Dictionary = {}
 var genes: DinoGenes = DinoGenes.new()
 ## Comida na barriga. Só os dinos domados sentem fome.
 var food: float = 0.0
+## Domado com pouca comida e sem de onde comer (HUNGRY_FRACTION). Quem hospeda decide; vai pela
+## rede junto da comida (FoodSync).
+var is_hungry: bool = false:
+	set(value):
+		if is_hungry == value:
+			return
+		is_hungry = value
+		if _interaction != null:
+			_interaction.refresh()
 ## Segundos de vida. Dinos que já existiam, e saves antigos, contam como adultos.
 var growth_age: float = ADULT_SECONDS:
 	set(value):
@@ -3564,8 +3575,22 @@ func _process_hunger(delta: float) -> void:
 		if can_eat_from_feeders():
 			_eat_from_feeders()
 		BagMeal.eat(self)
+		_check_hunger_warning()
 	if food <= 0.0:
 		health.take_damage(health.max_health * get_starve_per_minute() / 60.0 * delta, null)
+
+
+## Só no host: liga ou desliga o aviso de fome e conta ao dono, uma vez, quando ele começa. O
+## filhote com Parasauro cuidando não avisa: quem o alimenta é o cuidador.
+func _check_hunger_warning() -> void:
+	var hungry := get_food_fraction() <= HUNGRY_FRACTION and not is_cared and not BagMeal.has_bag_food(self) \
+			and not (can_eat_from_feeders() and BagMeal.has_feeder_food(self))
+	if hungry == is_hungry:
+		return
+	is_hungry = hungry
+	var owner_player := taming.get_tamer()
+	if hungry and owner_player != null:
+		owner_player.send_activity(&"warn", "LOG_DINO_HUNGRY", species.name_key)
 
 
 ## Este dino come de comedouro? Só o domado vivo, e o filhote não (come da bolsa ou na mão). Vale

@@ -61,6 +61,11 @@ static func has_room_for(dino: Dino, gain: float) -> bool:
 	return dino.food <= 0.0 or capacity - dino.food >= needed - 0.001
 
 
+## Há na bolsa algo que este dino come (dieta ou a ração dele), caiba ou não na barriga agora?
+static func has_bag_food(dino: Dino) -> bool:
+	return dino.get_feeder_foods().any(func(item: ItemData) -> bool: return dino.bag.get_amount(item) > 0)
+
+
 ## Há algum cocho ao alcance com comida que este dino come (dieta ou ração)?
 static func has_feeder_food(dino: Dino) -> bool:
 	var foods := dino.get_feeder_foods()

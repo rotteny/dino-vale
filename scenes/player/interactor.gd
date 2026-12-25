@@ -1,6 +1,7 @@
 class_name Interactor
 extends Area3D
-## Acha o Interactable mais próximo do jogador e aciona ele.
+## Acha o Interactable mais próximo do jogador e aciona ele. Entre alimentar um selvagem e pegar
+## um ovo do chão, alimentar ganha, a não ser que a câmera esteja mais virada para o ovo.
 
 ## Emitido quando o alvo muda. O alvo é null quando não há nada por perto.
 signal target_changed(target: Interactable)
@@ -12,6 +13,9 @@ signal feed_failed(reason_key: String)
 signal saddle_notice(notice_key: String)
 ## O [E] foi num alvo que abre uma tela local (a do dino): o HUD abre e nada vai ao host.
 signal local_ui_requested(target: Interactable)
+
+## Quanto o ovo precisa estar mais na mira (cosseno) que o dino para o [E] ficar com ele.
+const EGG_AIM_MARGIN: float = 0.03
 
 @export var player: Player
 
@@ -66,7 +70,7 @@ func set_enabled(enabled: bool) -> void:
 
 
 func _update_target() -> void:
-	var nearest := _find_nearest()
+	var nearest := _prefer_feeding(_find_nearest())
 	var has_vanished := _had_target and not is_instance_valid(_target)
 	if not has_vanished and nearest == _target:
 		return
@@ -89,6 +93,60 @@ func _find_nearest() -> Interactable:
 			nearest = area
 			nearest_distance = distance
 	return nearest
+
+
+## Com comida que um selvagem ao alcance aceita, o [E] vai para o que está na mira entre eles,
+## e não para o ovo do chão (nem para outro selvagem mais perto e fora da mira). Ovo mais na mira
+## que o dino continua sendo pego.
+func _prefer_feeding(nearest: Interactable) -> Interactable:
+	if not _is_ground_egg(nearest) and not _wants_food(nearest):
+		return nearest
+	var dino: Interactable = null
+	var dino_aim := -INF
+	var egg: Interactable = null
+	var egg_aim := -INF
+	for area in get_overlapping_areas():
+		if not area is Interactable or area.is_queued_for_deletion() or not area.is_inside_tree():
+			continue
+		var target := area as Interactable
+		var aim := _get_aim(target)
+		if _wants_food(target) and aim > dino_aim:
+			dino = target
+			dino_aim = aim
+		elif _is_ground_egg(target) and aim > egg_aim and not _is_covered(target):
+			egg = target
+			egg_aim = aim
+	if dino == null:
+		return nearest
+	return egg if egg != null and egg_aim > dino_aim + EGG_AIM_MARGIN else dino
+
+
+## Quão virada a câmera está para o alvo, no plano do chão (1: de frente; -1: de costas).
+func _get_aim(target: Interactable) -> float:
+	var to := target.global_position - player.global_position
+	to.y = 0.0
+	return player.get_look_direction().dot(to.normalized())
+
+
+func _wants_food(target: Interactable) -> bool:
+	return target is DinoInteraction and (target as DinoInteraction).wants_food_from(player)
+
+
+## Ovo solto: fértil, largado pelo dodô ou jogado fora por alguém (ninho não conta).
+func _is_ground_egg(target: Interactable) -> bool:
+	if target is EggInteraction:
+		return true
+	if target is Pickup:
+		return _is_egg_item((target as Pickup).item)
+	if target is LootBag:
+		var id := (target as LootBag).dropped_item
+		return id != &"" and _is_egg_item(Catalog.get_item(id))
+	return false
+
+
+## Ovo fértil ou de comida (o do dodô, sem espécie para chocar; os ids começam com egg_).
+func _is_egg_item(item: ItemData) -> bool:
+	return item.is_egg() or String(item.id).begins_with("egg_")
 
 
 ## Coleta (ou item no chão) atrás de parede, porta ou portão fechado não se alcança.

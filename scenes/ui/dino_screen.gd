@@ -35,6 +35,8 @@ var _watch_button: Button
 ## Criada em código: a cena não muda.
 var _saddle_row: HFlowContainer
 var _saddle_label: Label
+## Aviso de fome sem comida na bolsa (Dino.is_hungry).
+var _hunger_label: Label
 var _saddle_buttons: Dictionary[StringName, Button] = {}
 var _saddle_state: String = ""
 
@@ -77,6 +79,12 @@ func _ready() -> void:
 	_saddle_label.add_theme_font_size_override("font_size", 14)
 	_saddle_row.add_child(_saddle_label)
 	_columns.add_sibling(_saddle_row)
+	_hunger_label = Label.new()
+	_hunger_label.text = "PROMPT_HUNGRY"
+	_hunger_label.add_theme_font_size_override("font_size", 14)
+	_hunger_label.add_theme_color_override("font_color", HudStyle.FOOD_COLOR)
+	_hunger_label.hide()
+	_columns.add_sibling(_hunger_label)
 	resized.connect(_fit_to_viewport)
 	visibility_changed.connect(_fit_to_viewport)
 	get_viewport().size_changed.connect(_fit_to_viewport)
@@ -278,6 +286,7 @@ func _refresh() -> void:
 	if _dino == null:
 		return
 	_title_label.text = _dino.get_title()
+	_hunger_label.visible = _dino.is_hungry
 	_station = _dino.find_work_station()
 	_refresh_buttons()
 	_refresh_saddle_row()
