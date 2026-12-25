@@ -1366,3 +1366,12 @@ Queixa do autor: dodôs atingidos corriam sincronizados e em linha reta, no sent
 - **Velocidade:** 0,85 a 1,1 vez a de corrida, sorteada por fuga.
 - **Duração:** no mínimo 2x o tempo de correr o `forget_distance` em linha reta, nunca menos que 12 s, vezes um sorteio de 1,0 a 1,5 (12 a 21 s nas espécies atuais). Depois disso vale a regra antiga (só para quando despista). Apanhar de novo recomeça o tempo.
 - **Atenção:** herbívoro que evita porte maior também foge pelo menos esse tempo, mesmo que a ameaça já esteja longe.
+
+## 2026-12-25: Bloco 240, instalação em sequência
+
+Pedido do autor: depois de instalar uma peça, continuar com a próxima cópia sem reabrir o inventário.
+
+- **Regra:** confirmar não sai do modo. Item, giro, altura da fundação e encaixe continuam. Sai quando a mochila fica sem cópias (aviso só se havia mais de uma) ou no Esc, botão direito ou B. Cancelar não gasta nada. A dica do modo mostra "Nome xN".
+- **Quem encerra:** a mochila (`inventory.changed`), não o clique. No cliente, o modo só sai quando o host responde; recusa não gasta e não sai. Sem RPC novo: cada peça é o mesmo pedido de antes.
+- **Vale para todo item colocável,** inclusive ovo (cada confirmação põe o próximo ovo da mesma espécie).
+- **Bancada ("Instalar (N)"):** a sequência usa só a mochila, porque a tela da bancada fecha ao instalar. Por isso o botão agora leva para a mochila as cópias que cabem sem chegar a 80% da carga (pelo menos uma, como antes). O que não couber fica na bancada; o que não for instalado fica na mochila.

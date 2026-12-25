@@ -587,6 +587,21 @@ func t_machines() -> void:
 	check(pot.fuel_seconds > 80.0 and pot.fuel_seconds <= 90.0 and absf(seen_fire - pot.fuel_seconds) < 3.0, "fogo da panela replicado: host=%.1f cliente=%.1f" % [pot.fuel_seconds, seen_fire])
 	await H.ask("machine_close")
 
+## Instalação em sequência no cliente: a mochila dele só muda quando o host responde.
+func c_chain(args: Array) -> Array:
+	var me := world().get_node("Players/%d" % root.multiplayer.get_unique_id()) as Player
+	var kit := Catalog.get_item(&"kit_wood_floor")
+	var seen: Array = []
+	me.builder.start_placement(kit)
+	for spot: Vector3 in args:
+		me.place_at(spot + Vector3(0.0, 0.1, 3.0))
+		await secs(0.5)
+		me.builder.set_placement_spot(spot)
+		me.builder.confirm_placement()
+		await secs(1.0)
+		seen.append([me.builder.is_placing(), me.inventory.get_amount(kit)])
+	return seen
+
 # ------------------------------------------------------------ host
 func host_run() -> void:
 	net.player_name = "Hugo"
@@ -603,12 +618,19 @@ func host_run() -> void:
 		quit(2); return
 	await secs(1.0)
 	var only := OS.get_environment("COOP_ONLY")
-	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair", "storage", "bench", "machines", "overrun", "release", "egg_bars", "saddle", "arrows", "hold"]:
+	for name in ["spawn", "steps", "pickups", "dodo", "squeeze", "protection", "fall", "slopes", "mounted", "repair", "storage", "bench", "machines", "overrun", "release", "egg_bars", "saddle", "arrows", "hold", "chain"]:
 		if only.is_empty() or name in only.split(","):
 			print("=== ", name)
 			await call("t_" + name)
 	print("RESULT checks=%d fails=%d" % [checks, fails])
 	quit(0)
+
+func t_chain() -> void:
+	await heal()
+	give(&"kit_wood_floor", 2)
+	await secs(0.5)
+	var seen: Array = await H.ask("chain", [StructureRules.cell_center(Vector2i(10, 20)), StructureRules.cell_center(Vector2i(11, 20))])
+	check(seen == [[true, 1], [false, 0]], "cliente instala 2 fundações em sequência e sai: %s" % [seen])
 
 func cp() -> Player:
 	return world().get_node("Players/%d" % H.client_id) as Player

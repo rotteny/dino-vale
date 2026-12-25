@@ -161,12 +161,18 @@ func _on_craft_pressed(recipe: RecipeData) -> void:
 		_player.crafter.craft(recipe, _station)
 
 
-## O kit recém-feito fica na bancada: para instalar, um passa primeiro para a mochila.
+## O kit recém-feito fica na bancada: para instalar, ele passa primeiro para a mochila. Vão as
+## cópias que cabem sem ficar pesado (para a instalação em sequência), e pelo menos uma se a
+## mochila não tiver nenhuma.
 func _on_install_pressed(kit: ItemData) -> void:
-	if _player.inventory.get_amount(kit) < 1:
-		if not is_instance_valid(_station) or _station.storage.get_amount(kit) < 1:
+	var carried := _player.inventory.get_amount(kit)
+	var stored := _station.storage.get_amount(kit) if is_instance_valid(_station) else 0
+	var wanted := mini(stored, maxi(_copies_without_burden(kit), 1 if carried < 1 else 0))
+	if wanted > 0:
+		_station.storage.request_move.rpc_id(1, String(kit.id), wanted, false, -1)
+	if carried < 1:
+		if wanted < 1:
 			return
-		_station.storage.request_move.rpc_id(1, String(kit.id), 1, false, -1)
 		for i in INSTALL_WAIT_FRAMES:
 			if _player.inventory.get_amount(kit) > 0:
 				break
@@ -177,3 +183,11 @@ func _on_install_pressed(kit: ItemData) -> void:
 			return
 	close()
 	install_requested.emit(kit)
+
+
+## Quantas unidades a mais a mochila leva sem chegar à faixa de pesado.
+func _copies_without_burden(item: ItemData) -> int:
+	if item.weight <= 0.0:
+		return StorageBox.MAX_REQUEST_AMOUNT
+	var limit := _player.inventory.max_weight * ProgressionConfig.get_default().heavy_ratio
+	return maxi(0, floori((limit - _player.inventory.get_weight() - 0.001) / item.weight))

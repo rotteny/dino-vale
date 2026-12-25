@@ -161,6 +161,9 @@ func bind_player(player: Player) -> void:
 	player.builder.placement_started.connect(_on_placement_started)
 	player.builder.placement_ended.connect(_build_hint_label.hide)
 	player.builder.rise_changed.connect(_on_rise_changed)
+	player.builder.placement_exhausted.connect(_show_notice.bind("NOTICE_KITS_OVER"))
+	# A dica do posicionamento mostra quantas cópias faltam.
+	player.inventory.changed.connect(_refresh_build_hint)
 	player.rider.mounted.connect(_on_mounted)
 	player.rider.dismounted.connect(_on_dismounted)
 	player.hotbar.equipped_changed.connect(_refresh_gather_aim)
@@ -631,8 +634,17 @@ func _on_dismantle_progress(ratio: float) -> void:
 
 
 ## Entrou no modo de posicionamento: fecha o painel e mostra a dica de comandos.
-func _on_placement_started(kit: ItemData) -> void:
+func _on_placement_started(_kit: ItemData) -> void:
 	_inventory_panel.set_open(false)
+	_refresh_build_hint()
+	_build_hint_label.show()
+
+
+## O item e quantas cópias restam na mochila, e os comandos do modo.
+func _refresh_build_hint() -> void:
+	var kit := _player.builder.get_placing_kit()
+	if kit == null:
+		return
 	var is_grid := kit != null and StructureRules.is_grid_kind(kit.grid_piece)
 	var is_floor := is_grid and kit.grid_piece == StructureRules.FLOOR
 	var hint := tr("BUILD_HINT_FLOOR" if is_floor else ("BUILD_HINT_GRID" if is_grid else "BUILD_HINT"))
@@ -640,8 +652,7 @@ func _on_placement_started(kit: ItemData) -> void:
 		hint = hint.format({"height": _format_rise(_player.builder.get_rise())})
 	if not Input.get_connected_joypads().is_empty():
 		hint += "\n" + tr("BUILD_HINT_GRID_PAD" if is_grid else "BUILD_HINT_PAD")
-	_build_hint_label.text = hint
-	_build_hint_label.show()
+	_build_hint_label.text = "%s x%d\n%s" % [tr(kit.name_key), _player.inventory.get_amount(kit), hint]
 
 
 func _format_rise(rise: float) -> String:
@@ -649,9 +660,8 @@ func _format_rise(rise: float) -> String:
 
 
 ## A roda mudou a altura da fundação: atualiza o valor na dica.
-func _on_rise_changed(rise: float) -> void:
-	if _build_hint_label.visible:
-		_build_hint_label.text = tr("BUILD_HINT_FLOOR").format({"height": _format_rise(rise)})
+func _on_rise_changed(_rise: float) -> void:
+	_refresh_build_hint()
 
 
 ## Liga o chat da partida: mensagens e avisos de quem entra e sai vão para o log, e

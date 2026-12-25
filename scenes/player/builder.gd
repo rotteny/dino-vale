@@ -8,6 +8,10 @@ extends Node3D
 ## verde onde cabe, vermelha onde não cabe. Roda do mouse, Q e E giram a prévia;
 ## clique confirma; botão direito ou Esc cancela.
 ##
+## A instalação é em sequência: confirmar não sai do modo. Ele continua com o mesmo item,
+## giro e altura enquanto houver cópia na mochila, e sai sozinho quando a última for gasta.
+## A recusa de quem hospeda não gasta nada, então o modo continua.
+##
 ## O dono do jogador confere antes, para avisar na hora, e pede. Quem hospeda
 ## confere de novo (espaço, distância e se há o kit), gasta 1 kit e avisa o mundo,
 ## que coloca a construção.
@@ -24,9 +28,11 @@ signal egg_placed(egg: Dictionary)
 signal rise_changed(rise: float)
 ## Emitido quando não deu para construir, com a chave do texto do motivo.
 signal build_failed(reason_key: String)
-## O modo de posicionamento começou ou terminou (confirmou, cancelou ou faltou material).
+## O modo de posicionamento começou ou terminou (cancelou ou acabaram as cópias).
 signal placement_started(kit: ItemData)
 signal placement_ended
+## Uma sequência de instalação gastou a última cópia (o modo já vai terminar).
+signal placement_exhausted
 
 ## Camada de física "world".
 const WORLD_MASK: int = 1
@@ -108,6 +114,8 @@ var _ghost_heat_value: float = NAN
 ## A prévia está sobre uma peça que será melhorada?
 var _placement_replaces: bool = false
 var _ended_msec: int = -AFTERGLOW_MSEC
+## Maior número de cópias visto neste modo: só uma sequência avisa que acabou.
+var _most_copies: int = 0
 
 
 func _ready() -> void:
@@ -123,6 +131,7 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	_refresh_built_rings()
 	update_placement()
 
 
@@ -205,6 +214,8 @@ func start_placement(kit: ItemData) -> void:
 	# Fecha qualquer menu e prende o mouse de novo: a mira volta a mandar.
 	player.set_menu_open(false)
 	_placing = kit
+	_most_copies = player.inventory.get_amount(kit)
+	player.inventory.changed.connect(_on_inventory_changed)
 	_yaw_degrees = 0.0
 	_placement_ok = false
 	_rise = StructureRules.last_rise
@@ -221,6 +232,7 @@ func cancel_placement() -> void:
 	if not is_placing():
 		return
 	_placing = null
+	player.inventory.changed.disconnect(_on_inventory_changed)
 	_ended_msec = Time.get_ticks_msec()
 	set_physics_process(false)
 	_clear_ghost()
@@ -332,7 +344,8 @@ func _update_ghost_heat() -> void:
 	)
 
 
-## Confirma o ponto atual: pede a instalação ao host e sai do modo.
+## Confirma o ponto atual e pede a instalação ao host. O modo continua para a próxima cópia:
+## quem encerra é o inventário, quando a última for gasta (no cliente, quando o host responder).
 ## Cancelar (ou não confirmar) nunca gasta o kit.
 func confirm_placement() -> void:
 	if not is_placing():
@@ -348,6 +361,16 @@ func confirm_placement() -> void:
 		return
 	var yaw := _placement_yaw if _is_grid_kit(kit) else deg_to_rad(_yaw_degrees)
 	_request_build.rpc_id(1, kit.id, _placement_request if _is_grid_kit(kit) else _placement_ground, yaw, _rise, _placement_replaces)
+
+
+## A mochila mudou durante o modo: sem cópia do item, não há o que posicionar.
+func _on_inventory_changed() -> void:
+	var left := player.inventory.get_amount(_placing)
+	_most_copies = maxi(_most_copies, left)
+	if left > 0:
+		return
+	if _most_copies > 1:
+		placement_exhausted.emit()
 	cancel_placement()
 
 
@@ -682,6 +705,26 @@ func _make_range_rings(kit: ItemData) -> void:
 		_built_rings.append(ring)
 
 
+## Uma construção igual apareceu (ou sumiu) durante a sequência: refaz os anéis de alcance.
+func _refresh_built_rings() -> void:
+	if _range_ring == null or _placing.placement_range_group.is_empty():
+		return
+	if get_tree().get_node_count_in_group(_placing.placement_range_group) == _built_rings.size():
+		return
+	_clear_range_rings()
+	_make_range_rings(_placing)
+
+
+func _clear_range_rings() -> void:
+	if is_instance_valid(_range_ring):
+		_range_ring.queue_free()
+	_range_ring = null
+	for ring in _built_rings:
+		if is_instance_valid(ring):
+			ring.queue_free()
+	_built_rings.clear()
+
+
 func _update_range_ring() -> void:
 	if _range_ring == null:
 		return
@@ -695,13 +738,7 @@ func _refresh_range_marks() -> void:
 
 
 func _clear_ghost() -> void:
-	if is_instance_valid(_range_ring):
-		_range_ring.queue_free()
-	_range_ring = null
-	for ring in _built_rings:
-		if is_instance_valid(ring):
-			ring.queue_free()
-	_built_rings.clear()
+	_clear_range_rings()
 	if is_instance_valid(_ghost):
 		_ghost.queue_free()
 	_ghost = null
