@@ -116,8 +116,7 @@ INV_EFFECT_RATION,"Ração {diet}: doma {speed}x mais rápido que a comida comum
 INV_EFFECT_KIT,Kit de construção. Clique em Instalar para colocar no mundo.,Building kit. Click Install to place it in the world.
 DIET_HERBIVORE,herbívora,herbivore
 DIET_CARNIVORE,carnívora,carnivore
-INV_INSTALL_BUTTON,Instalar {name},Install {name}
-INV_INSTALL_COUNT,Instalar ({amount}),Install ({amount})
+INV_INSTALL_BUTTON,Instalar,Install
 INV_MENU_INSTALL,Instalar,Install
 INV_MENU_CANCEL,Cancelar,Cancel
 NOTICE_KIT_CRAFTED,{item} criado(a): clique em Instalar,{item} created: click Install
@@ -852,5 +851,8 @@ ORGANIZE_KIND,Tipo,Type
 BENCH_INSIDE_TITLE,Na bancada {current}/{max},On the bench {current}/{max}
 BENCH_HINT,Fabricar usa primeiro o que está na bancada.,Crafting uses what is on the bench first.
 NOTICE_BENCH_FULL,A bancada está cheia,The bench is full
+NOTICE_CRAFT_IN_BENCH,{item} ficou na bancada,{item} stayed on the bench
+NOTICE_CRAFT_ON_GROUND,{item} caiu no chão,{item} fell on the ground
+NOTICE_BENCH_KITS_FAR,O resto ficou na bancada: chegue mais perto dela,The rest is on the bench: get closer to it
 NOTICE_BENCH_NOT_NOW,A bancada não pode ser usada agora,The bench can't be used right now
 NOTICE_KITS_OVER,Acabaram as cópias: instalação encerrada,No copies left: placing ended

@@ -163,7 +163,7 @@ func bind_player(player: Player) -> void:
 	player.builder.rise_changed.connect(_on_rise_changed)
 	player.builder.placement_exhausted.connect(_show_notice.bind("NOTICE_KITS_OVER"))
 	# A dica do posicionamento mostra quantas cópias faltam.
-	player.inventory.changed.connect(_refresh_build_hint)
+	player.builder.copies_changed.connect(_refresh_build_hint)
 	player.rider.mounted.connect(_on_mounted)
 	player.rider.dismounted.connect(_on_dismounted)
 	player.hotbar.equipped_changed.connect(_refresh_gather_aim)
@@ -175,6 +175,7 @@ func bind_player(player: Player) -> void:
 	# O aviso de sela no dino depende do que o jogador carrega.
 	player.inventory.changed.connect(_refresh_prompt)
 	player.crafter.crafted.connect(_on_crafted)
+	player.crafter.crafted_elsewhere.connect(_on_crafted_elsewhere)
 	player.bow_shooter.shoot_failed.connect(_show_notice)
 	_inventory_panel.install_requested.connect(player.builder.start_placement)
 	_inventory_panel.craft_requested.connect(player.crafter.craft)
@@ -380,6 +381,18 @@ func _on_crafted(item: ItemData, amount: int) -> void:
 		_show_text(tr("NOTICE_KIT_CRAFTED").format({"item": tr(item.name_key)}))
 		return
 	_show_text(tr("NOTICE_CRAFTED").format({"item": tr(item.name_key), "amount": amount}))
+
+
+## O que foi fabricado não coube na mochila: diz onde ficou (depois do aviso de criação).
+func _on_crafted_elsewhere(item: ItemData, in_bench: int, dropped: int) -> void:
+	var lines := PackedStringArray()
+	if in_bench > 0:
+		lines.append(tr("NOTICE_CRAFT_IN_BENCH").format({"item": tr(item.name_key)}))
+	if dropped > 0:
+		lines.append(tr("NOTICE_CRAFT_ON_GROUND").format({"item": tr(item.name_key)}))
+	var text := "\n".join(lines)
+	_show_text(text)
+	_activity_log.push(text, &"warn")
 
 
 ## O golpe de ferramenta rendeu material: "+1 Madeira".
@@ -640,7 +653,7 @@ func _on_placement_started(_kit: ItemData) -> void:
 	_build_hint_label.show()
 
 
-## O item e quantas cópias restam na mochila, e os comandos do modo.
+## O item, quantas cópias dá para instalar (mochila e bancada de origem) e os comandos do modo.
 func _refresh_build_hint() -> void:
 	var kit := _player.builder.get_placing_kit()
 	if kit == null:
@@ -652,7 +665,7 @@ func _refresh_build_hint() -> void:
 		hint = hint.format({"height": _format_rise(_player.builder.get_rise())})
 	if not Input.get_connected_joypads().is_empty():
 		hint += "\n" + tr("BUILD_HINT_GRID_PAD" if is_grid else "BUILD_HINT_PAD")
-	_build_hint_label.text = "%s x%d\n%s" % [tr(kit.name_key), _player.inventory.get_amount(kit), hint]
+	_build_hint_label.text = "%s x%d\n%s" % [tr(kit.name_key), _player.builder.get_copies(), hint]
 
 
 func _format_rise(rise: float) -> String:

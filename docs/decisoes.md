@@ -1375,3 +1375,12 @@ Pedido do autor: depois de instalar uma peça, continuar com a próxima cópia s
 - **Quem encerra:** a mochila (`inventory.changed`), não o clique. No cliente, o modo só sai quando o host responde; recusa não gasta e não sai. Sem RPC novo: cada peça é o mesmo pedido de antes.
 - **Vale para todo item colocável,** inclusive ovo (cada confirmação põe o próximo ovo da mesma espécie).
 - **Bancada ("Instalar (N)"):** a sequência usa só a mochila, porque a tela da bancada fecha ao instalar. Por isso o botão agora leva para a mochila as cópias que cabem sem chegar a 80% da carga (pelo menos uma, como antes). O que não couber fica na bancada; o que não for instalado fica na mochila.
+
+## 2026-12-25: Bloco 241, um botão "Instalar" e produto primeiro na mochila
+
+Pedido do autor: "não quero 2 botões, basta 1 botão; se só tiver 1 item, instala e finaliza; se tiver vários, segue até acabar ou até cancelar". Substitui o "Instalar (N)" dos blocos 230 e 240.
+
+- **Um botão "Instalar", sem número nem nome.** No Tab, só o do detalhe do item (a linha da receita perdeu o botão); na bancada, o da linha da receita. O baú não instala. Ovo segue "Colocar {nome}".
+- **Sem lote para a mochila:** nada é transferido antes. Começando pela bancada, o `Builder` guarda a referência dela; as cópias contam mochila e bancada, e cada colocação gasta a mochila primeiro. Vale o alcance de sempre (`CraftingStation.REACH`, 4 m): mais longe, ou sem a bancada, conta só a mochila. Se a última da mochila for gasta longe dela, o modo sai com "O resto ficou na bancada".
+- **Rede:** o pedido de colocação leva o caminho da bancada de origem; quem hospeda confere (existe, é bancada, está ao alcance) e tira dela. Sem RPC novo.
+- **Produto da bancada:** vai para a mochila; o que não couber, para a bancada; o resto, no chão. Um aviso diz onde ficou quando não for a mochila. O consumo não mudou (bancada primeiro). "Caber" é a regra de sempre da mochila: com excesso de peso permitido (o padrão), só a falta de lugar manda para a bancada, mesmo que o jogador fique pesado.

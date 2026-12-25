@@ -587,6 +587,25 @@ func t_machines() -> void:
 	check(pot.fuel_seconds > 80.0 and pot.fuel_seconds <= 90.0 and absf(seen_fire - pot.fuel_seconds) < 3.0, "fogo da panela replicado: host=%.1f cliente=%.1f" % [pot.fuel_seconds, seen_fire])
 	await H.ask("machine_close")
 
+## Sequência começada pela bancada: os dois primeiros pontos são peças, o último é onde ficar.
+func c_chain_bench(args: Array) -> Array:
+	var me := world().get_node("Players/%d" % root.multiplayer.get_unique_id()) as Player
+	var kit := Catalog.get_item(&"kit_wood_floor")
+	var bench: CraftingStation = null
+	for node: Node in world().get_node("Structures").get_children():
+		if node is CraftingStation and (node as Node3D).global_position.distance_to(args[2]) < 2.0:
+			bench = node
+	var seen: Array = []
+	me.place_at(args[2] + Vector3(0.0, 0.1, 0.0))
+	await secs(0.5)
+	me.builder.start_placement(kit, bench)
+	for spot: Vector3 in [args[0], args[1]]:
+		me.builder.set_placement_spot(spot)
+		me.builder.confirm_placement()
+		await secs(1.0)
+		seen.append([me.builder.is_placing(), me.builder.get_copies()])
+	return seen
+
 ## Instalação em sequência no cliente: a mochila dele só muda quando o host responde.
 func c_chain(args: Array) -> Array:
 	var me := world().get_node("Players/%d" % root.multiplayer.get_unique_id()) as Player
@@ -631,6 +650,22 @@ func t_chain() -> void:
 	await secs(0.5)
 	var seen: Array = await H.ask("chain", [StructureRules.cell_center(Vector2i(10, 20)), StructureRules.cell_center(Vector2i(11, 20))])
 	check(seen == [[true, 1], [false, 0]], "cliente instala 2 fundações em sequência e sai: %s" % [seen])
+	# Da bancada: 1 cópia na mochila e 1 na bancada de origem; o cliente começa por ela.
+	var at := Vector3(-40, 0, -40)
+	world().call("_on_structure_built", Catalog.get_item(&"kit_rustic_workbench").placed_scene, at, 0.0, 0.0, {}, world().get_node("Players/1"))
+	var bench := world().get_node("Structures").get_child(-1) as CraftingStation
+	var kit := Catalog.get_item(&"kit_wood_floor")
+	bench.storage.deposit(kit, 1)
+	give(&"kit_wood_floor", 1)
+	await secs(1.0)
+	var base := StructureRules.cell_of(at)
+	seen = await H.ask("chain_bench", [StructureRules.cell_center(base + Vector2i(-1, -2)),
+			StructureRules.cell_center(base + Vector2i(0, -2)), at + Vector3(0, 0, 1.8)])
+	check(seen == [[true, 1], [false, 0]] and bench.storage.get_amount(kit) == 0,
+			"cliente instala mochila e depois bancada: %s" % [seen])
+	bench.get_parent().remove_child(bench)
+	bench.queue_free()
+	await secs(0.5)
 
 func cp() -> Player:
 	return world().get_node("Players/%d" % H.client_id) as Player
@@ -1147,9 +1182,8 @@ func t_bench() -> void:
 			"cliente guarda na bancada: %d" % bench.storage.get_amount(first))
 	await H.ask("bench_craft", [String(recipe.result_item.id)])
 	seen = await H.ask("bench")
-	check(bench.storage.get_amount(recipe.result_item) == recipe.result_amount and bench.storage.get_amount(first) == 3
-			and cp().inventory.get_amount(recipe.result_item) == 0, "cliente fabrica com o que esta na bancada: %s" % [bench.storage.stock])
-	check("%s x%d" % [tr(recipe.result_item.name_key), recipe.result_amount] in seen.inside, "cliente ve o produto na bancada: %s" % [seen.inside])
+	check(cp().inventory.get_amount(recipe.result_item) == recipe.result_amount and bench.storage.get_amount(first) == 3
+			and bench.storage.get_amount(recipe.result_item) == 0, "cliente fabrica com o que esta na bancada: %s" % [bench.storage.stock])
 	await H.ask("bench_close", [String(first.id)])
 	check(bench.storage.get_amount(first) == 3, "fechada a bancada, o pedido do cliente e recusado")
 	bench.get_parent().remove_child(bench)

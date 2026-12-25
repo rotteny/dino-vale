@@ -3,10 +3,10 @@ extends PanelContainer
 ## Menu do Tab, no estilo RPG: grade de slots, detalhe do item e lista de receitas.
 ##
 ## - Esquerda: a mochila (grade de slots) e a barra de Carga.
-## - Meio: detalhe do item selecionado, com o botão "Instalar {nome}" (em destaque) quando é um kit.
+## - Meio: detalhe do item selecionado, com o botão "Instalar" (em destaque) quando é um kit.
 ## - Direita: "Criar", com abas Construções, Ferramentas e Itens. Receita de estação
 ##   (bancada rústica) fica cinza longe da estação. Criar uma construção só
-##   gera o kit; instalar é uma ação separada: botão do detalhe, "Instalar (N)" na receita,
+##   gera o kit; instalar é uma ação separada: botão do detalhe (o único botão "Instalar" da tela),
 ##   duplo clique, Y do controle ou clique direito no kit (menu "Instalar").
 ##
 ## O painel só avisa (sinais) o que o jogador escolheu; quem instala é o Builder
@@ -201,9 +201,9 @@ func bind_inventory(inventory: Inventory) -> void:
 	for recipe in Catalog.get_recipes():
 		var row := RecipeRow.new()
 		_recipe_list.add_child(row)
+		row.offers_install = false
 		row.setup(recipe)
 		row.craft_pressed.connect(craft_requested.emit)
-		row.install_pressed.connect(install_requested.emit)
 		_rows.append(row)
 	if not _inventory.changed.is_connected(_refresh):
 		_inventory.changed.connect(_refresh)

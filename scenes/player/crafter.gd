@@ -5,10 +5,12 @@ extends Node
 ## O dono do jogador pede; quem hospeda confere ingredientes, espaço na carga e,
 ## nas receitas de estação, a bancada por perto, e o nível das receitas travadas. Depois gasta e
 ## entrega. O pedido viaja com o número da receita em Catalog.get_recipes() e, quando é feito na
-## tela de uma bancada, o caminho dela: aí os ingredientes saem primeiro do inventário dela e o
-## produto vai para lá (o que não couber, para a mochila; o resto, no chão).
+## tela de uma bancada, o caminho dela: aí os ingredientes saem primeiro do inventário dela. O
+## produto vai para a mochila (o que não couber, para a bancada; o resto, no chão).
 
 signal crafted(item: ItemData, amount: int)
+## No dono, depois de `crafted`: quanto não coube na mochila e ficou na bancada ou caiu.
+signal crafted_elsewhere(item: ItemData, in_bench: int, dropped: int)
 ## Emitido no dono ao pedir uma criação que passou nas conferências locais.
 signal craft_started(item: ItemData)
 ## Emitido quando não deu para fabricar, com a chave do texto do motivo.
@@ -68,11 +70,12 @@ func _request_craft(index: int, bench_path: String = "") -> void:
 		bench = get_node_or_null(bench_path) as CraftingStation
 		if bench == null or not _is_usable(bench, recipe):
 			return
-	var amount := _make_at(bench, recipe) if bench != null else _make_from_bag(recipe)
-	if amount < 0:
+	# (feitos, na bancada, no chão)
+	var made := _make_at(bench, recipe) if bench != null else Vector3i(_make_from_bag(recipe), 0, 0)
+	if made.x < 0:
 		return
 	player.progress.award_craft(recipe)
-	_confirm_craft.rpc_id(get_multiplayer_authority(), recipe.result_item.id, amount)
+	_confirm_craft.rpc_id(get_multiplayer_authority(), recipe.result_item.id, made.x, made.y, made.z)
 
 
 ## Só a mochila: gasta e entrega. Devolve quantos entraram, ou -1 se não deu.
@@ -85,11 +88,13 @@ func _make_from_bag(recipe: RecipeData) -> int:
 	return inventory.add_item(recipe.result_item, recipe.result_amount)
 
 
-## Na bancada: gasta dela primeiro e o resto da mochila; o produto vai para ela, depois para a
-## mochila, depois para o chão. Devolve quantos foram feitos, ou -1 se falta material.
-func _make_at(bench: CraftingStation, recipe: RecipeData) -> int:
+## Na bancada: gasta dela primeiro e o resto da mochila; o produto vai para a mochila, depois
+## para a bancada, depois para o chão. Devolve (feitos, na bancada, no chão); feitos é -1 se
+## falta material.
+func _make_at(bench: CraftingStation, recipe: RecipeData) -> Vector3i:
+	var failed := Vector3i(-1, 0, 0)
 	if not _has_ingredients(recipe, bench):
-		return -1
+		return failed
 	var from_bag: Dictionary[ItemData, int] = {}
 	for item in recipe.ingredients:
 		var missing := recipe.ingredients[item] - bench.storage.get_amount(item)
@@ -97,17 +102,20 @@ func _make_at(bench: CraftingStation, recipe: RecipeData) -> int:
 			from_bag[item] = missing
 	# A mochila primeiro na execução: se ela recusar, a bancada não perdeu nada.
 	if not from_bag.is_empty() and not player.inventory.spend(from_bag):
-		return -1
+		return failed
 	for item in recipe.ingredients:
 		var rest: int = recipe.ingredients[item] - from_bag.get(item, 0)
 		if rest > 0:
 			bench.storage.consume(item, rest)
-	var left := recipe.result_amount - bench.storage.deposit(recipe.result_item, recipe.result_amount)
-	if left > 0:
-		left -= player.inventory.add_item(recipe.result_item, left)
+	var left := recipe.result_amount
+	var room := mini(left, player.inventory.get_room_for(recipe.result_item))
+	if room > 0:
+		left -= player.inventory.add_item(recipe.result_item, room)
+	var in_bench := bench.storage.deposit(recipe.result_item, left) if left > 0 else 0
+	left -= in_bench
 	if left > 0:
 		bench.overflowed.emit({String(recipe.result_item.id): left})
-	return recipe.result_amount
+	return Vector3i(recipe.result_amount, in_bench, left)
 
 
 func _has_ingredients(recipe: RecipeData, bench: CraftingStation) -> bool:
@@ -127,7 +135,10 @@ func _is_usable(bench: CraftingStation, recipe: RecipeData) -> bool:
 
 
 @rpc("any_peer", "call_local", "reliable")
-func _confirm_craft(item_id: StringName, amount: int) -> void:
+func _confirm_craft(item_id: StringName, amount: int, in_bench: int = 0, dropped: int = 0) -> void:
 	var item := Catalog.find_item(item_id)
-	if multiplayer.get_remote_sender_id() == 1 and item != null:
-		crafted.emit(item, amount)
+	if multiplayer.get_remote_sender_id() != 1 or item == null:
+		return
+	crafted.emit(item, amount)
+	if in_bench > 0 or dropped > 0:
+		crafted_elsewhere.emit(item, in_bench, dropped)

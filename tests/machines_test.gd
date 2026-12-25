@@ -617,8 +617,8 @@ func _benches() -> void:
 		_check(rect.position.y >= 0.0 and rect.end.y <= 648.0 - 90.0, "%s: cabe na janela %s" % [entry[1], rect])
 		panel.get_row(recipe).craft_button.pressed.emit()
 		await _frames(3)
-		_check((bench as CraftingStation).storage.get_amount(recipe.result_item) >= 1
-				and _player.inventory.get_amount(recipe.result_item) == 0, "%s: cria da mochila, produto na bancada" % entry[1])
+		_check(_player.inventory.get_amount(recipe.result_item) >= 1
+				and (bench as CraftingStation).storage.get_amount(recipe.result_item) == 0, "%s: cria da mochila, produto na mochila" % entry[1])
 		var consumed := true
 		for item: ItemData in recipe.ingredients:
 			consumed = consumed and grid.get_slot_for(item) == null and _player.inventory.get_amount(item) == 0

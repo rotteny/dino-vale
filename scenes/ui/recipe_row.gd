@@ -1,7 +1,7 @@
 class_name RecipeRow
 extends PanelContainer
 ## Uma receita na lista "Criar": ícone do resultado, nome, ingredientes com
-## tem/precisa (vermelho o que falta), o botão "Criar" e, se há kit no inventário, "Instalar (N)".
+## tem/precisa (vermelho o que falta), o botão "Criar" e, na bancada, "Instalar" se há kit.
 ##
 ## Sem material o botão fica desabilitado. A linha só avisa (sinal) que o
 ## jogador pediu; quem fabrica é o Crafter.
@@ -22,6 +22,9 @@ const COLOR_FAR: Color = Color(0.55, 0.55, 0.58, 1.0)
 var recipe: RecipeData
 var craft_button: Button
 var install_button: Button
+## Falso no menu do Tab: lá o "Instalar" é só o do detalhe do item.
+var offers_install: bool = true
+var _has_kit: bool = false
 
 ## Um rótulo "Madeira 3/5" por ingrediente.
 var _chips: Dictionary[ItemData, Label] = {}
@@ -110,8 +113,9 @@ func setup(new_recipe: RecipeData) -> void:
 	craft_button.text = tr("INV_CRAFT_BUTTON")
 	craft_button.pressed.connect(func() -> void: craft_pressed.emit(recipe))
 	buttons.add_child(craft_button)
-	# Só construções têm "Instalar (N)", e só aparece quando há kit no inventário.
+	# Só construções têm "Instalar", e só aparece quando há kit.
 	install_button = Button.new()
+	install_button.text = tr("INV_MENU_INSTALL")
 	install_button.visible = false
 	install_button.pressed.connect(func() -> void: install_pressed.emit(recipe.result_item))
 	buttons.add_child(install_button)
@@ -141,8 +145,8 @@ func refresh(inventory: Inventory, station_in_reach: bool = true, player_level: 
 	var kits := 0
 	if recipe.result_item.is_kit():
 		kits = inventory.get_amount(recipe.result_item) + (bench.get_amount(recipe.result_item) if bench != null else 0)
-	install_button.visible = kits > 0
-	install_button.text = tr("INV_INSTALL_COUNT").format({"amount": kits})
+	_has_kit = kits > 0
+	install_button.visible = _has_kit and offers_install
 
 
 ## A marca da receita do passo atual (primeiros passos).
@@ -175,7 +179,7 @@ func get_place_text() -> String:
 ## Ordem na lista (menor primeiro): 0 = dá para agir agora (criar ou instalar), 1 = falta
 ## material ou estação, 2 = bloqueada por nível. Vale o estado do último refresh.
 func get_rank() -> int:
-	if not craft_button.disabled or install_button.visible:
+	if not craft_button.disabled or _has_kit:
 		return 0
 	return 2 if _level_label.visible else 1
 
