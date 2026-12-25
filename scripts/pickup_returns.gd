@@ -29,6 +29,9 @@ const EDGE_MARGIN: float = 14.0
 ## Sem lugar válido, tenta de novo depois.
 const RETRY_SECONDS: float = 60.0
 const ATTEMPTS: int = 40
+## O item volta de preferência num monte: tantas fontes ou itens a até esta distância.
+const CLUMP_REACH: float = 7.0
+const CLUMP_NEIGHBORS: int = 2
 ## Save antigo não diz a vaga: vale o item igual a até esta distância do ponto original.
 const LEGACY_MATCH_DISTANCE: float = 0.5
 
@@ -39,6 +42,8 @@ var pickups: Node3D
 var spawn_pickup: Callable
 ## Containers cujos filhos são obstáculos (árvores, rochas, veios, arbustos).
 var obstacles: Array[Node] = []
+## Outros containers que contam como vizinhos de um monte (a grama).
+var companions: Array[Node] = []
 var rng := RandomNumberGenerator.new()
 
 ## Vagas pelo nome: {item: ItemData, amount: int, position: Vector3 (origem no mapa)}.
@@ -159,17 +164,33 @@ func load_save_data(data: Variant) -> void:
 		_pending[slot] = {"position": at, "left": clampf(float(left), 0.0, MAX_WAIT_SECONDS)}
 
 
-## Um lugar válido no anel em volta de `origin`, a `MIN_STEP` ou mais de `last`. Vetor não finito
-## se nenhuma tentativa serviu.
+## Um lugar válido no anel em volta de `origin`, a `MIN_STEP` ou mais de `last`, de preferência
+## num monte. Vetor não finito se nenhuma tentativa serviu.
 func pick_spot(origin: Vector3, last: Vector3) -> Vector3:
+	var alone := Vector3(INF, INF, INF)
 	for attempt in ATTEMPTS:
 		# A raiz espalha por igual na área do anel.
 		var distance := sqrt(rng.randf_range(RING_MIN * RING_MIN, RING_MAX * RING_MAX))
 		var offset := Vector2.from_angle(rng.randf() * TAU) * distance
 		var spot := check_spot(origin.x + offset.x, origin.z + offset.y)
-		if spot.is_finite() and _flat_distance(spot, last) >= MIN_STEP:
+		if not spot.is_finite() or _flat_distance(spot, last) < MIN_STEP:
+			continue
+		if _is_by_clump(spot):
 			return spot
-	return Vector3(INF, INF, INF)
+		if not alone.is_finite():
+			alone = spot
+	return alone
+
+
+func _is_by_clump(spot: Vector3) -> bool:
+	var found := 0
+	for container: Node in obstacles + companions + [pickups]:
+		for node: Node in container.get_children():
+			if not node.is_queued_for_deletion() and _flat_distance((node as Node3D).global_position, spot) <= CLUMP_REACH:
+				found += 1
+				if found >= CLUMP_NEIGHBORS:
+					return true
+	return false
 
 
 ## O chão em (x, z) se um item pode voltar ali, ou um vetor não finito.

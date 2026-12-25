@@ -1442,3 +1442,15 @@ Achados N1, N2, N4, N6 a N10 de `docs/qa/relatorio-2026-12-25-r2.md`. Teste: `te
 - **Dica:** dodô (ou outro pequeno) selvagem acordado, à frente de quem está com o porrete na mão ou tem a comida da doma na mochila, mostra "Desmaie com o porrete para domar". Não dá para segurar comida na mão, por isso vale a mochila.
 - **Missão (N11):** o passo do dodô já vinha depois do saco de dormir; o texto agora separa "faça um porrete e desmaie um dodô" de "dê vermelhonas ao dodô desmaiado" (aparece com um desmaiado por perto). A receita do porrete subiu para logo depois da picareta.
 - **Pedras soltas (N5):** onde faltam 2 pedras por perto, entra um par (`WorldScatter.scatter_stones`, gerador próprio, depois de tudo), com volta como os outros itens soltos; save antigo recebe como no bloco 242. Aceita chão de até 13,5 graus e a borda da planície livre. No terreno baixo e andável (até 20 graus e 20 m de altura) todo ponto tem 2 pedras a 60 m; alto de montanha fica de fora.
+
+## 2026-12-25: Bloco 252, recursos em pequenos montes
+
+Decisão do autor: "Planície tem árvores, grama e pedra amontoadas em locais espalhados, pequenos montes." Vale para as áreas abertas (clareira do início, as duas campinas, a Planície e o resto do mapa). Floresta, mata do carnotauro, vale dos predadores e serra continuam como eram (`ZoneData.clumped` desligado).
+
+- `ResourceClumps` não cria nem apaga nada: depois de tudo posto, muda de lugar árvores, rochas, grama, galhos e pedras soltas. Os nomes são os mesmos, então save e rede continuam achando cada um. Um monte por célula de 36 m, centros a 24 m ou mais, até 8 itens num raio de 5,5 m, 2 pedras soltas em cada. Quatro montes a 19-24 m do início, com o meio livre para construir.
+- Arbustos, flores, veios, pedregulhos e laranjeiras não se movem.
+- A Planície (antes sem nada) passa a ter montes, com árvores e rochas.
+- Mundo novo grava `"scatter": 2`. Save sem o campo fica com a disposição antiga, nada se move. Quem entra no co-op monta o mundo novo e desfaz os montes se o dono avisar que o mundo é antigo (`_set_scatter_version`). O tamanho sorteado vem do lugar original (`RandomSize.SEED_META`), igual nas duas disposições.
+- Item solto coletado volta de preferência num lugar com 2 vizinhos a até 7 m (também em save antigo), no mesmo anel de 8 a 25 m.
+- Mapa visto de cima: `docs/readme/prints/planicie-montes.png` (esquerda antes, direita depois; verde escuro árvore, cinza rocha, verde claro grama, marrom galho, branco pedra, vermelho início; círculo sombreado = zona que não entra).
+- Teste: `tests/plain_clusters_test.gd`.

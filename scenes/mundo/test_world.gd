@@ -39,6 +39,9 @@ const MAX_RESPAWN_SECONDS: float = 86400.0
 ## Dinos e itens colocados no editor, guardados até o mundo ficar pronto.
 var _initial_dinos: Array[Dictionary] = []
 var _initial_pickups: Array[Dictionary] = []
+## Disposição dos recursos deste mundo (ResourceClumps.EVEN ou CLUMPED) e quem os juntou.
+var _scatter_version: int = ResourceClumps.CLUMPED
+var _clumps: ResourceClumps
 ## O que o save guarda de cada jogador, pelo nome, inclusive de quem saiu.
 var _player_saves: Dictionary = {}
 ## Donos que ainda não souberam que o calor dos ovos mudou (nome -> true). Vai no save.
@@ -164,11 +167,26 @@ func _build_map() -> void:
 			"amount": SUPPLY_BRANCH_AMOUNT,
 			"transform": Transform3D(Basis(Vector3.UP, float(index)), branches[index]),
 		})
+	# Mundo salvo antes dos montes mantém tudo onde estava. Quem não hospeda supõe o mundo novo e
+	# volta atrás se o dono disser que não é (`_set_scatter_version`).
+	_scatter_version = _saved_scatter_version() if multiplayer.is_server() else ResourceClumps.CLUMPED
+	var extra_stones: Array[Vector3] = []
+	if _scatter_version == ResourceClumps.CLUMPED:
+		extra_stones = _gather_clumps(scatter, [boulders, $Bushes, flowers, oranges, ores])
 	var placed_stones: Array[Vector3] = []
 	for data in _initial_pickups:
 		if data["item"] == &"stone":
 			placed_stones.append((data["transform"] as Transform3D).origin)
-	var stones := scatter.scatter_stones(placed_stones, branches, [$Trees, $Rocks, $Bushes, flowers, oranges, ores, $Grass])
+	placed_stones.append_array(extra_stones)
+	# No mundo antigo só os galhos espalhados entram, como antes: nenhuma pedra muda de lugar.
+	var branch_spots := branches
+	if _scatter_version == ResourceClumps.CLUMPED:
+		branch_spots = []
+		for data in _initial_pickups:
+			if data["item"] == &"wood":
+				branch_spots.append((data["transform"] as Transform3D).origin)
+	var stones := extra_stones
+	stones.append_array(scatter.scatter_stones(placed_stones, branch_spots, [$Trees, $Rocks, $Bushes, flowers, oranges, ores, $Grass]))
 	for index in stones.size():
 		_initial_pickups.append({
 			"name": SUPPLY_STONE_PREFIX + str(index),
@@ -176,6 +194,54 @@ func _build_map() -> void:
 			"amount": 1,
 			"transform": Transform3D(Basis(Vector3.UP, float(index)), stones[index]),
 		})
+
+
+func _saved_scatter_version() -> int:
+	var saved := SaveGame.read()
+	if saved.is_empty():
+		return ResourceClumps.CLUMPED
+	var value: Variant = saved.get("scatter")
+	if (value is float or value is int) and int(value) == ResourceClumps.CLUMPED:
+		return ResourceClumps.CLUMPED
+	return ResourceClumps.EVEN
+
+
+## Junta árvores, rochas, grama, galhos e pedras das áreas abertas em montes. Devolve os lugares
+## das pedras soltas novas.
+func _gather_clumps(scatter: WorldScatter, fixed: Array) -> Array[Vector3]:
+	_clumps = ResourceClumps.new(layout, scatter)
+	for container: Node3D in fixed:
+		for node: Node3D in container.get_children():
+			var boulder := node as Boulder
+			var clearance := boulder.size * WorldScatter.BOULDER_HALF_WIDTH + 2.0 if boulder != null else 2.5
+			_clumps.block(node.position.x, node.position.z, clearance)
+	for data in _initial_dinos:
+		var at: Vector3 = (data["transform"] as Transform3D).origin
+		_clumps.block(at.x, at.z, 5.0)
+	for data in _initial_pickups:
+		if data["item"] == &"herb":
+			var at: Vector3 = (data["transform"] as Transform3D).origin
+			_clumps.block(at.x, at.z, 1.5)
+	_clumps.block(ROUGH_AREA_CENTER.x, ROUGH_AREA_CENTER.z, 15.0)
+	var branches: Array[Dictionary] = []
+	var stones: Array[Dictionary] = []
+	for data in _initial_pickups:
+		if data["item"] == &"wood":
+			branches.append(data)
+		elif data["item"] == &"stone":
+			stones.append(data)
+	var start := ($SpawnPoint as Node3D).position
+	return _clumps.gather($Trees, $Rocks, $Grass, branches, stones, Vector2(start.x, start.z))
+
+
+## Só o dono manda: o mundo dele é o de antes dos montes.
+@rpc("authority", "call_remote", "reliable")
+func _set_scatter_version(version: int) -> void:
+	if version != ResourceClumps.EVEN or _clumps == null:
+		return
+	_scatter_version = version
+	_clumps.restore()
+	get_tree().call_group(GroundSplat.GROUP, "paint")
 
 
 ## Só quem hospeda: liga a população por zona e semeia o que o save não trouxe.
@@ -288,6 +354,7 @@ func _prepare_pickup_returns() -> void:
 		var container := get_node_or_null(container_name)
 		if container != null:
 			pickup_returns.obstacles.append(container)
+	pickup_returns.companions.append($Grass)
 	for data in _initial_pickups:
 		pickup_returns.define_slot(StringName(data["name"]), Catalog.get_item(data["item"]), int(data["amount"]),
 				(data["transform"] as Transform3D).origin)
@@ -838,6 +905,7 @@ func _request_join(wanted_name: String, gender: String) -> void:
 		_refuse_join.rpc_id(peer_id, "NET_REFUSED")
 		get_tree().create_timer(REFUSED_GRACE).timeout.connect(_drop_peer.bind(peer_id))
 		return
+	_set_scatter_version.rpc_id(peer_id, _scatter_version)
 	_add_player(peer_id, wanted_name, StringName(gender))
 	_garden.send_full(peer_id)
 
@@ -931,6 +999,7 @@ func save_world() -> void:
 		bushes[String(bush.name)] = bush.get_save_data()
 	SaveGame.write({
 		"saved_at": Time.get_datetime_string_from_system(),
+		"scatter": _scatter_version,
 		"players": _player_saves,
 		"dinos": dinos,
 		"map_species": _get_map_species(),
