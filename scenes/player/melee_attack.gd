@@ -23,6 +23,8 @@ extends Node3D
 signal swung
 ## Emitido no dono do jogador quando um golpe rendeu material.
 signal gathered(item: ItemData, amount: int)
+## Emitido no dono quando o golpe não serve para o alvo (chave de texts.csv).
+signal notice(text_key: String)
 
 ## Camada de física "dino".
 const DINO_MASK: int = 8
@@ -38,6 +40,8 @@ const CARCASS_HEIGHT: float = 1.5
 ## Montado e segurando o botão, de quanto em quanto tempo pede o golpe do dino; quem manda no
 ## ritmo é o golpe dele (o host ignora o pedido enquanto o golpe corre).
 const MOUNTED_REPEAT: float = 0.1
+## Segurando o botão na árvore sem machado, o aviso não se repete a cada golpe.
+const NO_WOOD_NOTICE_SECONDS: float = 4.0
 
 @export var player: Player
 ## Golpe sem ferramenta (o soco). Com ferramenta valem os números dela.
@@ -59,6 +63,8 @@ var _held_tool: ItemData
 var _hit_target: Node3D
 var _hit_count: int = 0
 var _hit_yield: ToolYield
+## Só no host: espera até o próximo aviso de árvore sem machado.
+var _notice_left: float = 0.0
 
 
 func _ready() -> void:
@@ -74,6 +80,7 @@ func _physics_process(delta: float) -> void:
 func tick(delta: float) -> void:
 	_cooldown_left -= delta
 	_server_cooldown_left -= delta
+	_notice_left -= delta
 	if _holding:
 		_repeat_held()
 
@@ -168,10 +175,30 @@ func _request_hit(facing: Vector3) -> void:
 	_report_scenery_impact(direction)
 	if tool and _strike_carcass(direction, tool):
 		return
+	var target := _find_resource(direction)
+	if target == null:
+		return
+	_warn_wrong_tool(target, tool)
 	if tool:
-		var target := _find_resource(direction)
-		if target:
-			_strike_resource(target, tool, direction)
+		_strike_resource(target, tool, direction)
+
+
+## Árvore golpeada com a mão ou com ferramenta que não tira madeira: diz o que falta.
+func _warn_wrong_tool(target: Node3D, tool: ItemData) -> void:
+	if not target.is_in_group(TREES_GROUP) or _notice_left > 0.0 \
+			or (tool != null and tool.get_tool_yield(TREES_GROUP) != null):
+		return
+	_notice_left = NO_WOOD_NOTICE_SECONDS
+	var key := "NOTICE_NO_WOOD_HANDS"
+	if tool != null and tool.tool_kind == &"pickaxe":
+		key = "NOTICE_NO_WOOD_PICKAXE"
+	_show_notice.rpc_id(get_multiplayer_authority(), key)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _show_notice(text_key: String) -> void:
+	if multiplayer.get_remote_sender_id() in [0, 1]:
+		notice.emit(text_key)
 
 
 ## O som do que o golpe acertou, mesmo de mãos vazias ou com a ferramenta errada: carcaça,

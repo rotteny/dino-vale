@@ -151,6 +151,11 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 @export var territorial_range: float = 0.0
 ## Segundos do aviso (o bramido) antes de partir para cima.
 @export var territorial_warn_seconds: float = 2.0
+## Caçador: ao avistar um jogador, rosna parado este tempo antes de partir (0 = parte na hora).
+## Apanhar durante o aviso começa a luta na hora.
+@export var hunt_warn_seconds: float = 0.0
+## Fração do golpe do selvagem que pega num jogador (dá tempo de fugir de um bando).
+@export var player_damage_multiplier: float = 1.0
 ## Carnívoros que o territorial deixa passar (o Comp).
 @export var territorial_ignores: Array[StringName] = []
 

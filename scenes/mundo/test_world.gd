@@ -10,6 +10,10 @@ const FALL_LIMIT_Y: float = -20.0
 const DURABILITY_SCENE: PackedScene = preload("res://scenes/mundo/durability.tscn")
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 const DINO_SCENE: PackedScene = preload("res://scenes/dinos/dino.tscn")
+## Galhos espalhados fora da clareira (WorldScatter.scatter_supplies).
+const SUPPLY_BRANCH_PREFIX: String = "BranchW"
+const SUPPLY_BRANCH_AMOUNT: int = 4
+const SUPPLY_CLEARANCE: float = 4.0
 const PICKUP_SCENE: PackedScene = preload("res://scenes/mundo/pickup.tscn")
 const EGG_SCENE: PackedScene = preload("res://scenes/mundo/fertile_egg.tscn")
 const MAX_NAME_LENGTH: int = 20
@@ -149,6 +153,15 @@ func _build_map() -> void:
 	ores.name = "Ores"
 	add_child(ores)
 	scatter.scatter_ores(ores, [$Trees, $Rocks, $Bushes, oranges])
+	# Galhos e grama fora da clareira (depois de tudo, com gerador próprio).
+	var branches := scatter.scatter_supplies($Grass, [$Trees, $Rocks, $Bushes, flowers, oranges, ores])
+	for index in branches.size():
+		_initial_pickups.append({
+			"name": SUPPLY_BRANCH_PREFIX + str(index),
+			"item": &"wood",
+			"amount": SUPPLY_BRANCH_AMOUNT,
+			"transform": Transform3D(Basis(Vector3.UP, float(index)), branches[index]),
+		})
 
 
 ## Só quem hospeda: liga a população por zona e semeia o que o save não trouxe.
@@ -955,6 +968,7 @@ func _load_world(saved: Dictionary) -> void:
 			if not pickup_returns.adopt(loaded, slot) and pickup_returns.is_taken(slot):
 				loaded.queue_free()
 	pickup_returns.load_save_data(saved.get("pickup_returns"))
+	_spawn_new_supplies(saved["structures"])
 	pickup_returns.schedule_missing()
 	for data: Dictionary in saved["structures"]:
 		var entry := {
@@ -1093,9 +1107,25 @@ func _load_resources(saved: Variant) -> void:
 ## Save de antes dos veios: o que nasceria dentro de uma base fica escondido. As construções já
 ## entraram no mundo quando isto roda.
 func _hide_new_veins_under_bases(saved: Variant) -> void:
-	for vein: ResourceNode in $Ores.get_children():
+	for vein: ResourceNode in $Ores.get_children() + $Grass.get_children():
 		if not (saved is Dictionary and (saved as Dictionary).has(String(vein.name))):
 			vein.hide_if_built_over()
+
+
+## Save de antes dos galhos espalhados: o galho que ele não conhece (nem no chão nem à espera)
+## já aparece, para quem estava preso não esperar a reposição. Junto de construção, fica à espera
+## (as peças do save ainda não estão na cena, então vale a posição salva).
+func _spawn_new_supplies(structures: Array) -> void:
+	for data in _initial_pickups:
+		var slot := StringName(data["name"])
+		if not String(slot).begins_with(SUPPLY_BRANCH_PREFIX) or pickup_returns.is_taken(slot) \
+				or pickup_returns.get_pending().has(slot):
+			continue
+		var home := (data["transform"] as Transform3D).origin
+		var built_over := structures.any(func(piece: Dictionary) -> bool:
+			return SaveGame.to_vector(piece["position"]).distance_to(home) < SUPPLY_CLEARANCE)
+		if not built_over:
+			pickup_returns.adopt(_pickup_spawner.spawn(data) as Pickup, slot)
 
 
 ## Espécies que o mapa tem de fábrica, para o save saber quais este mundo já recebeu.

@@ -168,6 +168,7 @@ func bind_player(player: Player) -> void:
 	player.rider.dismounted.connect(_on_dismounted)
 	player.hotbar.equipped_changed.connect(_refresh_gather_aim)
 	player.crafter.craft_failed.connect(_show_notice)
+	player.melee_attack.notice.connect(_show_notice)
 	player.interactor.mate_failed.connect(_show_notice)
 	player.interactor.feed_failed.connect(_show_notice)
 	player.interactor.saddle_notice.connect(_show_notice)

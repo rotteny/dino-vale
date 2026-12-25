@@ -1403,7 +1403,12 @@ func _look_for_prey(delta: float) -> void:
 	if prey:
 		_hunt_rest_left = 0.0
 		_target = prey
-		_enter(State.CHASE)
+		_enter(State.WARN if _warns_before_hunt(prey) else State.CHASE)
+
+
+## O caçador avisa o jogador antes do bote (territorial já tem o aviso dele).
+func _warns_before_hunt(prey: Node3D) -> bool:
+	return prey is Player and species.hunt_warn_seconds > 0.0 and not taming.is_tamed()
 
 
 ## Territorial (TerritoryRules): quem entra no espaço pessoal do selvagem recebe o aviso.
@@ -1427,15 +1432,25 @@ func _process_warn(delta: float) -> void:
 		_target = null
 		_enter(State.IDLE)
 		return
-	if _state_time < species.territorial_warn_seconds:
+	var hunting := species.territorial_range <= 0.0
+	var seconds := species.hunt_warn_seconds if hunting else species.territorial_warn_seconds
+	if _state_time < seconds:
 		_turn_to(_flat(_target.global_position - global_position), delta)
 		return
-	if TerritoryRules.is_inside(self, _target):
+	var stays := _is_still_in_sight(_target) if hunting else TerritoryRules.is_inside(self, _target)
+	if stays:
 		_since_provoked = 0.0
 		_enter(State.CHASE)
 	else:
 		_target = null
 		_enter(State.IDLE)
+
+
+## No fim do rosnado, a presa ainda está viva, a pé e à vista?
+func _is_still_in_sight(prey: Node3D) -> bool:
+	if Health.of(prey).is_dead() or (prey is Player and (prey as Player).rider.is_mounted()):
+		return false
+	return global_position.distance_to(prey.global_position) <= species.sight_range
 
 
 ## Curioso (Comp): repara no jogador e vai até ele. Só olha os jogadores, então custa pouco.
@@ -2376,7 +2391,10 @@ func _strike_area() -> void:
 		var target_health := Health.of(being)
 		var rewards_xp := training.can_reward_strike(being)
 		var before := target_health.get_fraction()
-		var killed := target_health.take_damage(damage, self)
+		var dealt := damage
+		if being is Player and not taming.is_tamed():
+			dealt *= species.player_damage_multiplier
+		var killed := target_health.take_damage(dealt, self)
 		if rewards_xp:
 			training.on_strike(being as Dino, before - target_health.get_fraction(), killed)
 		if being == _target:
@@ -2925,7 +2943,11 @@ func _still_the_legs(clip: Animation) -> void:
 func _get_clip(action: String) -> StringName:
 	if action == "Death" and not species.death_animation.is_empty():
 		return species.death_animation
-	return species.animation_prefix + action
+	var clip := StringName(species.animation_prefix + action)
+	# Modelo sem pose de aviso (Deinonychus): fica parado, encarando, e o som avisa.
+	if action == "Warn" and not _animation.has_animation(clip):
+		return species.animation_prefix + "Idle"
+	return clip
 
 
 ## A ação da animação de agora (Idle, Walk, Run...): a que chegou de quem hospeda, com o
@@ -3095,6 +3117,9 @@ func _call_herd(attacker: Node3D) -> void:
 ## Atende ao chamado do bando: quem está calmo e, na espécie que foge, também quem já atacava.
 func _can_answer_call() -> bool:
 	if _state in [State.IDLE, State.WANDER, State.EAT, State.CURIOUS]:
+		return true
+	# Quem ainda está no aviso de caça entra na briga junto.
+	if _state == State.WARN and species.hunt_warn_seconds > 0.0:
 		return true
 	return _flees_from_attack() and _state in [State.CHASE, State.ATTACK]
 
