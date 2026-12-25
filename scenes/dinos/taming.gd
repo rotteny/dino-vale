@@ -14,9 +14,6 @@ signal tamed
 
 ## Torpor perdido por segundo dormindo.
 @export var asleep_decay: float = 1.0
-## Torpor perdido por segundo acordado, depois da pausa abaixo.
-@export var awake_decay: float = 3.0
-@export var awake_decay_delay: float = 5.0
 ## Eficiência perdida a cada golpe que o dino leva dormindo.
 @export var hit_penalty: float = 0.15
 ## Eficiência perdida quando ele acorda no meio da doma.
@@ -64,8 +61,8 @@ func _physics_process(delta: float) -> void:
 		_torpor = maxf(_torpor - asleep_decay * delta, 0.0)
 		if _torpor <= 0.0:
 			_wake_up()
-	elif _since_last_torpor > awake_decay_delay:
-		_torpor = maxf(_torpor - awake_decay * delta, 0.0)
+	elif _since_last_torpor > _species.torpor_hold_seconds:
+		_torpor = maxf(_torpor - _species.torpor_awake_decay * delta, 0.0)
 	changed.emit()
 
 

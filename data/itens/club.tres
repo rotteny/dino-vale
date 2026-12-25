@@ -18,5 +18,5 @@ tool_kind = &"club"
 tool_damage = 5.0
 tool_cooldown = 0.6
 tool_stamina = 4.0
-tool_torpor = 8.0
+tool_torpor = 10.0
 tool_torpor_full_mass = 20.0

@@ -9,6 +9,9 @@ const ErrorCounter = preload("res://tests/error_counter.gd")
 ## Bosque de laranjeiras onde o QA ficou preso.
 const GROVE := Vector2(155.0, 130.0)
 const NEAR_RADIUS: float = 60.0
+const STONES_NEEDED: int = 2
+## Acima desta altura é alto de montanha.
+const WALKING_HEIGHT: float = 20.0
 ## A serra é quase toda encosta: o chão plano mais perto dela fica mais longe.
 const SERRA_RADIUS: float = 90.0
 ## Bancada (8) + machado (3); piso (8) + bancada (6).
@@ -53,6 +56,7 @@ func _run() -> void:
 	_world = current_scene as Node3D
 	_player = Player.get_local(self)
 	_test_supplies()
+	_test_stones()
 	_test_thirst()
 	for node: Node in _world.get_node("Dinos").get_children():
 		node.free()
@@ -95,6 +99,40 @@ func _test_supplies() -> void:
 	_check(clearing.x >= WOOD_NEEDED and clearing.y >= THATCH_NEEDED, "clareira: %d madeiras, %d palhas" % [clearing.x, clearing.y])
 	print("  total: %d itens no chão, %d tufos" % [
 			_world.get_node("Pickups").get_child_count(), _world.get_node("Grass").get_child_count()])
+
+
+## De qualquer chão plano do mapa (e do início) há 2 pedras soltas a até NEAR_RADIUS.
+func _test_stones() -> void:
+	print("-- pedras soltas")
+	var layout := MapLayout.load_default()
+	var stones: Array[Vector2] = []
+	for pickup: Pickup in _world.get_node("Pickups").get_children():
+		if pickup.item.id == &"stone":
+			stones.append(Vector2(pickup.position.x, pickup.position.z))
+	var near := func(here: Vector2) -> int:
+		return stones.filter(func(spot: Vector2) -> bool: return here.distance_to(spot) <= NEAR_RADIUS).size()
+	var limit := layout.half_size - WorldScatter.EDGE_MARGIN
+	var samples := 0
+	var poor := 0
+	var worst := 999
+	var x := -limit
+	while x <= limit:
+		var z := -limit
+		while z <= limit:
+			# Só o terreno baixo e andável: encosta e alto de montanha não são lugar de renascer nem de fugir.
+			if layout.slope_at(x, z) > 20.0 or layout.height_at(x, z) > WALKING_HEIGHT:
+				z += 5.0
+				continue
+			var found: int = near.call(Vector2(x, z))
+			samples += 1
+			worst = mini(worst, found)
+			poor += 1 if found < STONES_NEEDED else 0
+			z += 5.0
+		x += 5.0
+	print("  %d pedras no chão; pior ponto da grade: %d a %.0f m (%d pontos)" % [stones.size(), worst, NEAR_RADIUS, samples])
+	_check(poor == 0, "todo ponto do mapa tem %d pedras a %.0f m (%d sem)" % [STONES_NEEDED, NEAR_RADIUS, poor])
+	_check(near.call(Vector2.ZERO) >= STONES_NEEDED and near.call(Vector2(-20.0, 120.0)) >= STONES_NEEDED,
+			"início: %d; ponto do QA (-20,120): %d" % [near.call(Vector2.ZERO), near.call(Vector2(-20.0, 120.0))])
 
 
 func _test_thirst() -> void:

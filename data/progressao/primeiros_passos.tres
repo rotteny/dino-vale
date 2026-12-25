@@ -72,6 +72,7 @@ ExtResource("red_berry"): 3
 })
 chain = Array[ExtResource("recipe")]([ExtResource("club")])
 chain_text_keys = Array[String](["STEP_TAME_DODO_CLUB"])
+asleep_text_key = "STEP_TAME_DODO_FEED"
 
 [sub_resource type="Resource" id="feeder"]
 script = ExtResource("step")

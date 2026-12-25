@@ -165,6 +165,10 @@ const RIDE_MIN_BODY_LENGTH: float = 3.0
 ## Torpor necessário para dormir no nível 1 e o aumento por nível, em fração.
 @export var max_torpor: float = 100.0
 @export var torpor_per_level: float = 0.07
+## Acordado: segundos sem golpe antes de o torpor começar a cair, e quanto cai por segundo.
+## Os pequenos (porrete) seguram mais: quem os persegue golpeia espaçado.
+@export var torpor_hold_seconds: float = 5.0
+@export var torpor_awake_decay: float = 3.0
 ## Comida aceita durante a doma e quantas são necessárias no nível 1.
 @export var taming_food: ItemData
 ## Dieta da espécie ("herbivore" ou "carnivore"): decide qual ração ela aceita

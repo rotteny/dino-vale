@@ -1,6 +1,7 @@
 class_name Nameplate
 extends Node3D
 ## Placa sobre o dino: sexo, nome e nível, com sinais discretos (casal, cuidado, defensor, vigilante).
+## No selvagem, também a barra de torpor e a dica de doma de quem o mira.
 ##
 ## Cada peça vira para a câmera sozinha, girando em torno do próprio centro.
 ## Por isso todas ficam no mesmo ponto e se afastam só pelo offset, em pixels.
@@ -31,8 +32,21 @@ const SHIELD_TEXTURE: Texture2D = preload("res://assets/ui/defender_shield.svg")
 ## Aviso pequeno do modo vigilante, abaixo do nome (nada aparece desligado).
 const WATCH_OFFSET: float = -34.0
 const WATCH_FONT_SIZE: int = 20
+## Barra de torpor (só selvagem com torpor): fina, abaixo do nome e visível de mais longe,
+## porque o dino foge do porrete. Medidas em pixels da placa.
+const TORPOR_SHOW_DISTANCE: float = 12.0
+const TORPOR_SIZE := Vector2i(100, 7)
+const TORPOR_OFFSET: float = -28.0
+const TORPOR_COLOR: Color = Color(0.62, 0.45, 0.9)
+const TORPOR_BACK_COLOR: Color = Color(0.0, 0.0, 0.0, 0.6)
+## Dica de doma acima do nome, para quem mira um pequeno acordado com o porrete ou a comida dele.
+const HINT_OFFSET: float = 34.0
+const HINT_AIM_DOT: float = 0.85
 
 var _is_near: bool = false
+var _torpor_back: Sprite3D
+var _torpor_fill: Sprite3D
+var _hint_label: Label3D
 
 @onready var _dino: Dino = get_parent() as Dino
 @onready var _title_label: Label3D = $TitleLabel
@@ -48,10 +62,102 @@ func _process(_delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return
-	_is_near = _get_player_distance() <= SHOW_DISTANCE + (HIDE_MARGIN if _is_near else 0.0)
+	var torpor := get_torpor_shown()
+	_update_torpor_bar(torpor)
+	var reach := TORPOR_SHOW_DISTANCE if torpor > 0.0 else SHOW_DISTANCE
+	_is_near = _get_player_distance() <= reach + (HIDE_MARGIN if _is_near else 0.0)
+	_update_hint(_is_near and should_hint(Player.get_local(get_tree())))
 	# Encolher a zero esconde sem mexer no visible, que é usado pela montaria.
 	var size := clampf(global_position.distance_to(camera.global_position) / READABLE_DISTANCE, 1.0, MAX_SCALE)
 	scale = Vector3.ONE * (size if _is_near else 0.001)
+
+
+## Fração de torpor na barra: 0 (sem barra) no domado e no morto.
+func get_torpor_shown() -> float:
+	if _dino.taming.is_tamed() or _dino.health.is_dead():
+		return 0.0
+	return clampf(_dino.taming.get_torpor_fraction(), 0.0, 1.0)
+
+
+func is_torpor_bar_visible() -> bool:
+	return _torpor_fill != null and _torpor_fill.visible
+
+
+## Selvagem pequeno (o porrete desmaia), acordado e sem torpor, à frente de um jogador com o
+## porrete na mão ou a comida da doma na mochila.
+func should_hint(player: Player) -> bool:
+	if player == null or player.is_dead():
+		return false
+	var species := _dino.species
+	var club := Catalog.find_item(&"club")
+	if not species.tameable or species.passive_taming or species.body_mass > club.tool_torpor_full_mass \
+			or _dino.taming.is_tamed() or _dino.taming.is_asleep() or _dino.health.is_dead() \
+			or get_torpor_shown() > 0.0:
+		return false
+	if player.hotbar.get_equipped_tool() != club \
+			and (species.taming_food == null or player.inventory.get_amount(species.taming_food) <= 0):
+		return false
+	var to := _dino.global_position - player.global_position
+	var flat := Vector2(to.x, to.z).normalized()
+	var facing := player.get_facing()
+	return flat.dot(Vector2(facing.x, facing.z).normalized()) >= HINT_AIM_DOT
+
+
+func is_hint_visible() -> bool:
+	return _hint_label != null and _hint_label.visible
+
+
+## A barra é criada na primeira vez que é preciso.
+func _update_torpor_bar(fraction: float) -> void:
+	if _torpor_fill == null:
+		if fraction <= 0.0:
+			return
+		_torpor_back = _make_bar(TORPOR_BACK_COLOR, 3)
+		_torpor_fill = _make_bar(TORPOR_COLOR, 4)
+		_torpor_fill.region_enabled = true
+	var shown := fraction > 0.0
+	_torpor_back.visible = shown
+	_torpor_fill.visible = shown
+	if shown:
+		var width := get_bar_width(fraction)
+		_torpor_fill.region_rect = Rect2(0, 0, width, TORPOR_SIZE.y)
+		# Enche da esquerda para a direita.
+		_torpor_fill.offset.x = (width - TORPOR_SIZE.x) * 0.5
+
+
+static func get_bar_width(fraction: float) -> float:
+	return maxf(roundf(TORPOR_SIZE.x * fraction), 1.0)
+
+
+func _make_bar(color: Color, priority: int) -> Sprite3D:
+	var image := Image.create_empty(TORPOR_SIZE.x, TORPOR_SIZE.y, false, Image.FORMAT_RGBA8)
+	image.fill(Color.WHITE)
+	var bar := Sprite3D.new()
+	bar.texture = ImageTexture.create_from_image(image)
+	bar.pixel_size = _title_label.pixel_size
+	bar.billboard = _title_label.billboard
+	bar.render_priority = priority
+	bar.modulate = color
+	bar.offset.y = TORPOR_OFFSET
+	add_child(bar)
+	return bar
+
+
+func _update_hint(shown: bool) -> void:
+	if _hint_label == null:
+		if not shown:
+			return
+		_hint_label = Label3D.new()
+		_hint_label.text = "UI_DINO_CLUB_HINT"
+		_hint_label.pixel_size = _title_label.pixel_size
+		_hint_label.billboard = _title_label.billboard
+		_hint_label.render_priority = _title_label.render_priority
+		_hint_label.outline_render_priority = _title_label.outline_render_priority
+		_hint_label.font_size = WATCH_FONT_SIZE
+		_hint_label.outline_size = 8
+		_hint_label.offset.y = HINT_OFFSET
+		add_child(_hint_label)
+	_hint_label.visible = shown
 
 
 ## Metros, no plano do chão, do jogador deste computador até a borda do corpo. Conta
