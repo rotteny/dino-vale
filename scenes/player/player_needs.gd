@@ -1,6 +1,7 @@
 class_name PlayerNeeds
 extends Node
-## Fome e sede do jogador, mais os goles de água do cantil. Specs: `progressao-jogador.md` (seção 4)
+## Fome e sede do jogador, mais os goles de água do cantil e a cura da vida (a leve, passiva, e a
+## da carne assada). Specs: `progressao-jogador.md` (seção 4)
 ## e `fogueira-comida-pilao.md` (A2); os números ficam em NeedsConfig.
 ##
 ## Só quem hospeda decide: ele faz as duas barras caírem, aplica o dano em 0 (fome e sede somam,
@@ -19,6 +20,8 @@ signal ate(item: ItemData)
 const MAX_ID_LENGTH: int = 64
 ## Teto de goles aceito da rede (o dono ainda pode estar sem o inventário novo).
 const MAX_NET_SIPS: int = 100000
+## Folga para a soma dos `delta` fechar o segundo exato.
+const TIME_EPSILON: float = 0.0001
 const CAUSE_HUNGER: StringName = &"hunger"
 const CAUSE_THIRST: StringName = &"thirst"
 const CAUSE_BOTH: StringName = &"both"
@@ -37,6 +40,12 @@ var _use_left: float = 0.0
 var _well_left: float = 0.0
 var _damage_left: float = 0.0
 var _damage_cause: StringName = &""
+## Tempo somado para a próxima cura passiva.
+var _regen_time: float = 0.0
+## Comida que está curando (null sem efeito), segundos que faltam e o tempo do segundo atual.
+var _heal_item: ItemData
+var _heal_left: float = 0.0
+var _heal_step: float = 0.0
 ## Último valor inteiro enviado ao dono (só manda de novo quando muda).
 var _sent_key: Vector3i = Vector3i(-1, -1, -1)
 ## Último aviso de cada barra (0 normal; fome: 1 baixa, 2 zerada; sede: 1 baixa, 2 crítica,
@@ -63,7 +72,8 @@ func get_config() -> NeedsConfig:
 	return _config if _config != null else NeedsConfig.get_default()
 
 
-## Anda o tempo `delta` segundos (só no host): as barras caem e, em 0, a vida cai em pedaços.
+## Anda o tempo `delta` segundos (só no host): as barras caem, em 0 a vida cai em pedaços e, fora
+## disso, ela volta devagar.
 ## Parado enquanto o jogador está morto. Público para os testes não esperarem quadros.
 func tick(delta: float) -> void:
 	if not multiplayer.is_server() or player == null or player.is_dead():
@@ -74,6 +84,8 @@ func tick(delta: float) -> void:
 	hunger = maxf(hunger - delta * config.max_hunger / config.hunger_full_to_empty, 0.0)
 	thirst = maxf(thirst - delta * config.max_thirst / config.thirst_full_to_empty, 0.0)
 	_apply_starvation(delta)
+	_apply_food_heal(delta)
+	_apply_passive_heal(delta)
 	_check_warnings()
 	_publish_if_changed()
 
@@ -87,6 +99,11 @@ func get_hunger_fraction() -> float:
 
 func get_thirst_fraction() -> float:
 	return thirst / get_config().max_thirst
+
+
+## Segundos de cura que a última comida ainda vai dar (0 sem efeito).
+func get_heal_left() -> float:
+	return _heal_left
 
 
 ## Quantos goles cabem nos cantis que o jogador tem agora.
@@ -140,6 +157,7 @@ func use_item(item: ItemData) -> String:
 		player.inventory.spend({item: 1})
 		hunger = minf(hunger + item.player_food, get_config().max_hunger)
 		thirst = minf(thirst + item.player_thirst, get_config().max_thirst)
+		_start_food_heal(item)
 	_use_left = get_config().use_cooldown
 	_check_warnings()
 	_publish()
@@ -218,6 +236,8 @@ func reset_for_respawn() -> void:
 	_well_left = 0.0
 	_damage_left = 0.0
 	_damage_cause = &""
+	_regen_time = 0.0
+	_clear_food_heal()
 	_hunger_level = 0
 	_thirst_level = 0
 	_publish()
@@ -231,7 +251,11 @@ func get_state() -> Dictionary:
 
 
 func get_save_data() -> Dictionary:
-	return get_state()
+	var data := get_state()
+	if _heal_item != null:
+		data["heal_item"] = String(_heal_item.id)
+		data["heal_left"] = _heal_left
+	return data
 
 
 ## Restaura do save. Save antigo não tem a chave: fome e sede começam cheias (100), para o
@@ -239,6 +263,7 @@ func get_save_data() -> Dictionary:
 ## Não dispara aviso nem dano. Restaure o inventário antes (os goles dependem dos cantis).
 func load_save_data(data: Variant) -> void:
 	_apply_state(data if data is Dictionary else {}, get_config().max_hunger, get_config().max_thirst, get_sip_capacity())
+	_load_food_heal(data if data is Dictionary else {})
 	_hunger_level = _level_of(hunger)
 	_thirst_level = _thirst_level_of(thirst)
 	_sync_water_weight()
@@ -293,6 +318,65 @@ func _apply_starvation(delta: float) -> void:
 		last_damage_cause = _damage_cause
 		# Sem fonte: o dano passa inteiro (sem roupa, escudo ou teto de golpe de dino).
 		player.health.take_damage(rate * chunk, null)
+
+
+## Comeu algo que cura: recomeça o tempo (não soma). O segundo em andamento é mantido, para quem
+## come sem parar não perder a cura.
+func _start_food_heal(item: ItemData) -> void:
+	if item.player_heal_per_second <= 0.0 or item.player_heal_seconds <= 0.0:
+		return
+	if _heal_item == null:
+		_heal_step = 0.0
+	_heal_item = item
+	_heal_left = item.player_heal_seconds
+
+
+func _clear_food_heal() -> void:
+	_heal_item = null
+	_heal_left = 0.0
+	_heal_step = 0.0
+
+
+## Cura da comida em pedaços de 1 s.
+func _apply_food_heal(delta: float) -> void:
+	if _heal_item == null:
+		return
+	_heal_step += delta
+	while _heal_step >= 1.0 - TIME_EPSILON and _heal_left > 0.0:
+		_heal_step -= 1.0
+		_heal_left -= 1.0
+		player.health.heal(_heal_item.player_heal_per_second)
+	if _heal_left <= 0.0:
+		_clear_food_heal()
+
+
+## Regeneração leve: só conta ferido, com fome e sede acima de 0.
+func _apply_passive_heal(delta: float) -> void:
+	var config := get_config()
+	if hunger <= 0.0 or thirst <= 0.0 or player.health.get_health() >= player.health.max_health:
+		_regen_time = 0.0
+		return
+	_regen_time += delta
+	if _regen_time >= config.passive_heal_interval - TIME_EPSILON:
+		_regen_time = 0.0
+		player.health.heal(config.passive_heal_amount)
+
+
+## O efeito salvo. Só o id e o tempo: os números vêm do item, e o tempo é limitado ao dele.
+func _load_food_heal(data: Dictionary) -> void:
+	_clear_food_heal()
+	_regen_time = 0.0
+	var id: Variant = data.get("heal_item")
+	if not id is String or (id as String).length() > MAX_ID_LENGTH:
+		return
+	var item := Catalog.find_item(StringName(id as String))
+	if item == null:
+		return
+	_start_food_heal(item)
+	if _heal_item != null:
+		_heal_left = _clean_float(data.get("heal_left"), 0.0, item.player_heal_seconds)
+		if _heal_left <= 0.0:
+			_clear_food_heal()
 
 
 func _check_warnings() -> void:

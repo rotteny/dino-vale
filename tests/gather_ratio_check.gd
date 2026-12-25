@@ -101,7 +101,9 @@ func _best_tool_rate(items: Array[ItemData], group: StringName, item_id: StringN
 	return best
 
 
-## Colheita à mão sem ferramenta (tufo de grama): item -> unidades por minuto.
+## Colheita à mão sem ferramenta (tufo de grama, pelo [E]): item -> unidades por minuto.
+## O golpe na grama (autor, 2026-12-25) é mais rápido que o [E] e não entra na regra do 5x:
+## rever os números da palha dos dinos é decisão pendente.
 func _hand_rates() -> Dictionary:
 	var grass := (load(GRASS_SCENE) as PackedScene).instantiate()
 	var picker := grass.get_node("Picker") as GrassPicker

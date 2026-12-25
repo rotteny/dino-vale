@@ -494,6 +494,7 @@ BTN_DRINK,Beber,Drink
 INV_EFFECT_PLAYER_FOOD,Você come: repõe {value} de fome,You eat it: restores {value} hunger
 INV_EFFECT_PLAYER_THIRST,Você bebe: repõe {value} de sede,You drink: restores {value} thirst
 INV_EFFECT_PLAYER_BOTH,Você come: repõe {food} de fome e {thirst} de sede,You eat: restores {food} hunger and {thirst} thirst
+INV_EFFECT_PLAYER_HEAL,Cura {rate} de vida por segundo durante {seconds} s.,Heals {rate} health per second for {seconds} s.
 INV_EFFECT_CANTEEN,Leva {sips} goles de água; cada gole repõe {value} de sede. Encha no poço.,Holds {sips} sips of water; each restores {value} thirst. Fill it at a well.
 ITEM_CANTEEN,Cantil,Canteen
 ITEM_KIT_WELL,Poço rústico,Rustic well
@@ -897,6 +898,6 @@ INV_EFFECT_CLUB,"Equipe pela barra rápida. Dano: {damage}. Torpor: {torpor} por
 PROMPT_CARCASS_TOOLS,"Golpe: picareta tira mais carne, machado mais couro","Strike: pickaxe gets more meat, axe more hide"
 NOTICE_STRUCT_SELF,Você está no lugar: afaste-se um pouco,You are in the way: step back a little
 NOTICE_VERY_THIRSTY,"Muita sede: coma fruta já (arbusto, laranjeira) ou use um poço","Very thirsty: eat fruit now (bush, orange tree) or use a well"
-PLAYER_HEALTH_NOTE,A vida não volta sozinha e nada cura ainda; pontos em Vida somam o ganho.,Health does not regenerate and nothing heals yet; points in Health add their gain.
-LOG_NO_HEAL,A vida não volta sozinha: ainda não há cura,Health does not come back on its own: there is no healing yet
+PLAYER_HEALTH_NOTE,"A vida volta devagar (1 a cada 20 s, não com fome ou sede em 0); carne assada cura mais rápido.","Health returns slowly (1 every 20 s, not while starving or dehydrated); cooked meat heals faster."
+LOG_SLOW_HEAL,A vida volta devagar; carne assada ajuda,Health comes back slowly; cooked meat helps
 STEP_TAME_DODO_CLUB,Faça um porrete na mochila ({bolsa}) e desmaie um dodô.,Craft a club in your bag ({bolsa}) and knock out a dodo.

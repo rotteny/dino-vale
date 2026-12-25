@@ -15,7 +15,11 @@ extends Node3D
 ## A unidade só sai se a fonte (ResourceNode) ainda tem reserva; o custo cai da reserva
 ## depois que o item entrou no inventário, e nunca no golpe.
 ##
-## O porrete (tool_torpor) dá pouco dano e soma torpor ao dino selvagem; não coleta nada.
+## O porrete (tool_torpor) dá pouco dano e soma torpor ao dino selvagem; não coleta madeira, pedra
+## nem carcaça.
+##
+## Na grama alta, todo golpe (mãos ou qualquer ferramenta) colhe 1 palha, quando não pegou antes
+## um dino, uma carcaça ou um alvo que a ferramenta colhe.
 ##
 ## Segurar o botão repete o golpe (mãos, porrete, machado, picareta e dino montado) no mesmo ritmo do
 ## clique, só no computador do dono: cada repetição é o mesmo pedido de um clique. Para ao
@@ -38,6 +42,7 @@ const SMALL_DINO_ARC: float = 0.5
 const TREES_GROUP: StringName = &"trees"
 const ROCKS_GROUP: StringName = &"rocks"
 const VEINS_GROUP: StringName = &"ore_veins"
+const GRASS_GROUP: StringName = &"grass"
 ## Fontes que a ferramenta golpeia; cada uma casa com o ToolYield do mesmo grupo.
 const RESOURCE_GROUPS: Array[StringName] = [TREES_GROUP, ROCKS_GROUP, VEINS_GROUP]
 ## Diferença de altura que o golpe ainda alcança numa carcaça, em metros.
@@ -185,11 +190,12 @@ func _request_hit(facing: Vector3) -> void:
 	if tool and _strike_carcass(direction, tool):
 		return
 	var target := _find_resource(direction)
-	if target == null:
-		return
-	_warn_wrong_tool(target, tool)
-	if tool:
-		_strike_resource(target, tool, direction)
+	if target != null:
+		_warn_wrong_tool(target, tool)
+		if tool != null and tool.get_tool_yield(_get_resource_group(target)) != null:
+			_strike_resource(target, tool, direction)
+			return
+	_strike_grass(direction)
 
 
 ## Árvore golpeada com a mão ou com ferramenta que não tira madeira: diz o que falta.
@@ -208,6 +214,33 @@ func _warn_wrong_tool(target: Node3D, tool: ItemData) -> void:
 func _show_notice(text_key: String) -> void:
 	if multiplayer.get_remote_sender_id() in [0, 1]:
 		notice.emit(text_key)
+
+
+## Golpe na grama alta: 1 palha por golpe, sem a recarga do [E] (o ritmo é o do golpe).
+func _strike_grass(direction: Vector3) -> void:
+	var tuft := _find_grass(direction)
+	if tuft != null and tuft.picker.strike(player):
+		_confirm_gain.rpc_id(get_multiplayer_authority(), tuft.picker.item.id, 1)
+
+
+## O tufo de grama com palha mais perto do centro do golpe, ou null (ele não bloqueia nada).
+func _find_grass(facing: Vector3) -> ResourceNode:
+	var center := global_position + facing * reach
+	var best: ResourceNode = null
+	var best_distance := INF
+	for node: Node in get_tree().get_nodes_in_group(GRASS_GROUP):
+		var tuft := node as ResourceNode
+		if tuft == null or tuft.picker == null or not tuft.is_harvestable() \
+				or absf(tuft.global_position.y - center.y) > CARCASS_HEIGHT:
+			continue
+		var offset := tuft.global_position - center
+		offset.y = 0.0
+		var distance := offset.length()
+		if distance <= radius + tuft.get_hit_radius() and distance < best_distance \
+				and not StructureDamage.is_covered(player, tuft):
+			best = tuft
+			best_distance = distance
+	return best
 
 
 ## O som do que o golpe acertou, mesmo de mãos vazias ou com a ferramenta errada: carcaça,

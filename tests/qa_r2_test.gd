@@ -260,7 +260,7 @@ func _test_thirst_warnings() -> void:
 
 
 func _test_health_note() -> void:
-	print("-- Vida não volta sozinha")
+	print("-- Vida volta devagar")
 	_player.end_spawn_protection()
 	_player.health.reset(100.0)
 	await _frames(2)
@@ -270,7 +270,7 @@ func _test_health_note() -> void:
 	var logged := ""
 	for label: Label in hud.get_activity_log().find_children("*", "Label", true, false):
 		logged += label.text + "\n"
-	_check(logged.contains(tr("LOG_NO_HEAL")), "registro diz que não há cura")
+	_check(logged.contains(tr("LOG_SLOW_HEAL")), "registro diz que a vida volta devagar")
 	var rows := PlayerStatsColumn.build_rows(_player.health, _player.stamina, null)
 	_check(rows.any(func(row: Dictionary) -> bool: return row.get("name") == "PLAYER_HEALTH_NOTE"), "inventário mostra a nota")
 	_check(tr("PLAYER_HEALTH_NOTE") != "PLAYER_HEALTH_NOTE", "nota traduzida")

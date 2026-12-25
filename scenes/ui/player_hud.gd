@@ -30,7 +30,7 @@ const NEED_WARNINGS: Array[String] = [
 	"NOTICE_HUNGRY", "NOTICE_STARVING", "NOTICE_THIRSTY", "NOTICE_VERY_THIRSTY", "NOTICE_DEHYDRATED",
 ]
 ## Abaixo desta fração da Vida, o registro diz que ela não volta sozinha.
-const NO_HEAL_FRACTION: float = 0.5
+const SLOW_HEAL_FRACTION: float = 0.5
 
 var _notice_tween: Tween
 ## A chave do aviso na tela ("" quando é um texto montado): diz o que pode sumir antes da hora.
@@ -40,7 +40,7 @@ var _player: Player
 ## Vida na última leitura, para perceber que caiu.
 var _last_health: float = -1.0
 ## Já avisou nesta vida que a Vida não volta sozinha (rearma com a Vida cheia).
-var _told_no_heal: bool = false
+var _told_slow_heal: bool = false
 var _damage_flash: Panel
 var _flash_tween: Tween
 var _ammo_label: AmmoLabel
@@ -235,10 +235,10 @@ func _on_health_changed(current: float, maximum: float) -> void:
 	var lost := current < _last_health
 	_last_health = current
 	if current >= maximum:
-		_told_no_heal = false
-	elif lost and current > 0.0 and current < maximum * NO_HEAL_FRACTION and not _told_no_heal:
-		_told_no_heal = true
-		_activity_log.push(tr("LOG_NO_HEAL"), &"warn")
+		_told_slow_heal = false
+	elif lost and current > 0.0 and current < maximum * SLOW_HEAL_FRACTION and not _told_slow_heal:
+		_told_slow_heal = true
+		_activity_log.push(tr("LOG_SLOW_HEAL"), &"warn")
 	# Com o inventário aberto o jogador não vê o mundo direito: avisa que está apanhando.
 	if lost and current > 0.0 and _inventory_panel.visible:
 		flash_damage()

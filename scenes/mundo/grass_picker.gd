@@ -1,6 +1,7 @@
 class_name GrassPicker
 extends Interactable
-## Ponto de colheita à mão de um tufo de grama alta: [E] tira 1 palha, sem ferramenta e sem
+## Ponto de colheita de um tufo de grama alta. O golpe (MeleeAttack) tira 1 palha no ritmo dele;
+## o [E] também tira 1 palha, sem ferramenta e sem
 ## Vigor, e a recarga de `cooldown_seconds` vale para o jogador (não para o tufo), então
 ## trocar de tufo não pula a espera. Toque durante a recarga não se perde: fica na fila e a
 ## palha sai quando ela acaba (1 toque = 1 palha, no mesmo ritmo). A reserva do tufo (ResourceNode) é a fonte da verdade:
@@ -80,12 +81,24 @@ func _can_still_pick(player: Player) -> bool:
 			and player.is_near(self)
 
 
-## Põe 1 palha na mochila e só então gasta da reserva. Mochila cheia: o inventário avisa o
-## peso e nada sai do tufo.
+## Só em quem hospeda: o golpe colhe 1 palha, sem usar nem mexer na recarga do [E].
+func strike(player: Player) -> bool:
+	return source != null and source.is_harvestable() and _take(player)
+
+
+## Colheita do [E]: tira 1 palha e começa a recarga do jogador.
 func _pick(player: Player) -> bool:
-	if player.inventory.add_item(item, 1) <= 0:
+	if not _take(player):
 		return false
 	player.set_meta(READY_META, _now() + cooldown_seconds)
+	return true
+
+
+## Põe 1 palha na mochila e só então gasta da reserva. Mochila cheia: o inventário avisa o
+## peso e nada sai do tufo.
+func _take(player: Player) -> bool:
+	if player.inventory.add_item(item, 1) <= 0:
+		return false
 	player.progress.award_gather(item, 1, false)
 	source.consume(item, player.global_position, player)
 	return true

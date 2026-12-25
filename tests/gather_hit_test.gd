@@ -63,6 +63,7 @@ func _run() -> void:
 	await _test_dino_tree()
 	await _test_vigor()
 	await _test_hold()
+	await _test_grass()
 
 	root.get_node("Network").leave()
 	for i in 20:
@@ -81,7 +82,7 @@ func _have(id: StringName) -> int:
 
 
 func _empty_pockets() -> void:
-	for id: StringName in [&"wood", &"stone", &"meat", &"hide", &"fiber"]:
+	for id: StringName in [&"wood", &"stone", &"meat", &"hide", &"fiber", &"thatch"]:
 		if _have(id) > 0:
 			_player.inventory.spend({_item(id): _have(id)} as Dictionary[ItemData, int])
 
@@ -408,3 +409,49 @@ func _test_dino_tree() -> void:
 	_check(got > 0 and got == spent * 5, "cada unidade da árvore rende 5 ao dino: %d madeiras, %d unidades" % [got, spent])
 	tree.free()
 	stego.free()
+
+
+## Bloco 250: na grama alta, cada golpe (mão ou ferramenta) dá 1 palha, no ritmo do golpe.
+func _test_grass() -> void:
+	print("-- grama")
+	for node: Node in get_nodes_in_group(&"grass"):
+		node.free()
+	_empty_pockets()
+	_rest()
+	_player.hotbar.unequip_tool()
+	_player.global_position = BASE + Vector3.UP * 0.1
+	await _frames(20)
+	var tuft := _spawn("res://scenes/mundo/grass.tscn", _in_front(1.2)) as ResourceNode
+	await _frames(5)
+	var melee := _player.melee_attack
+	var hands_frames := ceili(melee.cooldown * Engine.physics_ticks_per_second) + 1
+	melee.attack()
+	await _frames(2)
+	_check(_have(&"thatch") == 1, "soco na grama: 1 palha (%d)" % _have(&"thatch"))
+	melee.attack()
+	await _frames(2)
+	_check(_have(&"thatch") == 1, "na recarga do golpe não vem outra")
+	await _frames(hands_frames)
+	melee.attack()
+	await _frames(hands_frames)
+	_check(_have(&"thatch") == 2, "um golpe depois da recarga: 2 palhas (%d)" % _have(&"thatch"))
+	var axe := _equip(&"axe")
+	await _swing(axe)
+	_check(_have(&"thatch") == 3, "machado na grama: 1 palha (%d)" % _have(&"thatch"))
+	tuft.picker.interact(_player)
+	_check(_have(&"thatch") == 4 and not tuft.is_harvestable(), "o [E] segue valendo e o tufo acaba")
+	await _swing(axe)
+	_check(_have(&"thatch") == 4, "tufo acabado não dá palha")
+	tuft.free()
+
+	_empty_pockets()
+	_rest()
+	tuft = _spawn("res://scenes/mundo/grass.tscn", _in_front(1.2)) as ResourceNode
+	await _frames(5)
+	Input.action_press(&"attack")
+	melee.press()
+	await _frames(ceili(axe.tool_cooldown * 3.0 * Engine.physics_ticks_per_second))
+	Input.action_release(&"attack")
+	await _frames(40)
+	_check(_have(&"thatch") >= 3 and _have(&"thatch") <= 4, "segurando o botão repete (%d)" % _have(&"thatch"))
+	tuft.free()

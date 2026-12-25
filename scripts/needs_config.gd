@@ -34,9 +34,15 @@ static var _default: NeedsConfig
 ## Segundos entre um uso do poço e outro, por jogador.
 @export var well_cooldown: float = 10.0
 
+@export_group("Cura")
+## Regeneração leve do jogador: `passive_heal_amount` de vida a cada `passive_heal_interval` s.
+## Para com fome ou sede em 0.
+@export var passive_heal_amount: float = 1.0
+@export var passive_heal_interval: float = 20.0
+
 @export_group("Geral")
-## Ao renascer, fome e sede voltam a este valor.
-@export var respawn_value: float = 60.0
+## Ao renascer, fome e sede voltam a este valor (cheias; autor, 2026-12-25).
+@export var respawn_value: float = 100.0
 ## Aviso "Com fome" / "Com sede" quando o valor cai a este ponto ou menos.
 @export var warn_at: float = 25.0
 ## A sede avisa antes: "Com sede" neste ponto e "Muita sede" no crítico (autor, QA rodada 2).

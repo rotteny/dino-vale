@@ -1442,3 +1442,13 @@ Achados N1, N2, N4, N6 a N10 de `docs/qa/relatorio-2026-12-25-r2.md`. Teste: `te
 - **Dica:** dodô (ou outro pequeno) selvagem acordado, à frente de quem está com o porrete na mão ou tem a comida da doma na mochila, mostra "Desmaie com o porrete para domar". Não dá para segurar comida na mão, por isso vale a mochila.
 - **Missão (N11):** o passo do dodô já vinha depois do saco de dormir; o texto agora separa "faça um porrete e desmaie um dodô" de "dê vermelhonas ao dodô desmaiado" (aparece com um desmaiado por perto). A receita do porrete subiu para logo depois da picareta.
 - **Pedras soltas (N5):** onde faltam 2 pedras por perto, entra um par (`WorldScatter.scatter_stones`, gerador próprio, depois de tudo), com volta como os outros itens soltos; save antigo recebe como no bloco 242. Aceita chão de até 13,5 graus e a borda da planície livre. No terreno baixo e andável (até 20 graus e 20 m de altura) todo ponto tem 2 pedras a 60 m; alto de montanha fica de fora.
+
+## 2026-12-25: Bloco 250, vida, renascer e palha
+
+Pedidos do autor. Testes: `tests/player_regen_test.gd` e a seção de grama do `tests/gather_hit_test.gd`.
+
+- **Carne assada (`meat_cooked`):** ao comer, cura 1 PV/s por 5 s (`player_heal_per_second` e `player_heal_seconds` no item). Comer de novo recomeça os 5 s, sem somar. De barriga cheia (fome em 95 ou mais) o jogo já recusa comer e não gasta o item; isso não mudou, então não há cura. O efeito vale quem comeu com fome, mesmo que a fome encha com a mordida. É salvo; morrer encerra. Ensopado e outros assados não curam.
+- **Regeneração leve:** 1 PV a cada 20 s (`passive_heal_amount` e `passive_heal_interval` em `NeedsConfig`). **Escolha nossa:** para com fome ou sede em 0, para não abrandar o dano da necessidade zerada. A nota do inventário e o aviso do registro (bloco 247) agora dizem que a vida volta devagar.
+- **Renascer:** fome e sede voltam cheias (`respawn_value` 100, antes 60). Quem entra num mundo novo continua com 80, para o passo de comer dos primeiros passos não ser recusado.
+- **Palha no golpe:** todo golpe (mãos, machado, picareta, porrete) na grama alta dá 1 palha, no ritmo do golpe, quando não pegou antes um dino, uma carcaça ou uma árvore ou rocha que a ferramenta colhe. O [E] segue igual (1 palha, recarga de 1,5 s). Golpe de dino não mudou.
+- **Pendência:** com o golpe, o jogador colhe palha mais depressa que antes (mãos: 120 por minuto, contra 40 do [E]; o Triceratops faz cerca de 300, 2,5x), e a regra "dino colhe 5x o humano" deixa de valer para a palha. Os números dos dinos não mudaram; o `gather_ratio_check` ainda compara com o [E]. Decisão do autor.

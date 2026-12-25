@@ -32,6 +32,10 @@ enum EquipSlot { NONE, CHEST, LEGS, FEET, OFF_HAND }
 @export var player_food: float = 0.0
 ## Quanta sede de jogador uma unidade repõe ao ser comida (as frutas).
 @export var player_thirst: float = 0.0
+## Cura do jogador ao comer (a carne assada): vida por segundo durante `player_heal_seconds`. Comer
+## de novo recomeça o tempo, sem somar. Com 0, não cura.
+@export var player_heal_per_second: float = 0.0
+@export var player_heal_seconds: float = 0.0
 ## Perecível: segundos até uma pilha perder 1 unidade (veja SpoilRules); o relógio reinicia a cada
 ## perda. A unidade vira `spoils_into` (vazio: some). Com 0, o item não estraga.
 @export var spoil_epoch_seconds: float = 0.0

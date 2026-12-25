@@ -93,7 +93,7 @@ static func build_rows(
 		rows.append_array(_build_level_rows(progress))
 	if health != null:
 		rows.append(_attribute_row("ATTR_HEALTH", "%d / %d" % [roundi(health.get_health()), roundi(health.max_health)], progress, ProgressionConfig.ATTR_HEALTH))
-		# Não há regeneração nem cura no jogo: a coluna diz o que existe.
+		# Ferido: a coluna diz como a vida volta.
 		if health.get_health() < health.max_health:
 			rows.append({"name": "PLAYER_HEALTH_NOTE", "value": "", "note": true})
 	if stamina != null:

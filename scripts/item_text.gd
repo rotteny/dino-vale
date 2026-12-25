@@ -111,8 +111,17 @@ static func describe(item: ItemData, inventory: Inventory, equipment: Equipment)
 	return _t("INV_EFFECT_RESOURCE")
 
 
-## "Você come: repõe 6 de fome e 8 de sede."
+## "Você come: repõe 6 de fome e 8 de sede.", mais a cura, se a comida cura.
 static func _describe_player_food(item: ItemData) -> String:
+	var text := _describe_player_needs(item)
+	if item.player_heal_per_second > 0.0 and item.player_heal_seconds > 0.0:
+		text += "\n" + _t("INV_EFFECT_PLAYER_HEAL").format(
+			{"rate": "%.0f" % item.player_heal_per_second, "seconds": "%.0f" % item.player_heal_seconds}
+		)
+	return text
+
+
+static func _describe_player_needs(item: ItemData) -> String:
 	if item.player_food > 0.0 and item.player_thirst > 0.0:
 		return _t("INV_EFFECT_PLAYER_BOTH").format(
 			{"food": "%.0f" % item.player_food, "thirst": "%.0f" % item.player_thirst}
