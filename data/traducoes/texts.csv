@@ -134,7 +134,7 @@ ITEM_KIT_RUSTIC_WORKBENCH,Bancada rústica,Rustic workbench
 RECIPE_AXE,Machado,Axe
 RECIPE_PICKAXE,Picareta,Pickaxe
 RECIPE_RUSTIC_WORKBENCH,Bancada rústica,Rustic workbench
-STATION_RUSTIC_WORKBENCH,Precisa de bancada rústica,Requires a rustic workbench
+STATION_RUSTIC_WORKBENCH,Fabrique na bancada rústica,Craft at a rustic workbench
 INV_TAB_TOOLS,Ferramentas,Tools
 INV_KIND_TOOL,Ferramenta,Tool
 INV_EFFECT_TOOL,"Equipe pela barra rápida. Rende: {yields}. Dano: {damage}. Vigor: {stamina} por golpe.","Equip it from the hotbar. Yields: {yields}. Damage: {damage}. Stamina: {stamina} per hit."
@@ -641,7 +641,7 @@ ITEM_EGG_TYRANNOSAURUS,Ovo fértil de Rex,Fertile Rex egg
 ITEM_EGG_BRONTOSAURUS,Ovo fértil de Bronto,Fertile Bronto egg
 ITEM_KIT_CARPENTER_BENCH,Bancada de carpinteiro,Carpenter bench
 RECIPE_CARPENTER_BENCH,Bancada de carpinteiro,Carpenter bench
-STATION_CARPENTER_BENCH,Precisa de bancada de carpinteiro,Requires a carpenter bench
+STATION_CARPENTER_BENCH,Fabrique na bancada de carpinteiro,Craft at a carpenter bench
 ITEM_TANNED_HIDE,Couro curtido,Tanned hide
 RECIPE_TANNED_HIDE,Couro curtido,Tanned hide
 ITEM_AXE_HARDENED,Machado reforçado,Reinforced axe
@@ -693,7 +693,7 @@ BUILD_REPLACE_STONE,Substituir por pedra,Replace with stone
 LOG_VEIN_DEPLETED,O veio se esgotou,The vein ran out
 ITEM_KIT_SMITH_TABLE,Mesa de ferreiro,Smithing table
 RECIPE_SMITH_TABLE,Mesa de ferreiro,Smithing table
-STATION_SMITH_TABLE,Precisa de mesa de ferreiro,Requires a smithing table
+STATION_SMITH_TABLE,Fabrique na mesa de ferreiro,Craft at a smithing table
 ITEM_AXE_IRON,Machado de ferro,Iron axe
 RECIPE_AXE_IRON,Machado de ferro,Iron axe
 ITEM_PICKAXE_IRON,Picareta de ferro,Iron pickaxe
@@ -758,7 +758,7 @@ Colete num arbusto e coma uma vermelhona ({bolsa}).","No rivers here: fruit quen
 Pick a bush and eat a red berry ({bolsa})."
 STEP_FLOOR,Faça e instale um piso de palha. Palha: {e} na grama alta.,Craft and place a thatch floor. Thatch: {e} on tall grass.
 STEP_WORKBENCH,Instale uma bancada rústica em cima do piso.,Place a rustic workbench on the floor.
-STEP_AXE,Faça um machado na bancada: árvores dão madeira.,Craft an axe at the workbench: trees give wood.
+STEP_AXE,Ponha o material na bancada ({e}) e faça um machado.,Put the materials on the workbench ({e}) and craft an axe.
 STEP_BED,Faça um saco de dormir para renascer na base.,Craft a sleeping bag to respawn at your base.
 STEP_TAME_DODO,"Desmaie um dodô com o porrete. Depois dê vermelhonas a ele. Nível alto pede mais.",Knock out a dodo with the club. Then feed it red berries. Higher levels need more.
 STEP_TAME_DODO_FEED,Dê vermelhonas ao dodô desmaiado ({e}).,Feed red berries to the knocked out dodo ({e}).
@@ -766,7 +766,7 @@ UI_DINO_CLUB_HINT,Desmaie com o porrete para domar,Knock it out with the club to
 STEP_FEEDER,Instale um comedouro com frutas: seu dino come dali ({e}).,Place a feeder with fruit: your dino eats from it ({e}).
 STEP_SLEEP_ARROW,Faça um arco e flechas de sono.,Craft a bow and sleep arrows.
 STEP_TAME_MOUNT,Dome um Parasauro (qualquer montaria vale).,Tame a Parasaur (any mount counts).
-STEP_RIDE,Faça a sela na bancada e monte ({montar}).,Craft the saddle at the workbench and ride ({montar}).
+STEP_RIDE,Faça a sela na bancada ({e}) e monte ({montar}).,Craft the saddle at the workbench ({e}) and ride ({montar}).
 OPT_FIRST_STEPS,Primeiros passos,First steps
 STEP_ARROW_BOW,"Flechas de sono (1 de 4): faça um arco ({bolsa}).","Sleep arrows (1 of 4): craft a bow ({bolsa})."
 STEP_ARROW_PESTLE,"Flechas de sono (2 de 4): faça o Pilão e instale no chão.","Sleep arrows (2 of 4): craft the Mortar and pestle and place it."
@@ -880,11 +880,10 @@ ORGANIZE_NAME,Nome,Name
 ORGANIZE_WEIGHT,Peso,Weight
 ORGANIZE_KIND,Tipo,Type
 BENCH_INSIDE_TITLE,Na bancada {current}/{max},On the bench {current}/{max}
-BENCH_HINT,Fabricar usa primeiro o que está na bancada.,Crafting uses what is on the bench first.
+BENCH_HINT,A bancada usa só o que está nela e guarda o que fabrica.,The bench uses only what is on it and keeps what it crafts.
 NOTICE_BENCH_FULL,A bancada está cheia,The bench is full
 NOTICE_CRAFT_IN_BENCH,{item} ficou na bancada,{item} stayed on the bench
 NOTICE_CRAFT_ON_GROUND,{item} caiu no chão,{item} fell on the ground
-NOTICE_BENCH_KITS_FAR,O resto ficou na bancada: chegue mais perto dela,The rest is on the bench: get closer to it
 NOTICE_BENCH_NOT_NOW,A bancada não pode ser usada agora,The bench can't be used right now
 NOTICE_KITS_OVER,Acabaram as cópias: instalação encerrada,No copies left: placing ended
 PROMPT_DINO_TAG,{dino} {sex} nv {level},{dino} {sex} lv {level}

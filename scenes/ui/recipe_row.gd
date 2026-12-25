@@ -1,14 +1,13 @@
 class_name RecipeRow
 extends PanelContainer
 ## Uma receita na lista "Criar": ícone do resultado, nome, ingredientes com
-## tem/precisa (vermelho o que falta), o botão "Criar" e, na bancada, "Instalar" se há kit.
+## tem/precisa (vermelho o que falta) e o botão "Criar". No menu do Tab, receita de bancada é só
+## para consulta: sem botão e sem tem/precisa, com o aviso "Fabrique na ...".
 ##
 ## Sem material o botão fica desabilitado. A linha só avisa (sinal) que o
 ## jogador pediu; quem fabrica é o Crafter.
 
 signal craft_pressed(recipe: RecipeData)
-## O jogador quer instalar um kit já criado desta receita.
-signal install_pressed(kit: ItemData)
 
 const COLOR_ENOUGH: Color = Color("d6d6d6")
 const COLOR_MISSING: Color = Color("ff6b5e")
@@ -16,15 +15,9 @@ const COLOR_MISSING: Color = Color("ff6b5e")
 const COLOR_PLACE: Color = Color("c8b992")
 ## Marca antes do nome da receita do passo atual.
 const MARK: String = "» "
-## Tom que acinzenta a linha da receita cuja estação está longe.
-const COLOR_FAR: Color = Color(0.55, 0.55, 0.58, 1.0)
 
 var recipe: RecipeData
 var craft_button: Button
-var install_button: Button
-## Falso no menu do Tab: lá o "Instalar" é só o do detalhe do item.
-var offers_install: bool = true
-var _has_kit: bool = false
 
 ## Um rótulo "Madeira 3/5" por ingrediente.
 var _chips: Dictionary[ItemData, Label] = {}
@@ -113,40 +106,28 @@ func setup(new_recipe: RecipeData) -> void:
 	craft_button.text = tr("INV_CRAFT_BUTTON")
 	craft_button.pressed.connect(func() -> void: craft_pressed.emit(recipe))
 	buttons.add_child(craft_button)
-	# Só construções têm "Instalar", e só aparece quando há kit.
-	install_button = Button.new()
-	install_button.text = tr("INV_MENU_INSTALL")
-	install_button.visible = false
-	install_button.pressed.connect(func() -> void: install_pressed.emit(recipe.result_item))
-	buttons.add_child(install_button)
-
-
-## Atualiza "tem/precisa" de cada ingrediente e liga ou desliga o botão.
-## Receita de estação fora do alcance (station_in_reach falso) fica cinza, com o
-## aviso "Precisa de ...", e o botão Criar desabilitado. Receita acima do nível do jogador
-## mostra "Nível N" e também não cria. `bench`: o inventário da bancada aberta, que conta junto
-## com a mochila.
-func refresh(inventory: Inventory, station_in_reach: bool = true, player_level: int = 1,
-		bench: BenchStorage = null) -> void:
+## Atualiza os ingredientes e o botão. `bench`: o inventário da bancada aberta; na bancada só
+## ele conta. Sem `bench` (menu do Tab) conta a mochila, e a receita de bancada fica só para
+## consulta. Receita acima do nível do jogador mostra "Nível N" e também não cria.
+func refresh(inventory: Inventory, player_level: int = 1, bench: BenchStorage = null) -> void:
+	var elsewhere := bench == null and recipe.requires_station != &""
 	var has_all := true
 	for item in _chips:
 		var needed := recipe.ingredients[item]
-		var owned := inventory.get_amount(item) + (bench.get_amount(item) if bench != null else 0)
-		has_all = has_all and owned >= needed
 		var label := _chips[item]
+		if elsewhere:
+			label.text = "%s x%d" % [tr(item.name_key), needed]
+			label.add_theme_color_override("font_color", COLOR_ENOUGH)
+			continue
+		var owned := bench.get_amount(item) if bench != null else inventory.get_amount(item)
+		has_all = has_all and owned >= needed
 		label.text = "%s %d/%d" % [tr(item.name_key), owned, needed]
 		label.add_theme_color_override("font_color", COLOR_ENOUGH if owned >= needed else COLOR_MISSING)
-	var station_missing := recipe.requires_station != &"" and not station_in_reach
-	_station_label.visible = station_missing
-	modulate = COLOR_FAR if station_missing else Color.WHITE
+	_station_label.visible = elsewhere
 	var locked := not recipe.is_unlocked(player_level)
 	_level_label.visible = locked
-	craft_button.disabled = locked or station_missing or not has_all
-	var kits := 0
-	if recipe.result_item.is_kit():
-		kits = inventory.get_amount(recipe.result_item) + (bench.get_amount(recipe.result_item) if bench != null else 0)
-	_has_kit = kits > 0
-	install_button.visible = _has_kit and offers_install
+	craft_button.visible = not elsewhere
+	craft_button.disabled = locked or elsewhere or not has_all
 
 
 ## A marca da receita do passo atual (primeiros passos).
@@ -176,10 +157,10 @@ func get_place_text() -> String:
 	return _place_label.text if _place_label.visible else ""
 
 
-## Ordem na lista (menor primeiro): 0 = dá para agir agora (criar ou instalar), 1 = falta
-## material ou estação, 2 = bloqueada por nível. Vale o estado do último refresh.
+## Ordem na lista (menor primeiro): 0 = dá para criar agora, 1 = falta material ou é de
+## bancada (no Tab), 2 = bloqueada por nível. Vale o estado do último refresh.
 func get_rank() -> int:
-	if not craft_button.disabled or _has_kit:
+	if not craft_button.disabled:
 		return 0
 	return 2 if _level_label.visible else 1
 
@@ -195,7 +176,7 @@ func is_chip_missing(item: ItemData) -> bool:
 
 
 
-## O aviso "Precisa de bancada rústica" está aparecendo?
+## O aviso "Fabrique na bancada rústica" está aparecendo?
 func is_station_warning_shown() -> bool:
 	return _station_label.visible
 

@@ -1442,3 +1442,15 @@ Achados N1, N2, N4, N6 a N10 de `docs/qa/relatorio-2026-12-25-r2.md`. Teste: `te
 - **Dica:** dodô (ou outro pequeno) selvagem acordado, à frente de quem está com o porrete na mão ou tem a comida da doma na mochila, mostra "Desmaie com o porrete para domar". Não dá para segurar comida na mão, por isso vale a mochila.
 - **Missão (N11):** o passo do dodô já vinha depois do saco de dormir; o texto agora separa "faça um porrete e desmaie um dodô" de "dê vermelhonas ao dodô desmaiado" (aparece com um desmaiado por perto). A receita do porrete subiu para logo depois da picareta.
 - **Pedras soltas (N5):** onde faltam 2 pedras por perto, entra um par (`WorldScatter.scatter_stones`, gerador próprio, depois de tudo), com volta como os outros itens soltos; save antigo recebe como no bloco 242. Aceita chão de até 13,5 graus e a borda da planície livre. No terreno baixo e andável (até 20 graus e 20 m de altura) todo ponto tem 2 pedras a 60 m; alto de montanha fica de fora.
+
+## 2026-12-25: Bloco 251, bancada só pelo inventário (decisão do autor, vale para todas as bancadas)
+
+"Só pode utilizar a bancada por meio do acesso ao inventário [E]. Jogador só usa o que tem no seu inventário. Bancada só usa o que está no inventário dela." Substitui o consumo "bancada primeiro, depois mochila" (bloco 230) e a instalação contando a bancada (bloco 241).
+
+- **Onde se fabrica:** receita de bancada (rústica, carpinteiro e ferreiro; são as três estações de receita, todas com inventário próprio) só na tela da bancada. O host confere que o jogador está com aquela bancada aberta; estar perto não vale. A uma distância maior que 4 m a tela fecha, como antes.
+- **Tab:** receita de bancada fica só para consulta (ingredientes "x N", sem botão, "Fabrique na bancada X").
+- **Consumo:** na bancada, só o inventário dela; no Tab, só a mochila.
+- **Produto (confirmado pelo autor):** fica no inventário da bancada; o que não couber cai no chão. O jogador leva para a mochila. Antes (bloco 241) ia primeiro para a mochila.
+- **Instalar:** um botão só, no detalhe do item da mochila (Tab). A tela da bancada não tem "Instalar"; a sequência conta e gasta só a mochila.
+- **Máquinas** (forja, panela, fogueira, pilão, serraria, composteira, comedouro, geladeira) já tinham inventário próprio: processam só o que está dentro, e da mochila só sai o que o jogador move pela tela delas. Nada mudou.
+- **Primeiros passos:** o contador e a marca contam também o que está na bancada da receita (é só dica, não gasta nada). Textos do machado e da sela citam abrir a bancada.

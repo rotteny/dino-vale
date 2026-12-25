@@ -197,7 +197,6 @@ func bind_player(player: Player) -> void:
 	_inventory_panel.craft_requested.connect(player.crafter.craft)
 	_inventory_panel.visibility_changed.connect(_on_inventory_visibility_changed)
 	_inventory_panel.bind_inventory(player.inventory)
-	_inventory_panel.set_station_check(player.is_near_station)
 	_inventory_panel.set_level_source(func() -> int: return player.progress.level)
 	_inventory_panel.bind_hotbar(player.hotbar)
 	_first_steps_hint.bind_player(player, [_dino_card, _taming_panel])
@@ -414,7 +413,7 @@ func _on_crafted(item: ItemData, amount: int) -> void:
 	_show_text(tr("NOTICE_CRAFTED").format({"item": tr(item.name_key), "amount": amount}))
 
 
-## O que foi fabricado não coube na mochila: diz onde ficou (depois do aviso de criação).
+## Fabricado numa bancada: diz onde ficou (depois do aviso de criação).
 func _on_crafted_elsewhere(item: ItemData, in_bench: int, dropped: int) -> void:
 	var lines := PackedStringArray()
 	if in_bench > 0:
@@ -423,7 +422,9 @@ func _on_crafted_elsewhere(item: ItemData, in_bench: int, dropped: int) -> void:
 		lines.append(tr("NOTICE_CRAFT_ON_GROUND").format({"item": tr(item.name_key)}))
 	var text := "\n".join(lines)
 	_show_text(text)
-	_activity_log.push(text, &"warn")
+	# Ficar na bancada é o normal e o registro já tem a criação; só o que caiu entra nele.
+	if dropped > 0:
+		_activity_log.push(text, &"warn")
 
 
 ## O golpe de ferramenta rendeu material: "+1 Madeira".
@@ -812,7 +813,6 @@ func _bind_machine_panels(player: Player) -> void:
 			_crosshair.visible = not panel.visible
 			_set_prompt_visible(not panel.visible))
 	_bench_panel.bind_first_steps(_first_steps_hint)
-	_bench_panel.install_requested.connect(player.builder.start_placement)
 
 
 ## Painel das caixas (geladeira, comedouro, baú e armário): um só, no molde do da forja.

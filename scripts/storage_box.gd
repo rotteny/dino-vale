@@ -126,6 +126,11 @@ func get_amount(item: ItemData) -> int:
 	return _stacks.get_amount(item)
 
 
+## Só quem hospeda: este computador está com a tela aberta?
+func is_open_by(peer_id: int) -> bool:
+	return _viewers.has(peer_id)
+
+
 ## Só quem hospeda (o Interactor confere a distância): manda abrir o painel no computador
 ## de quem apertou E.
 func interact(player: Player) -> void:
