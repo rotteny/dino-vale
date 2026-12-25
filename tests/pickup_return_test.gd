@@ -116,9 +116,12 @@ func _run() -> void:
 	await process_frame
 	await _open_world(true)
 	var original := _totals()
-	_check(_returns.get_slots().size() == 44, "44 vagas (%d)" % _returns.get_slots().size())
-	_check(_world_pickups().size() == 44 and _returns.get_pending().is_empty(), "todas no chão no início")
-	_check(original == {&"wood": 36, &"stone": 18, &"herb": 16}, "totais originais %s" % original)
+	# As 44 do mapa e os galhos espalhados fora da clareira (bloco 242).
+	var total := _returns.get_slots().size()
+	var supplies := _returns.get_slots().keys().filter(func(slot: StringName) -> bool: return String(slot).begins_with("BranchW")).size()
+	_check(total - supplies == 44 and supplies > 0, "44 vagas do mapa e %d galhos espalhados" % supplies)
+	_check(_world_pickups().size() == total and _returns.get_pending().is_empty(), "todas no chão no início")
+	_check(original == {&"wood": 36 + supplies * 4, &"stone": 18, &"herb": 16}, "totais originais %s" % original)
 
 	print("-- coletar agenda")
 	var old := {}
@@ -126,7 +129,7 @@ func _run() -> void:
 		old[pickup.slot] = pickup.global_position
 		_collect(pickup)
 	await _frames(2)
-	_check(_returns.get_pending().size() == 44 and _world_pickups().is_empty(), "44 pendentes (%d)" % _returns.get_pending().size())
+	_check(_returns.get_pending().size() == total and _world_pickups().is_empty(), "todas pendentes (%d)" % _returns.get_pending().size())
 	var waits: Array[float] = []
 	for slot: StringName in _returns.get_pending():
 		waits.append(float(_returns.get_pending()[slot]["left"]))
@@ -144,7 +147,7 @@ func _run() -> void:
 	for i in 20:
 		await process_frame
 	await _open_world(false)
-	_check(_returns.get_pending().size() == 44 and _world_pickups().is_empty(), "pendências sobrevivem ao load (%d)" % _returns.get_pending().size())
+	_check(_returns.get_pending().size() == total and _world_pickups().is_empty(), "pendências sobrevivem ao load (%d)" % _returns.get_pending().size())
 	var kept := true
 	for slot: StringName in before:
 		kept = kept and _returns.get_pending().has(slot) and absf(float(_returns.get_pending()[slot]["left"]) - before[slot]) < 3.0
@@ -164,7 +167,7 @@ func _run() -> void:
 		for pickup in _world_pickups():
 			if not back.has(pickup.slot):
 				back[pickup.slot] = elapsed
-	_check(back.size() == 44, "tudo de volta em até 40 min (%d)" % back.size())
+	_check(back.size() == total, "tudo de volta em até 40 min (%d)" % back.size())
 	var low := INF
 	var high := 0.0
 	var ground := true
@@ -181,7 +184,7 @@ func _run() -> void:
 	_check(away, "20 m ou mais do jogador")
 	_check(_totals() == original, "totais iguais aos originais %s" % _totals())
 	_returns.tick(10000.0)
-	_check(_totals() == original and _world_pickups().size() == 44, "mais tempo não cria itens")
+	_check(_totals() == original and _world_pickups().size() == total, "mais tempo não cria itens")
 
 	print("-- várias voltas seguidas")
 	var origin_low := INF
@@ -197,7 +200,7 @@ func _run() -> void:
 		_returns.tick(PickupReturns.MAX_WAIT_SECONDS)
 		for retry in 5:
 			_returns.tick(PickupReturns.RETRY_SECONDS)
-		all_back = all_back and _world_pickups().size() == 44
+		all_back = all_back and _world_pickups().size() == total
 		for pickup in _world_pickups():
 			var home: Vector3 = _returns.get_slots()[pickup.slot]["position"]
 			origin_low = minf(origin_low, _flat(pickup.global_position, home))
@@ -294,10 +297,23 @@ func _run() -> void:
 	var pending := _returns.get_pending()
 	_check(pending.size() == 5 and gone.all(func(name: StringName) -> bool: return pending.has(name)),
 			"save antigo: os 5 coletados ficam pendentes (%d)" % pending.size())
-	_check(_world_pickups().size() == 39, "save antigo: 39 reconhecidos, sem duplicar (%d)" % _world_pickups().size())
+	_check(_world_pickups().size() == total - 5, "save antigo: os outros reconhecidos, sem duplicar (%d)" % _world_pickups().size())
 	_check(pending.values().all(func(e: Dictionary) -> bool: return e["left"] > 1190.0 and e["left"] <= 2400.0), "com sorteio novo")
 	_returns.tick(2400.0)
 	_check(_totals() == original, "save antigo: totais voltam ao original, sem passar %s" % _totals())
+
+	print("-- save de antes dos galhos espalhados")
+	_close_world()
+	data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	data["pickups"] = (data["pickups"] as Array).filter(func(entry: Dictionary) -> bool:
+		return not String(entry.get("slot", "")).begins_with("BranchW"))
+	data["pickup_returns"] = (data["pickup_returns"] as Array).filter(func(entry: Dictionary) -> bool:
+		return not String(entry["slot"]).begins_with("BranchW"))
+	file = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	await _open_world(false)
+	_check(_totals() == original, "galhos novos já no chão no save antigo %s" % _totals())
 
 	_close_world()
 	_check(_errors.count == 0, "sem erros de script (%d)" % _errors.count)

@@ -1413,3 +1413,11 @@ Achados #7 a #9 e #13 a #24 do relatório do QA (25/12). O autor pediu para faze
 - **Palha, 1 toque = 1 palha:** a recarga continua em 1,5 s, e o toque dado antes da hora fica na fila (até o que o tufo tem). Encurtar a recarga quebraria a regra "dino coleta 5x o humano" (bloco 110). A fila é abandonada se o jogador se afastar.
 - **Tela do dino:** linha "Função" por espécie, explicação de Aptidão, Vínculo e Treino no mouse ou foco, e "sem efeito" no lugar de "-". O dodô passa a mostrar o bônus de postura que já tinha.
 - **Pilão:** botões "Moer 1" e "Moer N" (o segundo só aparece com material para 2 ou mais).
+## 2026-12-25: Bloco 242, primeira hora (playtest de QA)
+
+Achados #1 a #4 do relatório do QA veterano (`docs/qa/relatorio-2026-12-25.md`, branch `qa/veterano-ark-1`).
+
+- **Sede:** o ritmo não mudou. Medido: de 100% a 20% são 32 min de jogo (de 80%, o valor inicial, 24 min); o relatório rodou acelerado. O que faltava era dizer onde está a "água": o mapa não tem rio nem lago, só o poço (receita da bancada rústica). O passo "coma uma vermelhona" e os avisos "Com sede" e "Desidratado" agora falam de fruta, laranja e poço.
+- **Árvore sem machado:** golpe de mão ou de picareta em árvore avisa que falta o machado (no máximo um aviso a cada 4 s). Madeira de árvore continua vindo só do machado.
+- **Galho e grama fora da clareira:** um monte por célula de 65 m (3 galhos de 4 madeiras e 4 tufos de grama, só em chão de até 12 graus), mais um monte para zona sem galho por perto (serra), com gerador próprio e por último, para não mover nada dos saves antigos. Galho volta como os outros itens soltos; em save antigo os novos já aparecem.
+- **Deinonychus:** ao avistar um jogador, o selvagem encara e rosna 1,75 s antes de partir (`hunt_warn_seconds`); sair da vista nesse tempo encerra. Apanhar durante o aviso começa a luta na hora. O modelo não tem pose de aviso, então usa a de parado. O golpe do selvagem em jogador vale 35% (`player_damage_multiplier`); contra dinos nada muda. Medido com 3 Nychus nível 1 e jogador nível 1 parado: antes, 2,25 a 2,4 s do primeiro golpe à morte; agora, 6,2 a 6,9 s.

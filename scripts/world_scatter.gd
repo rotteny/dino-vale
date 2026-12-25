@@ -46,6 +46,18 @@ const ORANGE_ZONE: StringName = &"z5_floresta"
 const ORANGE_TREES: int = 6
 const ORANGE_GAP: float = 2.5
 
+## Galhos soltos e grama alta fora da clareira, para ninguém ficar sem como fazer a bancada: um
+## monte por célula do mapa, com a célula em metros. A clareira já vem com os dela na cena.
+const GRASS_SCENE: PackedScene = preload("res://scenes/mundo/grass.tscn")
+const SUPPLY_CELL: float = 65.0
+const SUPPLY_BRANCHES: int = 3
+const SUPPLY_TUFTS: int = 4
+const SUPPLY_SPREAD: float = 8.0
+const SUPPLY_MAX_SLOPE: float = 12.0
+const SUPPLY_GAP: float = 2.0
+## Distância até a qual um monte já serve uma zona.
+const SUPPLY_ZONE_REACH: float = 40.0
+
 ## Veios de minério: no pé das montanhas. A faixa é a fração do raio da montanha.
 const ORE_SCENE: PackedScene = preload("res://scenes/mundo/ore_deposit.tscn")
 const ORE_VEINS: int = 12
@@ -295,6 +307,102 @@ func _orange_fits(here: Vector2, solids: Array[Vector2]) -> bool:
 			return false
 	for boulder in _boulders:
 		if here.distance_to(Vector2(boulder.x, boulder.y)) < boulder.z + ORANGE_GAP:
+			return false
+	return true
+
+
+## Os montes de galho e grama alta. A grama entra em `grass`; os galhos são itens no chão, que só
+## o host cria, então volta a lista de lugares deles. Gerador próprio e chamado por último: não
+## muda o lugar de nada que já existia. `solid_containers` são as fontes já postas.
+func scatter_supplies(grass: Node3D, solid_containers: Array) -> Array[Vector3]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _layout.seed + 6
+	var solids: Array[Vector2] = []
+	for group: Node in solid_containers:
+		for node: Node in group.get_children():
+			var spot := (node as Node3D).position
+			solids.append(Vector2(spot.x, spot.z))
+	var branches: Array[Vector3] = []
+	var limit := _layout.half_size - EDGE_MARGIN
+	var cells := ceili(limit * 2.0 / SUPPLY_CELL)
+	var size := limit * 2.0 / cells
+	var tufts := 0
+	for row in cells:
+		for column in cells:
+			var middle := Vector2(-limit + size * (column + 0.5), -limit + size * (row + 0.5))
+			var center := _supply_center(rng, middle, size * 0.6, MAX_TRIES * 2, solids)
+			if center.is_finite():
+				tufts = _supply_pile(rng, center, grass, tufts, solids, branches)
+	# Zona com pouco galho por perto (serra íngreme) ganha um monte dentro dela.
+	for zone in _layout.zones:
+		if zone.keep_clear or zone.scene_seeded \
+				or _count_near(branches, zone.center, SUPPLY_ZONE_REACH) >= SUPPLY_BRANCHES:
+			continue
+		var center := _supply_center(rng, zone.center, zone.radius * 3.0, MAX_TRIES * 20, solids)
+		if center.is_finite():
+			tufts = _supply_pile(rng, center, grass, tufts, solids, branches)
+	return branches
+
+
+## Um monte em volta de `center`: os galhos entram em `branches` e os tufos em `grass`, a partir
+## do número `tufts`. Devolve o número do próximo tufo.
+func _supply_pile(rng: RandomNumberGenerator, center: Vector2, grass: Node3D, tufts: int,
+		solids: Array[Vector2], branches: Array[Vector3]) -> int:
+	var made := 0
+	for attempt in MAX_TRIES * (SUPPLY_BRANCHES + SUPPLY_TUFTS):
+		if made >= SUPPLY_BRANCHES + SUPPLY_TUFTS:
+			break
+		var here := center + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * SUPPLY_SPREAD
+		if not _supply_fits(here, solids):
+			continue
+		solids.append(here)
+		if made < SUPPLY_BRANCHES:
+			branches.append(_layout.ground_point(here.x, here.y))
+		else:
+			var tuft := GRASS_SCENE.instantiate() as Node3D
+			tuft.name = "GrassW%d" % tufts
+			tuft.position = _layout.ground_point(here.x, here.y)
+			tuft.rotation.y = rng.randf() * TAU
+			grass.add_child(tuft)
+			tufts += 1
+		made += 1
+	return tufts
+
+
+## O meio de um monte num quadrado de lado `size` em volta de `middle`, ou vetor não finito
+## (clareira, planície livre, sem chão bom).
+func _supply_center(rng: RandomNumberGenerator, middle: Vector2, size: float, tries: int,
+		solids: Array[Vector2]) -> Vector2:
+	var clearing := _layout.get_zone(CLEARING_ZONE)
+	for attempt in tries:
+		var here := middle + Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5)) * size
+		if clearing != null and here.distance_to(clearing.center) < clearing.radius * 0.6:
+			continue
+		# Chão bom também em volta, senão o monte sai pela metade.
+		if [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN].all(
+				func(side: Vector2) -> bool: return _supply_fits(here + side * SUPPLY_SPREAD * 0.6, solids)):
+			return here
+	return Vector2(INF, INF)
+
+
+func _count_near(points: Array[Vector3], here: Vector2, reach: float) -> int:
+	return points.filter(func(point: Vector3) -> bool: return here.distance_to(Vector2(point.x, point.z)) <= reach).size()
+
+
+func _supply_fits(here: Vector2, solids: Array[Vector2]) -> bool:
+	var limit := _layout.half_size - EDGE_MARGIN
+	if absf(here.x) > limit or absf(here.y) > limit:
+		return false
+	if _layout.slope_at(here.x, here.y) > SUPPLY_MAX_SLOPE or not is_good_ground(here.x, here.y, true):
+		return false
+	for zone in _layout.zones:
+		if zone.keep_clear and here.distance_to(zone.center) <= zone.radius:
+			return false
+	for solid in solids:
+		if here.distance_to(solid) < SUPPLY_GAP:
+			return false
+	for boulder in _boulders:
+		if here.distance_to(Vector2(boulder.x, boulder.y)) < boulder.z + SUPPLY_GAP:
 			return false
 	return true
 

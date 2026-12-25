@@ -477,8 +477,10 @@ HUD_HUNGER,Fome,Hunger
 HUD_THIRST,Sede,Thirst
 NOTICE_HUNGRY,Com fome,Hungry
 NOTICE_STARVING,Faminto: coma algo,Starving: eat something
-NOTICE_THIRSTY,Com sede,Thirsty
-NOTICE_DEHYDRATED,Desidratado: beba água,Dehydrated: drink water
+NOTICE_THIRSTY,Com sede: coma frutas (laranja mata mais) ou use um poço,Thirsty: eat fruit (oranges are best) or use a well
+NOTICE_DEHYDRATED,Desidratado: coma frutas ou beba num poço,Dehydrated: eat fruit or drink from a well
+NOTICE_NO_WOOD_PICKAXE,A picareta não tira madeira: faça um machado,The pickaxe cannot cut wood: craft an axe
+NOTICE_NO_WOOD_HANDS,Com as mãos não sai madeira: faça um machado,Bare hands cannot cut wood: craft an axe
 NOTICE_NOT_HUNGRY,Sem fome,Not hungry
 NOTICE_NOT_THIRSTY,Sem sede,Not thirsty
 NOTICE_NOT_EDIBLE,Não dá para usar isto,Can't use this
@@ -751,7 +753,9 @@ RECIPE_PLACE_STONE,Instalar sobre fundação de pedra,Place on a stone foundatio
 RECIPE_PLACE_BY_FLOOR,Instalar junto a um piso,Place next to a floor
 INV_CAN_CRAFT_NOW,Posso fazer agora,Can make now
 STEP_PICKAXE,"Faça uma picareta na mochila ({bolsa}). Madeira e pedra no chão, fibra nos arbustos.","Craft a pickaxe in your bag ({bolsa}). Wood and stones on the ground, fiber from bushes."
-STEP_EAT,Coma uma vermelhona ({bolsa}): mata um pouco a fome e a sede.,Eat a red berry ({bolsa}): it eases hunger and thirst a bit.
+STEP_EAT,"Não há rio: fruta mata a sede (laranja mais).
+Colete num arbusto e coma uma vermelhona ({bolsa}).","No rivers here: fruit quenches thirst (oranges most).
+Pick a bush and eat a red berry ({bolsa})."
 STEP_FLOOR,Faça e instale um piso de palha. Palha: {e} na grama alta.,Craft and place a thatch floor. Thatch: {e} on tall grass.
 STEP_WORKBENCH,Instale uma bancada rústica em cima do piso.,Place a rustic workbench on the floor.
 STEP_AXE,Faça um machado na bancada: árvores dão madeira.,Craft an axe at the workbench: trees give wood.
